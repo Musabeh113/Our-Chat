@@ -1,6 +1,6 @@
 /* ===== نسخة احتياطية للمحادثات في جوجل درايف =====
    الملفات تنحفظ في درايف الشخص نفسه، والتطبيق يقدر يشوف بس الملفات اللي هو سواها (drive.file). */
-var DRIVE_CLIENT_ID='';
+var DRIVE_CLIENT_ID='771544772082-c2kn7hhmhjb95had2vebgbc2kevq9qgj.apps.googleusercontent.com';
 var DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
 var DRIVE_FOLDER_NAME='Our chat - نسخة احتياطية';
 var driveToken=null,driveTokenExp=0,driveBusy=false;
