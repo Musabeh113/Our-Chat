@@ -19,11 +19,26 @@ function qrArtPrefs(){
   var p={};try{p=JSON.parse(lsGet(qrArtPrefKey())||'{}')||{}}catch(e){p={}}
   var pi=QR_PALETTES.findIndex(function(x){return x.id===p.palette});
   var si=QR_SHAPES.findIndex(function(x){return x.id===p.shape});
-  return {pal:QR_PALETTES[pi<0?0:pi],shape:QR_SHAPES[si<0?0:si],hand:!!p.hand};
+  var fr=QR_FRAMES.indexOf(p.frame)>=0?p.frame:(p.hand?'hand':'card');
+  return {pal:QR_PALETTES[pi<0?0:pi],shape:QR_SHAPES[si<0?0:si],frame:fr};
 }
-function qrArtSave(pal,shape,hand){
-  if(hand===undefined)hand=qrArtPrefs().hand;
-  lsSet(qrArtPrefKey(),JSON.stringify({palette:pal.id,shape:shape.id,hand:!!hand}));
+function qrArtSave(pal,shape,frame){
+  if(frame===undefined)frame=qrArtPrefs().frame;
+  lsSet(qrArtPrefKey(),JSON.stringify({palette:pal.id,shape:shape.id,frame:frame}));
+}
+/* إطار المربع: بطاقة، كف ملونة مرسومة، أو رسمة الكف الفنية */
+var QR_ARTS={
+  art:  {src:'./img/qr-hand-art.jpg',  name:'الكف الفنية', P:320,px:198,py:383,nameY:876,codeY:924,ink:null,halo:'#fff'},
+  night:{src:'./img/qr-hand-night.jpg',name:'كف الليل',    P:300,px:202,py:412,nameY:878,codeY:926,ink:'#fff',halo:'#0d1430'}
+};
+var QR_FRAMES=['card','hand','art','night'],QR_FRAME_NAMES={card:'',hand:'في الكف',art:QR_ARTS.art.name,night:QR_ARTS.night.name};
+var qrArtArtImgs={},qrArtArtFail={};
+function qrArtLoadArt(id,cb){
+  if(qrArtArtImgs[id]){cb(qrArtArtImgs[id]);return}
+  var img=new Image();
+  img.onload=function(){qrArtArtImgs[id]=img;cb(img)};
+  img.onerror=function(){qrArtArtFail[id]=true;cb(null)};
+  img.src=QR_ARTS[id].src;
 }
 /* كف يد يمنى تلوّح، والمربع في وسطها */
 function qrArtHand(ctx,pal){
@@ -110,11 +125,16 @@ function qrArtDraw(canvas,opts){
   ctx.restore();
 
   // اللوحة البيضاء
-  var handMode=!!opts.hand;
+  var frame=opts.frame||(opts.hand?'hand':'card');
+  var art=QR_ARTS[frame]||null;
+  if(art&&!opts.artImg){frame='hand';art=null}
+  var handMode=frame==='hand',artMode=!!art;
   if(handMode)qrArtHand(ctx,pal);
-  var P=handMode?420:520,px=(W-P)/2,py=handMode?292:130;
-  ctx.save();if(handMode){ctx.shadowColor='rgba(0,0,0,0)'}else ctx.shadowColor='rgba(40,20,80,.18)';ctx.shadowBlur=36;ctx.shadowOffsetY=12;
-  ctx.fillStyle='#fff';ctx.beginPath();qrArtRR(ctx,px,py,P,P,44);ctx.fill();ctx.restore();
+  if(artMode){try{ctx.drawImage(opts.artImg,0,0,W,H)}catch(e){}}
+  var P=artMode?art.P:handMode?420:520,px=artMode?art.px:(W-P)/2,py=artMode?art.py:handMode?292:130;
+  ctx.save();ctx.shadowColor=handMode?'rgba(0,0,0,0)':'rgba(40,20,80,.25)';ctx.shadowBlur=artMode?24:36;ctx.shadowOffsetY=artMode?8:12;
+  ctx.fillStyle='#fff';ctx.beginPath();qrArtRR(ctx,px,py,P,P,artMode?30:44);ctx.fill();ctx.restore();
+  if(artMode){ctx.save();ctx.lineWidth=6;ctx.strokeStyle='#d8b183';ctx.beginPath();qrArtRR(ctx,px+3,py+3,P-6,P-6,28);ctx.stroke();ctx.restore()}
 
   var mat=opts.matrix,n=mat.length,quiet=3,m=P/(n+quiet*2),ox=px+quiet*m,oy=py+quiet*m;
   var ink=qrArtGrad(ctx,ox,oy,ox+n*m,oy+n*m,pal.ink);
@@ -248,15 +268,17 @@ function qrArtDraw(canvas,opts){
   ctx.fillStyle=pal.eye;ctx.font='800 46px system-ui,Tahoma,"Noto Sans Arabic",sans-serif';
   var nm=String(opts.name||'').slice(0,22);
   if(handMode){ctx.font='800 40px system-ui,Tahoma,"Noto Sans Arabic",sans-serif';ctx.fillText(nm,W/2,846)}
+  else if(artMode){ctx.font='800 34px system-ui,Tahoma,"Noto Sans Arabic",sans-serif';ctx.lineJoin='round';ctx.lineWidth=10;ctx.strokeStyle=art.halo;ctx.strokeText(nm,W/2,art.nameY);ctx.fillStyle=art.ink||pal.eye;ctx.fillText(nm,W/2,art.nameY)}
   else ctx.fillText(nm,W/2,72);
-  ctx.direction='ltr';ctx.font='800 '+(handMode?34:40)+'px ui-monospace,Menlo,Consolas,monospace';
-  var code=String(opts.code||''),tw=ctx.measureText(code).width+64,ty=handMode?908:730,th=handMode?62:76;
+  ctx.direction='ltr';ctx.font='800 '+(artMode?30:handMode?34:40)+'px ui-monospace,Menlo,Consolas,monospace';
+  var code=String(opts.code||''),tw=ctx.measureText(code).width+64,ty=artMode?art.codeY:handMode?908:730,th=artMode?54:handMode?62:76;
   ctx.beginPath();qrArtRR(ctx,(W-tw)/2,ty-th/2,tw,th,th/2);ctx.fillStyle='#ffffffcc';ctx.fill();
   ctx.lineWidth=3;ctx.strokeStyle=qrArtGrad(ctx,(W-tw)/2,0,(W+tw)/2,0,pal.ink);ctx.stroke();
   ctx.fillStyle=qrArtGrad(ctx,(W-tw)/2,0,(W+tw)/2,0,pal.ink);ctx.fillText(code,W/2,ty+2);
   ctx.direction='rtl';ctx.font='700 34px system-ui,Tahoma,"Noto Sans Arabic",sans-serif';ctx.fillStyle=pal.eye;
   if(handMode){
     ctx.font='800 26px system-ui,Tahoma,sans-serif';ctx.direction='ltr';ctx.fillStyle='#fff';ctx.fillText('Our chat',W/2,758);
+  }else if(artMode){
   }else{
     ctx.fillText('صوّرني وأضفني 👋',W/2,826);
     ctx.font='800 28px system-ui,Tahoma,sans-serif';ctx.direction='ltr';
@@ -279,19 +301,20 @@ function qrArtLoadAvatar(src,cb){
 function qrArtUrl(){return location.origin+location.pathname+'?add='+encodeURIComponent(me?me.code:'')}
 function qrArtOpts(avatar){
   var pr=qrArtPrefs(),nm=me?(me.name||me.user||''):'',u=qrArtUrl();
-  return {text:u,matrix:qrArtMatrix(u),name:nm,code:me?me.code:'',pal:pr.pal,shape:pr.shape,hand:pr.hand,avatar:avatar,letter:(typeof initialOf==='function'?initialOf(nm):nm.charAt(0))};
+  return {text:u,matrix:qrArtMatrix(u),name:nm,code:me?me.code:'',pal:pr.pal,shape:pr.shape,frame:pr.frame,artImg:qrArtArtImgs[pr.frame]||null,avatar:avatar,letter:(typeof initialOf==='function'?initialOf(nm):nm.charAt(0))};
 }
 function renderMyQrArt(force){
   var cv=$('myQrCanvas');if(!cv||!me||!me.code)return;
   var pr=qrArtPrefs(),src=(typeof getAvatar==='function')?getAvatar(me.code):'';
-  var key=[qrArtUrl(),me.name||me.user||'',pr.pal.id,pr.shape.id,pr.hand?1:0,src].join('|');
-  var lbl=$('qrStyleLbl');if(lbl)lbl.textContent=pr.pal.name+' · '+pr.shape.name+(pr.hand?' · في الكف':'');
-  var hb=$('qrHandBtn');if(hb)hb.classList.toggle('on',pr.hand);
+  var key=[qrArtUrl(),me.name||me.user||'',pr.pal.id,pr.shape.id,pr.frame,src].join('|');
+  var lbl=$('qrStyleLbl');if(lbl)lbl.textContent=pr.pal.name+' · '+pr.shape.name+(QR_FRAME_NAMES[pr.frame]?' · '+QR_FRAME_NAMES[pr.frame]:'');
+  var hb=$('qrHandBtn');if(hb)hb.classList.toggle('on',pr.frame!=='card');
   if(!force&&key===qrArtLast)return;
   qrArtLoadLib(function(ok){
     if(!ok){cv.classList.add('hidden');return}
     var real=/^data:image\/svg/i.test(src)?'':src;
     qrArtLoadAvatar(real,function(img){
+      if(QR_ARTS[pr.frame]&&!qrArtArtImgs[pr.frame]&&!qrArtArtFail[pr.frame]){qrArtLoadArt(pr.frame,function(){renderMyQrArt(true)});return}
       try{qrArtDraw(cv,qrArtOpts(img));cv.classList.remove('hidden');qrArtLast=key}
       catch(e){cv.classList.add('hidden')}
     });
@@ -308,7 +331,7 @@ function qrArtNextShape(){
   var cv=$('myQrCanvas');if(cv){cv.classList.remove('qr-pop');void cv.offsetWidth;cv.classList.add('qr-pop')}
 }
 function qrArtToggleHand(){
-  var pr=qrArtPrefs();qrArtSave(pr.pal,pr.shape,!pr.hand);renderMyQrArt(true);
+  var pr=qrArtPrefs();qrArtSave(pr.pal,pr.shape,QR_FRAMES[(QR_FRAMES.indexOf(pr.frame)+1)%QR_FRAMES.length]);renderMyQrArt(true);
   var cv=$('myQrCanvas');if(cv){cv.classList.remove('qr-pop');void cv.offsetWidth;cv.classList.add('qr-pop')}
 }
 function qrArtBlob(cb){
