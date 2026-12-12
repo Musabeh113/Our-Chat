@@ -204,34 +204,31 @@
 
   var themeModalsHtml = ''
     + '<div id="starsThemeModal" class="modal-backdrop top" onclick="if(event.target===this)hideModal(\'starsThemeModal\')">'
-    + '  <div class="modal-card" role="dialog" aria-modal="true" aria-label="النقاط والثيمات">'
-    + '    <div class="modal-hdr"><h3>⭐ النقاط والثيمات</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'starsThemeModal\')" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + '  <div class="modal-card" role="dialog" aria-modal="true" aria-label="النجوم والمهام">'
+    + '    <div class="modal-hdr"><h3>⭐ النجوم والمهام</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'starsThemeModal\')" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
     + '    <div id="thStepMain">'
     + '      <div class="store-balance-bar">'
     + '        <div><div style="font-size:calc(12.5px*var(--fs));opacity:.85">رصيدك الحالي</div><div class="store-bal-num"><span>⭐</span><span id="storeStarsCount">0</span><span>نجمة</span></div></div>'
     + '        <button type="button" class="m-btn sm" onclick="scrollThemeTo(\'storeMissionsSection\')">🎯 جمع نجوم</button>'
     + '      </div>'
     + '      <div class="store-quick-nav">'
-    + '        <button type="button" class="m-btn tonal sm" onclick="scrollThemeTo(\'storeShopSection\')">🎨 الثيمات والإطارات</button>'
+    + '        <button type="button" class="m-btn tonal sm" onclick="openMyLookSection()">🎨 الثيمات والإطارات</button>'
     + '        <button type="button" class="m-btn tonal sm" onclick="scrollThemeTo(\'storeMissionsSection\')">📋 جدول المهام</button>'
     + '      </div>'
     + '      <details id="storeShopSection" class="store-acc" open>'
-    + '        <summary><span class="acc-title-wrap"><span>🎨 الثيمات وإطارات الصورة</span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
-    + '        <div class="shop-sub-h">اختر ثيم التطبيق وإطار صورتك (يغيّر ثيم التطبيق بالكامل + إطارك للجميع)</div>'
-    + '        <div id="storeFramesGrid" class="shop-frames-grid"></div>'
-    + '        <button type="button" class="shop-perk-card" style="margin-bottom:12px" onclick="openShopOnlineFrame()">'
+    + '        <summary><span class="acc-title-wrap"><span>🎁 مميزات الأصدقاء</span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
+    + '        <button type="button" class="shop-perk-card" style="margin:4px 0 10px" onclick="openMyLookSection()">'
     + '          <div style="display:flex;align-items:center;gap:10px;min-width:0">'
-    + '            <span style="font-size:calc(24px*var(--fs));flex:0 0 auto">🌐</span>'
-    + '            <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">إطار خاص من أونلاين (رابط صورة)</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">ضع رابط أي إطار PNG من الإنترنت حول صورتك (يظهر للجميع)</div></div>'
+    + '            <span style="font-size:calc(24px*var(--fs));flex:0 0 auto">🎨</span>'
+    + '            <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">الثيمات والإطارات صارت في «حسابي»</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">اضغط هنا وتنفتح لك على طول</div></div>'
     + '          </div>'
-    + '          <span class="shop-price-tag" style="flex:0 0 auto">⭐ ٦٠</span>'
     + '        </button>'
     + '        <div class="shop-sub-h">تخصيص الأصدقاء (يظهر لك أنت فقط)</div>'
     + '        <div id="storePerksList" class="shop-perks-list"></div>'
     + '      </details>'
     + '      <details id="storeMissionsSection" class="store-acc">'
     + '        <summary><span class="acc-title-wrap"><span>📋 جدول المهام</span><span id="storeClaimableBadge" class="temp-badge hidden"></span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
-    + '        <div class="field-hint">أنجز المهام واستلم نجومك لتشتري بها الثيمات والإطارات ومميزات الأصدقاء:</div>'
+    + '        <div class="field-hint">أنجز المهام واستلم نجومك، وبعدها اشترِ الثيمات والإطارات من «حسابي»:</div>'
     + '        <div id="storeMissionsWrap" class="missions-tbl-wrap"></div>'
     + '      </details>'
     + '    </div>'
@@ -278,7 +275,7 @@
     + '      </div>'
     + '      <div class="msg" id="m-online-fr"></div>'
     + '      <button type="button" class="m-btn lg full" id="btnBuyOnlineFrame" onclick="confirmBuyOnlineFrame(this)">شراء وتفعيل الإطار (⭐ ٦٠)</button>'
-    + '      <button type="button" class="m-btn ghost full" onclick="showThemeStep(\'main\')">رجوع</button>'
+    + '      <button type="button" class="m-btn ghost full" onclick="backFromOnlineFrame()">رجوع</button>'
     + '    </div>'
     + '  </div>'
     + '</div>';
@@ -296,27 +293,27 @@
 var ONLINE_FRAME_PRICE = 60;
 
 var STORE_FRAME_PRICES = [
-  { id: 'none',      label: 'ثيم افتراضي',  price: 0 },
-  { id: 'emerald',   label: 'ثيم زمردي',    price: 20 },
-  { id: 'gold',      label: 'ثيم ذهبي',     price: 30 },
-  { id: 'swords',    label: 'ثيم سيوف ⚔️',  price: 40 },
-  { id: 'fire',      label: 'ثيم نار 🔥',   price: 45 },
-  { id: 'stars',     label: 'ثيم نجوم ✨',  price: 50 },
-  { id: 'ice',       label: 'ثيم جليدي ❄️', price: 50 },
-  { id: 'lightning', label: 'ثيم برق ⚡',   price: 55 },
-  { id: 'moon',      label: 'ثيم هلال 🌙',  price: 55 },
-  { id: 'rose',      label: 'ثيم ورود 🌹',  price: 60 },
-  { id: 'neon',      label: 'ثيم نيون 💡',  price: 60 },
-  { id: 'ocean',     label: 'ثيم أمواج 🌊', price: 65 },
-  { id: 'sunset',    label: 'ثيم غروب 🌅',  price: 65 },
-  { id: 'rainbow',   label: 'ثيم ملوّن 🌈', price: 70 },
-  { id: 'hearts',    label: 'ثيم قلوب ❤️',  price: 75 },
-  { id: 'royal',     label: 'ثيم ملكي 👑',  price: 80 },
-  { id: 'diamond',   label: 'ثيم ألماس 💎', price: 85 },
-  { id: 'butterfly', label: 'ثيم فراشات 🦋',price: 85 },
-  { id: 'galaxy',    label: 'ثيم مجرة 🌌',  price: 90 },
-  { id: 'shield',    label: 'ثيم الفارس 🛡️',price: 95 },
-  { id: 'champion',  label: 'ثيم البطل 🏆', price: 110 }
+  { id: 'none',      label: 'بدون إطار',    price: 0 },
+  { id: 'emerald',   label: 'إطار زمردي',    price: 20 },
+  { id: 'gold',      label: 'إطار ذهبي',     price: 30 },
+  { id: 'swords',    label: 'إطار سيوف ⚔️',  price: 40 },
+  { id: 'fire',      label: 'إطار نار 🔥',   price: 45 },
+  { id: 'stars',     label: 'إطار نجوم ✨',  price: 50 },
+  { id: 'ice',       label: 'إطار جليدي ❄️', price: 50 },
+  { id: 'lightning', label: 'إطار برق ⚡',   price: 55 },
+  { id: 'moon',      label: 'إطار هلال 🌙',  price: 55 },
+  { id: 'rose',      label: 'إطار ورود 🌹',  price: 60 },
+  { id: 'neon',      label: 'إطار نيون 💡',  price: 60 },
+  { id: 'ocean',     label: 'إطار أمواج 🌊', price: 65 },
+  { id: 'sunset',    label: 'إطار غروب 🌅',  price: 65 },
+  { id: 'rainbow',   label: 'إطار ملوّن 🌈', price: 70 },
+  { id: 'hearts',    label: 'إطار قلوب ❤️',  price: 75 },
+  { id: 'royal',     label: 'إطار ملكي 👑',  price: 80 },
+  { id: 'diamond',   label: 'إطار ألماس 💎', price: 85 },
+  { id: 'butterfly', label: 'إطار فراشات 🦋',price: 85 },
+  { id: 'galaxy',    label: 'إطار مجرة 🌌',  price: 90 },
+  { id: 'shield',    label: 'إطار الفارس 🛡️',price: 95 },
+  { id: 'champion',  label: 'إطار البطل 🏆', price: 110 }
 ];
 
 var STORE_FRIEND_PERKS = [
@@ -327,6 +324,157 @@ var STORE_FRIEND_PERKS = [
 
 var STORE_FRIEND_EMOJIS = ['👑','🔥','⭐','❤️','💎','😎','🦁','🌹','🏆','💫','⚡','🎯'];
 
+/* =========================================================
+   ثيمات التطبيق (منفصلة عن الإطار): تغيّر شكل التطبيق لك أنت بس على جهازك
+   ========================================================= */
+var APP_LOOKS = [
+  { id: 'default',   label: 'الأصلي',        price: 0,  bar: '' },
+  { id: 'night',     label: 'ليلي 🌙',       price: 0,  bar: '#141b2d' },
+  { id: 'sunset',    label: 'غروب البحر 🌅', price: 20, bar: '#ffffff' },
+  { id: 'garden',    label: 'حديقة 🌿',      price: 20, bar: '#ffffff' },
+  { id: 'candy',     label: 'حلاوة 🍭',      price: 25, bar: '#ffffff' },
+  { id: 'coffee',    label: 'قهوة ☕',        price: 25, bar: '#fffaf4' },
+  { id: 'winter',    label: 'شتاء ❄️',       price: 35, bar: '#ffffff' },
+  { id: 'sakura',    label: 'زهر 🌸',        price: 35, bar: '#ffffff' },
+  { id: 'desert',    label: 'ليل الصحراء 🐪', price: 40, bar: '#211812' },
+  { id: 'ocean',     label: 'أعماق البحر 🐠', price: 45, bar: '#08212b' },
+  { id: 'neon',      label: 'نيون 💜',        price: 50, bar: '#110b29' },
+  { id: 'gamer',     label: 'قيمر 🎮',        price: 50, bar: '#121821' },
+  { id: 'lanterns',  label: 'فوانيس 🏮',      price: 55, bar: '#1d1233' },
+  { id: 'galaxy',    label: 'مجرّة 🌌',       price: 60, bar: '#0f0d26' },
+  { id: 'blackgold', label: 'أسود وذهبي 🖤',  price: 70, bar: '#141414' }
+];
+var OLD_FRAME_THEMES = ['emerald','gold','swords','fire','stars','ice','lightning','moon','rose','neon','ocean','sunset','rainbow','hearts','royal','diamond','butterfly','galaxy','shield','champion'];
+
+function _lookKey(){ return 'ourchat_look_' + _stUser(); }
+function _lookOwnedKey(){ return 'ourchat_looks_owned_' + _stUser(); }
+function getLookInfo(id){ return APP_LOOKS.find(function(x){ return x.id === id; }); }
+/* القيمة: id لثيم جديد، أو 'legacy:<frame>' لثيم قديم كان مربوط بالإطار */
+function getMyLook(){
+  var u = _stUser(); if(!u) return 'default';
+  var v = lsGet(_lookKey());
+  if(v) return v;
+  /* أول مرة بعد التحديث: لو كان عندك ثيم قديم من الإطار نخليه لين تختار ثيم جديد */
+  var fr = (typeof getFrameStyle === 'function' && me && me.code) ? getFrameStyle(me.code) : '';
+  v = (fr && OLD_FRAME_THEMES.indexOf(fr) >= 0) ? ('legacy:' + fr) : 'default';
+  lsSet(_lookKey(), v);
+  return v;
+}
+function getOwnedLooks(){
+  var map = {};
+  try{ var d = JSON.parse(lsGet(_lookOwnedKey()) || '{}'); if(d && typeof d === 'object') map = d; }catch(e){}
+  APP_LOOKS.forEach(function(x){ if(x.price === 0) map[x.id] = true; });
+  return map;
+}
+function markLookOwned(id){
+  var map = getOwnedLooks(); map[id] = true;
+  lsSet(_lookOwnedKey(), JSON.stringify(map));
+}
+function setThemeColorMeta(color){
+  var metas = document.querySelectorAll('meta[name="theme-color"]');
+  for(var i = 0; i < metas.length; i++){
+    var m = metas[i];
+    if(!m.hasAttribute('data-orig')) m.setAttribute('data-orig', m.getAttribute('content') || '');
+    m.setAttribute('content', color || m.getAttribute('data-orig'));
+  }
+}
+function applyMyLook(){
+  var d = document.documentElement;
+  if(typeof me === 'undefined' || !me || isGuestMode){ return; }
+  var v = getMyLook(), info = null;
+  if(v.indexOf('legacy:') === 0){
+    d.removeAttribute('data-look');
+    applyAppThemeFromFrame(v.slice(7));
+  }else{
+    info = getLookInfo(v) || getLookInfo('default');
+    d.removeAttribute('data-app-theme');
+    if(info.id === 'default') d.removeAttribute('data-look'); else d.setAttribute('data-look', info.id);
+  }
+  setThemeColorMeta(info && info.bar ? info.bar : '');
+  lsSet('ourchat_look_cur', (info && info.id !== 'default') ? info.id : (v.indexOf('legacy:') === 0 ? v : ''));
+}
+function lookPreviewHTML(id){
+  return '<span class="look-prev lp-' + id + '"><span class="lp-screen"></span><span class="lp-bar"><i></i><b></b></span>'
+    + '<span class="lp-b lp-t1"></span><span class="lp-b lp-m1"></span><span class="lp-b lp-t2"></span><span class="lp-b lp-m2"></span>'
+    + '<span class="lp-in"><i></i></span></span>';
+}
+function renderMyLookSection(){
+  var sec = $('mp-look-sec');
+  if(!sec) return;
+  var ok = (typeof me !== 'undefined' && me && !isGuestMode);
+  sec.classList.toggle('hidden', !ok);
+  if(!ok) return;
+  if($('mpStarsCount')) $('mpStarsCount').textContent = arDigits(getUserStars());
+  var row = $('looksRow');
+  if(row){
+    var cur = getMyLook(), owned = getOwnedLooks();
+    row.innerHTML = APP_LOOKS.map(function(lk){
+      var on = (cur === lk.id), has = !!owned[lk.id];
+      var tag = on ? '<span class="shop-price-tag active">مفعّل ✓</span>'
+        : (has ? '<span class="shop-price-tag owned">' + (lk.price === 0 ? 'مجاني' : 'عندك') + '</span>'
+               : '<span class="shop-price-tag">⭐ ' + arDigits(lk.price) + '</span>');
+      return '<button type="button" class="look-card' + (on ? ' on' : '') + '" onclick="onLookClick(' + jsq(lk.id) + ')" aria-label="' + esc(lk.label) + '">'
+        + lookPreviewHTML(lk.id) + '<span class="lk-name">' + esc(lk.label) + '</span>' + tag + '</button>';
+    }).join('');
+    var onCard = row.querySelector('.look-card.on');
+    if(onCard && onCard.scrollIntoView){ try{ onCard.scrollIntoView({ block: 'nearest', inline: 'center' }); }catch(e){} }
+  }
+  if(typeof renderStoreShop === 'function') renderStoreShop();
+}
+async function onLookClick(id){
+  if(!_stUser() || isGuestMode) return;
+  var lk = getLookInfo(id); if(!lk) return;
+  var owned = getOwnedLooks();
+  if(!owned[id]){
+    var stars = getUserStars();
+    if(stars < lk.price){
+      toast('تحتاج ⭐ ' + arDigits(lk.price) + ' نجمة لثيم «' + lk.label + '»، ورصيدك ⭐ ' + arDigits(stars), 'err',
+        { ms: 4500, action: 'اجمع نجوم', onAction: function(){ openStarsThemeModal('missions'); } });
+      return;
+    }
+    /* جرّبه قبل ما تشتري */
+    var prev = getMyLook();
+    lsSet(_lookKey(), id); applyMyLook();
+    var ok = await uiConfirm('تبي ثيم «' + lk.label + '»؟',
+      'هذا شكله الحين. بينخصم ⭐ ' + arDigits(lk.price) + ' نجمة، والثيم يغيّر شكل التطبيق عندك أنت بس.',
+      'اشتريه', false, 'sparkle');
+    if(!ok){ lsSet(_lookKey(), prev); applyMyLook(); renderMyLookSection(); return; }
+    if(getUserStars() < lk.price){ lsSet(_lookKey(), prev); applyMyLook(); renderMyLookSection(); return; }
+    setUserStars(getUserStars() - lk.price);
+    markLookOwned(id);
+    recordStorePurchaseCount();
+    renderMyLookSection();
+    toast('مبروك! ثيم «' + lk.label + '» صار لك ✨', 'ok');
+    return;
+  }
+  lsSet(_lookKey(), id);
+  applyMyLook();
+  renderMyLookSection();
+}
+function openMyLookSection(){
+  hideModal('starsThemeModal');
+  if(typeof toggleMyProfile === 'function') toggleMyProfile(true);
+  setTimeout(function(){
+    var el = $('mp-look-sec');
+    if(el && el.scrollIntoView){ try{ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ el.scrollIntoView(); } }
+  }, 150);
+}
+var onlineFrFromProfile = false;
+function openOnlineFrameFromProfile(){
+  onlineFrFromProfile = true;
+  if(typeof toggleMyProfile === 'function') toggleMyProfile(false);
+  showModal('starsThemeModal');
+  openShopOnlineFrame();
+}
+function backFromOnlineFrame(){
+  if(onlineFrFromProfile){
+    onlineFrFromProfile = false;
+    showThemeStep('main');
+    hideModal('starsThemeModal');
+    openMyLookSection();
+  }else showThemeStep('main');
+}
+
 function applyAppThemeFromFrame(frameId){
   var d = document.documentElement;
   if(!frameId || frameId === 'none' || String(frameId).indexOf('url:') === 0){
@@ -336,22 +484,19 @@ function applyAppThemeFromFrame(frameId){
   }
 }
 
-/* Hook saveMyFrame & refreshMyAvatarUI so equipping any frame updates the full app theme automatically */
-if(typeof saveMyFrame === 'function'){
-  var _origSaveMyFrameTheme = saveMyFrame;
-  saveMyFrame = async function(style, silent){
-    var ok = await _origSaveMyFrameTheme(style, silent);
-    if(ok) applyAppThemeFromFrame(style);
-    return ok;
-  };
-}
+/* الإطار صار منفصل عن ثيم التطبيق. refreshMyAvatarUI يطبّق ثيمك المختار (أو ثيمك القديم لو ما اخترت للحين) */
 if(typeof refreshMyAvatarUI === 'function'){
   var _origRefreshMyAvTheme = refreshMyAvatarUI;
   refreshMyAvatarUI = function(){
     _origRefreshMyAvTheme();
-    if(typeof getFrameStyle === 'function' && typeof me !== 'undefined' && me && me.code){
-      applyAppThemeFromFrame(getFrameStyle(me.code));
-    }
+    applyMyLook();
+  };
+}
+if(typeof toggleMyProfile === 'function'){
+  var _origToggleMyProfileLook = toggleMyProfile;
+  toggleMyProfile = function(show){
+    _origToggleMyProfileLook(show);
+    if(show) renderMyLookSection();
   };
 }
 
@@ -741,7 +886,6 @@ async function onStoreFrameClick(frameId){
 
   if(isOwned){
     if(typeof saveMyFrame === 'function') await saveMyFrame(frameId);
-    applyAppThemeFromFrame(frameId);
     renderStoreShop();
     return;
   }
@@ -753,7 +897,7 @@ async function onStoreFrameClick(frameId){
   }
   var ok = await uiConfirm(
     'شراء "' + item.label + '"؟',
-    'سيتم خصم ⭐ ' + arDigits(item.price) + ' نجمة من رصيدك وتطبيق الثيم بالكامل مع إطار صورتك.',
+    'بينخصم ⭐ ' + arDigits(item.price) + ' نجمة من رصيدك، وإطارك بيبان لكل أصحابك.',
     'شراء وتطبيق',
     false,
     'sparkle'
@@ -762,7 +906,6 @@ async function onStoreFrameClick(frameId){
   var saved = (typeof saveMyFrame === 'function') ? await saveMyFrame(frameId, true) : false;
   if(!saved) return;
   markFrameUnlocked(frameId);
-  applyAppThemeFromFrame(frameId);
   setUserStars(stars - item.price);
   recordStorePurchaseCount();
   renderStoreShop();
@@ -1174,13 +1317,11 @@ async function confirmBuyOnlineFrame(btn){
     }
     renderStoreShop();
     renderStoreMissions();
-    showThemeStep('main');
+    backFromOnlineFrame();
   }finally{ setBusy(btn, false); }
 }
 
 setTimeout(function(){
   if(typeof refreshStarsUI === 'function') refreshStarsUI();
-  if(typeof getFrameStyle === 'function' && typeof me !== 'undefined' && me && me.code){
-    applyAppThemeFromFrame(getFrameStyle(me.code));
-  }
+  applyMyLook();
 }, 400);

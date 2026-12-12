@@ -2,6 +2,8 @@
    Our chat — core: config, icons, helpers, UI primitives, boot, auth
    (Same database tables & columns as before — drop-in replacement)
    ========================================================= */
+/* ثيم التطبيق المختار: نطبّقه قبل ما تنرسم الصفحة عشان ما يبان وميض */
+(function(){try{var l=localStorage.getItem('ourchat_look_cur');if(!l)return;var d=document.documentElement;if(l.indexOf('legacy:')===0)d.setAttribute('data-app-theme',l.slice(7));else if(/^[a-z]+$/.test(l))d.setAttribute('data-look',l)}catch(e){}})();
 var SURL='https://ssernjzfqktyeatnwvwa.supabase.co';
 var SKEY='sb_publishable_YD_REBJD6JwmfM0msnAEhQ_h9dUz4r2';
 var VAPID_PUBLIC_KEY='BG1JFXra8zvtOtezUAz1JiCujUL6iF90VMBNY8Qwnxl-cdpG5SIXBCD-Q_HbrOOJbzcNvZsWFWczWxna-W2J-mw';
@@ -504,7 +506,7 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-12-v17';
+var APP_BUILD_VER='2026-12-12-v18';
 async function forceClearAppCachesAndReload(){
   try{
     if('caches' in window){
