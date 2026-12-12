@@ -295,8 +295,15 @@ window.addEventListener('beforeinstallprompt',function(e){
 
     <section class="prof-sec">
       <div class="sec-h">كودك العائلي: أرسله لعائلتك لكي يضيفونك</div>
-      <div class="qr-card">
-        <img id="myQrImg" alt="مربع QR لكودك" onerror="this.style.display='none'">
+      <div class="qr-card qr-art">
+        <div class="qr-art-frame"><canvas id="myQrCanvas" class="hidden" role="img" aria-label="مربع QR لكودك" onclick="qrArtNextPalette()"></canvas></div>
+        <div class="qr-style-row">
+          <button type="button" class="m-btn tonal sm" onclick="qrArtNextPalette()"><span>🎨</span><span>الألوان</span></button>
+          <button type="button" class="m-btn tonal sm" onclick="qrArtNextShape()"><span>✨</span><span>الشكل</span></button>
+          <button type="button" class="m-btn tonal sm" id="qrHandBtn" onclick="qrArtToggleHand()"><span>✋</span><span>الكف</span></button>
+          <button type="button" class="m-btn sm" onclick="saveMyQrImage()"><span>📥</span><span>احفظ صورة</span></button>
+        </div>
+        <div class="qr-style-lbl" id="qrStyleLbl"></div>
         <span id="mycode" class="code-pill-big"></span>
         <div class="qr-acts">
           <button type="button" class="m-btn tonal sm" onclick="copyText(me&&me.code,'تم نسخ كودك ✓')"><i data-ic="copy" data-c="svg-ic-sm"></i><span>نسخ</span></button>
@@ -716,6 +723,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/stories.js?v=2026-12-12-v22"></script>
 <script src="./js/backup.js?v=2026-12-12-v22"></script>
 <script src="./js/wallpaper.js?v=2026-12-12-v22"></script>
+<script src="./js/qrart.js?v=2026-12-12-v22"></script>
 <script>
 initDB();
 loadScript(['./secretary.js?v='+APP_BUILD_VER]);
