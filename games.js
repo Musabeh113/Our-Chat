@@ -155,6 +155,42 @@
     '.bb-ghost{position:fixed;z-index:999;pointer-events:none;display:grid;gap:3px;direction:ltr;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 16px rgba(0,0,0,.45))}',
     '.bb-gcell{border-radius:6px}',
     '.bb-gcell.on{box-shadow:inset 0 2px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(0,0,0,.28)}',
+    '.bb-c7{background:radial-gradient(circle at 35% 30%,#6b7280,#111827)}',
+    '.bb-c8{background:linear-gradient(145deg,#fde047,#f59e0b)}',
+    '.bb-c9{background:linear-gradient(135deg,#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7)}',
+    '.bb-c7.on::after,.bb-cell.bb-c7::after,.bb-gcell.bb-c7::after{content:"💣"}',
+    '.bb-c8.on::after,.bb-cell.bb-c8::after,.bb-gcell.bb-c8::after{content:"⚡"}',
+    '.bb-mcell.bb-c7,.bb-mcell.bb-c8,.bb-cell.bb-c7,.bb-cell.bb-c8,.bb-gcell.bb-c7,.bb-gcell.bb-c8{display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1}',
+    '.bb-cell.bb-c7,.bb-cell.bb-c8,.bb-gcell.bb-c7,.bb-gcell.bb-c8{font-size:18px}',
+    '.bb-mcell.bb-c7,.bb-mcell.bb-c8{width:26px;height:26px;border-radius:8px;font-size:17px}',
+    '.bb-slot{position:relative}',
+    '.bb-slot.rare{border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.25),0 0 14px rgba(245,158,11,.35);animation:bbRare 1.6s ease-in-out infinite}',
+    '@keyframes bbRare{50%{box-shadow:0 0 0 2px rgba(245,158,11,.45),0 0 22px rgba(245,158,11,.6)}}',
+    '.bb-rare-tag{position:absolute;bottom:3px;inset-inline:0;font-size:calc(10.5px*var(--fs));font-weight:800;color:var(--saffron-ink);pointer-events:none}',
+    '.bb-board-wrap{position:relative;max-width:344px;margin:0 auto}',
+    '.bb-board.critical{box-shadow:inset 0 2px 8px rgba(0,0,0,.45),0 0 0 3px #ef4444,0 0 22px rgba(239,68,68,.6);animation:bbCrit 1s ease-in-out infinite}',
+    '@keyframes bbCrit{50%{box-shadow:inset 0 2px 8px rgba(0,0,0,.45),0 0 0 3px #fca5a5,0 0 30px rgba(239,68,68,.85)}}',
+    '.bb-board.shake{animation:bbShake .35s ease}',
+    '@keyframes bbShake{20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(2px,1px)}}',
+    '.bb-pop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3}',
+    '.bb-pop span{font-size:calc(30px*var(--fs));font-weight:900;color:#fff;-webkit-text-stroke:1px rgba(0,0,0,.35);text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 18px var(--pc,#facc15);animation:bbPop .9s ease-out forwards;white-space:nowrap}',
+    '.bb-pop span.big{font-size:calc(40px*var(--fs))}',
+    '@keyframes bbPop{0%{transform:scale(.4);opacity:0}18%{transform:scale(1.25);opacity:1}35%{transform:scale(1)}100%{transform:translateY(-40px) scale(1);opacity:0}}',
+    '.bb-combo{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:calc(14px*var(--fs));color:#f97316;margin:-2px 0 4px}',
+    '.bb-combo i{width:8px;height:8px;border-radius:50%;background:#f97316;display:inline-block}',
+    '.bb-combo i.off{background:var(--line)}',
+    '.bb-extra{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}',
+    '.bb-chip{border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:700;font-size:calc(13px*var(--fs))}',
+    '.bb-chip.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}',
+    '.bb-stats{margin-top:10px;text-align:start;background:var(--surface-2);border-radius:14px;padding:10px 12px}',
+    '.bb-stats h4{margin:2px 0 6px;font-size:calc(14px*var(--fs))}',
+    '.bb-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}',
+    '.bb-stat{background:var(--surface-1,var(--bg));border-radius:10px;padding:6px 8px}',
+    '.bb-stat b{display:block;font-size:calc(17px*var(--fs));color:var(--accent)}',
+    '.bb-stat small{color:var(--ink-2,var(--muted));font-size:calc(11.5px*var(--fs))}',
+    '.bb-mis{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:calc(13px*var(--fs))}',
+    '.bb-mis .st{font-weight:700;white-space:nowrap}',
+    '.bb-mis .st.ok{color:var(--ok,#16a34a)}',
 
     /* Multiplayer Player Avatars & Frames Strip */
     '.gm-players-bar{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:4px 0 8px}',
@@ -352,12 +388,18 @@
     + '    <div class="bb-bar"><span>النقاط: <span id="bbScore" class="bb-score-val">٠</span></span><span id="bbTimerWrap" class="bb-timer-pill hidden">⏱️ <span id="bbTimer">٠٢:٠٠</span></span><span id="bbBestWrap">الأعلى: <span id="bbBest" class="bb-best-val">٠</span> 🏆</span></div>'
     + '    <div id="bbVsBar" class="gm-players-bar hidden"></div>'
     + '    <div id="bbStatus" class="xo-status">اسحب قطعة للوحة أو اضغط لتضعها</div>'
-    + '    <div id="bbBoard" class="bb-board"></div>'
+    + '    <div id="bbComboMeter" class="bb-combo hidden"></div>'
+    + '    <div class="bb-board-wrap"><div id="bbBoard" class="bb-board"></div><div id="bbPop" class="bb-pop"></div></div>'
     + '    <div id="bbTray" class="bb-tray"></div>'
     + '    <div class="btn-pair" style="margin-top:8px">'
     + '      <button type="button" class="m-btn tonal sm" id="btnRestartBb" onclick="restartBlockBlastGame()">إعادة اللعب</button>'
     + '      <button type="button" class="m-btn ghost sm" onclick="exitBlockBlastGame()">خروج</button>'
     + '    </div>'
+    + '    <div id="bbExtraRow" class="bb-extra">'
+    + '      <button type="button" class="bb-chip" id="btnBbDaily" onclick="toggleBbDailyMode()">📅 تحدي اليوم</button>'
+    + '      <button type="button" class="bb-chip" onclick="toggleBbStats()">📊 إحصائياتي ومهامي</button>'
+    + '    </div>'
+    + '    <div id="bbStatsBox" class="bb-stats hidden"></div>'
     + '  </div>'
     + '</div>'
 
@@ -3462,6 +3504,242 @@ function playBbBlastSound(lines, combo){
   }
 }
 
+/* ---------- Block Blast extras: combo chain, rare pieces, daily board, stats ---------- */
+var BB_COMBO_LIFE = 3;               /* moves you get to clear again before the combo ends */
+var bbDaily = false, bbRand = Math.random;
+var bbComboLife = 0, bbRescueUsed = false, bbRoundCounted = false;
+var BB_RAINBOW_SHAPES = [
+  [[0,0]], [[0,0],[0,1]], [[0,0],[1,0]], [[0,0],[0,1],[0,2]], [[0,0],[1,0],[2,0]],
+  [[0,0],[0,1],[1,0],[1,1]], [[0,0],[1,0],[1,1]], [[0,0],[0,1],[0,2],[0,3]]
+];
+var BB_SPECIAL_INFO = {
+  bomb:    { tag: 'قنبلة', hint: 'القنبلة 💣 تمسح ٣×٣ حولها. حطها وين ما تبي، حتى فوق المربعات المليانة' },
+  line:    { tag: 'صاعقة', hint: 'الصاعقة ⚡ تمسح الصف والعمود كاملين. حطها وين ما تبي' },
+  rainbow: { tag: 'قوس قزح', hint: 'قطعة قوس قزح 🌈: اضغطها مرة ثانية تغيّر شكلها، وبعدين حطها' }
+};
+
+function bbSpecialPiece(kind){
+  if(kind === 'bomb') return { cells: [[0,0]], color: 7, special: 'bomb' };
+  if(kind === 'line') return { cells: [[0,0]], color: 8, special: 'line' };
+  var i = Math.floor(bbRand() * BB_RAINBOW_SHAPES.length);
+  return { cells: BB_RAINBOW_SHAPES[i], color: 9, special: 'rainbow', rIdx: i };
+}
+function bbFillRatio(){
+  var n = 0;
+  for(var r = 0; r < 8; r++) for(var c = 0; c < 8; c++) if(bbGrid[r] && bbGrid[r][c] >= 0) n++;
+  return n / 64;
+}
+/* About 1 in 20 pieces is rare, a bit more when the board is crowded */
+function bbMaybeSpecialPiece(){
+  var chance = bbFillRatio() >= 0.6 ? 0.09 : 0.045;
+  if(bbRand() >= chance) return null;
+  var k = bbRand();
+  return bbSpecialPiece(k < 0.4 ? 'bomb' : (k < 0.7 ? 'line' : 'rainbow'));
+}
+function bbSpecialArea(kind, r0, c0){
+  var out = [];
+  if(kind === 'bomb'){
+    for(var r = r0 - 1; r <= r0 + 1; r++) for(var c = c0 - 1; c <= c0 + 1; c++){
+      if(r >= 0 && r < 8 && c >= 0 && c < 8) out.push(r + '_' + c);
+    }
+  }else{
+    for(var i = 0; i < 8; i++){
+      out.push(r0 + '_' + i);
+      if(i !== c0) out.push(i + '_' + c0);
+    }
+  }
+  return out;
+}
+function bbCycleRainbow(piece){
+  piece.rIdx = ((piece.rIdx || 0) + 1) % BB_RAINBOW_SHAPES.length;
+  piece.cells = BB_RAINBOW_SHAPES[piece.rIdx];
+  if(typeof tone === 'function' && soundOn()) tone(880 + piece.rIdx * 40, 0, 0.06, 0.08);
+}
+
+/* Daily board: same seed for everyone on the same day */
+function bbSeededRand(seed){
+  var a = seed >>> 0;
+  return function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function bbDayKey(){
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function bbDailySeed(){
+  var k = 'ourchat-bb-' + bbDayKey(), h = 2166136261;
+  for(var i = 0; i < k.length; i++){ h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function bbSetupDailyBoard(){
+  /* a few starting blocks, never a full row or column */
+  var want = 10 + Math.floor(bbRand() * 6), placed = 0, guard = 0;
+  while(placed < want && guard++ < 400){
+    var r = Math.floor(bbRand() * 8), c = Math.floor(bbRand() * 8);
+    if(bbGrid[r][c] >= 0) continue;
+    bbGrid[r][c] = Math.floor(bbRand() * 7);
+    var rowN = 0, colN = 0;
+    for(var i = 0; i < 8; i++){ if(bbGrid[r][i] >= 0) rowN++; if(bbGrid[i][c] >= 0) colN++; }
+    if(rowN >= 6 || colN >= 6){ bbGrid[r][c] = -1; continue; }
+    placed++;
+  }
+}
+function toggleBbDailyMode(){
+  if(bbMode === 'friend') return;
+  bbDaily = !bbDaily;
+  bbRand = bbDaily ? bbSeededRand(bbDailySeed()) : Math.random;
+  bbSyncDailyUI();
+  bbResetMatch();
+  renderBlockBlastUI();
+}
+function bbSyncDailyUI(){
+  if($('bbTitle')) $('bbTitle').textContent = bbDaily ? 'تحدي اليوم 📅' : 'بلوك بلاست 🧱';
+  if($('btnBbDaily')){
+    $('btnBbDaily').classList.toggle('on', bbDaily);
+    $('btnBbDaily').textContent = bbDaily ? '🧱 اللعب العادي' : '📅 تحدي اليوم';
+  }
+  if($('bbBestWrap')){
+    $('bbBestWrap').innerHTML = bbDaily
+      ? ('أفضل اليوم: <span id="bbBest" class="bb-best-val">٠</span> 📅')
+      : ('الأعلى: <span id="bbBest" class="bb-best-val">٠</span> 🏆');
+  }
+}
+
+/* Personal stats and today's progress, kept on this phone */
+function bbStatsKey(){ var u = _stUser(); return u ? ('ourchat_bb_stats_' + u) : ''; }
+function bbGetStats(){
+  var k = bbStatsKey(), st = null;
+  if(k){ try{ st = JSON.parse(lsGet(k) || 'null'); }catch(e){} }
+  st = st && typeof st === 'object' ? st : {};
+  ['rounds','maxCombo','lines','specials','days','challengeWins'].forEach(function(f){ st[f] = Math.max(0, parseInt(st[f], 10) || 0); });
+  if(!st.lastDay) st.lastDay = '';
+  if(!st.today || st.today.day !== bbDayKey()) st.today = { day: bbDayKey(), rounds: 0, maxCombo: 0, beat: 0, dailyBest: 0 };
+  return st;
+}
+function bbSaveStats(st){ var k = bbStatsKey(); if(k && !isGuestMode) lsSet(k, JSON.stringify(st)); }
+function bbGetDailyBest(){ return bbGetStats().today.dailyBest || 0; }
+function bbNoteRoundStart(){
+  if(bbRoundCounted) return;
+  bbRoundCounted = true;
+  var st = bbGetStats();
+  st.rounds++; st.today.rounds++;
+  if(st.lastDay !== bbDayKey()){ st.days++; st.lastDay = bbDayKey(); }
+  bbSaveStats(st);
+  bbMissionNudge();
+}
+function bbNoteLines(n){ var st = bbGetStats(); st.lines += n; bbSaveStats(st); }
+function bbNoteSpecialUsed(){ var st = bbGetStats(); st.specials++; bbSaveStats(st); }
+function bbNoteCombo(cmb){
+  var st = bbGetStats(), changed = false;
+  if(cmb > st.maxCombo){ st.maxCombo = cmb; changed = true; }
+  if(cmb > st.today.maxCombo){ st.today.maxCombo = cmb; changed = true; }
+  if(changed){ bbSaveStats(st); if(cmb === 5) bbMissionNudge(); }
+}
+function bbNoteGameOver(){
+  if(!bbDaily) return;
+  var st = bbGetStats();
+  if(bbScore > (st.today.dailyBest || 0)){ st.today.dailyBest = bbScore; bbSaveStats(st); }
+}
+function bbNoteChallengeWin(){
+  if(bbWinCounted) return;
+  bbWinCounted = true;
+  var st = bbGetStats();
+  st.challengeWins++; st.today.beat = 1;
+  bbSaveStats(st);
+  bbMissionNudge();
+}
+/* Today's three Block Blast missions (stars are claimed from the missions list) */
+function bbDailyMissions(){
+  var st = bbGetStats(), d = st.today.day;
+  return [
+    { id: 'bbd_r3_' + d, title: 'العب ٣ جولات بلوك بلاست 🧱', stars: 10, cur: Math.min(3, st.today.rounds), target: 3 },
+    { id: 'bbd_c5_' + d, title: 'حقق كومبو ×٥ في بلوك بلاست 🔥', stars: 20, cur: Math.min(5, st.today.maxCombo), target: 5 },
+    { id: 'bbd_w1_' + d, title: 'افز على صديق في تحدي بلوك بلاست 🏆', stars: 25, cur: Math.min(1, st.today.beat), target: 1 }
+  ];
+}
+function bbMissionNudge(){
+  if(typeof refreshStarsUI === 'function') refreshStarsUI();
+  var ready = bbDailyMissions().filter(function(m){
+    return m.cur >= m.target && !(typeof getClaimedMissionsMap === 'function' && getClaimedMissionsMap()[m.id]);
+  });
+  if(ready.length && typeof toast === 'function') toast('خلصت مهمة اليوم: ' + ready[0].title + ' ⭐', 'ok');
+  if($('bbStatsBox') && !$('bbStatsBox').classList.contains('hidden')) renderBbStats();
+}
+function toggleBbStats(){
+  var box = $('bbStatsBox'); if(!box) return;
+  var show = box.classList.contains('hidden');
+  box.classList.toggle('hidden', !show);
+  if(show) renderBbStats();
+}
+function claimBbMission(id){
+  if(typeof claimStoreMission === 'function') claimStoreMission(id);
+  renderBbStats();
+}
+function renderBbStats(){
+  var box = $('bbStatsBox'); if(!box) return;
+  var st = bbGetStats();
+  var claimed = (typeof getClaimedMissionsMap === 'function') ? getClaimedMissionsMap() : {};
+  var cell = function(v, l){ return '<div class="bb-stat"><b>' + arDigits(v) + '</b><small>' + l + '</small></div>'; };
+  var h = '<h4>📊 إحصائياتك</h4><div class="bb-stat-grid">'
+    + cell(getBlockBlastBestScore(), 'أعلى نتيجة')
+    + cell(st.challengeWins, 'فوز في التحديات')
+    + cell('×' + st.maxCombo, 'أطول كومبو')
+    + cell(st.days, 'يوم لعبت فيه')
+    + cell(st.rounds, 'جولة')
+    + cell(st.today.dailyBest || 0, 'أفضل نتيجة في تحدي اليوم')
+    + '</div><h4>🎯 مهام اليوم</h4>';
+  h += bbDailyMissions().map(function(m){
+    var done = m.cur >= m.target, got = !!claimed[m.id];
+    var right = got ? '<span class="st ok">استلمت ✓</span>'
+      : (done ? '<button type="button" class="m-btn tonal sm" onclick="claimBbMission(\'' + m.id + '\')">استلم ⭐' + arDigits(m.stars) + '</button>'
+              : '<span class="st">' + arDigits(m.cur) + ' / ' + arDigits(m.target) + '</span>');
+    return '<div class="bb-mis"><span>' + esc(m.title) + '</span>' + right + '</div>';
+  }).join('');
+  box.innerHTML = h;
+}
+
+/* Combo meter, popups and sounds */
+function bbRenderComboMeter(){
+  var el = $('bbComboMeter'); if(!el) return;
+  if(bbCombo < 2 || bbOver){ el.classList.add('hidden'); el.innerHTML = ''; return; }
+  var dots = '';
+  for(var i = 0; i < BB_COMBO_LIFE; i++) dots += '<i' + (i < bbComboLife ? '' : ' class="off"') + '></i>';
+  el.innerHTML = '🔥 كومبو ×' + arDigits(bbCombo) + ' ' + dots;
+  el.classList.remove('hidden');
+  if($('bbBest') && bbDaily) $('bbBest').textContent = arDigits(Math.max(bbScore, bbGetDailyBest()));
+}
+function bbShowPop(text, combo, big){
+  var pop = $('bbPop'); if(!pop) return;
+  var colors = ['#facc15', '#facc15', '#fb923c', '#f97316', '#ef4444', '#e11d48', '#a855f7'];
+  var span = document.createElement('span');
+  span.textContent = text;
+  if(big || combo >= 4) span.className = 'big';
+  span.style.setProperty('--pc', colors[Math.min(colors.length - 1, Math.max(0, combo || 0))]);
+  pop.innerHTML = '';
+  pop.appendChild(span);
+  setTimeout(function(){ if(span.parentNode === pop) pop.removeChild(span); }, 950);
+  var bd = $('bbBoard');
+  if(bd && (combo >= 3 || big) && !(typeof isRocketMode === 'function' && isRocketMode())){
+    bd.classList.remove('shake'); void bd.offsetWidth; bd.classList.add('shake');
+    setTimeout(function(){ bd.classList.remove('shake'); }, 400);
+  }
+  if(navigator.vibrate && combo >= 3){ try{ navigator.vibrate(combo >= 5 ? [30, 40, 60] : 30); }catch(e){} }
+}
+function playBbBoomSound(kind){
+  if(typeof tone !== 'function' || !soundOn()) return;
+  if(kind === 'bomb'){ tone(110, 0, 0.3, 0.2); tone(70, 0.05, 0.35, 0.18); tone(440, 0.12, 0.12, 0.08); }
+  else { tone(1200, 0, 0.08, 0.12); tone(900, 0.06, 0.1, 0.12); tone(1500, 0.12, 0.14, 0.1); }
+}
+function playBbCriticalSound(){
+  if(typeof tone !== 'function' || !soundOn()) return;
+  tone(660, 0, 0.12, 0.12); tone(660, 0.18, 0.12, 0.12); tone(990, 0.36, 0.2, 0.14);
+}
+
 function bbShapeDims(cells){
   var maxR = 0, maxC = 0;
   cells.forEach(function(pt){
@@ -3480,12 +3758,21 @@ function bbCanPlace(cells, r0, c0){
   return true;
 }
 
+/* Bombs and lightning go on any square, full or empty */
+function bbCanPlaceP(piece, r0, c0){
+  if(!piece) return false;
+  if(piece.special === 'bomb' || piece.special === 'line'){
+    return r0 >= 0 && r0 < 8 && c0 >= 0 && c0 < 8;
+  }
+  return bbCanPlace(piece.cells, r0, c0);
+}
+
 function bbPieceFitsAnywhere(piece){
   if(!piece) return false;
   var d = bbShapeDims(piece.cells);
   for(var r = 0; r <= 8 - d.rows; r++){
     for(var c = 0; c <= 8 - d.cols; c++){
-      if(bbCanPlace(piece.cells, r, c)) return true;
+      if(bbCanPlaceP(piece, r, c)) return true;
     }
   }
   return false;
@@ -3493,13 +3780,25 @@ function bbPieceFitsAnywhere(piece){
 
 function bbMakeRandomPiece(preferSmall){
   var pool = preferSmall ? BB_SHAPES.slice(0, 17) : BB_SHAPES;
-  var cells = pool[Math.floor(Math.random() * pool.length)];
-  var color = Math.floor(Math.random() * 7);
+  if(!preferSmall){
+    var sp = bbMaybeSpecialPiece();
+    if(sp) return sp;
+  }
+  var cells = pool[Math.floor(bbRand() * pool.length)];
+  var color = Math.floor(bbRand() * 7);
   return { cells: cells, color: color };
 }
 
 function bbRefillTray(){
   bbTray = [bbMakeRandomPiece(false), bbMakeRandomPiece(false), bbMakeRandomPiece(false)];
+  /* at most one rare piece in a set */
+  var seenSp = false;
+  for(var si = 0; si < 3; si++){
+    if(bbTray[si].special){
+      if(seenSp) bbTray[si] = { cells: BB_SHAPES[Math.floor(bbRand() * BB_SHAPES.length)], color: Math.floor(bbRand() * 7) };
+      seenSp = true;
+    }
+  }
   var anyFits = bbTray.some(bbPieceFitsAnywhere);
   if(!anyFits){
     for(var tries = 0; tries < 25; tries++){
@@ -3513,10 +3812,15 @@ function bbRefillTray(){
 function startBlockBlastGame(){
   cleanupBbChannel();
   bbMode = 'solo';
+  bbDaily = false;
+  bbRand = Math.random;
   bbSessionId = null;
   bbPlayers = [gmMyPlayerInfo()];
   bbScoresMap = {};
   if($('bbTitle')) $('bbTitle').textContent = 'بلوك بلاست 🧱';
+  if($('bbExtraRow')) $('bbExtraRow').classList.remove('hidden');
+  if($('bbStatsBox')) $('bbStatsBox').classList.add('hidden');
+  bbSyncDailyUI();
   if($('bbTimerWrap')) $('bbTimerWrap').classList.add('hidden');
   if($('bbBestWrap')) $('bbBestWrap').classList.remove('hidden');
   if($('bbVsBar')) $('bbVsBar').classList.add('hidden');
@@ -3531,6 +3835,10 @@ function startBlockBlastGame(){
 function startFriendBlockBlastGame(sessId, isHost, roster){
   cleanupBbChannel();
   bbMode = 'friend';
+  bbDaily = false;
+  bbRand = Math.random;
+  if($('bbExtraRow')) $('bbExtraRow').classList.add('hidden');
+  if($('bbStatsBox')) $('bbStatsBox').classList.add('hidden');
   bbSessionId = sessId;
   bbPlayers = roster || [gmMyPlayerInfo()];
   bbScoresMap = {};
@@ -3583,6 +3891,7 @@ function bbFinishTwoMinChallenge(){
     : (iWon ? ('انتهى الوقت! مبروك فزت بالمركز الأول (' + arDigits(bbScore) + ' نقطة) 🎉') : ('انتهى الوقت! فاز ' + (winnerObj ? winnerObj.name : 'الخصم') + ' (' + arDigits(bestVal) + ' نقطة)'));
   if($('bbStatus')) $('bbStatus').textContent = msg;
   if(iWon && bbMode === 'friend') recordStoreGameWin('blockblast', true, gmOpponentFrom(bbPlayers));
+  if(iWon && bbMode === 'friend') bbNoteChallengeWin();
   renderBlockBlastUI();
 }
 
@@ -3617,19 +3926,31 @@ function bbResetMatch(){
   bbClearEmptyBoardOnly();
   bbScore = 0;
   bbCombo = 0;
+  bbComboLife = 0;
+  bbRescueUsed = false;
+  bbRoundCounted = false;
   bbOver = false;
   bbWinCounted = false;
   bbHoverAnchor = null;
+  if(bbDaily) bbSetupDailyBoard();
   bbRefillTray();
   if($('bbStatus')){
     $('bbStatus').textContent = (bbMode === 'friend')
       ? 'اجمع أكبر عدد نقاط خلال دقيقتين ⏱️!'
-      : 'اسحب قطعة للوحة أو اضغط لتضعها';
+      : (bbDaily ? 'لوحة اليوم نفسها عند الكل 📅 حاول تجيب أعلى نتيجة!' : 'اسحب قطعة للوحة أو اضغط لتضعها');
   }
+  bbRenderComboMeter();
+  var bdEl = $('bbBoard'); if(bdEl) bdEl.classList.remove('critical');
 }
 
 function bbPreviewInfo(piece, r0, c0){
-  if(!piece || r0 == null || c0 == null || !bbCanPlace(piece.cells, r0, c0)) return null;
+  if(!piece || r0 == null || c0 == null || !bbCanPlaceP(piece, r0, c0)) return null;
+  if(piece.special === 'bomb' || piece.special === 'line'){
+    var cl = {};
+    bbSpecialArea(piece.special, r0, c0).forEach(function(k){ cl[k] = true; });
+    var ps = {}; ps[r0 + '_' + c0] = true;
+    return { prevSet: ps, clearRows: {}, clearCols: {}, clearCells: cl, color: piece.color };
+  }
   var prevSet = {};
   piece.cells.forEach(function(pt){ prevSet[(r0 + pt[0]) + '_' + (c0 + pt[1])] = true; });
   var clearRows = {}, clearCols = {};
@@ -3671,12 +3992,14 @@ function renderBlockBlastBoard(blastingMap){
       var cls = 'bb-cell';
       if(blastingMap && blastingMap[k] != null){
         cls += ' filled bb-c' + blastingMap[k] + ' blasting';
+      }else if(prev && prev.prevSet[k] && prev.clearCells){
+        cls += ' filled bb-c' + prev.color + ' prev-ok';
       }else if(val >= 0){
         cls += ' filled bb-c' + val;
       }else if(prev && prev.prevSet[k]){
         cls += ' filled bb-c' + prev.color + ' prev-ok';
       }
-      if(prev && (prev.clearRows[r] || prev.clearCols[c])){
+      if(prev && (prev.clearRows[r] || prev.clearCols[c] || (prev.clearCells && prev.clearCells[k]))){
         cls += ' prev-clear';
       }
       html += '<div class="' + cls + '" data-r="' + r + '" data-c="' + c + '" onclick="onBbBoardClick(' + r + ',' + c + ')" onmouseenter="onBbBoardHover(' + r + ',' + c + ')"></div>';
@@ -3705,17 +4028,19 @@ function renderBlockBlastTray(){
     }
     var isSel = (bbSelSlot === idx);
     var isDraggingThis = !!(bbDragState && bbDragState.slotIdx === idx);
-    var cls = 'bb-slot' + (isSel ? ' sel' : '') + (!fits ? ' unfit' : '');
+    var cls = 'bb-slot' + (isSel ? ' sel' : '') + (!fits ? ' unfit' : '') + (piece.special ? ' rare' : '');
     var sty = isDraggingThis ? ' style="opacity:.25"' : '';
+    var tag = piece.special ? '<span class="bb-rare-tag">' + BB_SPECIAL_INFO[piece.special].tag + '</span>' : '';
     return '<div class="' + cls + '"' + sty + ' onpointerdown="onBbSlotPointerDown(event,' + idx + ')">'
       + '<div class="bb-mini" style="grid-template-columns:repeat(' + d.cols + ',14px)">' + cellsHtml + '</div>'
-      + '</div>';
+      + tag + '</div>';
   }).join('');
 }
 
 function renderBlockBlastUI(blastingMap){
   if($('bbScore')) $('bbScore').textContent = arDigits(bbScore);
-  if($('bbBest')) $('bbBest').textContent = arDigits(Math.max(bbScore, getBlockBlastBestScore()));
+  bbRenderComboMeter();
+  if($('bbBest')) $('bbBest').textContent = arDigits(Math.max(bbScore, bbDaily ? bbGetDailyBest() : getBlockBlastBestScore()));
   if(bbMode === 'friend') renderBbVsBar();
   renderBlockBlastBoard(blastingMap);
   renderBlockBlastTray();
@@ -3725,8 +4050,8 @@ function bbAnchorForTap(piece, r, c){
   var d = bbShapeDims(piece.cells);
   var r0 = Math.max(0, Math.min(8 - d.rows, r - Math.floor((d.rows - 1) / 2)));
   var c0 = Math.max(0, Math.min(8 - d.cols, c - Math.floor((d.cols - 1) / 2)));
-  if(bbCanPlace(piece.cells, r0, c0)) return { r: r0, c: c0 };
-  if(bbCanPlace(piece.cells, r, c)) return { r: r, c: c };
+  if(bbCanPlaceP(piece, r0, c0)) return { r: r0, c: c0 };
+  if(bbCanPlaceP(piece, r, c)) return { r: r, c: c };
   return null;
 }
 
@@ -3773,12 +4098,12 @@ function bbAnchorFromClientXY(piece, cx, cy){
   var cFloat = (cx - (rect.left + pad)) / cellW - d.cols / 2;
   var rFloat = (cy - (rect.top + pad)) / cellH - d.rows / 2;
   var r0 = Math.round(rFloat), c0 = Math.round(cFloat);
-  if(bbCanPlace(piece.cells, r0, c0)) return { r: r0, c: c0 };
+  if(bbCanPlaceP(piece, r0, c0)) return { r: r0, c: c0 };
   var best = null, bestDist = 999;
   for(var dr = -1; dr <= 1; dr++){
     for(var dc = -1; dc <= 1; dc++){
       var rr = r0 + dr, cc = c0 + dc;
-      if(bbCanPlace(piece.cells, rr, cc)){
+      if(bbCanPlaceP(piece, rr, cc)){
         var dist = Math.hypot(rr - rFloat, cc - cFloat);
         if(dist < bestDist && dist <= 1.15){ bestDist = dist; best = { r: rr, c: cc }; }
       }
@@ -3857,7 +4182,21 @@ function bbEnsureGlobalDragListeners(){
     if(st.anchor && st.moved){
       bbCommitPlace(st.slotIdx, st.anchor.r, st.anchor.c);
     }else if(!st.moved){
+      var tp = bbTray[st.slotIdx];
+      if(tp && tp.special === 'rainbow' && bbSelSlot === st.slotIdx){
+        bbCycleRainbow(tp);
+        bbHoverAnchor = null;
+        if($('bbStatus') && !bbOver) $('bbStatus').textContent = 'قطعة قوس قزح 🌈 غيّرت شكلها. اضغطها مرة ثانية لشكل ثاني';
+        renderBlockBlastUI();
+        return;
+      }
       bbSelSlot = (bbSelSlot === st.slotIdx) ? -1 : st.slotIdx;
+      if(tp && tp.special && bbSelSlot >= 0){
+        bbHoverAnchor = null;
+        if($('bbStatus') && !bbOver) $('bbStatus').textContent = BB_SPECIAL_INFO[tp.special].hint;
+        renderBlockBlastUI();
+        return;
+      }
       bbHoverAnchor = null;
       if($('bbStatus') && !bbOver){
         $('bbStatus').textContent = bbSelSlot >= 0 ? 'اضغط على المكان المناسب في اللوحة لوضع القطعة' : 'اسحب قطعة للوحة أو اضغط لتضعها';
@@ -3874,63 +4213,101 @@ function bbEnsureGlobalDragListeners(){
 function bbCommitPlace(slotIdx, r0, c0){
   if(bbOver) return;
   var piece = bbTray[slotIdx];
-  if(!piece || !bbCanPlace(piece.cells, r0, c0)) return;
-  piece.cells.forEach(function(pt){
-    bbGrid[r0 + pt[0]][c0 + pt[1]] = piece.color;
-  });
+  if(!piece || !bbCanPlaceP(piece, r0, c0)) return;
   bbTray[slotIdx] = null;
   bbSelSlot = -1;
   bbHoverAnchor = null;
-  bbScore += piece.cells.length;
+  bbNoteRoundStart();
 
-  var fullRows = [], fullCols = [];
-  for(var r = 0; r < 8; r++){
-    var okR = true;
-    for(var c = 0; c < 8; c++) if(bbGrid[r][c] < 0){ okR = false; break; }
-    if(okR) fullRows.push(r);
-  }
-  for(var c2 = 0; c2 < 8; c2++){
-    var okC = true;
-    for(var r2 = 0; r2 < 8; r2++) if(bbGrid[r2][c2] < 0){ okC = false; break; }
-    if(okC) fullCols.push(c2);
-  }
+  var blastingMap = null, cleared = false;
 
-  var lines = fullRows.length + fullCols.length;
-  var blastingMap = null;
-
-  if(lines > 0){
-    bbCombo++;
+  if(piece.special === 'bomb' || piece.special === 'line'){
+    /* Rare pieces: wipe an area, full or empty */
     blastingMap = {};
-    fullRows.forEach(function(rr){
-      for(var cc = 0; cc < 8; cc++){
-        blastingMap[rr + '_' + cc] = bbGrid[rr][cc];
-        bbGrid[rr][cc] = -1;
-      }
+    var hit = 0;
+    bbSpecialArea(piece.special, r0, c0).forEach(function(k){
+      var pr = +k.split('_')[0], pc = +k.split('_')[1];
+      if(bbGrid[pr][pc] >= 0){ blastingMap[k] = bbGrid[pr][pc]; hit++; }
+      bbGrid[pr][pc] = -1;
     });
-    fullCols.forEach(function(cc2){
-      for(var rr2 = 0; rr2 < 8; rr2++){
-        if(bbGrid[rr2][cc2] >= 0) blastingMap[rr2 + '_' + cc2] = bbGrid[rr2][cc2];
-        bbGrid[rr2][cc2] = -1;
-      }
-    });
-    var bonus = lines * 12 * lines + (bbCombo > 1 ? bbCombo * 15 : 0);
-    var isEmpty = true;
-    for(var er = 0; er < 8 && isEmpty; er++) for(var ec = 0; ec < 8; ec++) if(bbGrid[er][ec] >= 0){ isEmpty = false; break; }
-    if(isEmpty) bonus += 200;
-    bbScore += bonus;
-    playBbBlastSound(lines, bbCombo);
-    var msg = isEmpty
-      ? ('تصفير كامل للوحة! +' + arDigits(bonus) + ' 💥')
-      : (lines > 1 ? ('تفجير رائع (' + arDigits(lines) + ' خطوط)! +' + arDigits(bonus) + ' 🔥') : ('تفجير خط! +' + arDigits(bonus) + ' ✨'));
-    if(bbCombo > 1 && !isEmpty) msg += ' (كومبو ×' + arDigits(bbCombo) + ')';
-    if($('bbStatus')) $('bbStatus').textContent = msg;
+    blastingMap[r0 + '_' + c0] = piece.color;
+    cleared = true;
+    bbCombo++;
+    bbComboLife = BB_COMBO_LIFE;
+    var spPts = (5 + hit * 3) * Math.max(1, bbCombo);
+    bbScore += spPts;
+    bbNoteSpecialUsed();
+    playBbBoomSound(piece.special);
+    bbShowPop(piece.special === 'bomb' ? ('بوم! 💣 +' + arDigits(spPts)) : ('صاعقة! ⚡ +' + arDigits(spPts)), bbCombo);
+    if($('bbStatus')) $('bbStatus').textContent = (piece.special === 'bomb' ? 'القنبلة مسحت ' : 'الصاعقة مسحت ') + arDigits(hit) + ' مربع!' + (bbCombo > 1 ? (' كومبو ×' + arDigits(bbCombo) + ' 🔥') : '');
   }else{
-    bbCombo = 0;
-    playBbPlaceSound();
-    if($('bbStatus')) $('bbStatus').textContent = 'اسحب قطعة للوحة أو اضغط لتضعها';
-  }
+    piece.cells.forEach(function(pt){
+      bbGrid[r0 + pt[0]][c0 + pt[1]] = piece.color;
+    });
+    bbScore += piece.cells.length;
 
-  saveBlockBlastBestScore(bbScore);
+    var fullRows = [], fullCols = [];
+    for(var r = 0; r < 8; r++){
+      var okR = true;
+      for(var c = 0; c < 8; c++) if(bbGrid[r][c] < 0){ okR = false; break; }
+      if(okR) fullRows.push(r);
+    }
+    for(var c2 = 0; c2 < 8; c2++){
+      var okC = true;
+      for(var r2 = 0; r2 < 8; r2++) if(bbGrid[r2][c2] < 0){ okC = false; break; }
+      if(okC) fullCols.push(c2);
+    }
+    var lines = fullRows.length + fullCols.length;
+
+    if(lines > 0){
+      cleared = true;
+      bbCombo++;
+      bbComboLife = BB_COMBO_LIFE;
+      blastingMap = {};
+      fullRows.forEach(function(rr){
+        for(var cc = 0; cc < 8; cc++){
+          blastingMap[rr + '_' + cc] = bbGrid[rr][cc];
+          bbGrid[rr][cc] = -1;
+        }
+      });
+      fullCols.forEach(function(cc2){
+        for(var rr2 = 0; rr2 < 8; rr2++){
+          if(bbGrid[rr2][cc2] >= 0) blastingMap[rr2 + '_' + cc2] = bbGrid[rr2][cc2];
+          bbGrid[rr2][cc2] = -1;
+        }
+      });
+      var mult = Math.max(1, bbCombo);
+      var bonus = 10 * lines * lines * mult;
+      var isEmpty = true;
+      for(var er = 0; er < 8 && isEmpty; er++) for(var ec = 0; ec < 8; ec++) if(bbGrid[er][ec] >= 0){ isEmpty = false; break; }
+      if(isEmpty) bonus += 300;
+      bbScore += bonus;
+      bbNoteLines(lines);
+      playBbBlastSound(lines, bbCombo);
+      var msg = isEmpty
+        ? ('تصفير كامل للوحة! +' + arDigits(bonus) + ' 💥')
+        : (lines > 1 ? ('تفجير رائع (' + arDigits(lines) + ' خطوط)! +' + arDigits(bonus) + ' 🔥') : ('تفجير خط! +' + arDigits(bonus) + ' ✨'));
+      if(bbCombo > 1) msg += ' (كومبو ×' + arDigits(bbCombo) + ')';
+      if($('bbStatus')) $('bbStatus').textContent = msg;
+      bbShowPop(bbCombo > 1 ? ('كومبو ×' + arDigits(bbCombo)) : ('+' + arDigits(bonus)), bbCombo, isEmpty);
+    }else{
+      if(bbComboLife > 0){
+        bbComboLife--;
+        if(bbComboLife === 0) bbCombo = 0;
+      }else{
+        bbCombo = 0;
+      }
+      playBbPlaceSound();
+      if($('bbStatus')){
+        $('bbStatus').textContent = (bbCombo > 0)
+          ? ('الكومبو ×' + arDigits(bbCombo) + ' باقي له ' + arDigits(bbComboLife) + ' حركة. فجّر خط عشان يكبر 🔥')
+          : 'اسحب قطعة للوحة أو اضغط لتضعها';
+      }
+    }
+  }
+  if(cleared) bbNoteCombo(bbCombo);
+
+  if(!bbDaily) saveBlockBlastBestScore(bbScore);
   if(bbMode === 'friend'){
     bbBroadcastMyScore(false);
   }
@@ -3940,15 +4317,38 @@ function bbCommitPlace(slotIdx, r0, c0){
   }
 
   var canContinue = bbTray.some(function(p){ return p && bbPieceFitsAnywhere(p); });
+  if(!canContinue && !bbRescueUsed){
+    /* اللحظة الحرجة: one rescue bomb per board */
+    bbRescueUsed = true;
+    var slot = -1;
+    for(var si2 = 0; si2 < 3; si2++){ if(!bbTray[si2]){ slot = si2; break; } }
+    if(slot < 0) slot = 0;
+    bbTray[slot] = bbSpecialPiece('bomb');
+    canContinue = true;
+    if($('bbStatus')) $('bbStatus').textContent = '⚠️ اللحظة الحرجة! جتك قنبلة 💣 تنقذك. حطها وين ما تبي';
+    var bdc = $('bbBoard'); if(bdc) bdc.classList.add('critical');
+    playBbCriticalSound();
+  }else if(canContinue){
+    var bdn = $('bbBoard'); if(bdn) bdn.classList.remove('critical');
+  }
   if(!canContinue){
     if(bbMode === 'friend'){
       /* In 2-minute friend challenge, clear board with a fresh set so you can keep racing! */
       bbClearEmptyBoardOnly();
+      bbRescueUsed = false;
+      bbCombo = 0; bbComboLife = 0;
       bbRefillTray();
-      if($('bbStatus')) $('bbStatus').textContent = 'امتلأت اللوحة! لوحة جديدة — واصل جمع النقاط ⏱️';
+      var bdf = $('bbBoard'); if(bdf) bdf.classList.remove('critical');
+      if($('bbStatus')) $('bbStatus').textContent = 'امتلأت اللوحة! لوحة جديدة، واصل جمع النقاط ⏱️';
     }else{
       bbOver = true;
-      if($('bbStatus')) $('bbStatus').textContent = 'انتهت اللعبة! نتيجتك: ' + arDigits(bbScore) + ' نقطة 🧱';
+      var dayBestBefore = bbDaily ? bbGetDailyBest() : 0;
+      bbNoteGameOver();
+      if($('bbStatus')){
+        $('bbStatus').textContent = bbDaily
+          ? ('انتهى تحدي اليوم! نتيجتك ' + arDigits(bbScore) + (bbScore > dayBestBefore ? ' (أفضل نتيجة لك اليوم 🎉)' : (' وأفضل نتيجة لك اليوم ' + arDigits(dayBestBefore))))
+          : ('انتهت اللعبة! نتيجتك: ' + arDigits(bbScore) + ' نقطة 🧱');
+      }
       if(typeof tone === 'function' && soundOn()) tone(240, 0, 0.28, 0.14);
     }
   }
@@ -3961,6 +4361,7 @@ function bbCommitPlace(slotIdx, r0, c0){
 
 function restartBlockBlastGame(){
   if(bbMode === 'friend') return;
+  if(bbDaily) bbRand = bbSeededRand(bbDailySeed());
   bbResetMatch();
   renderBlockBlastUI();
 }

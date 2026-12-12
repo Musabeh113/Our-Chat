@@ -813,6 +813,10 @@ function getStoreMissionsList(){
     ]
   }, buys, claimed));
 
+  if(typeof bbDailyMissions === 'function'){
+    bbDailyMissions().forEach(function(m){ m.claimed = !!claimed[m.id]; list.push(m); });
+  }
+
   list.push({ id:'set_av',  title:'ضع صورة لحسابك الشخصي', stars:10, cur:hasAv ? 1 : 0, target:1, claimed:!!claimed['set_av'] });
   list.push({ id:dailyId,   title:'مكافأة الدخول اليومي',   stars:10, cur:1,             target:1, claimed:!!claimed[dailyId] });
 
