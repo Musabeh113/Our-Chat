@@ -28,8 +28,8 @@ function qrArtSave(pal,shape,frame){
 }
 /* إطار المربع: بطاقة، كف ملونة مرسومة، أو رسمة الكف الفنية */
 var QR_ARTS={
-  art:  {src:'./img/qr-hand-art.jpg',  name:'الكف الفنية', P:320,px:198,py:383,nameY:876,codeY:924,ink:null,halo:'#fff'},
-  night:{src:'./img/qr-hand-night.jpg',name:'كف الليل',    P:300,px:202,py:412,nameY:878,codeY:926,ink:'#fff',halo:'#0d1430'}
+  art:  {src:'./img/qr-hand-art.jpg',  name:'الكف الفنية', P:320,px:202,py:383,nameY:876,codeY:924,ink:null,halo:'#fff'},
+  night:{src:'./img/qr-hand-night.jpg',name:'كف الليل',    P:300,px:218,py:412,nameY:878,codeY:926,ink:'#fff',halo:'#0d1430'}
 };
 var QR_FRAMES=['card','hand','art','night'],QR_FRAME_NAMES={card:'',hand:'في الكف',art:QR_ARTS.art.name,night:QR_ARTS.night.name};
 var qrArtArtImgs={},qrArtArtFail={};
@@ -42,6 +42,8 @@ function qrArtLoadArt(id,cb){
 }
 /* كف يد يمنى تلوّح، والمربع في وسطها */
 function qrArtHand(ctx,pal){
+  // يد يمنى كما يشوفها صاحبها: الإبهام على اليمين
+  ctx.save();ctx.translate(720,0);ctx.scale(-1,1);
   var g=qrArtGrad(ctx,60,20,640,820,pal.ink);
   function hand(){
     ctx.beginPath();
@@ -68,6 +70,7 @@ function qrArtHand(ctx,pal){
     else ctx.arc(a[0]+a[2],a[1],a[2],Math.PI*1.02,Math.PI*1.38);
     ctx.stroke();
   });
+  ctx.restore();
   ctx.restore();
 }
 
