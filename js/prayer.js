@@ -131,11 +131,39 @@ function prayerTick(){
   });
   updatePrayerPill();
 }
+/* تنبيه الصلاة إضافة اختيارية: ما تبان في «حسابي» إلا لمن يضيفها من المتجر */
+var PRAYER_ADDON_KEY='ourchat_addon_prayer';
+function prayerAddonOn(){
+  if(lsGet(PRAYER_ADDON_KEY)==='1')return true;
+  /* اللي شغّله قبل لا يصير إضافة، نخليه عنده */
+  if(getPrayerPrefs().on){lsSet(PRAYER_ADDON_KEY,'1');return true}
+  return false;
+}
+function addPrayerAddon(){
+  lsSet(PRAYER_ADDON_KEY,'1');
+  renderPrayerSection();
+  if(typeof renderStoreAddons==='function')renderStoreAddons();
+  toast('🕌 انضاف تنبيه الصلاة. تلقاه في «حسابي»','ok',{action:'افتح',onAction:openPrayerInProfile});
+}
+async function removePrayerAddon(){
+  var ok=(typeof uiConfirm==='function')?await uiConfirm('تشيل تنبيه الصلاة؟','يختفي من «حسابي» ويوقف التنبيه. تقدر ترجعه من المتجر وقت ما تبي.','شيله',true,'close'):true;
+  if(!ok)return;
+  var p=getPrayerPrefs();p.on=false;savePrayerPrefs(p);
+  lsDel(PRAYER_ADDON_KEY);
+  startPrayerWatch();renderPrayerSection();
+  if(typeof renderStoreAddons==='function')renderStoreAddons();
+  toast('شلنا تنبيه الصلاة','ok');
+}
+function openPrayerInProfile(){
+  if(typeof hideModal==='function')hideModal('starsThemeModal');
+  if(typeof toggleMyProfile==='function')toggleMyProfile(true);
+  setTimeout(function(){var s=$('prayerSec');if(s&&s.scrollIntoView)s.scrollIntoView({behavior:'smooth',block:'start'})},250);
+}
 function startPrayerWatch(){
   if(prayerTimer){clearInterval(prayerTimer);prayerTimer=null}
   var p=getPrayerPrefs();
   updatePrayerPill();
-  if(!p.on)return;
+  if(!p.on||!prayerAddonOn())return;
   prayerTimer=setInterval(prayerTick,20000);
   prayerTick();
 }
@@ -175,6 +203,7 @@ function setPrayerCity(v){
 function setPrayerKind(kind,on){var p=getPrayerPrefs();p[kind]=!!on;savePrayerPrefs(p);renderPrayerSection()}
 function setPrayerIq(id,v){var p=getPrayerPrefs();p.iq[id]=Math.max(0,Math.min(60,parseInt(v,10)||0));savePrayerPrefs(p);renderPrayerSection()}
 function renderPrayerSection(){
+  var sec=$('prayerSec');if(sec)sec.classList.toggle('hidden',!prayerAddonOn());
   var box=$('prayerBox');if(!box)return;
   var p=getPrayerPrefs();
   var tg=$('prayerToggle');if(tg)tg.checked=p.on;
@@ -202,5 +231,18 @@ function renderPrayerSection(){
     +'<div class="set-row"><div class="sr-txt">تنبيه الأذان</div><label class="switch" aria-label="تنبيه الأذان"><input type="checkbox"'+(p.adhan?' checked':'')+' onchange="setPrayerKind(\'adhan\',this.checked)"><span></span></label></div>'
     +'<div class="set-row"><div class="sr-txt">تنبيه الإقامة</div><label class="switch" aria-label="تنبيه الإقامة"><input type="checkbox"'+(p.iqama?' checked':'')+' onchange="setPrayerKind(\'iqama\',this.checked)"><span></span></label></div>'
     +'<div class="look-hint">التنبيه يوصلك والتطبيق مفتوح أو في الخلفية. إذا قفلته كامل، ما يوصل للحين.</div>';
+}
+/* بطاقة الإضافة في المتجر */
+function renderStoreAddons(){
+  var box=$('storeAddonsList');if(!box)return;
+  var on=prayerAddonOn();
+  box.innerHTML='<div class="shop-perk-card" style="cursor:default">'
+    +'<div style="display:flex;align-items:center;gap:10px;min-width:0">'
+    +'<span style="font-size:calc(24px*var(--fs));flex:0 0 auto">🕌</span>'
+    +'<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">تنبيه الصلاة</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">أوقات الأذان والإقامة لمدن الإمارات، ويطلع في «حسابي»</div></div>'
+    +'</div>'
+    +(on?'<span style="display:flex;gap:6px;flex:0 0 auto"><button type="button" class="m-btn tonal sm" onclick="openPrayerInProfile()">افتح</button><button type="button" class="m-btn ghost sm" onclick="removePrayerAddon()">شيل</button></span>'
+        :'<button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="addPrayerAddon()">أضف (مجاني)</button>')
+    +'</div>';
 }
 startPrayerWatch();

@@ -214,6 +214,7 @@
     + '      <div class="store-quick-nav">'
     + '        <button type="button" class="m-btn tonal sm" onclick="openMyLookSection()">🎨 الثيمات والإطارات</button>'
     + '        <button type="button" class="m-btn tonal sm" onclick="scrollThemeTo(\'storeMissionsSection\')">📋 جدول المهام</button>'
+    + '        <button type="button" class="m-btn tonal sm" onclick="scrollThemeTo(\'storeAddonsSection\')">🧩 الإضافات</button>'
     + '      </div>'
     + '      <details id="storeShopSection" class="store-acc" open>'
     + '        <summary><span class="acc-title-wrap"><span>🎁 مميزات الأصدقاء</span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
@@ -225,6 +226,11 @@
     + '        </button>'
     + '        <div class="shop-sub-h">تخصيص الأصدقاء (يظهر لك أنت فقط)</div>'
     + '        <div id="storePerksList" class="shop-perks-list"></div>'
+    + '      </details>'
+    + '      <details id="storeAddonsSection" class="store-acc">'
+    + '        <summary><span class="acc-title-wrap"><span>🧩 الإضافات</span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
+    + '        <div class="field-hint">أشياء اختيارية تضيفها لنفسك بس، وتقدر تشيلها وقت ما تبي:</div>'
+    + '        <div id="storeAddonsList" class="shop-perks-list"></div>'
     + '      </details>'
     + '      <details id="storeMissionsSection" class="store-acc">'
     + '        <summary><span class="acc-title-wrap"><span>📋 جدول المهام</span><span id="storeClaimableBadge" class="temp-badge hidden"></span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
@@ -869,6 +875,7 @@ window.renderStoreShop = function(){
     }).join('');
   }
 
+  if(typeof renderStoreAddons === 'function') renderStoreAddons();
   var pList = $('storePerksList');
   if(pList){
     pList.innerHTML = STORE_FRIEND_PERKS.map(function(pk){
