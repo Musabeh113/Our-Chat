@@ -39,7 +39,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&text=%D8%AF%D8%B1%D8%AF%D8%B4%D8%AA%D9%86%D8%A7&display=swap">
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=2026-12-12-v19">
+<link rel="stylesheet" href="./css/app.css?v=2026-12-12-v20">
 </head>
 <body>
 <script>
@@ -360,9 +360,22 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="إضافة شخص">
     <div class="modal-hdr"><h3>إضافة شخص من عائلتك</h3><button type="button" class="m-icon-btn x-btn" onclick="closeAddFriendModal()" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div class="qr-tabs" role="tablist">
+      <button type="button" class="qr-tab-btn" id="af-tab-near" onclick="switchAddFriendMode('near')">👋 جنبي</button>
       <button type="button" class="qr-tab-btn active" id="af-tab-code" onclick="switchAddFriendMode('code')">بالكود</button>
       <button type="button" class="qr-tab-btn" id="af-tab-email" onclick="switchAddFriendMode('email')">بالإيميل</button>
       <button type="button" class="qr-tab-btn" id="af-tab-qr" onclick="switchAddFriendMode('qr')">رمز QR</button>
+    </div>
+    <div id="af-mode-near" class="hidden near-box">
+      <div class="near-how">افتحوا «أضف اللي جنبي» في الجوالين. واحد يكتب رقم الثاني، والثاني يوافق.</div>
+      <div class="near-lbl">رقمك</div>
+      <div class="near-pin" id="nearPin" dir="ltr">····</div>
+      <div class="near-left" id="nearLeft"></div>
+      <form onsubmit="event.preventDefault();nearPick()">
+        <label for="i-near">رقم اللي جنبك</label>
+        <input id="i-near" inputmode="numeric" maxlength="4" dir="ltr" autocomplete="off" placeholder="0000" style="text-align:center;font-weight:800;font-size:calc(24px*var(--fs));letter-spacing:6px">
+        <button type="submit" class="m-btn lg full" id="btnNearPick"><i data-ic="personAdd"></i><span>أضفه</span></button>
+      </form>
+      <div id="nearList"></div>
     </div>
     <form id="af-mode-code" onsubmit="event.preventDefault();addFriend()">
       <label for="i-fc">كود الشخص</label>
@@ -651,8 +664,9 @@ window.addEventListener('beforeinstallprompt',function(e){
             <button type="button" class="m-btn sm" onclick="toggleMyProfile(true)"><i data-ic="qr" data-c="svg-ic-sm"></i><span>مربع QR</span></button>
           </div>
         </div>
-        <div class="action-row" style="grid-template-columns:1fr">
+        <div class="action-row" style="grid-template-columns:1fr 1fr">
           <button type="button" class="action-tile" onclick="openAddFriendModal('code')"><span class="at-ic"><i data-ic="personAdd"></i></span><span><span class="at-title" style="display:block">إضافة شخص</span></span></button>
+          <button type="button" class="action-tile" onclick="openAddFriendModal('near')"><span class="at-ic">👋</span><span><span class="at-title" style="display:block">أضف اللي جنبي</span></span></button>
         </div>
         <input id="srchFriends" class="search-box" type="search" placeholder="ابحث بالاسم" oninput="renderFriends()" aria-label="بحث في جهات الاتصال">
         <div class="sec-title" id="friendsCountLbl">عائلتك المضافين</div>
@@ -684,15 +698,15 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div id="grpSelfPip" class="pip-self-box"><video id="grpLocalVid" autoplay playsinline muted></video><span class="pip-self-lbl">أنت</span></div>
   <div id="emojiPanel" class="emoji-panel hidden" role="dialog" aria-label="الوجوه"></div>
 </div>
-<script src="./js/core.js?v=2026-12-12-v19"></script>
-<script src="./js/app.js?v=2026-12-12-v19"></script>
-<script src="./js/chat.js?v=2026-12-12-v19"></script>
-<script src="./js/family.js?v=2026-12-12-v19"></script>
-<script src="./js/groups.js?v=2026-12-12-v19"></script>
-<script src="./js/calls.js?v=2026-12-12-v19"></script>
-<script src="./js/i18n.js?v=2026-12-12-v19"></script>
-<script src="./js/stories.js?v=2026-12-12-v19"></script>
-<script src="./js/backup.js?v=2026-12-12-v19"></script>
+<script src="./js/core.js?v=2026-12-12-v20"></script>
+<script src="./js/app.js?v=2026-12-12-v20"></script>
+<script src="./js/chat.js?v=2026-12-12-v20"></script>
+<script src="./js/family.js?v=2026-12-12-v20"></script>
+<script src="./js/groups.js?v=2026-12-12-v20"></script>
+<script src="./js/calls.js?v=2026-12-12-v20"></script>
+<script src="./js/i18n.js?v=2026-12-12-v20"></script>
+<script src="./js/stories.js?v=2026-12-12-v20"></script>
+<script src="./js/backup.js?v=2026-12-12-v20"></script>
 <script>
 initDB();
 loadScript(['./secretary.js?v='+APP_BUILD_VER]);

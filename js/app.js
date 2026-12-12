@@ -457,6 +457,7 @@ function chatsEmptyHTML(){
   return '<div class="empty-state"><div class="es-ic">'+ic('people')+'</div><h3>ليس لديك محادثات للحين</h3>'
     +'<p>أضف أحد من عائلتك بكوده، أو أرسل له كودك وهو يضيفك.</p><div class="acts">'
     +'<button type="button" class="m-btn lg" onclick="openAddFriendModal(\'code\')">'+ic('personAdd')+'<span>إضافة شخص</span></button>'
+    +'<button type="button" class="m-btn tonal lg" onclick="openAddFriendModal(\'near\')"><span>👋</span><span>أضف اللي جنبي</span></button>'
     +'<button type="button" class="m-btn success lg" onclick="shareMyCode(\'wa\')">'+ic('chat')+'<span>أرسل كودي عبر واتساب</span></button>'
     +'<div style="font-size:14px;margin-top:4px">كودك: <b dir="ltr" style="color:var(--ink)">'+esc(me.code)+'</b></div></div></div>';
 }
