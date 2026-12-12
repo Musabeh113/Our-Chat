@@ -962,3 +962,16 @@ html.has-wall .msgs-scroll,html.has-wall .tg-empty{background:linear-gradient(va
 .wall-dim{display:flex;align-items:center;gap:8px;flex:1;min-width:200px;font-size:calc(13px*var(--fs));color:var(--sub)}
 .wall-dim input{flex:1;accent-color:var(--accent)}
 .wall-dim b{min-width:34px;color:var(--ink)}
+
+/* ===== سرعة التطبيق ===== */
+.speed-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 6px}
+.speed-card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:16px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font:inherit}
+.speed-card .sp-ic{font-size:calc(22px*var(--fs))}
+.speed-card .sp-name{font-weight:700;font-size:calc(13.5px*var(--fs))}
+.speed-card .sp-sub{font-size:calc(11.5px*var(--fs));color:var(--sub)}
+.speed-card.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+/* الصاروخ: بدون حركات ولا تغبيش. الحركات تخلص فوراً عشان كل شي يبان في مكانه الأخير */
+html.rocket *,html.rocket *::before,html.rocket *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;scroll-behavior:auto!important}
+/* علامات التحميل والتسجيل تبقى تتحرك في الصاروخ عشان تعرف إن الشي شغال */
+html.rocket .btn-spin,html.rocket .spinner,html.rocket .rec-dot{animation-duration:.9s!important;animation-iteration-count:infinite!important}
+html.rocket .mwrap[data-pending] .img-open::after{animation-duration:.8s!important;animation-iteration-count:infinite!important}
