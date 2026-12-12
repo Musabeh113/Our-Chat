@@ -937,3 +937,15 @@ html[data-look="lanterns"] .me .bub{box-shadow:0 2px 12px rgba(155,77,202,.35)}
 .action-tile .at-ic{font-size:22px}
 @keyframes nearIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.near-card{animation:none}}
+/* مربع QR الملوّن */
+.qr-card.qr-art{background:transparent;border:0;padding:4px 0 0;color:var(--ink)}
+.qr-art-frame{position:relative;width:min(300px,82vw);aspect-ratio:3/4;border-radius:26px;padding:4px;overflow:hidden;isolation:isolate}
+.qr-art-frame::before{content:"";position:absolute;inset:-60%;z-index:-1;background:conic-gradient(from 0deg,#7c4dff,#ff4fa3,#ff9f43,#ffd166,#2ec4b6,#4d8bff,#7c4dff);animation:qrSpin 6s linear infinite}
+.qr-art-frame canvas{display:block;width:100%;height:100%;border-radius:23px;cursor:pointer;background:#fff}
+.qr-art-frame canvas.qr-pop{animation:qrPop .35s ease}
+.qr-style-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#qrHandBtn.on{background:var(--accent);color:#fff}
+.qr-style-lbl{font-size:calc(12px*var(--fs));color:var(--sub);min-height:16px;margin-top:-4px}
+@keyframes qrSpin{to{transform:rotate(360deg)}}
+@keyframes qrPop{0%{transform:scale(.96);filter:saturate(.6)}60%{transform:scale(1.015)}100%{transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){.qr-art-frame::before{animation:none}.qr-art-frame canvas.qr-pop{animation:none}}
