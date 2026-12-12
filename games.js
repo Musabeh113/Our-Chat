@@ -2908,7 +2908,7 @@ function chCommitMove(mv){
     chSendStateToFriend(applied.piece, !!applied.captured, oppInChk);
   }else if(!chOver && chMode === 'bot' && chTurn === 'b'){
     if(chBotTimer) clearTimeout(chBotTimer);
-    chBotTimer = setTimeout(function(){ chBotTimer = null; chBotPlayStep(); }, 900);
+    chBotTimer = setTimeout(function(){ chBotTimer = null; chBotPlayStep(); }, chBotLevel === 'hard' ? 250 : 900);
   }
 }
 
@@ -3025,10 +3025,57 @@ function chMinimax(b, depth, alpha, beta, isBotTurn, castleObj, epObj){
   }
 }
 
+/* المستوى الصعب: محرك قوي في عامل خلفي (js/chess-engine.js) يفكّر لين ثانية ونص بدون ما يعلق التطبيق.
+   إذا ما اشتغل العامل لأي سبب، نرجع للطريقة القديمة. */
+var chEngineWorker = null, chEngineReq = 0, chEngineBroken = false;
+function chAskEngine(cb){
+  if(chEngineBroken || typeof Worker === 'undefined') return false;
+  try{
+    if(!chEngineWorker) chEngineWorker = new Worker('./js/chess-engine.js?v=' + (typeof APP_BUILD_VER !== 'undefined' ? APP_BUILD_VER : '1'));
+  }catch(e){ chEngineBroken = true; return false; }
+  var id = ++chEngineReq;
+  var ms = (typeof isRocketMode === 'function' && isRocketMode()) ? 1000 : 1500;
+  var done = false;
+  function finish(res){ if(done) return; done = true; clearTimeout(guard); cb(res); }
+  var guard = setTimeout(function(){
+    try{ chEngineWorker.terminate(); }catch(e){}
+    chEngineWorker = null;
+    finish(null);
+  }, ms + 6000);
+  chEngineWorker.onmessage = function(e){ var d = e.data || {}; if(d.id === id) finish(d.res); };
+  chEngineWorker.onerror = function(){
+    chEngineBroken = true;
+    try{ chEngineWorker.terminate(); }catch(e){}
+    chEngineWorker = null;
+    finish(null);
+  };
+  try{
+    chEngineWorker.postMessage({ id: id, board: chBoard, turn: 'b', castle: chCastle, ep: chEp, ms: ms, noise: chSeq < 12 ? 18 : 0 });
+  }catch(e){ finish(null); }
+  return true;
+}
+
 function chBotPlayStep(){
   if(chOver || chMode !== 'bot' || chTurn !== 'b') return;
   var moves = chGenAllLegalMoves(chBoard, 'b', chCastle, chEp);
   if(!moves.length) return;
+  if(chBotLevel === 'hard' && !chBotPlayStep._fallback){
+    var snapSeq = chSeq, snapNonce = chMatchNonce;
+    var asked = chAskEngine(function(res){
+      if(chOver || chMode !== 'bot' || chTurn !== 'b' || chSeq !== snapSeq || chMatchNonce !== snapNonce) return;
+      var pick = null;
+      if(res && res.move){
+        for(var k = 0; k < moves.length; k++){
+          var m = moves[k];
+          if(m.fr === res.move.fr && m.fc === res.move.fc && m.tr === res.move.tr && m.tc === res.move.tc){ pick = m; break; }
+        }
+      }
+      if(pick){ chCommitMove(pick); return; }
+      chBotPlayStep._fallback = true;
+      try{ chBotPlayStep(); }finally{ chBotPlayStep._fallback = false; }
+    });
+    if(asked) return;
+  }
   /* Easy = depth 1 (former Medium), Medium = depth 2 (former Hard), Hard = depth 3 (strong tactical AI) */
   var depth = (chBotLevel === 'hard') ? 3 : (chBotLevel === 'medium' ? 2 : 1);
   var bestScore = -999999, bestList = [];
