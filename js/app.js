@@ -797,10 +797,7 @@ function refreshMyAvatarUI(){
   applyFrameToEl($('top-my-av-btn'),code);
   applyFrameToEl($('mp-av-wrap'),code);
   if(typeof storyDecorate==='function')storyDecorate($('mp-av-wrap'),code,true);
-  if(code){
-    var q=$('myQrImg'),src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data='+encodeURIComponent(shareCodeUrl());
-    if(q.getAttribute('src')!==src){q.style.display='';q.src=src}
-  }
+  if(code&&typeof renderMyQrArt==='function'&&$('myProfileModal').classList.contains('on'))renderMyQrArt();
   if(typeof window.renderStoreShop==='function')window.renderStoreShop();
 }
 async function saveMyFrame(style,silent){
@@ -839,6 +836,7 @@ function toggleMyProfile(show){
     if(typeof refreshBackupUI==='function')refreshBackupUI();
     var ib=$('installBtn');if(ib)ib.classList.remove('hidden');
     showModal('myProfileModal');
+    if(typeof renderMyQrArt==='function')renderMyQrArt();
   }else hideModal('myProfileModal');
 }
 /* ===== إنجازات الألعاب (عدد الفوز على الأصحاب) ===== */
