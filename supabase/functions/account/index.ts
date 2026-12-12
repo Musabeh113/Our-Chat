@@ -145,7 +145,32 @@ async function freeFamCode(): Promise<string> {
 
 // ---------- actions ----------
 
-async function signup(b: Body): Promise<Response> {
+// A few new accounts an hour from the same network, and a ceiling for everyone,
+// so a program can't make thousands of fake accounts.
+const SIGNUPS_PER_IP_HOUR = 5;
+const SIGNUPS_ALL_HOUR = 300;
+function clientIp(req: Request): string {
+  const fwd = req.headers.get("x-forwarded-for") || "";
+  return (req.headers.get("cf-connecting-ip") || fwd.split(",")[0] || "unknown").trim();
+}
+async function signupAllowed(req: Request): Promise<string | null> {
+  const ipHash = await sha256Hex("ourchat-signup|" + clientIp(req));
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const mine = await admin.from("signup_log").select("at", { count: "exact", head: true })
+    .eq("ip_hash", ipHash).gte("at", since);
+  if (mine.error) throw mine.error;
+  if ((mine.count ?? 0) >= SIGNUPS_PER_IP_HOUR) return null;
+  const all = await admin.from("signup_log").select("at", { count: "exact", head: true }).gte("at", since);
+  if (all.error) throw all.error;
+  if ((all.count ?? 0) >= SIGNUPS_ALL_HOUR) return null;
+  return ipHash;
+}
+async function noteSignup(ipHash: string) {
+  await admin.from("signup_log").insert({ ip_hash: ipHash });
+  await admin.from("signup_log").delete().lt("at", new Date(Date.now() - 2 * 86_400_000).toISOString());
+}
+
+async function signup(req: Request, b: Body): Promise<Response> {
   const username = cleanUser(b.username);
   const password = normDigits(b.password);
   const email = cleanEmail(b.email);
@@ -154,6 +179,8 @@ async function signup(b: Body): Promise<Response> {
   if (email && !isEmail(email)) return fail("bad_email");
 
   if (await nameTaken(username)) return fail("taken");
+  const ipHash = await signupAllowed(req);
+  if (!ipHash) return fail("too_many");
   const code = await freeFamCode();
 
   const authEmail = newAuthEmail();
@@ -174,6 +201,7 @@ async function signup(b: Body): Promise<Response> {
   }
   const priv = await admin.from("account_private").insert({ user: username, auth_id: uid, email: email || null });
   if (priv.error) console.error("account_private insert failed", priv.error);
+  await noteSignup(ipHash);
   return ok({ email: authEmail, username });
 }
 
@@ -283,6 +311,8 @@ async function googleFinish(req: Request, b: Body): Promise<Response> {
   const username = cleanUser(b.username);
   if (!username || username.length > 40) return fail("bad_username");
   if (await nameTaken(username)) return fail("taken");
+  const ipHash = await signupAllowed(req);
+  if (!ipHash) return fail("too_many");
   const code = await freeFamCode();
 
   const ins = await admin.from("accounts").insert({
@@ -295,6 +325,7 @@ async function googleFinish(req: Request, b: Body): Promise<Response> {
   }
   const priv = await admin.from("account_private").insert({ user: username, auth_id: user.id, email: null });
   if (priv.error) console.error("account_private insert failed", priv.error);
+  await noteSignup(ipHash);
   return ok({ username });
 }
 
@@ -372,7 +403,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return fail("bad_request"); }
   try {
     switch (body.action) {
-      case "signup": return await signup(body);
+      case "signup": return await signup(req, body);
       case "migrate": return await migrate(body);
       case "reset_request": return await resetRequest(body);
       case "reset_verify": return await resetVerify(body);

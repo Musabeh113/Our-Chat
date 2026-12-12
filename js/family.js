@@ -37,7 +37,7 @@ async function addFriendByEmail(){
   setBusy(btn,true,'جارٍ البحث…');
   try{
     var r=await db.rpc('find_account_by_email',{p_email:em});
-    if(r.error){m.textContent='تعذر الاتصال بالشبكة، يرجى المحاولة مرة أخرى.';return}
+    if(r.error){m.textContent=isTooMany(r)?'حاولت كثير خلال وقت قصير. انتظر شوي وجرب مرة ثانية.':'تعذر الاتصال بالشبكة، يرجى المحاولة مرة أخرى.';return}
     r.data=(r.data||[])[0]||null;
     if(!r.data){
       m.textContent='لم يتم العثور على حساب بهذا البريد الإلكتروني أو لم يضف بريد إلكتروني في حسابه.';
@@ -55,7 +55,7 @@ async function addFriendByEmail(){
     recentSelfAdds[c]=Date.now();
     myFriends=nf;
     var u1=await db.rpc('add_friend',{p_code:c});
-    if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent='تعذر إتمام الإضافة، يرجى المحاولة مرة أخرى.';return}
+    if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent=isTooMany(u1)?'حاولت كثير خلال وقت قصير. انتظر شوي وجرب مرة ثانية.':'تعذر إتمام الإضافة، يرجى المحاولة مرة أخرى.';return}
     rememberAccount(targetAcc);
     $('i-fe-add').value='';
     var nm=targetAcc.name||targetAcc.user;
@@ -154,7 +154,7 @@ async function addFriend(){
     recentSelfAdds[c]=Date.now();
     myFriends=nf;
     var u1=await db.rpc('add_friend',{p_code:c});
-    if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent='لم تتم الإضافة، جرب مرة ثانية.';return}
+    if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent=isTooMany(u1)?'حاولت كثير خلال وقت قصير. انتظر شوي وجرب مرة ثانية.':'لم تتم الإضافة، جرب مرة ثانية.';return}
     var added=Array.isArray(u1.data)?u1.data[0]:u1.data;
     if(!added){myFriends=myFriends.filter(function(x){return x!==c});delete recentSelfAdds[c];m.textContent='لم نعثر على أحد بهذا الكود. تأكد من الحروف والأرقام (مثال: FAM-AB12C).';return}
     var r={data:added};

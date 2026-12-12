@@ -116,6 +116,9 @@ var pendingJoinCode=null,memberKnocking=false,bootRetryFn=null,isNewUser=false,d
 /* ---------- Small helpers ---------- */
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+// Only web links (https) and the phone's own temporary files open; anything else (javascript: and the like) is dropped
+function safeUrl(u){u=String(u==null?'':u).trim();return /^(https:\/\/|blob:)/i.test(u)?u:''}
+function isTooMany(r){var e=r&&r.error;return !!e&&/too_many/.test(String(e.message||e))}
 function jsq(s){return esc(JSON.stringify(String(s==null?'':s)))}
 function hashStr(s){s=String(s||'');var h=0;for(var i=0;i<s.length;i++){h=((h<<5)-h+s.charCodeAt(i))|0}return Math.abs(h)}
 function normDigits(s){return String(s==null?'':s).replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x660)}).replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-0x6F0)})}
@@ -506,7 +509,7 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-13-v26';
+var APP_BUILD_VER='2026-12-13-v27';
 async function forceClearAppCachesAndReload(){
   try{
     if('caches' in window){
@@ -765,6 +768,7 @@ async function doSignup(btn){
     var res=await accountFn('signup',{username:u,password:p,email:em});
     if(!res.ok){
       if(res.error==='taken'){m.textContent='هذا الاسم مأخوذ. جرّب اسم ثاني، مثلاً: '+u+' '+(Math.floor(Math.random()*90)+10);return}
+      if(res.error==='too_many'){m.textContent='انسوت حسابات كثيرة من هذي الشبكة. جرب بعد ساعة.';return}
       if(res.error==='bad_username'){m.textContent='الاسم طويل، خلّه أقل من ٤٠ حرف.';$('i-nu').focus();return}
       if(res.error==='bad_email'){m.textContent='الإيميل مو مكتوب صح (مثال: name@gmail.com). أو خلّه فاضي.';$('i-ne').focus();return}
       if(res.error==='short_password'){m.textContent='كلمة المرور قصيرة، لازم تكون ٨ أحرف أو أرقام على الأقل.';$('i-np').focus();return}
@@ -866,6 +870,7 @@ async function doGoogleFinish(btn){
     var res=await accountFn('google_finish',{username:u});
     if(!res.ok){
       if(res.error==='taken'){m.textContent='هذا الاسم مأخوذ. جرّب اسم ثاني، مثلاً: '+u+' '+(Math.floor(Math.random()*90)+10);return}
+      if(res.error==='too_many'){m.textContent='انسوت حسابات كثيرة من هذي الشبكة. جرب بعد ساعة.';return}
       if(res.error==='bad_username'){m.textContent='الاسم طويل، خلّه أقل من ٤٠ حرف.';$('i-gn').focus();return}
       if(res.error==='no_session'||res.error==='not_google'){m.textContent='انتهى الدخول بحساب Google. اضغط إلغاء وجرب مرة ثانية.';return}
       if(res.error==='network'){m.textContent='تعذر علينا نتصل بالإنترنت. تأكد من الشبكة وجرب مرة ثانية.';return}

@@ -442,7 +442,7 @@ function msgHTML(x,cont,isNew){
   var sender='';
   if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(namesByUser[x.from_user]||x.from_user)+'</div>';
   var meta='<span class="meta"><span class="mt">'+esc(fmtTime(x.created_at))+'</span>'+(mine?tickHTML(x):'')+'</span>';
-  var bcls='bub',body,url=x.attachment_url||'';
+  var bcls='bub',body,url=safeUrl(x.attachment_url);
   if(t==='image'&&url){
     bcls+=' img-bub'+(x.text?'':' no-cap');
     body=sender+'<button type="button" class="img-open" onclick="openLightbox(this)" data-src="'+esc(url)+'" aria-label="فتح الصورة"><img src="'+esc(url)+'" alt="صورة" loading="lazy" onload="onMsgImgLoad(this)"></button>'
@@ -608,7 +608,7 @@ function vpToggle(btn){
 }
 function vpFail(pl){
   var src=pl&&pl.dataset.src;
-  toast('ما اشتغلت الرسالة الصوتية على هذا الجهاز.','err',{action:'افتحها',onAction:function(){if(src)window.open(src,'_blank','noopener')}});
+  toast('ما اشتغلت الرسالة الصوتية على هذا الجهاز.','err',{action:'افتحها',onAction:function(){src=safeUrl(src);if(src)window.open(src,'_blank','noopener')}});
 }
 function vpSeek(e,wave){
   var pl=wave.closest('.vplayer');
@@ -752,8 +752,14 @@ async function sendTextMessage(v,chatId,storyUrl){
   if(storyUrl)insRow.attachment_url=storyUrl;
   try{ins=await db.from('messages').insert(insRow).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
-  if(ins.error||!ins.data){markFailed(tmpId);return}
+  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins);return}
   resolvePending(tmpId,ins.data);
+}
+// The server refuses messages to someone who isn't your friend (anymore), and very long ones
+function sendBlockNote(r){
+  var e=String((r&&r.error&&(r.error.message||r.error))||'');
+  if(/not_friends/.test(e))toast('ما تقدر ترسل له، لأنه مو من أصحابك الحين.','err');
+  else if(/messages_text_len/.test(e))toast('الرسالة طويلة وايد. قسّمها على أكثر من رسالة.','err');
 }
 
 /* ---------- Images & files ---------- */
@@ -1004,6 +1010,7 @@ function closeLightbox(fromPop){
   if(!fromPop)dropLayer('lightbox');
 }
 async function downloadUrl(url,name){
+  url=safeUrl(url);if(!url)return;
   try{
     var res=await fetch(url,{mode:'cors'});if(!res.ok)throw new Error('http');
     var b=await res.blob(),a=document.createElement('a');
