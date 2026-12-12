@@ -157,7 +157,7 @@ function rememberAccount(a){
     realNamesByCode[a.code]=nm;
     userByCode[a.code]=a.user;codeByUser[a.user]=a.code;
     if(a.last_seen){lastSeenByCode[a.code]=a.last_seen;recomputeOnline()}
-    if(a.avatar_url)avatarsByCode[a.code]=a.avatar_url;
+    if(a.avatar_url&&safeUrl(a.avatar_url))avatarsByCode[a.code]=a.avatar_url;
     if(typeof a.frame_style==='string')framesByCode[a.code]=normalizeFrameStyle(a.frame_style);
     syncDisplayNameForCode(a.code);
   }
