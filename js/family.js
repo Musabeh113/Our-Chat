@@ -7,16 +7,19 @@ function openAddFriendModal(mode){
   switchAddFriendMode(mode||'code');
 }
 function closeAddFriendModal(){hideModal('addFriendModal')}
-modalHooks.addFriendModal=function(){stopQrScanner()};
+modalHooks.addFriendModal=function(){stopQrScanner();nearClose()};
 function switchAddFriendMode(mode){
-  var isQr=(mode==='qr'),isEmail=(mode==='email');
+  var isQr=(mode==='qr'),isEmail=(mode==='email'),isNear=(mode==='near');
+  $('af-tab-near').classList.toggle('active',isNear);
   $('af-tab-qr').classList.toggle('active',isQr);
   $('af-tab-email').classList.toggle('active',isEmail);
-  $('af-tab-code').classList.toggle('active',!isQr&&!isEmail);
+  $('af-tab-code').classList.toggle('active',!isQr&&!isEmail&&!isNear);
+  $('af-mode-near').classList.toggle('hidden',!isNear);
   $('af-mode-qr').classList.toggle('hidden',!isQr);
   $('af-mode-email').classList.toggle('hidden',!isEmail);
-  $('af-mode-code').classList.toggle('hidden',isQr||isEmail);
+  $('af-mode-code').classList.toggle('hidden',isQr||isEmail||isNear);
   if(!isQr)stopQrScanner();
+  if(isNear){$('m-friend').textContent='';nearOpen()}else nearClose();
 }
 async function addFriendByEmail(){
   var em=($('i-fe-add').value||'').trim().toLowerCase(),m=$('m-friend'),btn=$('btnAddFriendEmail');
@@ -254,4 +257,124 @@ async function deleteFriendFromProfile(){
   if(activeFCode===c)closeChat();
   refreshAllViews();
   toast('انحذف '+fname+' من قائمتك','ok');
+}
+
+/* =========================================================
+   «أضف اللي جنبي»: two phones side by side, a 4-digit number,
+   one types the other's number and the other says yes.
+   ========================================================= */
+var nearTimer=null,nearPinNow='',nearBusy=false,nearSeen={},nearDoneFor=null,nearOutKey='';
+function nearActive(){
+  var mdl=$('addFriendModal'),box=$('af-mode-near');
+  return !!(mdl&&mdl.classList.contains('on')&&box&&!box.classList.contains('hidden'));
+}
+function nearAvatarHTML(p){
+  var src=p.avatar_url||letterAvatar(p.name||'؟',p.code,false);
+  return '<img class="near-av" src="'+esc(src)+'" alt="" onerror="this.onerror=null;this.src=letterAvatar('+jsq(p.name||'؟')+','+jsq(p.code)+',false)">';
+}
+async function nearOpen(){
+  nearDoneFor=null;nearSeen={};nearOutKey=null;
+  $('nearPin').textContent='····';$('nearLeft').textContent='';$('nearList').innerHTML='';
+  $('i-near').value='';
+  await nearRestart();
+  nearStartPolling();
+}
+async function nearRestart(){
+  var r;
+  try{r=await db.rpc('nearby_start')}catch(e){r={error:e}}
+  if(r.error||!r.data){
+    $('nearPin').textContent='····';
+    $('nearLeft').textContent='ما قدرنا نجيب رقم، تأكد من النت وجرب مرة ثانية.';
+    return false;
+  }
+  nearPinNow=String(r.data);
+  $('nearPin').textContent=nearPinNow;
+  $('nearLeft').textContent='';
+  return true;
+}
+function nearStartPolling(){
+  nearStopPolling();
+  nearTimer=setInterval(function(){if(!document.hidden)nearPoll()},2000);
+}
+function nearStopPolling(){if(nearTimer){clearInterval(nearTimer);nearTimer=null}}
+function nearClose(){
+  var was=!!nearTimer||!!nearPinNow;
+  nearStopPolling();nearPinNow='';
+  if(was&&me&&!isGuestMode){try{db.rpc('nearby_stop').then(function(){},function(){})}catch(e){}}
+}
+async function nearPoll(){
+  if(!nearActive()){nearStopPolling();return}
+  if(nearBusy)return;
+  nearBusy=true;
+  try{
+    var r;try{r=await db.rpc('nearby_status')}catch(e){r={error:e}}
+    if(r.error||!r.data||!nearActive())return;
+    var s=r.data;
+    if(!s.pin||s.pin==='----'||s.left<=0){
+      if(!s.out||s.out.state!=='wait'){await nearRestart();return}
+    }
+    if(s.pin&&s.pin!=='----'&&s.pin!==nearPinNow){nearPinNow=s.pin;$('nearPin').textContent=s.pin}
+    $('nearLeft').textContent=s.left>0?('الرقم يشتغل '+Math.ceil(s.left/60)+' دقايق'):'';
+    if(s.out&&s.out.state==='done'){nearFinish(s.out);return}
+    nearRender(s.incoming||[],s.out||null);
+  }finally{nearBusy=false}
+}
+function nearRender(incoming,out){
+  var h='';
+  incoming.forEach(function(p){
+    if(myFriends.indexOf(p.code)>=0&&!nearSeen[p.code]){nearSeen[p.code]=1;nearAnswer(p.code,true,null);return}
+    h+='<div class="near-card">'+nearAvatarHTML(p)
+      +'<div class="near-txt"><b>'+esc(p.name||'شخص')+'</b><span>يبي يضيفك. هذا اللي جنبك؟</span></div>'
+      +'<div class="near-acts"><button type="button" class="m-btn sm" onclick="nearAnswer('+jsq(p.code)+',true,this)">إيه، أضفه</button>'
+      +'<button type="button" class="m-btn tonal sm" onclick="nearAnswer('+jsq(p.code)+',false,this)">لا</button></div></div>';
+  });
+  if(out){
+    if(out.state==='wait')h+='<div class="near-card wait">'+nearAvatarHTML(out)
+      +'<div class="near-txt"><b>'+esc(out.name||'شخص')+'</b><span>ننتظره يوافق من جواله…</span></div></div>';
+    else if(out.state==='declined')h+='<div class="near-card no">'+nearAvatarHTML(out)
+      +'<div class="near-txt"><b>'+esc(out.name||'شخص')+'</b><span>ما وافق. تأكد إنك كتبت رقم الشخص الصح.</span></div></div>';
+  }
+  var key=h;
+  if(key!==nearOutKey){nearOutKey=key;$('nearList').innerHTML=h}
+}
+async function nearPick(){
+  var v=normDigits($('i-near').value||'').replace(/\D/g,''),m=$('m-friend'),btn=$('btnNearPick');
+  m.className='msg';m.textContent='';
+  if(v.length!==4){m.textContent='اكتب الرقم اللي في جوال اللي جنبك (٤ أرقام).';return}
+  setBusy(btn,true,'ندوّره…');
+  try{
+    var r;try{r=await db.rpc('nearby_pick',{p_pin:v})}catch(e){r={error:e}}
+    if(r.error||!r.data){m.textContent='ما قدرنا نوصل، تأكد من النت وجرب مرة ثانية.';return}
+    var st=r.data.state;
+    if(st==='self'){m.textContent='هذا رقمك أنت! اكتب الرقم اللي في جوال اللي جنبك.';return}
+    if(st==='none'){m.textContent='ما لقينا أحد بهذا الرقم. تأكد إنه فاتح «أضف اللي جنبي» وإن الرقم صح.';return}
+    if(st==='too_many'){m.textContent='جربت أرقام كثير. انتظر شوي وجرب بعدين.';return}
+    if(st==='expired'){await nearRestart();m.textContent='تجدد رقمك. اكتب رقمه مرة ثانية.';return}
+    $('i-near').value='';
+    if(st==='done'){nearFinish(r.data.person);return}
+    if(st==='wait'){
+      m.className='msg ok';m.textContent='تمام! الحين خلّ '+(r.data.person&&r.data.person.name||'اللي جنبك')+' يوافق من جواله.';
+      nearRender([],{code:r.data.person.code,name:r.data.person.name,avatar_url:r.data.person.avatar_url,state:'wait'});
+    }
+  }finally{setBusy(btn,false)}
+}
+async function nearAnswer(code,yes,btn){
+  if(btn)setBusy(btn,true,yes?'نضيفه…':'…');
+  var r;try{r=await db.rpc('nearby_answer',{p_code:code,p_yes:!!yes})}catch(e){r={error:e}}
+  if(btn)setBusy(btn,false);
+  if(r.error||!r.data){toast('ما قدرنا نوصل، جرب مرة ثانية.','err');return}
+  if(r.data.state==='done'){nearFinish(r.data.person);return}
+  var card=btn&&btn.closest&&btn.closest('.near-card');if(card)card.remove();
+  nearOutKey=null;nearPoll();
+}
+async function nearFinish(p){
+  if(!p||!p.code||nearDoneFor===p.code)return;
+  nearDoneFor=p.code;
+  nearStopPolling();
+  var c=p.code,nm=p.name||'صديقك';
+  if(myFriends.indexOf(c)<0){myFriends=myFriends.concat([c]);recentSelfAdds[c]=Date.now()}
+  try{await loadNames();await loadChatMeta();refreshAllViews()}catch(e){}
+  closeAddFriendModal();
+  openChat(c);
+  toast('صار '+nm+' عندك 🎉 ابدأ بالسلام','ok',{ms:4500});
 }

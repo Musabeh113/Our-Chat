@@ -919,3 +919,21 @@ html[data-look="lanterns"] .me .bub{box-shadow:0 2px 12px rgba(155,77,202,.35)}
 .lp-in i{position:absolute;left:5px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
 .lp-lock{position:absolute;top:24px;left:6px;font-size:13px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 .look-hint{font-size:calc(12.5px*var(--fs));color:var(--sub);margin:-4px 2px 6px}
+/* «أضف اللي جنبي» */
+.near-box{text-align:center}
+.near-how{font-size:calc(14px*var(--fs));color:var(--sub);line-height:1.6;margin-bottom:10px}
+.near-lbl{font-size:calc(13px*var(--fs));color:var(--sub);font-weight:600}
+.near-pin{font-size:calc(46px*var(--fs));font-weight:900;letter-spacing:10px;color:var(--accent);line-height:1.15;margin:2px 0 2px;padding-inline-start:10px;font-variant-numeric:tabular-nums}
+.near-left{font-size:calc(12px*var(--fs));color:var(--sub);min-height:16px;margin-bottom:10px}
+.near-box form{text-align:start}
+.near-card{display:flex;align-items:center;gap:10px;text-align:start;background:var(--surface-2);border-radius:16px;padding:10px 12px;margin-top:12px;flex-wrap:wrap;animation:nearIn .25s ease}
+.near-card.wait{opacity:.92}
+.near-card.no .near-txt span{color:var(--danger,#c0392b)}
+.near-av{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:var(--surface)}
+.near-txt{flex:1;min-width:120px;display:flex;flex-direction:column;gap:2px}
+.near-txt b{font-size:calc(16px*var(--fs));color:var(--ink)}
+.near-txt span{font-size:calc(13px*var(--fs));color:var(--sub)}
+.near-acts{display:flex;gap:6px;flex:0 0 auto}
+.action-tile .at-ic{font-size:22px}
+@keyframes nearIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.near-card{animation:none}}
