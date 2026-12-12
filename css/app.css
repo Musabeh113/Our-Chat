@@ -937,3 +937,16 @@ html[data-look="lanterns"] .me .bub{box-shadow:0 2px 12px rgba(155,77,202,.35)}
 .action-tile .at-ic{font-size:22px}
 @keyframes nearIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.near-card{animation:none}}
+
+/* خلفية المحادثة */
+html.has-wall .msgs-scroll,html.has-wall .tg-empty{background:linear-gradient(var(--chat-wall-dim,transparent),var(--chat-wall-dim,transparent)),var(--chat-wall) center/cover no-repeat}
+.wall-row .wall-card{flex:0 0 auto;width:84px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px;border-radius:16px;cursor:pointer;color:var(--ink)}
+.wall-prev{width:72px;height:118px;border-radius:14px;background:var(--chat-bg) center/cover no-repeat;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:var(--shadow-1)}
+.wall-prev.wall-theme{background-image:var(--chat-pattern);background-size:var(--chat-pattern-size,56px 56px)}
+.wall-prev.wall-photo:not([style*="url"]){border-style:dashed}
+.wall-card.on .wall-prev{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.wl-name{font-size:calc(12px*var(--fs));font-weight:700;text-align:center;line-height:1.2}
+.wall-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+.wall-dim{display:flex;align-items:center;gap:8px;flex:1;min-width:200px;font-size:calc(13px*var(--fs));color:var(--sub)}
+.wall-dim input{flex:1;accent-color:var(--accent)}
+.wall-dim b{min-width:34px;color:var(--ink)}

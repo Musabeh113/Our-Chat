@@ -420,6 +420,7 @@ function renderMyLookSection(){
     if(onCard && onCard.scrollIntoView){ try{ onCard.scrollIntoView({ block: 'nearest', inline: 'center' }); }catch(e){} }
   }
   if(typeof renderStoreShop === 'function') renderStoreShop();
+  if(typeof renderWallSection === 'function') renderWallSection();
 }
 async function onLookClick(id){
   if(!_stUser() || isGuestMode) return;
