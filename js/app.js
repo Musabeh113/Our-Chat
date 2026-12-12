@@ -835,6 +835,7 @@ function toggleMyProfile(show){
     applyAppLanguage(getAppLang(), true);
     updatePushBtnUI();
     loadMyGameWins();
+    if(typeof refreshBackupUI==='function')refreshBackupUI();
     var ib=$('installBtn');if(ib)ib.classList.remove('hidden');
     showModal('myProfileModal');
   }else hideModal('myProfileModal');

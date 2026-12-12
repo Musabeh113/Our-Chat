@@ -506,7 +506,7 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-12-v18';
+var APP_BUILD_VER='2026-12-12-v19';
 async function forceClearAppCachesAndReload(){
   try{
     if('caches' in window){
