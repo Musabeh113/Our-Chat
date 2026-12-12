@@ -48,7 +48,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&text=%D8%AF%D8%B1%D8%AF%D8%B4%D8%AA%D9%86%D8%A7&display=swap">
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v24">
+<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v25">
 </head>
 <body>
 <script>
@@ -304,6 +304,15 @@ window.addEventListener('beforeinstallprompt',function(e){
         <div><div class="sr-txt">اعرض إنجازاتي لأصحابي</div><div class="sr-sub">لو تبي تتواضع، طفّها وما بيشوفها أحد غيرك</div></div>
         <label class="switch" aria-label="اعرض إنجازاتي لأصحابي"><input type="checkbox" id="winsToggle" checked onchange="setShowGameWins(this.checked)"><span></span></label>
       </div>
+    </section>
+
+    <section class="prof-sec" id="prayerSec">
+      <div class="set-row">
+        <div><div class="sr-txt">🕌 تنبيه الصلاة</div><div class="sr-sub">ينبهك وقت الأذان ووقت الإقامة</div></div>
+        <label class="switch" aria-label="تنبيه الصلاة"><input type="checkbox" id="prayerToggle" onchange="setPrayerOn(this.checked)"><span></span></label>
+      </div>
+      <div class="pr-next hidden" id="prayerNext"></div>
+      <div id="prayerBox" class="hidden"></div>
     </section>
 
     <section class="prof-sec">
@@ -726,18 +735,19 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div id="grpSelfPip" class="pip-self-box"><video id="grpLocalVid" autoplay playsinline muted></video><span class="pip-self-lbl">أنت</span></div>
   <div id="emojiPanel" class="emoji-panel hidden" role="dialog" aria-label="الوجوه"></div>
 </div>
-<script src="./js/core.js?v=2026-12-13-v24"></script>
-<script src="./js/app.js?v=2026-12-13-v24"></script>
-<script src="./js/chat.js?v=2026-12-13-v24"></script>
-<script src="./js/family.js?v=2026-12-13-v24"></script>
-<script src="./js/groups.js?v=2026-12-13-v24"></script>
-<script src="./js/calls.js?v=2026-12-13-v24"></script>
-<script src="./js/i18n.js?v=2026-12-13-v24"></script>
-<script src="./js/stories.js?v=2026-12-13-v24"></script>
-<script src="./js/backup.js?v=2026-12-13-v24"></script>
-<script src="./js/speed.js?v=2026-12-13-v24"></script>
-<script src="./js/wallpaper.js?v=2026-12-13-v24"></script>
-<script src="./js/qrart.js?v=2026-12-13-v24"></script>
+<script src="./js/core.js?v=2026-12-13-v25"></script>
+<script src="./js/app.js?v=2026-12-13-v25"></script>
+<script src="./js/chat.js?v=2026-12-13-v25"></script>
+<script src="./js/family.js?v=2026-12-13-v25"></script>
+<script src="./js/groups.js?v=2026-12-13-v25"></script>
+<script src="./js/calls.js?v=2026-12-13-v25"></script>
+<script src="./js/i18n.js?v=2026-12-13-v25"></script>
+<script src="./js/stories.js?v=2026-12-13-v25"></script>
+<script src="./js/backup.js?v=2026-12-13-v25"></script>
+<script src="./js/speed.js?v=2026-12-13-v25"></script>
+<script src="./js/wallpaper.js?v=2026-12-13-v25"></script>
+<script src="./js/qrart.js?v=2026-12-13-v25"></script>
+<script src="./js/prayer.js?v=2026-12-13-v25"></script>
 <script>
 initDB();
 loadScript(['./secretary.js?v='+APP_BUILD_VER]);
