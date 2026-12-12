@@ -421,6 +421,7 @@ function renderMyLookSection(){
   }
   if(typeof renderStoreShop === 'function') renderStoreShop();
   if(typeof renderWallSection === 'function') renderWallSection();
+  if(typeof renderSpeedSection === 'function') renderSpeedSection();
 }
 async function onLookClick(id){
   if(!_stUser() || isGuestMode) return;
