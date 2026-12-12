@@ -975,7 +975,6 @@ html.rocket *,html.rocket *::before,html.rocket *::after{animation-duration:.001
 /* علامات التحميل والتسجيل تبقى تتحرك في الصاروخ عشان تعرف إن الشي شغال */
 html.rocket .btn-spin,html.rocket .spinner,html.rocket .rec-dot{animation-duration:.9s!important;animation-iteration-count:infinite!important}
 html.rocket .mwrap[data-pending] .img-open::after{animation-duration:.8s!important;animation-iteration-count:infinite!important}
-<<<<<<< HEAD
 
 /* ===== تنبيه الصلاة ===== */
 .pr-next{display:inline-block;margin:2px 0 8px;padding:6px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:calc(13.5px*var(--fs))}
@@ -989,5 +988,3 @@ html.rocket .mwrap[data-pending] .img-open::after{animation-duration:.8s!importa
 .pr-row.sun{opacity:.7}
 .pr-row.next .pr-name,.pr-row.next .pr-time{color:var(--accent)}
 .pr-iqsel{width:auto;margin:0;padding:4px 6px;border-radius:10px;font-size:calc(12.5px*var(--fs))}
-=======
->>>>>>> origin/main
