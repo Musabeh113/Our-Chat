@@ -1074,7 +1074,7 @@ async function signOutNow(deleted){
   if(inCall)endCall();
   if(activeChat)closeChat();
   lsDel('fu');
-  lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
+  if(typeof clearWallpaper==='function')clearWallpaper();lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
   try{await db.auth.signOut()}catch(e){}
   subs.forEach(function(c){db.removeChannel(c)});subs=[];
   Object.keys(tempRoomChannels).forEach(function(k){db.removeChannel(tempRoomChannels[k])});tempRoomChannels={};
