@@ -267,6 +267,7 @@ function markChatAsRead(chatId){
 }
 function setChatMeta(chatId,row){
   if(!chatId||!row||String(row.id).indexOf('tmp_')===0)return;
+  if(typeof isClearedRow==='function'&&isClearedRow(chatId,row))return;
   var cur=chatMeta[chatId];
   if(!cur||new Date(row.created_at).getTime()>=new Date(cur.created_at).getTime())chatMeta[chatId]=row;
 }
@@ -280,6 +281,7 @@ async function loadChatMeta(){
       if(r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
       if(r.data){
         r.data.forEach(function(m){
+          if(typeof isClearedRow==='function'&&isClearedRow(m.chat_id,m))return;
           setChatMeta(m.chat_id,m);
           if(m.from_user!==me.user&&isUnreadMsg(m))unread[m.chat_id]=(unread[m.chat_id]||0)+1;
         });
@@ -327,8 +329,9 @@ function previewOf(m,isGroup,html){
   else if(t==='story_reply')s=L('💬 رد على الحالة: ')+U(txt);
   else if(t==='call'){var info=callInfo(m);s=L((info.video?'🎥 ':'📞 ')+info.short)}
   else if(t==='timer')s=L('⏳ '+timerLogText(m));
+  else if(t==='clear')s=L('🧹 '+clearLogText(m));
   else s=U(txt);
-  if(t!=='call'&&t!=='timer'){
+  if(t!=='call'&&t!=='timer'&&t!=='clear'){
     if(me&&m.from_user===me.user)s=L('أنت: ')+s;
     else if(isGroup)s=U(namesByUser[m.from_user]||m.from_user)+L(': ')+s;
   }
@@ -793,9 +796,11 @@ function startGlobalUnreadSub(){
 }
 function onGlobalMsgInsert(m){
       if(!me)return;
+      if(typeof isClearedRow==='function'&&isClearedRow(m.chat_id,m))return;
       setChatMeta(m.chat_id,m);
       if(m.from_user===me.user){renderChatSidebarSoon();return}
       if(activeChat===m.chat_id&&document.visibilityState==='visible'){markChatAsRead(m.chat_id);renderChatSidebarSoon();return}
+      if(m.msg_type==='clear')unreadByChat[m.chat_id]=0;
       unreadByChat[m.chat_id]=(unreadByChat[m.chat_id]||0)+1;
       updateNavUnreadBadge();
       renderChatSidebarSoon();

@@ -308,7 +308,8 @@ async function loadMsgs(opts){
   if(!opts.soft){$('msgs').innerHTML='<div class="msgs-loading"><i></i><i></i><i></i><i></i></div>';msgRows={};lastRow=null}
   markChatAsRead(curChat);
   var r;
-  try{r=await db.from('messages').select('*').eq('chat_id',curChat).order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
+  var ca=typeof chatClearedAt==='function'?chatClearedAt(curChat):null;
+  try{var q=db.from('messages').select('*').eq('chat_id',curChat);if(ca)q=q.gt('created_at',ca);r=await q.order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
   if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
   if(curChat!==activeChat||seq!==loadSeq)return;
   if(r.error){
@@ -328,13 +329,14 @@ async function loadMsgs(opts){
 }
 async function loadOlderMsgs(btn){
   if(!activeChat||!oldestLoadedTs)return;
-  var curChat=activeChat;
+  var curChat=activeChat,seq=loadSeq;
   setBusy(btn,true,'لحظة…');
   var r;
-  try{r=await db.from('messages').select('*').eq('chat_id',curChat).lt('created_at',oldestLoadedTs).order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
+  var ca=typeof chatClearedAt==='function'?chatClearedAt(curChat):null;
+  try{var q=db.from('messages').select('*').eq('chat_id',curChat).lt('created_at',oldestLoadedTs);if(ca)q=q.gt('created_at',ca);r=await q.order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
   if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
   setBusy(btn,false);
-  if(curChat!==activeChat)return;
+  if(curChat!==activeChat||seq!==loadSeq)return;
   if(r.error){toast('تعذر جلب الرسائل الأقدم.','err');return}
   var older=(r.data||[]).slice().reverse();
   if(!older.length){hasOlderMsgs=false;var w=btn.closest('.older-wrap');if(w)w.remove();return}
@@ -361,6 +363,7 @@ function isCont(prev,x){
   if(!prev||!x)return false;
   if((prev.msg_type||'text')==='call'||(x.msg_type||'text')==='call')return false;
   if(prev.msg_type==='timer'||x.msg_type==='timer')return false;
+  if(prev.msg_type==='clear'||x.msg_type==='clear')return false;
   if(prev.from_user!==x.from_user||dayKeyOf(prev)!==dayKeyOf(x))return false;
   return Math.abs(new Date(x.created_at).getTime()-new Date(prev.created_at).getTime())<5*60*1000;
 }
@@ -453,6 +456,7 @@ function msgHTML(x,cont,isNew){
   var mine=!!(me&&x.from_user===me.user),t=x.msg_type||'text';
   if(t==='call')return callLogHTML(x);
   if(t==='timer')return timerLogHTML(x);
+  if(t==='clear')return clearLogHTML(x);
   var sender='';
   if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(namesByUser[x.from_user]||x.from_user)+'</div>';
   var meta='<span class="meta"><span class="mt">'+esc(fmtTime(x.created_at))+'</span>'+(mine?tickHTML(x):'')+'</span>';
@@ -659,6 +663,8 @@ function findPendingMatch(row){
 function onMsgInsert(row){
   if(!row||!row.id)return;
   if(row.msg_type==='timer')onTimerMsg(row);
+  if(row.msg_type==='clear')onClearMsg(row);
+  if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id||activeChat,row))return;
   if(msgEl(row.id))return;
   if(me&&row.from_user===me.user){
     var tmpId=findPendingMatch(row);
@@ -683,6 +689,7 @@ function onMsgInsert(row){
 }
 function onMsgUpdate(row){
   if(!row||!row.id)return;
+  if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id||activeChat,row))return;
   var old=msgRows[row.id];
   msgRows[row.id]=row;
   var el=msgEl(row.id);if(!el)return;
@@ -716,6 +723,7 @@ function resolvePending(tmpId,row){
   if(row.chat_id)setChatMeta(row.chat_id,row);
   renderChatSidebarSoon();
   if(row.chat_id!==activeChat)return;
+  if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id,row)){var te=msgEl(tmpId);if(te)te.remove();delete msgRows[tmpId];if(lastRow&&lastRow.id===tmpId)recomputeLastRow();return}
   var tmpEl=msgEl(tmpId),realEl=msgEl(row.id);
   msgRows[row.id]=row;delete msgRows[tmpId];
   if(realEl){if(tmpEl&&tmpEl!==realEl)tmpEl.remove();if(lastRow&&lastRow.id===tmpId)recomputeLastRow();return}

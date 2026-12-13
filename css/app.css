@@ -589,6 +589,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 @keyframes bellRing{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(0)}}
 .btn-pair{display:flex;gap:10px;margin-top:6px}
 .btn-pair .m-btn{flex:1;margin:0}
+.btn-pair.btn-stack{flex-direction:column}
 .dlg-body{color:var(--sub);font-size:calc(15.5px*var(--fs));line-height:1.65;margin:0 0 16px}
 .dlg-body ol{margin:6px 0 0;padding-right:22px;text-align:right}
 .dlg-body li{margin:4px 0;color:var(--ink)}
