@@ -13,6 +13,8 @@ async function enter(){
   me=r.data;myFriends=me.friends||[];
   try{var pv=await db.from('account_private').select('email').eq('auth_id',sess.user.id).maybeSingle();me.email=(pv.data&&pv.data.email)||''}catch(e){}
   lsSet('last_user',me.user);
+  // Start the encryption key now, so the first chat list can already open locked messages.
+  if(typeof E2E!=='undefined')E2E.init();
   ensureReadBaseline();
   rememberAccount(me);
   if(me.avatar_url)avatarsByCode[me.code]=me.avatar_url;
@@ -37,7 +39,7 @@ async function enter(){
     Promise.all([loadNicknames(),loadChatMeta()]).then(function(){
       applyAllNicknameOverlays();refreshMyAvatarUI();refreshAllViews();startGlobalUnreadSub();if(typeof loadStories==='function')loadStories();
     },function(){});
-    if(typeof loadBlocks==='function')loadBlocks();
+    if(typeof loadBlocks==='function')loadBlocks();if(typeof E2E!=='undefined')E2E.init();
     return;
   }
   try{
@@ -51,7 +53,7 @@ async function enter(){
   startSubs(me.user);
   startGlobalUnreadSub();
   if(typeof loadStories==='function')loadStories();
-  if(typeof loadBlocks==='function')loadBlocks();
+  if(typeof loadBlocks==='function')loadBlocks();if(typeof E2E!=='undefined')E2E.init();
   setupPresence();
   setupGlobalCallCh();
   setupTempRoomsListeners();
@@ -275,6 +277,7 @@ async function loadChatMeta(){
   if(ids.length){
     try{
       var r=await db.from('messages').select('id,chat_id,from_user,text,msg_type,created_at,delivered,expires_at').in('chat_id',ids).order('created_at',{ascending:false}).limit(500);
+      if(r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
       if(r.data){
         r.data.forEach(function(m){
           setChatMeta(m.chat_id,m);
@@ -316,7 +319,8 @@ function previewOf(m,isGroup,html){
   if(!m)return '';
   var t=m.msg_type||'text',txt=String(m.text||'').replace(/\s+/g,' ').trim(),s;
   var L=html?esc:function(x){return x},U=html?function(x){return x?'<span class="noi18n">'+esc(x)+'</span>':''}:L;
-  if(t==='image')s=L('📷 صورة')+(txt?' '+U(txt):'');
+  if(m._e2eFail&&(t==='text'||t==='story_reply'))s=L('🔒 رسالة مشفرة');
+  else if(t==='image')s=L('📷 صورة')+(txt?' '+U(txt):'');
   else if(t==='video')s=L('🎬 فيديو')+(txt?' '+U(txt):'');
   else if(t==='file')s=L('📄 ')+(txt?U(txt):L('ملف'));
   else if(t==='voice'){var d=parseDur(txt);s=L('🎤 رسالة صوتية'+(d?' ('+arDigits(fmtDur(d))+')':''))}
@@ -713,6 +717,8 @@ function setupNetworkWatch(){
 }
 async function resyncAfterGap(){
   if(!me||!db)return;
+  // A key may have changed on another phone while this one was away.
+  if(!isGuestMode&&typeof E2E!=='undefined')await E2E.recheck(true).catch(function(){});
   retryFailedSends();
   if(activeChat)loadMsgs({soft:true});
   if(isGuestMode)return;
@@ -780,8 +786,13 @@ function startGlobalUnreadSub(){
   if(!me||isGuestMode)return;
   globalMsgSub=db.channel('global_unread_'+me.user)
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},function(p){
-      var m=p.new;
-      if(!m||!m.chat_id||!isMyChatId(m.chat_id))return;
+      var m0=p.new;
+      if(!m0||!m0.chat_id||!isMyChatId(m0.chat_id))return;
+      E2E.after('g',m0,onGlobalMsgInsert);
+    }).subscribe();
+}
+function onGlobalMsgInsert(m){
+      if(!me)return;
       setChatMeta(m.chat_id,m);
       if(m.from_user===me.user){renderChatSidebarSoon();return}
       if(activeChat===m.chat_id&&document.visibilityState==='visible'){markChatAsRead(m.chat_id);renderChatSidebarSoon();return}
@@ -790,7 +801,6 @@ function startGlobalUnreadSub(){
       renderChatSidebarSoon();
       if(currentTab==='rooms')renderRooms();
       notifyIncoming(m);
-    }).subscribe();
 }
 function notifyIncoming(m){
   if(typeof chatMuted==='function'&&chatMuted(m.chat_id))return;
@@ -895,6 +905,7 @@ function toggleMyProfile(show,tab){
     updatePushBtnUI();
     loadMyGameWins();
     if(typeof refreshBackupUI==='function')refreshBackupUI();
+    if(typeof renderE2ESettings==='function')renderE2ESettings();
     if(typeof renderBlockedList==='function'){renderBlockedList();loadBlocks()}
     if(typeof renderPrayerSection==='function'){renderPrayerSection();updatePrayerPill()}
     var ib=$('installBtn');if(ib)ib.classList.remove('hidden');
@@ -1137,6 +1148,7 @@ async function signOutNow(deleted){
   if(inCall)endCall();
   if(activeChat)closeChat();
   lsDel('fu');
+  if(typeof E2E!=='undefined')E2E.reset();
   if(typeof clearWallpaper==='function')clearWallpaper();lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer');if(typeof startPrayerWatch==='function')startPrayerWatch();lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
   try{await db.auth.signOut()}catch(e){}
   subs.forEach(function(c){db.removeChannel(c)});subs=[];

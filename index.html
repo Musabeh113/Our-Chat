@@ -48,7 +48,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&text=%D8%AF%D8%B1%D8%AF%D8%B4%D8%AA%D9%86%D8%A7&display=swap">
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v37">
+<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v38">
 </head>
 <body>
 <script>
@@ -379,9 +379,15 @@ window.addEventListener('beforeinstallprompt',function(e){
         <div id="prayerBox" class="hidden"></div>
       </section>
 
+      <section class="prof-sec hidden" id="e2eSec">
+        <div class="sec-h">🔒 تشفير رسائلك</div>
+        <div class="look-hint" id="e2eStatusTxt"></div>
+        <div id="e2eActs" class="e2e-acts"></div>
+      </section>
+
       <section class="prof-sec hidden" id="backupSec">
         <div class="sec-h">☁️ نسخة احتياطية لمحادثاتك</div>
-        <div class="look-hint">تنحفظ نسخة من كل رسايلك في جوجل درايف حقك، في مجلد اسمه «Our chat». الصور والصوت تنحفظ روابطها بس.</div>
+        <div class="look-hint">تنحفظ نسخة من كل رسايلك في جوجل درايف حقك، في مجلد اسمه «Our chat». الصور والصوت تنحفظ روابطها بس. النسخة في درايف مو مشفرة، فحافظ على حساب جوجل حقك.</div>
         <button type="button" class="m-btn tonal full" id="backupBtn" onclick="doDriveBackup(this)"><i data-ic="download" data-c="svg-ic-sm"></i><span>احفظ نسخة في جوجل درايف</span></button>
         <div class="field-hint" id="backupStatus" style="text-align:center;margin-top:6px"></div>
       </section>
@@ -670,7 +676,7 @@ window.addEventListener('beforeinstallprompt',function(e){
             <button type="button" class="m-icon-btn plain" onclick="onChatBack()" aria-label="رجوع" title="رجوع"><i data-ic="back"></i></button>
             <div class="chat-peer" onclick="onChatPeerClick()" role="button" tabindex="0">
               <div id="chat-av-wrap" class="chat-av-wrap"><img id="chat-av" alt=""></div>
-              <div class="chat-peer-txt"><h2 id="chat-title"></h2><span id="chat-status" class="status-pill"></span></div>
+              <div class="chat-peer-txt"><div class="ct-line"><h2 id="chat-title"></h2><span id="e2eLock" class="e2e-lock hidden" role="button" tabindex="0" onclick="openE2EInfo(event)" title="مشفرة من طرف لطرف" aria-label="مشفرة من طرف لطرف">🔒 مشفرة</span></div><span id="chat-status" class="status-pill"></span></div>
             </div>
             <div class="chat-hdr-acts">
               <button type="button" class="m-icon-btn success hidden" id="callAudioBtn" onclick="startCall(false)" aria-label="اتصال صوت" title="اتصال صوت"><i data-ic="phone"></i></button>
@@ -697,6 +703,14 @@ window.addEventListener('beforeinstallprompt',function(e){
           <div id="timerBannerBar" class="chat-banner timer hidden" onclick="openTimerPicker()" role="button" tabindex="0">
             <span id="timerBannerTxt">⏳ الرسائل الجديدة هنا تختفي</span>
             <span class="txt-btn">تغيير</span>
+          </div>
+          <div id="e2eBannerBar" class="chat-banner e2e hidden">
+            <span>🔑 رسائلك المشفرة مقفولة على هذا الجهاز.</span>
+            <button type="button" class="txt-btn" onclick="openE2ESetup()">افتحها</button>
+          </div>
+          <div id="e2eKeyBar" class="chat-banner e2e-key hidden">
+            <span>🔑 صاحبك دخل من جهاز جديد، فتغيّر مفتاح التشفير عنده.</span>
+            <button type="button" class="txt-btn" onclick="e2eDismissKeyChange()">فهمت</button>
           </div>
           <div id="blockBannerBar" class="chat-banner block hidden">
             <span>🚫 حظرت هذا الشخص، ما يقدر يراسلك ولا يتصل فيك.</span>
@@ -795,21 +809,22 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div id="grpSelfPip" class="pip-self-box"><video id="grpLocalVid" autoplay playsinline muted></video><span class="pip-self-lbl">أنت</span></div>
   <div id="emojiPanel" class="emoji-panel hidden" role="dialog" aria-label="الوجوه"></div>
 </div>
-<script src="./js/core.js?v=2026-12-13-v37"></script>
-<script src="./js/app.js?v=2026-12-13-v37"></script>
-<script src="./js/chat.js?v=2026-12-13-v37"></script>
-<script src="./js/timer.js?v=2026-12-13-v37"></script>
-<script src="./js/family.js?v=2026-12-13-v37"></script>
-<script src="./js/groups.js?v=2026-12-13-v37"></script>
-<script src="./js/calls.js?v=2026-12-13-v37"></script>
-<script src="./js/i18n.js?v=2026-12-13-v37"></script>
-<script src="./js/stories.js?v=2026-12-13-v37"></script>
-<script src="./js/backup.js?v=2026-12-13-v37"></script>
-<script src="./js/speed.js?v=2026-12-13-v37"></script>
-<script src="./js/wallpaper.js?v=2026-12-13-v37"></script>
-<script src="./js/qrart.js?v=2026-12-13-v37"></script>
-<script src="./js/prayer.js?v=2026-12-13-v37"></script>
-<script src="./js/block.js?v=2026-12-13-v37"></script>
+<script src="./js/core.js?v=2026-12-13-v38"></script>
+<script src="./js/app.js?v=2026-12-13-v38"></script>
+<script src="./js/chat.js?v=2026-12-13-v38"></script>
+<script src="./js/timer.js?v=2026-12-13-v38"></script>
+<script src="./js/family.js?v=2026-12-13-v38"></script>
+<script src="./js/groups.js?v=2026-12-13-v38"></script>
+<script src="./js/calls.js?v=2026-12-13-v38"></script>
+<script src="./js/i18n.js?v=2026-12-13-v38"></script>
+<script src="./js/stories.js?v=2026-12-13-v38"></script>
+<script src="./js/backup.js?v=2026-12-13-v38"></script>
+<script src="./js/speed.js?v=2026-12-13-v38"></script>
+<script src="./js/wallpaper.js?v=2026-12-13-v38"></script>
+<script src="./js/qrart.js?v=2026-12-13-v38"></script>
+<script src="./js/prayer.js?v=2026-12-13-v38"></script>
+<script src="./js/block.js?v=2026-12-13-v38"></script>
+<script src="./js/e2e.js?v=2026-12-13-v38"></script>
 <script>
 initDB();
 loadScript(['./secretary.js?v='+APP_BUILD_VER]);
