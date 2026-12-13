@@ -348,7 +348,7 @@ function qrArtBlob(cb){
 function saveMyQrImage(){
   if(!me)return;
   qrArtBlob(async function(blob){
-    if(!blob){toast('ما قدرنا نجهز الصورة، جرب مرة ثانية.','err');return}
+    if(!blob){toast('لم نستطع تجهيز الصورة، حاول مرة أخرى.','err');return}
     var fname='Our-chat-'+me.code+'.png';
     try{
       var file=new File([blob],fname,{type:'image/png'});
@@ -359,6 +359,6 @@ function saveMyQrImage(){
     }catch(e){if(e&&e.name==='AbortError')return}
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;
     document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
-    toast('انحفظت صورة المربع ✓','ok');
+    toast('حُفظت صورة المربع ✓','ok');
   });
 }

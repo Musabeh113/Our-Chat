@@ -203,3 +203,44 @@
 إصدار: {s}	Version: {1}
 تختفي بعد {s}	Disappear after {1t}
 الرسائل الجديدة تختفي بعد {s}	New messages disappear after {1t}
+جاهز للعب معك {s} الآن. هل تبدؤون؟	{1t} is ready to play with you now. Start?
+أنجزت مهمة اليوم: {s} ⭐	Today's mission done: {1t} ⭐
+الكومبو ×{n} بقي له {n} حركة. فجّر خطًا لكي يكبر 🔥	Combo ×{1} has {2} moves left. Clear a line to grow it 🔥
+اقتربت كثيرًا! بقي {n} نقطة لتكسر رقمك ({n}) 🔥	So close! {1} more points to beat your record ({2}) 🔥
+رقمك القياسي {n}. الجولة القادمة أفضل 💪	Your record is {1}. Next round will be better 💪
+باقي {n} نقطة لـ«{s}». كل نقطة تحققها تُحسب	{1} points left to "{2t}". Every point you get counts
+تريد ثيم «{s}»؟	Want the "{1t}" theme?
+هذا شكله الآن. سيُخصم ⭐ {n} نجمة، والثيم يغيّر شكل التطبيق عندك أنت فقط.	This is how it looks now. ⭐ {1} stars will be charged, and the theme changes how the app looks for you only.
+مبروك! ثيم «{s}» أصبح لك ✨	Congrats! The "{1t}" theme is yours ✨
+سيُخصم ⭐ {n} نجمة من رصيدك، وسيظهر إطارك لكل أصحابك.	⭐ {1} stars will be charged from your balance, and your frame will show to all your friends.
+أهلاً {s}! أول خطوة: ادعُ أحدًا من أهلك أو أصحابك 👋	Hi {1}! First step: invite someone from your family or friends 👋
+حُفظت نسخة من رسائلك ({n}) في جوجل درايف ✓	A backup of your messages ({1}) was saved in Google Drive ✓
+{s} خرج من المكالمة	{1} left the call
+{s} أضافك إلى المجموعة ويرن عليك.	{1} added you to the group and is ringing you.
+تأكد أن جهازك فيه {s} وأنه يعمل، وحاول مرة أخرى.	Make sure your device has a {1t} and that it's on, then try again.
+{s} مستخدم في برنامج آخر (مثل مكالمة أو تطبيق كاميرا). أغلقه وحاول مرة أخرى.	The {1t} is being used by another app (like a call or a camera app). Close it and try again.
+لا نستطيع الوصول إلى{s}	We can't reach the {1t}
+افتح التطبيق من رابط يبدأ بـ https لكي يعمل {s}.	Open the app from a link that starts with https so the {1t} works.
+نحتاج إذنًا {s}	We need permission for the {1t}
+هذا الاسم مستخدم. جرّب اسمًا آخر، مثلًا: {s} {n}{n}	This name is taken. Try another one, for example: {1} {2}{3}
+أرسلنا رقمًا من ٨ أرقام إلى {s}.	We sent an 8-digit number to {1}.
+أصبحت عند {s} 🎉 ابدأ بالسلام	You're now in {1}'s list 🎉 Say hello
+حُذف {s} من قائمتك	{1} was removed from your list
+الرقم صالح {n} دقائق	The number works for {1} minutes
+تم! الآن اطلب من {s} أن يوافق من هاتفه.	Great! Now have {1} accept from their phone.
+أُنشئت مجموعة "{s}" ✓ أضف عائلتك فيها	Group "{1}" was created ✓ Add your family to it
+أُضيف {s} للمجموعة ✓	{1} joined the group ✓
+هل تخرج من "{s}"؟	Leave "{1}"?
+دخلت المكالمة كضيف ({s}). إذا كان لديك حساب سجّل دخولك لكي يظهر اسمك.	You joined the call as a guest ({1}). If you have an account, sign in so your name shows.
+{s} يريد الدخول	{1} wants to join
+{s} من مستخدمي Our chat فتح رابط مجموعة "{s}". هل تسمح له بالدخول؟	{1}, an Our chat user, opened the link of group "{2}". Let them in?
+أضف بدون حساب فتح رابط مجموعة "{s}". هل تسمح له بالدخول؟	A guest without an account opened the link of group "{1}". Let them in?
+شاهد حالتك ({n})	See your status ({1})
+أصبحت الرسائل الجديدة تختفي بعد {s}	New messages now disappear after {1t}
+مكتومة حتى {s}	Muted until {1}
+🔕 مكتومة حتى {s}	🔕 Muted until {1}
+أُنشئت مجموعة "{s}" ✓ أضف أصحابك فيها	Group "{1}" created ✓ Add your friends to it
+{s} متصل الآن	{1} is online now
+أُضيف {s} عندك 🎉	{1} is now in your list 🎉
+أُضيف {s} عندك 🎉 ابدأ بالسلام	{1} is now in your list 🎉 Say hello
+

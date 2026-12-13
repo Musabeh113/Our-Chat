@@ -1,5 +1,5 @@
 /* ===== نسخة احتياطية للمحادثات في جوجل درايف =====
-   الملفات تنحفظ في درايف الشخص نفسه، والتطبيق يقدر يشوف بس الملفات اللي هو سواها (drive.file). */
+   الملفات تُحفظ في درايف الشخص نفسه، والتطبيق يستطيع يرى فقط الملفات الذي هو سواها (drive.file). */
 var DRIVE_CLIENT_ID='771544772082-c2kn7hhmhjb95had2vebgbc2kevq9qgj.apps.googleusercontent.com';
 var DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
 var DRIVE_FOLDER_NAME='Our chat - نسخة احتياطية';
@@ -12,7 +12,7 @@ function refreshBackupUI(){
   if(!driveBackupAvailable()){sec.classList.add('hidden');return}
   sec.classList.remove('hidden');
   var last=parseInt(lsGet(driveLastKey())||'0',10),st=$('backupStatus');
-  if(st)st.textContent=last?('آخر نسخة: '+arDigits(new Date(last).toLocaleString(uiLocale(),{dateStyle:'medium',timeStyle:'short'}))):'ما سويت نسخة للحين';
+  if(st)st.textContent=last?('آخر نسخة: '+arDigits(new Date(last).toLocaleString(uiLocale(),{dateStyle:'medium',timeStyle:'short'}))):'لم تُنشئ نسخة حتى الآن';
   loadGis().catch(function(){});
 }
 function loadGis(){
@@ -127,7 +127,7 @@ async function doDriveBackup(btn){
     // The copy in Drive is readable (not locked). Say so once, before the first copy with locked chats.
     var hasE2E=rows.some(function(m){return m._e2e});
     if(hasE2E&&!lsGet('ourchat_e2e_drive_ok_'+me.user)){
-      var go=await uiConfirm('نسخة درايف مو مشفرة','رسائلك المشفرة بتنحفظ في درايف مفتوحة، يعني أي أحد يدخل حساب جوجل حقك يقدر يقراها. تكمل؟','احفظها',false,'lock');
+      var go=await uiConfirm('نسخة درايف غير مشفرة','ستُحفظ رسائلك المشفرة في درايف مفتوحة، أي أن أي شخص يدخل حساب جوجل الخاص بك يستطيع قراءتها. هل تكمل؟','احفظها',false,'lock');
       if(!go)return;
       lsSet('ourchat_e2e_drive_ok_'+me.user,'1');
     }
@@ -138,14 +138,14 @@ async function doDriveBackup(btn){
     await driveSaveFile(folder,base+'.json','application/json',f.json);
     lsSet(driveLastKey(),String(Date.now()));
     refreshBackupUI();
-    toast('انحفظت نسخة من رسايلك ('+arDigits(f.count)+') في جوجل درايف ✓','ok',{action:'افتح درايف',onAction:function(){window.open('https://drive.google.com/drive/folders/'+encodeURIComponent(folder),'_blank','noopener')}});
+    toast('حُفظت نسخة من رسائلك ('+arDigits(f.count)+') في جوجل درايف ✓','ok',{action:'افتح درايف',onAction:function(){window.open('https://drive.google.com/drive/folders/'+encodeURIComponent(folder),'_blank','noopener')}});
   }catch(e){
     var m=String(e&&e.message||'');
-    if(e&&e.e2eLocked)toast('ما حفظنا النسخة، لأن فيه رسائل مشفرة مقفولة على هذا الجهاز وبتنحفظ فاضية. افتحها أول وجرّب مرة ثانية.','err',{action:'افتحها',onAction:openE2ESetup});
-    else if(/popup_closed|access_denied|not_granted/.test(m))toast('ما انحفظت النسخة لأنك ما سمحت لدرايف','err');
-    else if(/popup_failed|popup/.test(m))toast('المتصفح منع نافذة جوجل، اضغط الزر مرة ثانية','err');
-    else if(e&&e.status===403)toast('جوجل درايف مو مفعّل للتطبيق بعد، جرّب بعدين','err');
-    else toast('ما قدرت أحفظ النسخة، تأكد من النت وجرّب مرة ثانية','err');
+    if(e&&e.e2eLocked)toast('لم نحفظ النسخة، لأن هناك رسائل مشفرة مقفلة على هذا الجهاز وستُحفظ فارغة. افتحها أولًا وحاول مرة أخرى.','err',{action:'افتحها',onAction:openE2ESetup});
+    else if(/popup_closed|access_denied|not_granted/.test(m))toast('لم تُحفظ النسخة لأنك لم تسمح لدرايف','err');
+    else if(/popup_failed|popup/.test(m))toast('المتصفح منع نافذة جوجل، اضغط الزر مرة أخرى','err');
+    else if(e&&e.status===403)toast('جوجل درايف غير مفعّل للتطبيق بعد، حاول لاحقًا','err');
+    else toast('لم أستطع حفظ النسخة، تأكد من الإنترنت وحاول مرة أخرى','err');
   }finally{
     driveBusy=false;if(lbl)lbl.textContent=orig;if(btn)btn.disabled=false;
   }

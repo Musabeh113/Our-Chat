@@ -207,8 +207,8 @@ async function closeChat(fromPop){
     if(guestKnockCh){db.removeChannel(guestKnockCh);guestKnockCh=null}
     $('app').classList.remove('on');
     $('gwSpinner').classList.add('hidden');
-    $('gwTitle').textContent=isCallCode(guestGrpCode)?'طلعت من المكالمة':'طلعت من المجموعة';
-    $('gwSub').textContent='تقدر تسكّر الصفحة الآن. وإذا تبي تكلم أصحابك أي وقت، سوّ لك حساب في Our chat.';
+    $('gwTitle').textContent=isCallCode(guestGrpCode)?'خرجت من المكالمة':'خرجت من المجموعة';
+    $('gwSub').textContent='يمكنك إغلاق الصفحة الآن. وإذا أردت التحدث مع أصحابك في أي وقت، أنشئ حسابًا في Our chat.';
     showGuestSignupBtn();
     $('guestWaitScreen').classList.add('on');
     return;
@@ -223,13 +223,13 @@ async function closeChat(fromPop){
       await purgeExpiredGroup(g.id);
       await loadGroups();
       refreshAllViews();
-      toast('انحذفت المجموعة المؤقتة ورسايلها','ok');
+      toast('حُذفت المجموعة المؤقتة ورسائلها','ok');
     }
   }
 }
 async function onChatBack(){
   if(isGuestMode){
-    var ok=await uiConfirm('تريد تطلع؟',isCallCode(guestGrpCode)?'بتطلع من المكالمة.':'بتطلع من المجموعة.','اطلع',true,'logout');
+    var ok=await uiConfirm('هل تريد الخروج؟',isCallCode(guestGrpCode)?'ستخرج من المكالمة.':'ستخرج من المجموعة.','اخرج',true,'logout');
     if(!ok)return;
     if(inRoomCall)leaveRoomCall(true);
     closeChat();return;
@@ -246,7 +246,7 @@ function updateActiveChatStatus(){
   if(hasActiveTyping()){renderTypingStatus();return}
   if(activeIsGroup){
     var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
-    if(g&&isCallCode(g.code))el.textContent=inRoomCall?'المكالمة شغالة':'اضغط (اتصال) لكي تدخل';
+    if(g&&isCallCode(g.code))el.textContent=inRoomCall?'المكالمة جارية':'اضغط (اتصال) لكي تدخل';
     else if(g){
       var names=(g.members||[]).map(function(u){return {me:!!(me&&u===me.user),n:namesByUser[u]||u}});
       /* Member names stay as written when the screen is in English; only 'أنت' and the count are translated. */
@@ -312,7 +312,7 @@ async function loadMsgs(opts){
   if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
   if(curChat!==activeChat||seq!==loadSeq)return;
   if(r.error){
-    if(!opts.soft)$('msgs').innerHTML='<div class="msgs-err">تعذر علينا نجيب الرسائل.<br><button type="button" class="m-btn tonal sm" style="margin-top:10px" onclick="loadMsgs()">إعادة المحاولة</button></div>';
+    if(!opts.soft)$('msgs').innerHTML='<div class="msgs-err">تعذر جلب الرسائل.<br><button type="button" class="m-btn tonal sm" style="margin-top:10px" onclick="loadMsgs()">إعادة المحاولة</button></div>';
     return;
   }
   var data=r.data||[],rows=data.slice().reverse();
@@ -335,7 +335,7 @@ async function loadOlderMsgs(btn){
   if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
   setBusy(btn,false);
   if(curChat!==activeChat)return;
-  if(r.error){toast('تعذر علينا نجيب الرسائل الأقدم.','err');return}
+  if(r.error){toast('تعذر جلب الرسائل الأقدم.','err');return}
   var older=(r.data||[]).slice().reverse();
   if(!older.length){hasOlderMsgs=false;var w=btn.closest('.older-wrap');if(w)w.remove();return}
   var sc=$('msgsScroll'),prevH=sc.scrollHeight,prevTop=sc.scrollTop;
@@ -366,8 +366,8 @@ function isCont(prev,x){
 }
 function emptyChatHTML(){
   var chips=activeIsGroup?['السلام عليكم 👋','صباح الخير ☀️','مساء الخير 🌙']:['السلام عليكم 👋','كيف حالك؟ 😊','اشتقت إليك ❤️'];
-  var title=activeIsGroup?'ابدأ السالفة مع جهات الاتصال':'قل مرحبا';
-  var sub=activeIsGroup?'اضغط وحدة وتنرسل للكل على طول، أو اكتب رسالتك تحت.':'اضغط وحدة وتنرسل على طول، أو اكتب رسالتك تحت.';
+  var title=activeIsGroup?'ابدأ الحديث مع جهات الاتصال':'قل مرحبًا';
+  var sub=activeIsGroup?'اضغط واحدة لتُرسل للجميع مباشرة، أو اكتب رسالتك في الأسفل.':'اضغط واحدة لتُرسل مباشرة، أو اكتب رسالتك في الأسفل.';
   return '<div class="chat-empty"><div class="ce-card"><div class="wave">👋</div><h3>'+title+'</h3><p>'+sub+'</p><div class="quick-chips">'
     +chips.map(function(c){return '<button type="button" class="chip" onclick="sendQuick('+jsq(c)+')">'+esc(c)+'</button>'}).join('')+'</div></div></div>';
 }
@@ -425,9 +425,9 @@ function appendMsg(x,isNew){
 function tickHTML(x){
   if(x._failed)return '<span class="tick fail" title="لم يتم إرسال">!</span>';
   if(x._pending)return '<span class="tick" title="جاري الإرسال">'+ic('clock','svg-ic-xs')+'</span>';
-  if(activeIsGroup)return '<span class="tick" title="انرسلت">'+ic('check','svg-ic-xs')+'</span>';
-  if(x.delivered)return '<span class="tick seen" title="شافها">'+ic('doneAll','svg-ic-xs')+'</span>';
-  return '<span class="tick" title="انرسلت">'+ic('check','svg-ic-xs')+'</span>';
+  if(activeIsGroup)return '<span class="tick" title="أُرسلت">'+ic('check','svg-ic-xs')+'</span>';
+  if(x.delivered)return '<span class="tick seen" title="شوهدت">'+ic('doneAll','svg-ic-xs')+'</span>';
+  return '<span class="tick" title="أُرسلت">'+ic('check','svg-ic-xs')+'</span>';
 }
 function isEmojiOnly(t){
   t=String(t||'').trim();
@@ -469,15 +469,15 @@ function msgHTML(x,cont,isNew){
     body=sender+'<a class="file-chip" href="'+esc(url)+'" target="_blank" rel="noopener">'+ic('file','svg-ic-sm')+'<span'+(x.text?' class="noi18n"':'')+'>'+esc(x.text||'ملف مرفق')+'</span></a><span class="meta-sp"></span>'+meta;
   }else if(t==='story_reply'){
     var owner=mine?(namesByCode[activeFCode]||'صديقك'):'';
-    body=sender+'<button type="button" class="story-quote" onclick="openStoryQuote(this)" data-src="'+esc(url)+'" aria-label="الحالة اللي انرد عليها">'
+    body=sender+'<button type="button" class="story-quote" onclick="openStoryQuote(this)" data-src="'+esc(url)+'" aria-label="الحالة التي رُدّ عليها">'
       +(url?'<img src="'+esc(url)+'" alt="" loading="lazy" onerror="this.closest(\'.story-quote\').classList.add(\'gone\')">':'')
       +'<span class="sq-txt"><b>'+esc(mine?('رد على حالة '+owner):'رد على حالتك')+'</b><small class="sq-gone">الحالة انتهت</small></span></button>'
-      +(x._e2eFail?'<span class="e2e-fail">🔒 رسالة مشفرة ما تنفتح على هذا الجهاز</span>':'<span class="txt">'+linkifyText(String(x.text||''))+'</span>')+'<span class="meta-sp"></span>'+meta;
+      +(x._e2eFail?'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span>':'<span class="txt">'+linkifyText(String(x.text||''))+'</span>')+'<span class="meta-sp"></span>'+meta;
   }else if(t==='voice'&&url){
     bcls+=' voice-bub';
     body=sender+voicePlayerHTML(x)+meta;
   }else if(x._e2eFail){
-    body=sender+'<span class="e2e-fail">🔒 رسالة مشفرة ما تنفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
+    body=sender+'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
   }else{
     var txt=String(x.text||'');
     if(isEmojiOnly(txt)){bcls+=' emoji-only';body=sender+'<span class="emo">'+esc(txt)+'</span>'+meta}
@@ -525,7 +525,7 @@ async function doReact(id,emoji){
   var r;
   try{r=await db.rpc('react_message',{p_id:Number(id),p_emoji:emoji||null})}catch(e){r={error:e}}
   var cur=msgRows[id];if(!cur)return;
-  if(r.error){cur.reactions=prev;refreshReacts(id);toast('ما قدرت أحفظ التفاعل، جرّب مرة ثانية','err');return}
+  if(r.error){cur.reactions=prev;refreshReacts(id);toast('لم أستطع حفظ التفاعل، حاول مرة أخرى','err');return}
   if(r.data&&typeof r.data==='object'){cur.reactions=r.data;refreshReacts(id)}
 }
 function ctxReact(i){
@@ -541,7 +541,7 @@ function showReactors(btn){
   var lines=Object.keys(by).map(function(e){return e+' '+by[e].join('، ')});
   if(!lines.length)return;
   var mineE=me&&r[me.user];
-  toast(lines.join('  ·  '),'',mineE?{action:'شيل تفاعلي',onAction:function(){doReact(w.dataset.id,mineE)}}:undefined);
+  toast(lines.join('  ·  '),'',mineE?{action:'أزل تفاعلي',onAction:function(){doReact(w.dataset.id,mineE)}}:undefined);
 }
 function setupDoubleTapReact(){
   var box=$('msgs');if(!box)return;
@@ -625,7 +625,7 @@ function vpToggle(btn){
 }
 function vpFail(pl){
   var src=pl&&pl.dataset.src;
-  toast('ما اشتغلت الرسالة الصوتية على هذا الجهاز.','err',{action:'افتحها',onAction:function(){src=safeUrl(src);if(src)window.open(src,'_blank','noopener')}});
+  toast('لم تعمل الرسالة الصوتية على هذا الجهاز.','err',{action:'افتحها',onAction:function(){src=safeUrl(src);if(src)window.open(src,'_blank','noopener')}});
 }
 function vpSeek(e,wave){
   var pl=wave.closest('.vplayer');
@@ -731,7 +731,7 @@ function markFailed(tmpId,quiet){
     var el=msgEl(tmpId);
     if(el)el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);
   }
-  if(!quiet)toast(navigator.onLine===false?'لا يوجد إنترنت. بنرسل رسالتك أول ما يرجع.':'لم يتم إرسال الرسالة. اضغط عليها لكي تعيد الإرسال.','err');
+  if(!quiet)toast(navigator.onLine===false?'لا يوجد إنترنت. سنرسل رسالتك عندما يعود.':'لم يتم إرسال الرسالة. اضغط عليها لكي تعيد الإرسال.','err');
 }
 function retrySend(tmpId){
   var p=pendingPayloads[tmpId];if(!p)return;
@@ -778,8 +778,8 @@ async function sendTextMessage(v,chatId,storyUrl){
 // The server refuses messages to someone who isn't your friend (anymore), and very long ones
 function sendBlockNote(r){
   var e=String((r&&r.error&&(r.error.message||r.error))||'');
-  if(/not_friends/.test(e))toast('ما تقدر ترسل له، لأنه مو من أصحابك الحين.','err');
-  else if(/messages_text_len/.test(e))toast('الرسالة طويلة وايد. قسّمها على أكثر من رسالة.','err');
+  if(/not_friends/.test(e))toast('لا تستطيع مراسلته، لأنه ليس من أصحابك الآن.','err');
+  else if(/messages_text_len/.test(e))toast('الرسالة طويلة جدًا. قسّمها إلى أكثر من رسالة.','err');
 }
 
 /* ---------- Images & files ---------- */
@@ -846,7 +846,7 @@ function pickRecMime(){
 }
 async function startVoice(){
   if(isRec||recStarting||!activeChat)return;
-  if(!window.MediaRecorder||!navigator.mediaDevices){uiAlert('التسجيل لا يعمل هنا','هذا المتصفح ما يدعم تسجيل الصوت. جرّب Chrome أو Safari الحديث.','micOff');return}
+  if(!window.MediaRecorder||!navigator.mediaDevices){uiAlert('التسجيل لا يعمل هنا','هذا المتصفح لا يدعم تسجيل الصوت. جرّب Chrome أو Safari الحديث.','micOff');return}
   recStarting=true;
   var stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
@@ -855,7 +855,7 @@ async function startVoice(){
   if(!activeChat){stream.getTracks().forEach(function(t){t.stop()});return}
   recStream=stream;recChat=activeChat;audioChunks=[];recMime=pickRecMime();
   try{mediaRec=recMime?new MediaRecorder(stream,{mimeType:recMime}):new MediaRecorder(stream)}
-  catch(e){try{mediaRec=new MediaRecorder(stream);recMime=''}catch(e2){stream.getTracks().forEach(function(t){t.stop()});uiAlert('التسجيل لا يعمل هنا','تعذر علينا نبدأ التسجيل على هذا الجهاز.','micOff');return}}
+  catch(e){try{mediaRec=new MediaRecorder(stream);recMime=''}catch(e2){stream.getTracks().forEach(function(t){t.stop()});uiAlert('التسجيل لا يعمل هنا','تعذر بدء التسجيل على هذا الجهاز.','micOff');return}}
   mediaRec.ondataavailable=function(e){if(e.data&&e.data.size>0)audioChunks.push(e.data)};
   mediaRec.onstop=onRecStop;
   try{mediaRec.start(1000)}catch(e){mediaRec.start()}
@@ -867,7 +867,7 @@ async function startVoice(){
     var s=(Date.now()-recStartTs)/1000;
     $('recTime').textContent=arDigits(fmtDur(Math.floor(s)));
     sendTyping('voice');
-    if(s>=300){toast('وصلت للحد (٥ دقائق)، بنرسل التسجيل.','ok');finishVoice(true)}
+    if(s>=300){toast('وصلت إلى الحد (٥ دقائق)، سنرسل التسجيل.','ok');finishVoice(true)}
   },500);
   sendTyping('voice');
 }
@@ -886,7 +886,7 @@ function onRecStop(){
   var chatId=recChat,mime=(mediaRec&&mediaRec.mimeType)||recMime||'audio/webm';
   recStream=null;mediaRec=null;
   if(!recSendOnStop)return;
-  if(durSec<1||!chunks.length){toast('التسجيل قصير. اضغط المايك وتكلم، وبعدها اضغط (إرسال).','err');return}
+  if(durSec<1||!chunks.length){toast('التسجيل قصير. اضغط المايك وتكلم، ثم اضغط (إرسال).','err');return}
   uploadVoice(new Blob(chunks,{type:mime.split(';')[0]}),durSec,chatId,mime);
 }
 async function uploadVoice(blob,durSec,chatId,mime){
@@ -1012,13 +1012,13 @@ async function ctxDelete(){
   $('ctxMenu').classList.add('hidden');
   if(!ctxMsg)return;
   var w=ctxMsg;ctxMsg=null;
-  var ok=await uiConfirm('حذف الرسالة؟','بتنحذف عند الكل، وما تقدر ترجعها.','احذفها',true,'trash');
+  var ok=await uiConfirm('حذف الرسالة؟','ستُحذف عند الجميع، ولن تستطيع استرجاعها.','احذفها',true,'trash');
   if(!ok)return;
   var id=w.dataset.id;
   var r=await db.from('messages').delete().eq('id',id);
-  if(r&&r.error){toast('تعذر حذف الرسالة، جرب مرة ثانية.','err');return}
+  if(r&&r.error){toast('تعذر حذف الرسالة، حاول مرة أخرى.','err');return}
   removeMsgEl(id);
-  toast('انحذفت الرسالة','ok');
+  toast('حُذفت الرسالة','ok');
 }
 
 /* ---------- Image viewer ---------- */

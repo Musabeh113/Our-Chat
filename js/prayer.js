@@ -1,6 +1,6 @@
 /* ===== تنبيه الصلاة: وقت الأذان والإقامة =====
    الأوقات تنحسب في الجوال نفسه (زاوية الفجر والعشاء ١٨٫٢ مثل الإمارات، مع تعديل دقائق بسيط)،
-   فما يرتفع موقعك لأي مكان. التنبيه يشتغل والتطبيق مفتوح أو في الخلفية. الإعدادات لهذا الجوال بس. */
+   فما يرتفع موقعك لأي مكان. التنبيه يعمل والتطبيق مفتوح أو في الخلفية. الإعدادات لهذا الجوال فقط. */
 var PRAYER_KEY='ourchat_prayer';
 var PRAYER_CITIES=[
   {id:'auh',name:'أبوظبي',lat:24.4539,lng:54.3773},
@@ -143,16 +143,16 @@ function addPrayerAddon(){
   lsSet(PRAYER_ADDON_KEY,'1');
   renderPrayerSection();
   if(typeof renderStoreAddons==='function')renderStoreAddons();
-  toast('🕌 انضاف تنبيه الصلاة. تلقاه في «حسابي»','ok',{action:'افتح',onAction:openPrayerInProfile});
+  toast('🕌 أُضيف تنبيه الصلاة. تجده في «حسابي»','ok',{action:'افتح',onAction:openPrayerInProfile});
 }
 async function removePrayerAddon(){
-  var ok=(typeof uiConfirm==='function')?await uiConfirm('تشيل تنبيه الصلاة؟','يختفي من «حسابي» ويوقف التنبيه. تقدر ترجعه من المتجر وقت ما تبي.','شيله',true,'close'):true;
+  var ok=(typeof uiConfirm==='function')?await uiConfirm('هل تريد إزالة تنبيه الصلاة؟','يختفي من «حسابي» ويتوقف التنبيه. يمكنك إعادته من المتجر متى شئت.','أزله',true,'close'):true;
   if(!ok)return;
   var p=getPrayerPrefs();p.on=false;savePrayerPrefs(p);
   lsDel(PRAYER_ADDON_KEY);
   startPrayerWatch();renderPrayerSection();
   if(typeof renderStoreAddons==='function')renderStoreAddons();
-  toast('شلنا تنبيه الصلاة','ok');
+  toast('أزلنا تنبيه الصلاة','ok');
 }
 function openPrayerInProfile(){
   if(typeof hideModal==='function')hideModal('starsThemeModal');
@@ -191,11 +191,11 @@ function setPrayerOn(on){
 function setPrayerCity(v){
   var p=getPrayerPrefs();
   if(v==='here'){
-    if(!navigator.geolocation){toast('جوالك ما يعطي الموقع، اختر مدينتك','err');renderPrayerSection();return}
+    if(!navigator.geolocation){toast('هاتفك لا يعطي الموقع، اختر مدينتك','err');renderPrayerSection();return}
     navigator.geolocation.getCurrentPosition(function(pos){
       var q=getPrayerPrefs();q.city='here';q.lat=Math.round(pos.coords.latitude*100)/100;q.lng=Math.round(pos.coords.longitude*100)/100;
-      savePrayerPrefs(q);renderPrayerSection();startPrayerWatch();toast('أخذنا موقعك التقريبي، ويبقى في جوالك بس ✓','ok');
-    },function(){toast('ما قدرنا ناخذ موقعك، اختر مدينتك','err');renderPrayerSection()},{timeout:15000,maximumAge:3600000});
+      savePrayerPrefs(q);renderPrayerSection();startPrayerWatch();toast('أخذنا موقعك التقريبي، ويبقى في هاتفك فقط ✓','ok');
+    },function(){toast('لم نستطع أخذ موقعك، اختر مدينتك','err');renderPrayerSection()},{timeout:15000,maximumAge:3600000});
     return;
   }
   p.city=v;delete p.lat;delete p.lng;savePrayerPrefs(p);renderPrayerSection();startPrayerWatch();
@@ -227,10 +227,10 @@ function renderPrayerSection(){
   }).join('');
   box.innerHTML='<div class="set-row"><div class="sr-txt">المدينة</div><select class="pr-city" aria-label="المدينة" onchange="setPrayerCity(this.value)">'+opts+'</select></div>'
     +'<div class="pr-table">'+rows+'</div>'
-    +'<div class="look-hint" style="margin-top:6px">رقم الإقامة: كم دقيقة بعد الأذان. عدّلها حسب مسجدك. الأوقات محسوبة في جوالك وممكن تفرق دقيقة عن تقويم الأوقاف.</div>'
+    +'<div class="look-hint" style="margin-top:6px">رقم الإقامة: كم دقيقة بعد الأذان. عدّله حسب مسجدك. الأوقات محسوبة في هاتفك، وقد تختلف دقيقة عن تقويم الأوقاف.</div>'
     +'<div class="set-row"><div class="sr-txt">تنبيه الأذان</div><label class="switch" aria-label="تنبيه الأذان"><input type="checkbox"'+(p.adhan?' checked':'')+' onchange="setPrayerKind(\'adhan\',this.checked)"><span></span></label></div>'
     +'<div class="set-row"><div class="sr-txt">تنبيه الإقامة</div><label class="switch" aria-label="تنبيه الإقامة"><input type="checkbox"'+(p.iqama?' checked':'')+' onchange="setPrayerKind(\'iqama\',this.checked)"><span></span></label></div>'
-    +'<div class="look-hint">التنبيه يوصلك والتطبيق مفتوح أو في الخلفية. إذا قفلته كامل، ما يوصل للحين.</div>';
+    +'<div class="look-hint">يصلك التنبيه والتطبيق مفتوح أو في الخلفية. إذا أغلقته بالكامل، فلن يصل حاليًا.</div>';
 }
 /* بطاقة الإضافة في المتجر */
 function renderStoreAddons(){
@@ -239,9 +239,9 @@ function renderStoreAddons(){
   box.innerHTML='<div class="shop-perk-card" style="cursor:default">'
     +'<div style="display:flex;align-items:center;gap:10px;min-width:0">'
     +'<span style="font-size:calc(24px*var(--fs));flex:0 0 auto">🕌</span>'
-    +'<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">تنبيه الصلاة</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">أوقات الأذان والإقامة لمدن الإمارات، ويطلع في «حسابي»</div></div>'
+    +'<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">تنبيه الصلاة</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">أوقات الأذان والإقامة لمدن الإمارات، ويظهر في «حسابي»</div></div>'
     +'</div>'
-    +(on?'<span style="display:flex;gap:6px;flex:0 0 auto"><button type="button" class="m-btn tonal sm" onclick="openPrayerInProfile()">افتح</button><button type="button" class="m-btn ghost sm" onclick="removePrayerAddon()">شيل</button></span>'
+    +(on?'<span style="display:flex;gap:6px;flex:0 0 auto"><button type="button" class="m-btn tonal sm" onclick="openPrayerInProfile()">افتح</button><button type="button" class="m-btn ghost sm" onclick="removePrayerAddon()">أزل</button></span>'
         :'<button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="addPrayerAddon()">أضف (مجاني)</button>')
     +'</div>';
 }

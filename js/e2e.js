@@ -391,7 +391,7 @@ var E2E=(function(){
 })();
 
 /* ---------- واجهة التشفير ---------- */
-function e2eLockedToast(){toast('رسائلك المشفرة مقفولة على هذا الجهاز. افتحها أول.','err',{action:'افتحها',onAction:openE2ESetup})}
+function e2eLockedToast(){toast('رسائلك المشفرة مقفلة على هذا الجهاز. افتحها أول.','err',{action:'افتحها',onAction:openE2ESetup})}
 // Header lock, the line at the top of the chat, and the banner for a phone without the key.
 async function renderE2EChatUi(){
   var chatId=activeChat,lock=$('e2eLock'),bar=$('e2eBannerBar'),kb=$('e2eKeyBar');
@@ -418,9 +418,9 @@ function e2eNoteHTML(chatId){
   var p=E2E.peerOf(chatId);if(!p)return '';
   var md=E2E.mode(chatId);
   if(md==='e2e')return '<button type="button" id="e2eNote" class="e2e-note" onclick="openE2EInfo(event)">'
-    +(p.self?'🔒 رسائلك المحفوظة مشفرة. ما أحد غيرك يقدر يقراها، حتى إحنا.':'🔒 الرسائل المكتوبة هنا مشفرة من طرف لطرف. ما أحد غيركم يقدر يقراها، حتى إحنا.')
+    +(p.self?'🔒 رسائلك المحفوظة مشفرة. لا يستطيع أحد غيرك قراءتها، حتى نحن.':'🔒 الرسائل المكتوبة هنا مشفرة من طرف إلى طرف. لا يستطيع أحد غيركما قراءتها، حتى نحن.')
     +'<small>اضغط لتعرف أكثر</small></button>';
-  if(md==='plain'&&p.code&&E2E.state()==='ready')return '<div id="e2eNote" class="e2e-note dim">🔓 المحادثة بتصير مشفرة أول ما يحدّث صاحبك التطبيق.</div>';
+  if(md==='plain'&&p.code&&E2E.state()==='ready')return '<div id="e2eNote" class="e2e-note dim">🔓 ستصبح المحادثة مشفرة عندما يحدّث صديقك التطبيق.</div>';
   return '';
 }
 function e2eDismissKeyChange(){var p=E2E.peerOf(activeChat);if(p&&p.code)E2E.clearPeerChanged(p.code);var kb=$('e2eKeyBar');if(kb)kb.classList.add('hidden')}
@@ -428,11 +428,11 @@ async function openE2EInfo(ev){
   if(ev&&ev.stopPropagation)ev.stopPropagation();
   var p=E2E.peerOf(activeChat),num=null;
   if(p&&p.code)num=await E2E.safetyNumber(p.code);
-  var html='<p style="margin:0 0 8px">🔒 الرسائل المكتوبة تنقفل على جوالك قبل لا تطلع، وما تنفتح إلا على جوال اللي ترسل له. السيرفر يحفظها مقفولة، فما أحد يقدر يقراها، حتى صاحب التطبيق.</p>'
-    +(p&&p.code?'<p style="margin:0 0 8px">ولو تبي تتأكد إن المفتاح فعلاً مفتاح صاحبك وما أحد بينكم، قارنوا رقم الأمان تحت وانتم جنب بعض.</p>':'')
-    +'<p style="margin:0 0 8px">الصور والفيديو والرسائل الصوتية ما زالت بدون تشفير، وتشفيرها جاي.</p>';
-  if(num)html+='<p style="margin:0 0 4px">رقم الأمان بينكم:</p><div class="e2e-num noi18n" dir="ltr">'+esc(num)+'</div>'
-    +'<p class="field-hint" style="margin:4px 0 0">لو تبي تتأكد، قارن هذا الرقم مع صاحبك وانتم جنب بعض. إذا نفس الرقم، ما أحد بينكم.</p>';
+  var html='<p style="margin:0 0 8px">🔒 تُقفل الرسائل المكتوبة على هاتفك قبل أن تُرسل، ولا تُفتح إلا على هاتف من ترسل إليه. يحفظها الخادم مقفلة، فلا يستطيع أحد قراءتها، حتى صاحب التطبيق.</p>'
+    +(p&&p.code?'<p style="margin:0 0 8px">وإذا أردت التأكد أن المفتاح هو فعلًا مفتاح صديقك ولا أحد بينكما، قارنا رقم الأمان في الأسفل وأنتما بجانب بعضكما.</p>':'')
+    +'<p style="margin:0 0 8px">الصور والفيديو والرسائل الصوتية ما زالت بدون تشفير، وسيأتي تشفيرها قريبًا.</p>';
+  if(num)html+='<p style="margin:0 0 4px">رقم الأمان بينكما:</p><div class="e2e-num noi18n" dir="ltr">'+esc(num)+'</div>'
+    +'<p class="field-hint" style="margin:4px 0 0">إذا أردت التأكد، قارن هذا الرقم مع صديقك وأنتما بجانب بعضكما. إذا كان الرقم نفسه، فلا أحد بينكما.</p>';
   var ok=await uiDialog({title:'المحادثة مشفرة',html:html,okText:'إعدادات التشفير',cancelText:'تمام',icon:'lock'});
   if(ok)toggleMyProfile(true,'settings');
 }
@@ -445,65 +445,65 @@ function e2eMaybeOfferBackup(){
     if(b.has)return;
     setTimeout(async function(){
       if(document.querySelector('.modal-backdrop.on'))return;
-      var ok=await uiDialog({title:'محادثاتك صارت مشفرة 🔒',
-        text:'رسائلك الخاصة صارت مقفولة بمفتاح على جوالك، ما أحد يقدر يقراها حتى إحنا. تبي تحفظ المفتاح بكلمة سر؟ عشان لو غيّرت جوالك ترجع لك رسائلك القديمة.',
-        okText:'احفظه بكلمة سر',cancelText:'بعدين',icon:'lock'});
+      var ok=await uiDialog({title:'أصبحت محادثاتك مشفرة 🔒',
+        text:'أصبحت رسائلك الخاصة مقفلة بمفتاح على هاتفك، ولا يستطيع أحد قراءتها حتى نحن. هل تريد حفظ المفتاح بكلمة سر؟ لكي تستعيد رسائلك القديمة إذا غيّرت هاتفك.',
+        okText:'احفظه بكلمة سر',cancelText:'لاحقًا',icon:'lock'});
       if(ok)e2eAskBackupPass();
     },1200);
   });
 }
 async function e2eAskBackupPass(change){
   var ok=await uiDialog({title:change?'كلمة سر جديدة للتشفير':'احفظ مفتاحك بكلمة سر',
-    html:'<p style="margin:0 0 8px">بنحفظ مفتاحك مقفول بكلمة السر هذي. ما نقدر نفتحه بدونها، وما نقدر نرجعها لك لو نسيتها.</p>'
+    html:'<p style="margin:0 0 8px">سنحفظ مفتاحك مقفلًا بكلمة السر هذه. لا نستطيع فتحه بدونها، ولا نستطيع استرجاعها لك إذا نسيتها.</p>'
       +'<label for="e2eP1">كلمة السر (٨ حروف أو أكثر)</label><input id="e2eP1" type="password" autocomplete="new-password" dir="auto">'
-      +'<label for="e2eP2">اكتبها مرة ثانية</label><input id="e2eP2" type="password" autocomplete="new-password" dir="auto">',
+      +'<label for="e2eP2">اكتبها مرة أخرى</label><input id="e2eP2" type="password" autocomplete="new-password" dir="auto">',
     okText:'احفظ',cancelText:'إلغاء',icon:'lock'});
   if(!ok)return;
   var a=($('e2eP1')||{}).value||'',b=($('e2eP2')||{}).value||'';
   if($('e2eP1'))$('e2eP1').value='';if($('e2eP2'))$('e2eP2').value='';
   if(a.length<8){toast('كلمة السر لازم تكون ٨ حروف أو أكثر.','err');return e2eAskBackupPass(change)}
-  if(a!==b){toast('كلمتين السر مو نفس بعض.','err');return e2eAskBackupPass(change)}
+  if(a!==b){toast('كلمتا السر غير متطابقتين.','err');return e2eAskBackupPass(change)}
   toast('لحظة، نقفل مفتاحك…');
-  try{await E2E.saveBackup(a);toast('انحفظ مفتاحك بكلمة السر ✓','ok')}
-  catch(e){toast('ما قدرنا نحفظه الحين. جرب بعد شوي.','err')}
+  try{await E2E.saveBackup(a);toast('حُفظ مفتاحك بكلمة السر ✓','ok')}
+  catch(e){toast('لم نستطع حفظه الآن. حاول بعد قليل.','err')}
   renderE2ESettings();
 }
 async function e2eRemoveBackup(){
-  var ok=await uiConfirm('تشيل النسخة المحفوظة؟','لو غيّرت جوالك بعدها، رسائلك المشفرة القديمة ما بتنفتح إلا من جهاز ثاني مربوط.','شيلها',true,'trash');
+  var ok=await uiConfirm('هل تريد إزالة النسخة المحفوظة؟','إذا غيّرت هاتفك بعد ذلك، فلن تُفتح رسائلك المشفرة القديمة إلا من جهاز آخر مربوط.','أزلها',true,'trash');
   if(!ok)return;
-  try{await E2E.removeBackup();toast('انشالت النسخة ✓','ok')}catch(e){toast('ما قدرنا نشيلها الحين.','err')}
+  try{await E2E.removeBackup();toast('أُزيلت النسخة ✓','ok')}catch(e){toast('لم نستطع إزالتها الآن.','err')}
   renderE2ESettings();
 }
 async function e2eShowLink(){
   var r;
-  try{r=await E2E.makeLink()}catch(e){toast('ما قدرنا نجهز الرمز الحين. جرب بعد شوي.','err');return}
-  await uiDialog({title:'ربط جهاز ثاني',
+  try{r=await E2E.makeLink()}catch(e){toast('لم نستطع تجهيز الرمز الآن. حاول بعد قليل.','err');return}
+  await uiDialog({title:'ربط جهاز آخر',
     html:'<p style="margin:0 0 8px">في الجهاز الثاني، ادخل بحسابك واختار «عندي رمز ربط»، واكتب هذا الرمز:</p>'
       +'<div class="e2e-code noi18n" dir="ltr">'+esc(r.code)+'</div>'
-      +'<p class="field-hint" style="margin:6px 0 0">الرمز يشتغل ٩ دقايق بس. لا ترسله لأحد.</p>',
+      +'<p class="field-hint" style="margin:6px 0 0">الرمز صالح ٩ دقائق فقط. لا ترسله لأحد.</p>',
     okText:'تمام',cancelText:false,icon:'lock'});
 }
 async function openE2ESetup(){
   await E2E.init();
   if(E2E.state()!=='needs_key'){renderE2EChatUi();return}
   var b=await E2E.loadBackupInfo();
-  var html='<p style="margin:0 0 10px">حسابك فيه رسائل مشفرة، ومفتاحها مو على هذا الجهاز. كيف تبي تفتحها؟</p><div class="e2e-opts">'
+  var html='<p style="margin:0 0 10px">في حسابك رسائل مشفرة، ومفتاحها ليس على هذا الجهاز. كيف تريد فتحها؟</p><div class="e2e-opts">'
     +(b.has?'<button type="button" class="m-btn tonal full" onclick="dlgAnswer(false);e2eAskRestore()">🔑 عندي كلمة سر التشفير</button>':'')
     +'<button type="button" class="m-btn tonal full" onclick="dlgAnswer(false);e2eAskLink()">📱 عندي رمز ربط من جهازي الثاني</button>'
     +'<button type="button" class="m-btn outlined full" onclick="dlgAnswer(false);e2eAskFresh()">✨ ابدأ من جديد على هذا الجهاز</button></div>';
-  await uiDialog({title:'افتح رسائلك المشفرة',html:html,okText:'بعدين',cancelText:false,icon:'lock'});
+  await uiDialog({title:'افتح رسائلك المشفرة',html:html,okText:'لاحقًا',cancelText:false,icon:'lock'});
 }
 async function e2eAskRestore(){
-  var ok=await uiDialog({title:'كلمة سر التشفير',html:'<label for="e2eRP">اكتب كلمة السر اللي حفظت فيها مفتاحك</label><input id="e2eRP" type="password" autocomplete="current-password" dir="auto">',okText:'افتح',cancelText:'رجوع',icon:'lock'});
+  var ok=await uiDialog({title:'كلمة سر التشفير',html:'<label for="e2eRP">اكتب كلمة السر التي حفظت بها مفتاحك</label><input id="e2eRP" type="password" autocomplete="current-password" dir="auto">',okText:'افتح',cancelText:'رجوع',icon:'lock'});
   if(!ok)return openE2ESetup();
   var v=($('e2eRP')||{}).value||'';if($('e2eRP'))$('e2eRP').value='';
   if(!v)return e2eAskRestore();
   toast('لحظة، نفتح مفتاحك…');
   try{var done=await E2E.restoreBackup(v);e2eAfterUnlock(done)}
-  catch(e){if(e&&e.message==='bad_secret'){toast('كلمة السر غلط.','err');return e2eAskRestore()}if(e&&e.message==='store_failed'){toast('ما قدرنا نحفظ المفتاح على هذا الجهاز. إذا كنت في التصفح الخفي اطلع منه، وجرب مرة ثانية.','err');return}toast('ما قدرنا نفتحه الحين. جرب بعد شوي.','err')}
+  catch(e){if(e&&e.message==='bad_secret'){toast('كلمة السر غلط.','err');return e2eAskRestore()}if(e&&e.message==='store_failed'){toast('لم نستطع حفظ المفتاح على هذا الجهاز. إذا كنت في التصفح الخفي فاخرج منه، وحاول مرة أخرى.','err');return}toast('لم نستطع فتحه الآن. حاول بعد قليل.','err')}
 }
 async function e2eAskLink(){
-  var ok=await uiDialog({title:'رمز الربط',html:'<p style="margin:0 0 8px">في جهازك الثاني: حسابي ← الخيارات ← «ربط جهاز ثاني»، وبيطلع لك رمز.</p><label for="e2eLC">اكتب الرمز</label><input id="e2eLC" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="XXXXX-XXXXX">',okText:'افتح',cancelText:'رجوع',icon:'lock'});
+  var ok=await uiDialog({title:'رمز الربط',html:'<p style="margin:0 0 8px">في جهازك الآخر: حسابي ← الخيارات ← «ربط جهاز آخر»، وسيظهر لك رمز.</p><label for="e2eLC">اكتب الرمز</label><input id="e2eLC" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="XXXXX-XXXXX">',okText:'افتح',cancelText:'رجوع',icon:'lock'});
   if(!ok)return openE2ESetup();
   var v=($('e2eLC')||{}).value||'';if($('e2eLC'))$('e2eLC').value='';
   if(!v)return e2eAskLink();
@@ -511,20 +511,20 @@ async function e2eAskLink(){
   try{var done=await E2E.useLink(v);e2eAfterUnlock(done)}
   catch(e){
     if(e&&e.message==='bad_secret'){toast('الرمز غلط.','err');return e2eAskLink()}
-    if(e&&e.message==='store_failed'){toast('ما قدرنا نحفظ المفتاح على هذا الجهاز. إذا كنت في التصفح الخفي اطلع منه، وجرب مرة ثانية.','err');return}
-    if(e&&e.message==='no_link'){toast('ما لقينا رمز شغال. اطلب رمز جديد من جهازك الثاني.','err');return}
-    toast('ما قدرنا نفتحه الحين. جرب بعد شوي.','err');
+    if(e&&e.message==='store_failed'){toast('لم نستطع حفظ المفتاح على هذا الجهاز. إذا كنت في التصفح الخفي فاخرج منه، وحاول مرة أخرى.','err');return}
+    if(e&&e.message==='no_link'){toast('لم نجد رمزًا صالحًا. اطلب رمزًا جديدًا من جهازك الآخر.','err');return}
+    toast('لم نستطع فتحه الآن. حاول بعد قليل.','err');
   }
 }
 async function e2eAskFresh(){
-  var ok=await uiConfirm('تبدأ من جديد؟','الرسائل المشفرة القديمة ما بتنفتح على هذا الجهاز. وإذا حسابك مفتوح على جهاز ثاني، بيحتاج يرتبط من جديد عشان يقرا الرسائل الجديدة.','ابدأ من جديد',true,'lock');
+  var ok=await uiConfirm('تبدأ من جديد؟','لن تُفتح الرسائل المشفرة القديمة على هذا الجهاز. وإذا كان حسابك مفتوحًا على جهاز آخر، فسيحتاج إلى الربط من جديد لكي يقرأ الرسائل الجديدة.','ابدأ من جديد',true,'lock');
   if(!ok)return openE2ESetup();
-  try{await E2E.startFresh();toast('صار عندك مفتاح جديد، ورسائلك الجديدة مشفرة ✓','ok');e2eRefreshViews()}
-  catch(e){toast('ما قدرنا الحين. جرب بعد شوي.','err')}
+  try{await E2E.startFresh();toast('أصبح لديك مفتاح جديد، ورسائلك الجديدة مشفرة ✓','ok');e2eRefreshViews()}
+  catch(e){toast('لم نستطع الآن. حاول بعد قليل.','err')}
 }
 function e2eAfterUnlock(done){
-  if(done)toast('انفتحت رسائلك المشفرة ✓','ok');
-  else toast('انفتحت الرسائل القديمة، بس مفتاحك الحالي في جهاز ثاني. اربطه أو ابدأ من جديد.');
+  if(done)toast('فُتحت رسائلك المشفرة ✓','ok');
+  else toast('فُتحت الرسائل القديمة، لكن مفتاحك الحالي في جهاز آخر. اربطه أو ابدأ من جديد.');
   e2eRefreshViews();
 }
 function e2eRefreshViews(){
@@ -541,20 +541,20 @@ async function renderE2ESettings(){
   var s=E2E.state(),b=E2E.backupInfo();
   if(s==='ready'&&!b.known)b=await E2E.loadBackupInfo();
   if(s==='ready'){
-    st.textContent='مفعّل. رسائلك الخاصة مقفولة بمفتاح على هذا الجهاز، ما أحد يقدر يقراها حتى إحنا.';
+    st.textContent='مفعّل. رسائلك الخاصة مقفلة بمفتاح على هذا الجهاز، ولا يستطيع أحد قراءتها حتى نحن.';
     box.innerHTML=(b.has
-        ?'<div class="e2e-ok">✓ مفتاحك محفوظ بكلمة سر</div><div class="e2e-row"><button type="button" class="m-btn tonal sm" onclick="e2eAskBackupPass(true)">غيّر كلمة السر</button><button type="button" class="m-btn danger-soft sm" onclick="e2eRemoveBackup()">شيل النسخة</button></div>'
+        ?'<div class="e2e-ok">✓ مفتاحك محفوظ بكلمة سر</div><div class="e2e-row"><button type="button" class="m-btn tonal sm" onclick="e2eAskBackupPass(true)">غيّر كلمة السر</button><button type="button" class="m-btn danger-soft sm" onclick="e2eRemoveBackup()">أزل النسخة</button></div>'
         :'<button type="button" class="m-btn tonal full" onclick="e2eAskBackupPass()">🔑 احفظ مفتاحي بكلمة سر</button>')
-      +'<button type="button" class="m-btn outlined full" onclick="e2eShowLink()">📱 ربط جهاز ثاني</button>'
-      +'<div class="look-hint">لو غيّرت جوالك بدون كلمة سر أو جهاز ثاني مربوط، الرسائل المشفرة القديمة ما بتنفتح.</div>';
+      +'<button type="button" class="m-btn outlined full" onclick="e2eShowLink()">📱 ربط جهاز آخر</button>'
+      +'<div class="look-hint">إذا غيّرت هاتفك بدون كلمة سر أو جهاز آخر مربوط، فلن تُفتح الرسائل المشفرة القديمة.</div>';
   }else if(s==='needs_key'){
-    st.textContent='رسائلك المشفرة مقفولة على هذا الجهاز.';
+    st.textContent='رسائلك المشفرة مقفلة على هذا الجهاز.';
     box.innerHTML='<button type="button" class="m-btn success full" onclick="openE2ESetup()">🔑 افتح رسائلي المشفرة</button>';
   }else if(s==='unsupported'){
-    st.textContent='هذا المتصفح ما يدعم التشفير. حدّث المتصفح أو افتح التطبيق من كروم أو سفاري.';
+    st.textContent='هذا المتصفح لا يدعم التشفير. حدّث المتصفح أو افتح التطبيق من كروم أو سفاري.';
     box.innerHTML='';
   }else{
-    st.textContent='التشفير يشتغل لحاله أول ما يتصل جهازك بالإنترنت.';
+    st.textContent='يعمل التشفير تلقائيًا عندما يتصل جهازك بالإنترنت.';
     box.innerHTML='';
   }
 }

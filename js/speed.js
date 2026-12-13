@@ -1,6 +1,6 @@
 /* ===== سرعة التطبيق: تلقائي / عادي / الصاروخ =====
-   الصاروخ يوقف الحركات والتأثيرات الثقيلة والخط الخاص عشان يمشي التطبيق أسرع على الجوالات البطيئة.
-   الإعداد لهذا الجهاز بس. الفحص الأول يصير في <head> قبل ما تنرسم الصفحة. */
+   الصاروخ يوقف الحركات والتأثيرات الثقيلة والخط الخاص لكي يمشي التطبيق أسرع على الجوالات البطيئة.
+   الإعداد لهذا الجهاز فقط. الفحص الأول يصير في <head> قبل ما تنرسم الصفحة. */
 var SPEED_KEY='ourchat_speed';
 function getSpeedPref(){var v=lsGet(SPEED_KEY);return (v==='rocket'||v==='normal')?v:'auto'}
 function speedIsSlowPhone(){return !!window.__slowPhone}
@@ -17,7 +17,7 @@ function setSpeedPref(v){
   toast(isRocketMode()?'🚀 شغّلنا الصاروخ: بدون حركات، أسرع ما يكون':'✨ رجعنا كل الحركات والتأثيرات','ok');
 }
 var SPEED_OPTS=[
-  {id:'auto',ic:'⚙️',name:'تلقائي',sub:'حسب جوالك'},
+  {id:'auto',ic:'⚙️',name:'تلقائي',sub:'حسب هاتفك'},
   {id:'normal',ic:'✨',name:'عادي',sub:'كل الحركات'},
   {id:'rocket',ic:'🚀',name:'الصاروخ',sub:'أسرع ما يكون'}
 ];
@@ -29,7 +29,7 @@ function renderSpeedSection(){
   }).join('');
   var n=$('speedNote');
   if(n){
-    n.textContent=cur!=='auto'?'':(speedIsSlowPhone()?'جوالك بطيء شوي، فشغّلنا الصاروخ تلقائياً.':'جوالك سريع، فخلّينا كل الحركات.');
+    n.textContent=cur!=='auto'?'':(speedIsSlowPhone()?'هاتفك بطيء قليلًا، فشغّلنا الصاروخ تلقائيًا.':'هاتفك سريع، فأبقينا كل الحركات.');
     n.classList.toggle('hidden',cur!=='auto');
   }
 }

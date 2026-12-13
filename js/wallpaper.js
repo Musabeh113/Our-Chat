@@ -1,5 +1,5 @@
 /* =========================================================
-   خلفية المحادثة: رسمات جاهزة، أو صورتك أنت (تبقى في جوالك بس)
+   خلفية المحادثة: رسمات جاهزة، أو صورتك أنت (تبقى في هاتفك فقط)
    ========================================================= */
 var WALL_KEY='ourchat_wall',WALL_IMG_KEY='ourchat_wall_img',WALL_DIM_KEY='ourchat_wall_dim';
 
@@ -124,10 +124,10 @@ function onWallFile(input){
       var q=.82,url=cv.toDataURL('image/jpeg',q);
       while(url.length>1400000&&q>.4){q-=.12;url=cv.toDataURL('image/jpeg',q)}
       try{localStorage.setItem(WALL_IMG_KEY,url);localStorage.setItem(WALL_KEY,'photo')}
-      catch(e){toast('الصورة كبيرة على ذاكرة الجوال، جرب صورة ثانية','err');return}
-      applyWallpaper();renderWallSection();toast('صارت صورتك خلفية المحادثة ✓','ok');
+      catch(e){toast('الصورة كبيرة على ذاكرة الهاتف، جرّب صورة أخرى','err');return}
+      applyWallpaper();renderWallSection();toast('أصبحت صورتك خلفية المحادثة ✓','ok');
     };
-    img.onerror=function(){toast('ما قدرنا نفتح الصورة','err')};
+    img.onerror=function(){toast('لم نستطع فتح الصورة','err')};
     img.src=rd.result;
   };
   rd.readAsDataURL(f);
@@ -140,7 +140,7 @@ function renderWallSection(){
     var bg=c.id?'background-image:url(&quot;'+wallSceneUrl(c.id)+'&quot;)':'';
     return '<button type="button" class="wall-card'+(cur===c.id?' on':'')+'" onclick="setWall('+jsq(c.id)+')" aria-label="'+esc(c.name)+'"><span class="wall-prev'+(c.id?'':' wall-theme')+'" style="'+bg+'"></span><span class="wl-name">'+esc(c.name)+'</span></button>';
   }).join('');
-  h+='<button type="button" class="wall-card'+(cur==='photo'?' on':'')+'" onclick="'+(ph&&cur!=='photo'?'setWall(\'photo\')':'pickWallPhoto()')+'" aria-label="صورتك"><span class="wall-prev wall-photo" style="'+(ph?'background-image:url(&quot;'+ph+'&quot;)':'')+'">'+(ph?'':'📷')+'</span><span class="wl-name">'+(ph?'صورتك':'حط صورتك')+'</span></button>';
+  h+='<button type="button" class="wall-card'+(cur==='photo'?' on':'')+'" onclick="'+(ph&&cur!=='photo'?'setWall(\'photo\')':'pickWallPhoto()')+'" aria-label="صورتك"><span class="wall-prev wall-photo" style="'+(ph?'background-image:url(&quot;'+ph+'&quot;)':'')+'">'+(ph?'':'📷')+'</span><span class="wl-name">'+(ph?'صورتك':'ضع صورتك')+'</span></button>';
   row.innerHTML=h;
   var dimRow=$('wallDimRow');if(dimRow)dimRow.classList.toggle('hidden',!cur);
   var dimIn=$('wallDim');if(dimIn)dimIn.value=getWallDim();

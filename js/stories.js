@@ -36,7 +36,7 @@ function storyDecorate(el,code,noTap){
 function refreshMyStoryBtn(){
   var b=$('mpStoryBtn');if(!b||!me)return;
   var n=activeStories(me.code).length;
-  b.querySelector('span').textContent=n?'شوف حالتك ('+arDigits(n)+')':'أضف صورة لحالتك (٢٤ ساعة)';
+  b.querySelector('span').textContent=n?'شاهد حالتك ('+arDigits(n)+')':'أضف صورة لحالتك (٢٤ ساعة)';
 }
 function myStoryAction(){if(!me)return;if(hasStory(me.code))openStories(me.code);else pickStoryPhoto()}
 
@@ -95,7 +95,7 @@ function renderStoriesBar(){
   /* الحالات بالأخضر، وبعدها المتصلين الحين */
   var mineHas=hasStory(me.code);
   var html='<div class="stories-bar" role="list" aria-label="الحالات">';
-  html+='<div class="st-item" role="listitem"><button type="button" class="st-btn" onclick="'+(mineHas?'openStories('+jsq(me.code)+')':'pickStoryPhoto()')+'" aria-label="'+(mineHas?'شوف حالتك':'أضف حالة')+'">'
+  html+='<div class="st-item" role="listitem"><button type="button" class="st-btn" onclick="'+(mineHas?'openStories('+jsq(me.code)+')':'pickStoryPhoto()')+'" aria-label="'+(mineHas?'شاهد حالتك':'أضف حالة')+'">'
     +'<span class="av-wrap st-av'+storyRingClass(me.code)+'"><img src="'+esc(getAvatar(me.code))+'" alt=""'+fallbackAvatarAttr(me.name||me.user,me.code,false)+'></span>'
     +'<span class="st-name">حالتك</span></button>'
     +'<button type="button" class="st-plus" onclick="pickStoryPhoto()" aria-label="أضف حالة جديدة">'+ic('plus','svg-ic-sm')+'</button></div>';
@@ -116,11 +116,11 @@ function renderStoriesBar(){
   var onl=(myFriends||[]).filter(function(c){return !hasStory(c)&&typeof onlineCodes!=='undefined'&&onlineCodes[c]&&!(typeof isBlocked==='function'&&isBlocked(c))}).slice(0,15);
   onl.forEach(function(c){
     var nm=namesByCode[c]||'صديق';
-    html+='<div class="st-item st-online" role="listitem"><button type="button" class="st-btn" onclick="openChat('+jsq(c)+')" aria-label="'+esc(nm)+' متصل الحين">'
+    html+='<div class="st-item st-online" role="listitem"><button type="button" class="st-btn" onclick="openChat('+jsq(c)+')" aria-label="'+esc(nm)+' متصل الآن">'
       +'<span class="av-wrap st-av"><img src="'+esc(getAvatar(c))+'" alt=""'+fallbackAvatarAttr(nm,c,false)+'><span class="av-dot"></span></span>'
       +'<span class="st-name">'+esc(nm)+'</span></button></div>';
   });
-  if(!codes.length&&!onl.length)html+='<div class="st-hint">ضيف صورة لحالتك، تختفي بعد ٢٤ ساعة وأصحابك بس يشوفونها</div>';
+  if(!codes.length&&!onl.length)html+='<div class="st-hint">أضف صورة لحالتك، تختفي بعد ٢٤ ساعة ولا يراها إلا أصحابك</div>';
   return html+'</div>';
 }
 function storyQueue(){
@@ -146,7 +146,7 @@ function pickStoryPhoto(){
 var storyPosting=false;
 async function postStory(file){
   if(!me||!file||storyPosting)return;
-  if(!/^image\//.test(file.type||'')&&!/\.(png|jpe?g|gif|webp|heic|heif)$/i.test(file.name||'')){toast('الحالة لازم تكون صورة.','err');return}
+  if(!/^image\//.test(file.type||'')&&!/\.(png|jpe?g|gif|webp|heic|heif)$/i.test(file.name||'')){toast('يجب أن تكون الحالة صورة.','err');return}
   if(file.size>25*1024*1024){toast('الصورة كبيرة جداً.','err');return}
   storyPosting=true;
   var hideT=toast('جاري نشر حالتك...','',{ms:30000});
@@ -163,12 +163,12 @@ async function postStory(file){
       throw ins.error;
     }
     hideT();
-    toast('نزلت حالتك ✓ أصحابك يشوفونها ٢٤ ساعة','ok');
+    toast('نُشرت حالتك ✓ يراها أصحابك ٢٤ ساعة','ok');
     await loadStories();
   }catch(e){
     hideT();
     var m=String((e&&e.message)||'');
-    toast(m.indexOf('too_many_stories')>=0?'وصلت الحد: ٣٠ حالة في نفس الوقت.':'ما نزلت الحالة، جرب مرة ثانية.','err');
+    toast(m.indexOf('too_many_stories')>=0?'وصلت الحد: ٣٠ حالة في نفس الوقت.':'لم تُنشر الحالة، حاول مرة أخرى.','err');
   }finally{storyPosting=false}
 }
 
@@ -198,7 +198,7 @@ function svEl(){
   v.querySelector('#svImg').addEventListener('load',function(){if(svState){svState.loaded=true;svState.startedAt=Date.now()-svState.elapsed}});
   v.querySelector('#svImg').addEventListener('error',function(){
     if(!svState)return;
-    $('svMsg').textContent='ما قدرنا نفتح الصورة';$('svMsg').classList.remove('hidden');
+    $('svMsg').textContent='لم نستطع فتح الصورة';$('svMsg').classList.remove('hidden');
     svState.loaded=true;svState.startedAt=Date.now()-svState.elapsed;
   });
   return v;
@@ -222,9 +222,9 @@ function openStories(code,fromBar){
 }
 function svAgo(iso){
   var m=Math.max(0,Math.floor((serverNow()-new Date(iso).getTime())/60000));
-  if(m<1)return 'الحين';
+  if(m<1)return 'الآن';
   function n(x,one,two,few,many){return x===1?one:x===2?two:arDigits(x)+' '+(x<=10?few:many)}
-  if(m<60)return 'قبل '+n(m,'دقيقة','دقيقتين','دقايق','دقيقة');
+  if(m<60)return 'قبل '+n(m,'دقيقة','دقيقتين','دقائق','دقيقة');
   return 'قبل '+n(Math.floor(m/60),'ساعة','ساعتين','ساعات','ساعة');
 }
 function svShow(){
@@ -248,9 +248,9 @@ function svRenderFoot(){
   var f=$('svFoot'),it=s.list[s.idx];
   if(s.code===me.code){
     var n=(myStoryViews[it.id]||[]).length;
-    f.innerHTML='<button type="button" class="sv-chip" onclick="svToggleViewers()">'+ic('eye','svg-ic-sm')+'<span>'+(n?'شافها '+arDigits(n):'ما أحد شافها للحين')+'</span></button>'
-      +'<button type="button" class="sv-chip" onclick="pickStoryPhoto()">'+ic('plus','svg-ic-sm')+'<span>حالة ثانية</span></button>'
-      +'<button type="button" class="sv-chip danger" onclick="svDelete()" aria-label="احذف هذي الحالة">'+ic('trash','svg-ic-sm')+'</button>';
+    f.innerHTML='<button type="button" class="sv-chip" onclick="svToggleViewers()">'+ic('eye','svg-ic-sm')+'<span>'+(n?'شاهدها '+arDigits(n):'لم يشاهدها أحد حتى الآن')+'</span></button>'
+      +'<button type="button" class="sv-chip" onclick="pickStoryPhoto()">'+ic('plus','svg-ic-sm')+'<span>حالة أخرى</span></button>'
+      +'<button type="button" class="sv-chip danger" onclick="svDelete()" aria-label="احذف هذه الحالة">'+ic('trash','svg-ic-sm')+'</button>';
   }else{
     f.innerHTML='<button type="button" class="sv-chip" onclick="svReply()">'+ic('chat','svg-ic-sm')+'<span>رد برسالة</span></button>';
   }
@@ -260,12 +260,12 @@ function svToggleViewers(){
   var box=$('svViewers');
   if(!box.classList.contains('hidden')){box.classList.add('hidden');svPause(false);return}
   var list=myStoryViews[s.list[s.idx].id]||[];
-  box.innerHTML='<div class="sv-vh"><b>'+(list.length?'شافها '+arDigits(list.length):'ما أحد شافها للحين')+'</b>'
+  box.innerHTML='<div class="sv-vh"><b>'+(list.length?'شاهدها '+arDigits(list.length):'لم يشاهدها أحد حتى الآن')+'</b>'
     +'<button type="button" class="m-icon-btn" onclick="svToggleViewers()" aria-label="إغلاق">'+ic('close','svg-ic-sm')+'</button></div>'
     +(list.length?list.map(function(x){
       var nm=namesByCode[x.viewer_code]||'صديق';
       return '<div class="sv-vrow"><img src="'+esc(getAvatar(x.viewer_code))+'" alt=""'+fallbackAvatarAttr(nm,x.viewer_code,false)+'><span class="sv-vn">'+esc(nm)+'</span><span class="sv-vt">'+esc(svAgo(x.viewed_at))+'</span></div>';
-    }).join(''):'<div class="list-note">أول ما يشوفها أحد من أصحابك بيطلع اسمه هنا.</div>');
+    }).join(''):'<div class="list-note">عندما يشاهدها أحد من أصحابك سيظهر اسمه هنا.</div>');
   box.classList.remove('hidden');
   svPause(true);
 }
@@ -282,14 +282,14 @@ async function svDelete(){
   var s=svState;if(!s)return;
   var it=s.list[s.idx];
   svPause(true);
-  var ok=await uiConfirm('حذف هذي الحالة؟','بتختفي عند أصحابك الحين.','احذفها',true,'trash');
+  var ok=await uiConfirm('هل تحذف هذه الحالة؟','ستختفي عند أصحابك الآن.','احذفها',true,'trash');
   if(!ok||!svState){svPause(false);return}
   var d=await db.from('stories').delete().eq('id',it.id);
-  if(d.error){toast('ما انحذفت، جرب مرة ثانية.','err');svPause(false);return}
+  if(d.error){toast('لم تُحذف، حاول مرة أخرى.','err');svPause(false);return}
   try{await db.storage.from('chat-media').remove([it.media_path])}catch(e){}
   storiesByCode[me.code]=(storiesByCode[me.code]||[]).filter(function(x){return x.id!==it.id});
   delete myStoryViews[it.id];
-  toast('انحذفت الحالة ✓','ok');
+  toast('حُذفت الحالة ✓','ok');
   s.list.splice(s.idx,1);
   if(!s.list.length){closeStoryViewer();refreshAllViews();return}
   if(s.idx>=s.list.length)s.idx=s.list.length-1;

@@ -48,7 +48,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&text=%D8%AF%D8%B1%D8%AF%D8%B4%D8%AA%D9%86%D8%A7&display=swap">
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v39">
+<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v40">
 </head>
 <body>
 <script>
@@ -92,7 +92,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="welcome-hero">
       <div class="star-mark" aria-hidden="true"><i></i><i></i><b><span></span><span></span><span></span></b></div>
       <h1 class="wordmark" style="font-size:calc(36px*var(--fs));margin:0 0 6px">Our chat</h1>
-      <p>أصحابك وأهلك في مكان واحد: رسائل وصوت ومكالمات فيديو، وألعاب تتحدّون فيها بعض.</p>
+      <p>أصحابك وأهلك في مكان واحد: رسائل وصوت ومكالمات فيديو، وألعاب تتحدّون فيها بعضكم.</p>
     </div>
     <div class="g-wrap hidden">
       <button type="button" class="m-btn lg full g-btn" onclick="signInWithGoogle(this)"><svg class="g-logo" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>المتابعة باستخدام Google</span></button>
@@ -109,16 +109,16 @@ window.addEventListener('beforeinstallprompt',function(e){
     <p class="lead">ثلاث خانات فقط وتبدأ.</p>
     <label for="i-nu">اسمك في التطبيق</label>
     <input id="i-nu" name="username" maxlength="24" placeholder="مثال: أحمد" autocomplete="username" autocapitalize="off" spellcheck="false">
-    <div class="field-hint">بهذا الاسم بتدخل، وبيعرفك فيه أهلك.</div>
+    <div class="field-hint">بهذا الاسم ستدخل، وبه يعرفك أهلك.</div>
     <label for="i-ne">البريد الإلكتروني (اختياري)</label>
     <input id="i-ne" type="email" dir="ltr" placeholder="name@example.com" autocomplete="email" inputmode="email">
-    <div class="field-hint">مهم: إذا نسيت كلمة المرور، نرسل لك رقم استرجاع على هذا الإيميل.</div>
+    <div class="field-hint">مهم: إذا نسيت كلمة المرور، سنرسل لك رقم استرجاع على هذا الإيميل.</div>
     <label for="i-np">كلمة المرور</label>
     <div class="pw-wrap">
       <input id="i-np" type="password" placeholder="٨ أحرف أو أرقام على الأقل" autocomplete="new-password">
       <button type="button" class="pw-eye" onclick="togglePw(this)" aria-label="إظهار كلمة المرور"><i data-ic="eye"></i></button>
     </div>
-    <div class="field-hint">اختر شي تتذكره. اضغط العين لكي تشوف اللي كتبته.</div>
+    <div class="field-hint">اختر شيئًا تتذكره. اضغط العين لترى ما كتبته.</div>
     <div class="msg" id="m-signup" role="alert"></div>
     <button type="submit" class="m-btn lg full" id="btnSignup"><i data-ic="check"></i><span>إنشاء الحساب والدخول</span></button>
     <button type="button" class="m-btn ghost full" onclick="pg('welcome')"><i data-ic="back" data-c="svg-ic-sm"></i><span>رجوع</span></button>
@@ -127,7 +127,7 @@ window.addEventListener('beforeinstallprompt',function(e){
   <form id="pg-login" class="auth-card hidden" onsubmit="event.preventDefault();doLogin(document.getElementById('btnLogin'))" novalidate>
     <h2>تسجيل الدخول</h2>
     <label for="i-lu">اسمك في التطبيق</label>
-    <input id="i-lu" name="username" placeholder="الاسم اللي سجلت فيه" autocomplete="username" autocapitalize="off" spellcheck="false">
+    <input id="i-lu" name="username" placeholder="الاسم الذي سجلت به" autocomplete="username" autocapitalize="off" spellcheck="false">
     <label for="i-lp">كلمة المرور</label>
     <div class="pw-wrap">
       <input id="i-lp" type="password" placeholder="••••••••" autocomplete="current-password">
@@ -145,10 +145,10 @@ window.addEventListener('beforeinstallprompt',function(e){
 
   <form id="pg-gname" class="auth-card hidden" onsubmit="event.preventDefault();doGoogleFinish(document.getElementById('btnGName'))" novalidate>
     <h2>اختر اسمك في التطبيق</h2>
-    <p class="lead">خطوة وحدة بس، وتبدأ.</p>
+    <p class="lead">خطوة واحدة فقط، وتبدأ.</p>
     <label for="i-gn">اسمك في التطبيق</label>
     <input id="i-gn" name="username" maxlength="24" placeholder="مثال: أحمد" autocomplete="nickname" autocapitalize="off" spellcheck="false">
-    <div class="field-hint">بهذا الاسم بيعرفك أهلك وأصحابك. الدخول بعدين يكون بزر Google.</div>
+    <div class="field-hint">بهذا الاسم يعرفك أهلك وأصحابك. ويكون الدخول لاحقًا بزر Google.</div>
     <div class="msg" id="m-gname" role="alert"></div>
     <button type="submit" class="m-btn lg full" id="btnGName"><i data-ic="check"></i><span>ابدأ</span></button>
     <button type="button" class="m-btn ghost full" onclick="cancelGoogleSignup()"><span>إلغاء</span></button>
@@ -156,9 +156,9 @@ window.addEventListener('beforeinstallprompt',function(e){
 
   <form id="pg-forgot" class="auth-card hidden" onsubmit="event.preventDefault();doSendResetCode(document.getElementById('btnSendCode'))" novalidate>
     <h2>استرجاع كلمة المرور</h2>
-    <p class="lead">اكتب اسمك والإيميل المحفوظ في حسابك، ونرسل لك رقم من ٨ أرقام.</p>
+    <p class="lead">اكتب اسمك والإيميل المحفوظ في حسابك، وسنرسل لك رقمًا من ٨ أرقام.</p>
     <label for="i-fu">اسمك في التطبيق</label>
-    <input id="i-fu" placeholder="الاسم اللي سجلت فيه" autocomplete="username" autocapitalize="off" spellcheck="false">
+    <input id="i-fu" placeholder="الاسم الذي سجلت به" autocomplete="username" autocapitalize="off" spellcheck="false">
     <label for="i-fe">البريد الإلكتروني</label>
     <input id="i-fe" type="email" dir="ltr" placeholder="name@example.com" autocomplete="email" inputmode="email">
     <div class="msg" id="m-forgot" role="alert"></div>
@@ -167,14 +167,14 @@ window.addEventListener('beforeinstallprompt',function(e){
   </form>
 
   <form id="pg-verify" class="auth-card hidden" onsubmit="event.preventDefault();doVerifyResetCode(document.getElementById('btnVerify'))" novalidate>
-    <h2>اكتب الرقم اللي وصلك</h2>
-    <p class="lead">افتح إيميلك وانقل الرقم هنا. الرقم يشتغل ١٠ دقائق فقط.</p>
+    <h2>اكتب الرقم الذي وصلك</h2>
+    <p class="lead">افتح إيميلك وانقل الرقم هنا. الرقم صالح ١٠ دقائق فقط.</p>
     <label for="i-fcode">رقم التحقق</label>
     <input id="i-fcode" maxlength="12" inputmode="numeric" dir="ltr" autocomplete="one-time-code" style="text-align:center;font-size:calc(24px*var(--fs));font-weight:700;letter-spacing:6px" placeholder="12345678">
-    <div class="field-hint">ما لقيته؟ شيك على مجلد الرسائل غير المرغوب فيها (Spam).</div>
+    <div class="field-hint">لم تجده؟ تحقق من مجلد الرسائل غير المرغوب فيها (Spam).</div>
     <div class="msg" id="m-verify" role="alert"></div>
     <button type="submit" class="m-btn lg full" id="btnVerify"><i data-ic="check"></i><span>تأكيد الرقم</span></button>
-    <button type="button" class="m-btn tonal full" id="btnResend" onclick="doSendResetCode(this,document.getElementById('m-verify'))"><span>أرسل الرقم مرة ثانية</span></button>
+    <button type="button" class="m-btn tonal full" id="btnResend" onclick="doSendResetCode(this,document.getElementById('m-verify'))"><span>أرسل الرقم مرة أخرى</span></button>
     <button type="button" class="m-btn ghost full" onclick="pg('forgot')"><i data-ic="back" data-c="svg-ic-sm"></i><span>رجوع</span></button>
   </form>
 
@@ -185,7 +185,7 @@ window.addEventListener('beforeinstallprompt',function(e){
       <input id="i-fnp1" type="password" placeholder="٨ أحرف أو أرقام على الأقل" autocomplete="new-password">
       <button type="button" class="pw-eye" onclick="togglePw(this)" aria-label="إظهار كلمة المرور"><i data-ic="eye"></i></button>
     </div>
-    <label for="i-fnp2">اكتبها مرة ثانية للتأكيد</label>
+    <label for="i-fnp2">اكتبها مرة أخرى للتأكيد</label>
     <div class="pw-wrap">
       <input id="i-fnp2" type="password" placeholder="نفس كلمة المرور" autocomplete="new-password">
       <button type="button" class="pw-eye" onclick="togglePw(this)" aria-label="إظهار كلمة المرور"><i data-ic="eye"></i></button>
@@ -280,10 +280,10 @@ window.addEventListener('beforeinstallprompt',function(e){
           <button type="button" class="look-stars" onclick="openStarsThemeModal('missions')" aria-label="نجومك واجمع نجوم">⭐ <span id="mpStarsCount">0</span> <span style="font-weight:600;opacity:.85">· اجمع نجوم</span></button>
         </div>
         <div class="shop-sub-h">ثيم التطبيق</div>
-        <div class="look-hint">يغيّر شكل التطبيق عندك أنت بس. اضغط على أي ثيم تشوف شكله قبل ما تشتريه.</div>
+        <div class="look-hint">يغيّر شكل التطبيق عندك أنت فقط. اضغط على أي ثيم لترى شكله قبل أن تشتريه.</div>
         <div id="looksRow" class="looks-row"></div>
         <div class="shop-sub-h">خلفية المحادثة</div>
-        <div class="look-hint">تبان ورا الرسايل عندك أنت بس. صورتك تبقى في جوالك وما ترتفع لأي مكان.</div>
+        <div class="look-hint">تظهر خلف الرسائل عندك أنت فقط. صورتك تبقى في هاتفك ولا تُرفع إلى أي مكان.</div>
         <div id="wallRow" class="looks-row wall-row"></div>
         <div class="wall-tools">
           <div class="wall-dim hidden" id="wallDimRow"><span>🌗 تغميق</span><input type="range" id="wallDim" min="0" max="70" step="5" value="0" oninput="setWallDim(this.value)" aria-label="تغميق الخلفية"><b id="wallDimVal">٠٪</b></div>
@@ -291,12 +291,12 @@ window.addEventListener('beforeinstallprompt',function(e){
         </div>
         <input type="file" id="wallFile" accept="image/*" class="hidden" onchange="onWallFile(this)">
         <div class="shop-sub-h">إطار صورتك</div>
-        <div class="look-hint">الإطار يبان حول صورتك عند كل أصحابك.</div>
+        <div class="look-hint">يظهر الإطار حول صورتك عند كل أصحابك.</div>
         <div id="storeFramesGrid" class="shop-frames-grid"></div>
         <button type="button" class="shop-perk-card" onclick="openOnlineFrameFromProfile()">
           <div style="display:flex;align-items:center;gap:10px;min-width:0">
             <span style="font-size:calc(24px*var(--fs));flex:0 0 auto">🌐</span>
-            <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">إطار خاص من النت</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">حط رابط أي إطار PNG حول صورتك</div></div>
+            <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">إطار خاص من الإنترنت</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">ضع رابط أي إطار PNG حول صورتك</div></div>
           </div>
           <span class="shop-price-tag" style="flex:0 0 auto">⭐ ٦٠</span>
         </button>
@@ -306,7 +306,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 
     <div class="mp-pane" data-pane="code" role="tabpanel">
       <section class="prof-sec">
-        <div class="sec-h">كودك: أرسله لأصحابك لكي يضيفونك</div>
+        <div class="sec-h">كودك: أرسله لأصحابك لكي يضيفوك</div>
         <div class="qr-card qr-art">
           <div class="qr-art-frame"><canvas id="myQrCanvas" class="hidden" role="img" aria-label="مربع QR لكودك" onclick="qrArtNextPalette()"></canvas></div>
           <div class="qr-style-row">
@@ -329,7 +329,7 @@ window.addEventListener('beforeinstallprompt',function(e){
         <div class="sec-h">إنجازاتي في الألعاب</div>
         <div id="mp-wins" class="game-wins"></div>
         <div class="set-row">
-          <div><div class="sr-txt">اعرض إنجازاتي لأصحابي</div><div class="sr-sub">لو تبي تتواضع، طفّها وما بيشوفها أحد غيرك</div></div>
+          <div><div class="sr-txt">اعرض إنجازاتي لأصحابي</div><div class="sr-sub">إذا أردت التواضع، أطفئها ولن يراها أحد غيرك</div></div>
           <label class="switch" aria-label="اعرض إنجازاتي لأصحابي"><input type="checkbox" id="winsToggle" checked onchange="setShowGameWins(this.checked)"><span></span></label>
         </div>
       </section>
@@ -339,7 +339,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="mp-pane" data-pane="settings" role="tabpanel">
       <section class="prof-sec">
         <div class="set-row">
-          <div><div class="sr-txt">حجم الخط</div><div class="sr-sub">كبّر الكلام إذا تريد قراءة أريح</div></div>
+          <div><div class="sr-txt">حجم الخط</div><div class="sr-sub">كبّر النص إذا أردت قراءة أريح</div></div>
           <div class="seg" id="fsSeg" role="group" aria-label="حجم الخط">
             <button type="button" data-fs="n" onclick="applyFontScale('n')">عادي</button>
             <button type="button" data-fs="l" onclick="applyFontScale('l')">كبير</button>
@@ -355,12 +355,12 @@ window.addEventListener('beforeinstallprompt',function(e){
           </select>
         </div>
         <div class="set-row">
-          <div><div class="sr-txt">صوت الرسائل</div><div class="sr-sub">نغمة خفيفة لما توصلك رسالة</div></div>
+          <div><div class="sr-txt">صوت الرسائل</div><div class="sr-sub">نغمة خفيفة عندما تصلك رسالة</div></div>
           <label class="switch" aria-label="صوت الرسائل"><input type="checkbox" id="soundToggle" onchange="setSoundPref(this.checked)"><span></span></label>
         </div>
         <div class="mp-speed">
           <div class="shop-sub-h">سرعة التطبيق</div>
-          <div class="look-hint">الصاروخ يوقف الحركات والتأثيرات عشان يمشي التطبيق أسرع على الجوالات البطيئة. لهذا الجوال بس.</div>
+          <div class="look-hint">الصاروخ يوقف الحركات والتأثيرات ليعمل التطبيق أسرع على الهواتف البطيئة. لهذا الهاتف فقط.</div>
           <div id="speedRow" class="speed-row"></div>
           <div class="look-hint hidden" id="speedNote"></div>
         </div>
@@ -387,14 +387,14 @@ window.addEventListener('beforeinstallprompt',function(e){
 
       <section class="prof-sec hidden" id="backupSec">
         <div class="sec-h">☁️ نسخة احتياطية لمحادثاتك</div>
-        <div class="look-hint">تنحفظ نسخة من كل رسايلك في جوجل درايف حقك، في مجلد اسمه «Our chat». الصور والصوت تنحفظ روابطها بس. النسخة في درايف مو مشفرة، فحافظ على حساب جوجل حقك.</div>
+        <div class="look-hint">تُحفظ نسخة من كل رسائلك في جوجل درايف الخاص بك، في مجلد اسمه «Our chat». للصور والصوت تُحفظ روابطها فقط. النسخة في درايف غير مشفرة، فحافظ على حساب جوجل الخاص بك.</div>
         <button type="button" class="m-btn tonal full" id="backupBtn" onclick="doDriveBackup(this)"><i data-ic="download" data-c="svg-ic-sm"></i><span>احفظ نسخة في جوجل درايف</span></button>
         <div class="field-hint" id="backupStatus" style="text-align:center;margin-top:6px"></div>
       </section>
 
       <section class="prof-sec hidden" id="blockSec">
         <div class="sec-h">🚫 المحظورين</div>
-        <div class="look-hint">المحظور ما يقدر يراسلك ولا يتصل فيك ولا يشوف حالتك. تحظر أحد من صفحته (اضغط على صورته).</div>
+        <div class="look-hint">المحظور لا يستطيع مراسلتك ولا الاتصال بك ولا رؤية حالتك. يمكنك حظر أي شخص من صفحته (اضغط على صورته).</div>
         <div id="blockList"></div>
       </section>
 
@@ -404,7 +404,7 @@ window.addEventListener('beforeinstallprompt',function(e){
       <section class="prof-sec">
         <details class="edit-box" open>
           <summary>تعديل اسمي وإيميلي وكلمة المرور</summary>
-          <label for="i-name">اسمك اللي يشوفه أصحابك</label>
+          <label for="i-name">اسمك الذي يراه أصحابك</label>
           <div class="inline-field"><input id="i-name" maxlength="30"><button type="button" class="m-btn sm" onclick="saveName(this)">حفظ</button></div>
           <div class="msg" id="m-name"></div>
           <label for="i-email">الإيميل (لاسترجاع كلمة المرور)</label>
@@ -430,18 +430,18 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="إضافة شخص">
     <div class="modal-hdr"><h3>إضافة صاحب</h3><button type="button" class="m-icon-btn x-btn" onclick="closeAddFriendModal()" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div class="qr-tabs" role="tablist">
-      <button type="button" class="qr-tab-btn" id="af-tab-near" onclick="switchAddFriendMode('near')">👋 جنبي</button>
+      <button type="button" class="qr-tab-btn" id="af-tab-near" onclick="switchAddFriendMode('near')">👋 بجانبي</button>
       <button type="button" class="qr-tab-btn active" id="af-tab-code" onclick="switchAddFriendMode('code')">بالكود</button>
       <button type="button" class="qr-tab-btn" id="af-tab-email" onclick="switchAddFriendMode('email')">بالإيميل</button>
       <button type="button" class="qr-tab-btn" id="af-tab-qr" onclick="switchAddFriendMode('qr')">رمز QR</button>
     </div>
     <div id="af-mode-near" class="hidden near-box">
-      <div class="near-how">افتحوا «أضف اللي جنبي» في الجوالين. واحد يكتب رقم الثاني، والثاني يوافق.</div>
+      <div class="near-how">افتحا «أضف من بجانبي» في الهاتفين. يكتب أحدكما رقم الآخر، ويوافق الآخر.</div>
       <div class="near-lbl">رقمك</div>
       <div class="near-pin" id="nearPin" dir="ltr">····</div>
       <div class="near-left" id="nearLeft"></div>
       <form onsubmit="event.preventDefault();nearPick()">
-        <label for="i-near">رقم اللي جنبك</label>
+        <label for="i-near">رقم الشخص الذي بجانبك</label>
         <input id="i-near" inputmode="numeric" maxlength="4" dir="ltr" autocomplete="off" placeholder="0000" style="text-align:center;font-weight:800;font-size:calc(24px*var(--fs));letter-spacing:6px">
         <button type="submit" class="m-btn lg full" id="btnNearPick"><i data-ic="personAdd"></i><span>أضفه</span></button>
       </form>
@@ -482,7 +482,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <form id="cg-mode-perm" onsubmit="event.preventDefault();createGroup(document.getElementById('btnCreateGrp'))">
       <label for="i-gname">اسم المجموعة</label>
       <input id="i-gname" maxlength="40" placeholder="مثال: جمعة جهات الاتصال">
-      <div class="field-hint">بعد ما تنشئها، تقدر تضيف فيها أصحابك بضغطة.</div>
+      <div class="field-hint">بعد إنشائها، يمكنك إضافة أصحابك إليها بضغطة.</div>
       <button type="submit" class="m-btn lg full" id="btnCreateGrp"><i data-ic="plus"></i><span>إنشاء المجموعة</span></button>
     </form>
     <form id="cg-mode-temp" class="hidden" onsubmit="event.preventDefault();createTempGroup(document.getElementById('btnCreateTemp'))">
@@ -491,7 +491,7 @@ window.addEventListener('beforeinstallprompt',function(e){
         <input id="i-tgname" maxlength="40" placeholder="اكتب اسم أو اختر اسم جاهز">
         <button type="button" class="m-btn tonal sm" onclick="fillRandomTempName()">🎲 اسم جاهز</button>
       </div>
-      <label for="i-tg-dur">متى تنحذف تلقائياً؟</label>
+      <label for="i-tg-dur">متى تُحذف تلقائياً؟</label>
       <select id="i-tg-dur" onchange="toggleCustomDaysInput()">
         <option value="5m">بعد ٥ دقائق</option>
         <option value="10m">بعد ١٠ دقائق</option>
@@ -508,7 +508,7 @@ window.addEventListener('beforeinstallprompt',function(e){
         <label for="i-tg-days">عدد الأيام</label>
         <input id="i-tg-days" type="number" min="1" max="36500" value="3" inputmode="numeric">
       </div>
-      <label class="chk-row"><input type="checkbox" id="i-tg-del-leave"><span>احذف المجموعة ورسايلها أول ما أطلع منها</span></label>
+      <label class="chk-row"><input type="checkbox" id="i-tg-del-leave"><span>احذف المجموعة ورسائلها عندما أخرج منها</span></label>
       <button type="submit" class="m-btn lg full" id="btnCreateTemp"><i data-ic="timer"></i><span>إنشاء المجموعة المؤقتة</span></button>
     </form>
     <div class="msg" id="m-group"></div>
@@ -520,7 +520,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="modal-hdr"><h3>رابط المكالمة جاهز</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('instantCallLinkModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div class="link-box">
       <div class="lb-title">أرسل الرابط لأي أحد</div>
-      <div class="lb-sub">أول ما يضغط عليه يدخل معك المكالمة، حتى إذا ما عنده حساب. الرابط يشتغل ٢٤ ساعة.</div>
+      <div class="lb-sub">عندما يضغط عليه يدخل معك المكالمة، حتى إذا لم يكن لديه حساب. الرابط صالح ٢٤ ساعة.</div>
       <input id="ic-temp-url" readonly onclick="this.select()">
       <div class="btn-pair">
         <button type="button" class="m-btn tonal sm" onclick="copyInstantCallLink()"><i data-ic="copy" data-c="svg-ic-sm"></i><span>نسخ</span></button>
@@ -536,7 +536,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="modal-hdr"><h3 id="gm-title">أعضاء المجموعة</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('grpMembersModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div id="gm-temp-link-box" class="link-box hidden">
       <div class="lb-title">🔗 رابط دخول سريع</div>
-      <div class="lb-sub">أي أحد يفتحه يطلب الدخول، وأنت توافق أو ترفض.</div>
+      <div class="lb-sub">من يفتحه يطلب الدخول، وأنت توافق أو ترفض.</div>
       <input id="gm-temp-url" readonly onclick="this.select()">
       <div class="btn-pair">
         <button type="button" class="m-btn tonal sm" onclick="copyTempLink()"><i data-ic="copy" data-c="svg-ic-sm"></i><span>نسخ</span></button>
@@ -555,7 +555,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <div id="guestKnockModal" class="modal-backdrop top">
   <div class="modal-card center-txt" role="alertdialog" aria-modal="true" aria-labelledby="gk-title">
     <div class="modal-ic ring"><i data-ic="bell"></i></div>
-    <h2 id="gk-title" style="margin:4px 0;font-size:calc(20px*var(--fs))">ضيف يطلب الدخول</h2>
+    <h2 id="gk-title" style="margin:4px 0;font-size:calc(20px*var(--fs))">أضف يطلب الدخول</h2>
     <p id="gk-desc" class="dlg-body"></p>
     <div class="btn-pair">
       <button type="button" class="m-btn success lg" onclick="approveGuestKnock()">اسمح له</button>
@@ -571,7 +571,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <p id="gi-desc" class="dlg-body"></p>
     <div class="btn-pair">
       <button type="button" class="m-btn success lg" onclick="acceptGrpInvite()" id="gi-accept">ادخل المجموعة</button>
-      <button type="button" class="m-btn ghost lg" onclick="closeGrpInvite()">بعدين</button>
+      <button type="button" class="m-btn ghost lg" onclick="closeGrpInvite()">لاحقًا</button>
     </div>
   </div>
 </div>
@@ -580,13 +580,13 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="المساعدة">
     <div class="modal-hdr"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3>المساعدة</h3><span style="font-size:calc(12.5px*var(--fs));font-weight:600;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:10px" id="helpUpdated">إصدار</span></div><button type="button" class="m-icon-btn x-btn" onclick="hideModal('helpModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div class="help-list">
-      <details><summary>كيف أضيف شخصاً إلى قائمة اتصالاتي؟</summary><p>كل شخص عنده كود عائلي مثل FAM-AB12C. اطلب كود قريبك واكتبه في (إضافة شخص)، أو أرسل له كودك عبر واتساب وهو يضيفك. بعدها تلقونه عندكم الاثنين.</p></details>
-      <details><summary>كيف أبدأ مكالمة صوتية أو مرئية؟</summary><p>افتح دردشة الشخص واضغط زر السماعة الخضراء للصوت، أو زر الكاميرا للفيديو. وفي المجموعات اضغط (اتصال) وبعدها (رنّ على الكل).</p></details>
-      <details><summary>كيف أرسل رسالة صوتية؟</summary><p>اضغط زر المايك مرة وحدة وتكلم، وبعدها اضغط (إرسال). إذا غيرت رأيك اضغط (إلغاء).</p></details>
-      <details><summary>لماذا لا يصدر هاتفي رنيناً عند ورود مكالمة؟</summary><p>افتح (حسابي) ← (الخيارات) واضغط (شغّل التنبيهات ورنين المكالمات) ووافق على الإذن. في الآيفون لازم تثبت التطبيق على الشاشة الرئيسية أول: من Safari اضغط زر المشاركة ثم (إضافة إلى الشاشة الرئيسية).</p></details>
-      <details><summary>الطرف الثاني ما يسمعني أو ما يراني</summary><p>غالباً المتصفح ما عنده إذن للمايك أو الكاميرا. اضغط علامة القفل جنب رابط الموقع واختر (سماح) للمايك والكاميرا، وحدّث الصفحة. وتأكد إن لا يوجد برنامج ثاني يستخدم المايك.</p></details>
-      <details><summary>ماذا أفعل إذا نسيت كلمة المرور؟</summary><p>من صفحة الدخول اضغط (نسيت كلمة المرور؟) واكتب اسمك وإيميلك، ونرسل لك رقم. لازم يكون إيميلك محفوظ في حسابك، فاحفظه من الآن في (حسابي) ← (الحساب).</p></details>
-      <details><summary>ما الفرق بين المجموعة الدائمة والمجموعة المؤقتة؟</summary><p>الدائمة تبقى لين تحذفها. المؤقتة تنحذف هي وكل رسايلها تلقائياً بعد الوقت اللي تختاره، وتقدر ترسل رابطها لأي أحد يطلب الدخول.</p></details>
+      <details><summary>كيف أضيف شخصاً إلى قائمة اتصالاتي؟</summary><p>لكل شخص كود عائلي مثل FAM-AB12C. اطلب كود قريبك واكتبه في (إضافة شخص)، أو أرسل له كودك عبر واتساب ليضيفك. بعد ذلك يظهر كل منكما عند الآخر.</p></details>
+      <details><summary>كيف أبدأ مكالمة صوتية أو مرئية؟</summary><p>افتح دردشة الشخص واضغط زر السماعة الخضراء للصوت، أو زر الكاميرا للفيديو. وفي المجموعات اضغط (اتصال) ثم (رنّ على الكل).</p></details>
+      <details><summary>كيف أرسل رسالة صوتية؟</summary><p>اضغط زر المايك مرة واحدة وتكلم، ثم اضغط (إرسال). إذا غيّرت رأيك اضغط (إلغاء).</p></details>
+      <details><summary>لماذا لا يصدر هاتفي رنيناً عند ورود مكالمة؟</summary><p>افتح (حسابي) ← (الخيارات) واضغط (شغّل التنبيهات ورنين المكالمات) ووافق على الإذن. في الآيفون يجب أن تثبّت التطبيق على الشاشة الرئيسية أولًا: من Safari اضغط زر المشاركة ثم (إضافة إلى الشاشة الرئيسية).</p></details>
+      <details><summary>الطرف الآخر لا يسمعني أو لا يراني</summary><p>غالبًا لا يملك المتصفح إذنًا للمايك أو الكاميرا. اضغط علامة القفل بجانب رابط الموقع واختر (سماح) للمايك والكاميرا، وحدّث الصفحة. وتأكد أنه لا يوجد برنامج آخر يستخدم المايك.</p></details>
+      <details><summary>ماذا أفعل إذا نسيت كلمة المرور؟</summary><p>من صفحة الدخول اضغط (نسيت كلمة المرور؟) واكتب اسمك وإيميلك، وسنرسل لك رقمًا. يجب أن يكون إيميلك محفوظًا في حسابك، فاحفظه من الآن في (حسابي) ← (الحساب).</p></details>
+      <details><summary>ما الفرق بين المجموعة الدائمة والمجموعة المؤقتة؟</summary><p>الدائمة تبقى حتى تحذفها. المؤقتة تُحذف هي وكل رسائلها تلقائيًا بعد الوقت الذي تختاره، ويمكنك إرسال رابطها لأي شخص ليطلب الدخول.</p></details>
       <details><summary>النص صغير ويصعب قراءته، ماذا أفعل؟</summary><p>من (حسابي) ← (الخيارات) ← (حجم الخط) اختر (كبير) أو (أكبر).</p></details>
     </div>
   </div>
@@ -608,7 +608,7 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="timerTitle">
     <div class="modal-ic"><i data-ic="clock"></i></div>
     <h2 id="timerTitle" style="margin:4px 0 6px;font-size:calc(20px*var(--fs));text-align:center">الرسائل المختفية</h2>
-    <p class="dlg-body" style="text-align:center;margin:0 0 12px">متى تختفي الرسائل الجديدة في هذي المحادثة؟</p>
+    <p class="dlg-body" style="text-align:center;margin:0 0 12px">متى تختفي الرسائل الجديدة في هذه المحادثة؟</p>
     <div id="timerOpts" class="timer-opts"></div>
     <p id="timerNote" class="timer-note"></p>
     <button type="button" class="m-btn ghost lg" style="width:100%" onclick="hideModal('timerModal')">رجوع</button>
@@ -627,7 +627,7 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="muteTitle">
     <div class="modal-ic" style="font-size:calc(28px*var(--fs))">🔕</div>
     <h2 id="muteTitle" style="margin:4px 0 6px;font-size:calc(20px*var(--fs));text-align:center">كتم المحادثة</h2>
-    <p class="dlg-body" style="text-align:center;margin:0 0 12px">ما تطلع نغمة ولا تنبيه لرسايلها. الرسايل توصل عادي، والكتم على هذا الجوال بس.</p>
+    <p class="dlg-body" style="text-align:center;margin:0 0 12px">لا تصدر نغمة ولا تنبيه لرسائلها. تصل الرسائل كالمعتاد، والكتم على هذا الهاتف فقط.</p>
     <div id="muteOpts" class="timer-opts"></div>
     <button type="button" class="m-btn ghost lg" style="width:100%" onclick="hideModal('muteModal')">رجوع</button>
   </div>
@@ -654,9 +654,9 @@ window.addEventListener('beforeinstallprompt',function(e){
       <button type="button" id="top-my-av-btn" class="avatar-btn" onclick="toggleMyProfile(true)" aria-label="حسابي" title="حسابي"><img id="top-my-av" class="avatar-img" alt=""></button>
     </div>
   </header>
-  <div id="netBar" class="net-bar hidden" role="status"><i data-ic="cloudOff" data-c="svg-ic-sm"></i><span>لا يوجد إنترنت الآن. رسايلك بتنرسل أول ما يرجع.</span></div>
+  <div id="netBar" class="net-bar hidden" role="status"><i data-ic="cloudOff" data-c="svg-ic-sm"></i><span>لا يوجد إنترنت الآن. ستُرسل رسائلك عندما يعود.</span></div>
   <div id="miniCallBar" class="mini-call-bar hidden" onclick="returnToActiveRoomCall()" role="button">
-    <span>📞 عندك مكالمة شغالة، اضغط هنا ترجع لها</span>
+    <span>📞 لديك مكالمة جارية، اضغط هنا للعودة إليها</span>
     <button type="button" class="m-btn sm" onclick="event.stopPropagation();leaveRoomCall(true)">إنهاء</button>
   </div>
 
@@ -676,7 +676,7 @@ window.addEventListener('beforeinstallprompt',function(e){
         <div id="tgEmptyState" class="tg-empty">
           <div class="star-mark" aria-hidden="true"><i></i><i></i><b><span></span><span></span><span></span></b></div>
           <div class="tg-empty-badge">اختر محادثة من القائمة</div>
-          <div style="font-size:calc(14.5px*var(--fs));max-width:280px">ومن داخلها ترسل رسائل وصور وصوت، أو تتصل صوت وفيديو.</div>
+          <div style="font-size:calc(14.5px*var(--fs));max-width:280px">ومن داخلها ترسل رسائل وصورًا وصوتًا، أو تتصل صوتًا وفيديو.</div>
         </div>
 
         <div id="activeChatBox" class="chat-box hidden">
@@ -699,7 +699,7 @@ window.addEventListener('beforeinstallprompt',function(e){
           </div>
 
           <div id="chatFirstHintBar" class="chat-banner hint hidden">
-            <span>💡 اكتب رسالتك واضغط (إرسال). وللرسالة الصوتية اضغط 🎤 مرة وحدة وتكلم.</span>
+            <span>💡 اكتب رسالتك واضغط (إرسال). وللرسالة الصوتية اضغط 🎤 مرة واحدة وتكلم.</span>
             <button type="button" class="txt-btn" onclick="dismissChatFirstHint()">فهمت ✓</button>
           </div>
           <div id="tempBannerBar" class="chat-banner temp hidden">
@@ -712,16 +712,16 @@ window.addEventListener('beforeinstallprompt',function(e){
             <span class="txt-btn">تغيير</span>
           </div>
           <div id="e2eBannerBar" class="chat-banner e2e hidden">
-            <span>🔑 رسائلك المشفرة مقفولة على هذا الجهاز.</span>
+            <span>🔑 رسائلك المشفرة مقفلة على هذا الجهاز.</span>
             <button type="button" class="txt-btn" onclick="openE2ESetup()">افتحها</button>
           </div>
           <div id="e2eKeyBar" class="chat-banner e2e-key hidden">
-            <span>🔑 صاحبك دخل من جهاز جديد، فتغيّر مفتاح التشفير عنده.</span>
+            <span>🔑 دخل صديقك من جهاز جديد، فتغيّر مفتاح التشفير لديه.</span>
             <button type="button" class="txt-btn" onclick="e2eDismissKeyChange()">فهمت</button>
           </div>
           <div id="blockBannerBar" class="chat-banner block hidden">
-            <span>🚫 حظرت هذا الشخص، ما يقدر يراسلك ولا يتصل فيك.</span>
-            <button type="button" class="txt-btn" onclick="setBlock(activeFCode,false)">شيل الحظر</button>
+            <span>🚫 حظرت هذا الشخص، فلا يستطيع مراسلتك ولا الاتصال بك.</span>
+            <button type="button" class="txt-btn" onclick="setBlock(activeFCode,false)">ألغِ الحظر</button>
           </div>
 
           <div id="grpCallStage" class="grp-call-stage hidden">
@@ -772,7 +772,7 @@ window.addEventListener('beforeinstallprompt',function(e){
         <div class="tg-sb-hdr" style="padding:0 2px 12px"><h1 class="view-title">جهات الاتصال</h1></div>
         <div id="myCodeCard" class="code-card">
           <div class="cc-top">
-            <div><div class="cc-title" id="ccTitle">كودك</div><div class="cc-sub" id="ccSub">أرسله لأصحابك لكي يضيفونك</div></div>
+            <div><div class="cc-title" id="ccTitle">كودك</div><div class="cc-sub" id="ccSub">أرسله لأصحابك لكي يضيفوك</div></div>
             <span class="code-pill-big" id="tabMyCodeDisplay">FAM-XXXXX</span>
           </div>
           <div class="cc-acts">
@@ -783,7 +783,7 @@ window.addEventListener('beforeinstallprompt',function(e){
         </div>
         <div class="action-row" style="grid-template-columns:1fr 1fr">
           <button type="button" class="action-tile" onclick="openAddFriendModal('code')"><span class="at-ic"><i data-ic="personAdd"></i></span><span><span class="at-title" style="display:block">إضافة شخص</span></span></button>
-          <button type="button" class="action-tile" onclick="openAddFriendModal('near')"><span class="at-ic">👋</span><span><span class="at-title" style="display:block">أضف اللي جنبي</span></span></button>
+          <button type="button" class="action-tile" onclick="openAddFriendModal('near')"><span class="at-ic">👋</span><span><span class="at-title" style="display:block">أضف من بجانبي</span></span></button>
         </div>
         <input id="srchFriends" class="search-box" type="search" placeholder="ابحث بالاسم" oninput="renderFriends()" aria-label="بحث في جهات الاتصال">
         <div class="sec-title" id="friendsCountLbl">أصحابك</div>
@@ -796,8 +796,8 @@ window.addEventListener('beforeinstallprompt',function(e){
       <div class="page-inner">
         <div class="tg-sb-hdr" style="padding:0 2px 12px"><h1 class="view-title">المجموعات</h1></div>
         <div class="action-row">
-          <button type="button" class="action-tile" onclick="openCreateGrpModal('perm')"><span class="at-ic"><i data-ic="people"></i></span><span><span class="at-title" style="display:block">مجموعة دائمة</span><span class="at-sub" style="display:block">للشلة أو للأهل، تبقى دايماً</span></span></button>
-          <button type="button" class="action-tile warm" onclick="openCreateGrpModal('temp')"><span class="at-ic"><i data-ic="timer"></i></span><span><span class="at-title" style="display:block">مجموعة مؤقتة</span><span class="at-sub" style="display:block">تنحذف بنفسها بعد وقت تختاره</span></span></button>
+          <button type="button" class="action-tile" onclick="openCreateGrpModal('perm')"><span class="at-ic"><i data-ic="people"></i></span><span><span class="at-title" style="display:block">مجموعة دائمة</span><span class="at-sub" style="display:block">للأصدقاء أو للأهل، تبقى دائمًا</span></span></button>
+          <button type="button" class="action-tile warm" onclick="openCreateGrpModal('temp')"><span class="at-ic"><i data-ic="timer"></i></span><span><span class="at-title" style="display:block">مجموعة مؤقتة</span><span class="at-sub" style="display:block">تُحذف تلقائيًا بعد وقت تختاره</span></span></button>
         </div>
         <input id="srchRooms" class="search-box" type="search" placeholder="ابحث عن مجموعة" oninput="renderRooms()" aria-label="بحث في المجموعات">
         <div class="sec-title">مجموعاتك</div>
@@ -816,22 +816,22 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div id="grpSelfPip" class="pip-self-box"><video id="grpLocalVid" autoplay playsinline muted></video><span class="pip-self-lbl">أنت</span></div>
   <div id="emojiPanel" class="emoji-panel hidden" role="dialog" aria-label="الوجوه"></div>
 </div>
-<script src="./js/core.js?v=2026-12-13-v39"></script>
-<script src="./js/app.js?v=2026-12-13-v39"></script>
-<script src="./js/chat.js?v=2026-12-13-v39"></script>
-<script src="./js/timer.js?v=2026-12-13-v39"></script>
-<script src="./js/family.js?v=2026-12-13-v39"></script>
-<script src="./js/groups.js?v=2026-12-13-v39"></script>
-<script src="./js/calls.js?v=2026-12-13-v39"></script>
-<script src="./js/i18n.js?v=2026-12-13-v39"></script>
-<script src="./js/stories.js?v=2026-12-13-v39"></script>
-<script src="./js/backup.js?v=2026-12-13-v39"></script>
-<script src="./js/speed.js?v=2026-12-13-v39"></script>
-<script src="./js/wallpaper.js?v=2026-12-13-v39"></script>
-<script src="./js/qrart.js?v=2026-12-13-v39"></script>
-<script src="./js/prayer.js?v=2026-12-13-v39"></script>
-<script src="./js/block.js?v=2026-12-13-v39"></script>
-<script src="./js/e2e.js?v=2026-12-13-v39"></script>
+<script src="./js/core.js?v=2026-12-13-v40"></script>
+<script src="./js/app.js?v=2026-12-13-v40"></script>
+<script src="./js/chat.js?v=2026-12-13-v40"></script>
+<script src="./js/timer.js?v=2026-12-13-v40"></script>
+<script src="./js/family.js?v=2026-12-13-v40"></script>
+<script src="./js/groups.js?v=2026-12-13-v40"></script>
+<script src="./js/calls.js?v=2026-12-13-v40"></script>
+<script src="./js/i18n.js?v=2026-12-13-v40"></script>
+<script src="./js/stories.js?v=2026-12-13-v40"></script>
+<script src="./js/backup.js?v=2026-12-13-v40"></script>
+<script src="./js/speed.js?v=2026-12-13-v40"></script>
+<script src="./js/wallpaper.js?v=2026-12-13-v40"></script>
+<script src="./js/qrart.js?v=2026-12-13-v40"></script>
+<script src="./js/prayer.js?v=2026-12-13-v40"></script>
+<script src="./js/block.js?v=2026-12-13-v40"></script>
+<script src="./js/e2e.js?v=2026-12-13-v40"></script>
 <script>
 initDB();
 loadScript(['./secretary.js?v='+APP_BUILD_VER]);

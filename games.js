@@ -366,7 +366,7 @@
     + '      <div class="field-hint" id="gmFriendsStepHint">اختر صديقاً لإرسال مشاركة اللعب إليه:</div>'
     + '      <div id="gmFriendsGameList" style="display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:260px;overflow-y:auto"></div>'
     + '      <button type="button" class="m-btn lg full hidden" id="btnStartMultiFriendGame" onclick="confirmMultiFriendInvite()">بدء وإرسال الدعوات</button>'
-    + '      <button type="button" class="m-btn success full" onclick="shareGameChallenge()">صاحبك مو هنا؟ أرسل له رابط تحدي 🔗</button>'
+    + '      <button type="button" class="m-btn success full" onclick="shareGameChallenge()">صديقك ليس هنا؟ أرسل له رابط تحدٍّ 🔗</button>'
     + '      <button type="button" class="m-btn ghost full" onclick="showGamesStep(\'modes\')">رجوع</button>'
     + '    </div>'
     + '    <div id="gmStepMine" class="hidden">'
@@ -1008,7 +1008,7 @@ function shareGameChallenge(){
   var gType = selectedGameType || 'xo';
   if(typeof CHALLENGE_GAMES !== 'undefined' && !CHALLENGE_GAMES[gType]) gType = 'xo';
   var url = gameChallengeUrl(gType);
-  var txt = 'تحديتك في ' + gameTitleById(gType) + ' 🎮 خلنا نشوف مين يفوز!\nافتح الرابط وبنلعب على طول:\n' + url;
+  var txt = 'تحديتك في ' + gameTitleById(gType) + ' 🎮 لنرَ من يفوز!\nافتح الرابط وسنلعب مباشرة:\n' + url;
   lsSet('did_share_' + me.user, '1');
   if(navigator.share) shareText('Our chat', txt); else openWhatsApp(txt);
 }
@@ -1121,8 +1121,8 @@ handleSig = async function(data){
     gmInviteTimer = setTimeout(function(){ gmEndIncomingInvite(data.sessionId, 'فاتتك دعوة لعب ' + gName + ' من ' + fromNm); }, 60000);
     var ok = await uiConfirm(
       data.challenge ? (fromNm + ' قبل تحديك 🎮') : ('دعوة لعبة ' + gName),
-      data.challenge ? ('جاهز يلعب معك ' + gName + ' الحين. تبدأون؟') : (fromNm + ' يدعوك للعب ' + gName + '. هل تريد القبول؟'),
-      data.challenge ? 'يلا نلعب' : 'قبول اللعب',
+      data.challenge ? ('جاهز للعب معك ' + gName + ' الآن. هل تبدؤون؟') : (fromNm + ' يدعوك للعب ' + gName + '. هل تريد القبول؟'),
+      data.challenge ? 'هيا نلعب' : 'قبول اللعب',
       false,
       'forum'
     );
@@ -2402,7 +2402,7 @@ function renderUnoUI(){
   var st = $('unoStatus');
   if(unoOver && unoDiscard.length > 0){
     var winIdx = unoHands.findIndex(function(h){ return h && h.length === 0; });
-    if(winIdx === unoMyIdx) st.textContent = 'مبروك! خلّصت أوراقك وفزت في أونو 🎉';
+    if(winIdx === unoMyIdx) st.textContent = 'مبروك! أنهيت أوراقك وفزت في أونو 🎉';
     else if(winIdx >= 0) st.textContent = 'فاز ' + (unoPlayers[winIdx] ? unoPName(unoPlayers[winIdx]) : 'الخصم') + ' في أونو!';
   }else if(unoPendingWildCardIdx >= 0){
     st.textContent = 'اختر اللون الجديد';
@@ -3722,9 +3722,9 @@ var BB_RAINBOW_SHAPES = [
   [[0,0],[0,1],[1,0],[1,1]], [[0,0],[1,0],[1,1]], [[0,0],[0,1],[0,2],[0,3]]
 ];
 var BB_SPECIAL_INFO = {
-  bomb:    { tag: 'قنبلة', hint: 'القنبلة 💣 تمسح ٣×٣ حولها. حطها وين ما تبي، حتى فوق المربعات المليانة' },
-  line:    { tag: 'صاعقة', hint: 'الصاعقة ⚡ تمسح الصف والعمود كاملين. حطها وين ما تبي' },
-  rainbow: { tag: 'قوس قزح', hint: 'قطعة قوس قزح 🌈: اضغطها مرة ثانية تغيّر شكلها، وبعدين حطها' }
+  bomb:    { tag: 'قنبلة', hint: 'القنبلة 💣 تمسح ٣×٣ حولها. ضعها أينما تريد، حتى فوق المربعات الممتلئة' },
+  line:    { tag: 'صاعقة', hint: 'الصاعقة ⚡ تمسح الصف والعمود كاملين. ضعها أينما تريد' },
+  rainbow: { tag: 'قوس قزح', hint: 'قطعة قوس قزح 🌈: اضغطها مرة أخرى لتغيّر شكلها، ثم ضعها' }
 };
 
 function bbSpecialPiece(kind){
@@ -3876,7 +3876,7 @@ function bbMissionNudge(){
   var ready = bbDailyMissions().filter(function(m){
     return m.cur >= m.target && !(typeof getClaimedMissionsMap === 'function' && getClaimedMissionsMap()[m.id]);
   });
-  if(ready.length && typeof toast === 'function') toast('خلصت مهمة اليوم: ' + ready[0].title + ' ⭐', 'ok');
+  if(ready.length && typeof toast === 'function') toast('أنجزت مهمة اليوم: ' + ready[0].title + ' ⭐', 'ok');
   if($('bbStatsBox') && !$('bbStatsBox').classList.contains('hidden')) renderBbStats();
 }
 function toggleBbStats(){
@@ -4152,7 +4152,7 @@ function bbResetMatch(){
   if($('bbStatus')){
     $('bbStatus').textContent = (bbMode === 'friend')
       ? 'اجمع أكبر عدد نقاط خلال دقيقتين ⏱️!'
-      : (bbDaily ? 'لوحة اليوم نفسها عند الكل 📅 حاول تجيب أعلى نتيجة!' : 'اسحب قطعة للوحة أو اضغط لتضعها');
+      : (bbDaily ? 'لوحة اليوم نفسها عند الجميع 📅 حاول تحقيق أعلى نتيجة!' : 'اسحب قطعة للوحة أو اضغط لتضعها');
   }
   bbRenderComboMeter();
   var bdEl = $('bbBoard'); if(bdEl) bdEl.classList.remove('critical');
@@ -4401,7 +4401,7 @@ function bbEnsureGlobalDragListeners(){
       if(tp && tp.special === 'rainbow' && bbSelSlot === st.slotIdx){
         bbCycleRainbow(tp);
         bbHoverAnchor = null;
-        if($('bbStatus') && !bbOver) $('bbStatus').textContent = 'قطعة قوس قزح 🌈 غيّرت شكلها. اضغطها مرة ثانية لشكل ثاني';
+        if($('bbStatus') && !bbOver) $('bbStatus').textContent = 'قطعة قوس قزح 🌈 غيّرت شكلها. اضغطها مرة أخرى لشكل آخر';
         renderBlockBlastUI();
         return;
       }
@@ -4515,7 +4515,7 @@ function bbCommitPlace(slotIdx, r0, c0){
       playBbPlaceSound();
       if($('bbStatus')){
         $('bbStatus').textContent = (bbCombo > 0)
-          ? ('الكومبو ×' + arDigits(bbCombo) + ' باقي له ' + arDigits(bbComboLife) + ' حركة. فجّر خط عشان يكبر 🔥')
+          ? ('الكومبو ×' + arDigits(bbCombo) + ' بقي له ' + arDigits(bbComboLife) + ' حركة. فجّر خطًا لكي يكبر 🔥')
           : 'اسحب قطعة للوحة أو اضغط لتضعها';
       }
     }
@@ -4540,7 +4540,7 @@ function bbCommitPlace(slotIdx, r0, c0){
     if(slot < 0) slot = 0;
     bbTray[slot] = bbSpecialPiece('bomb');
     canContinue = true;
-    if($('bbStatus')) $('bbStatus').textContent = '⚠️ اللحظة الحرجة! جتك قنبلة 💣 تنقذك. حطها وين ما تبي';
+    if($('bbStatus')) $('bbStatus').textContent = '⚠️ لحظة حرجة! جاءتك قنبلة 💣 تنقذك. ضعها أينما تريد';
     var bdc = $('bbBoard'); if(bdc) bdc.classList.add('critical');
     playBbCriticalSound();
   }else if(canContinue){
@@ -4968,7 +4968,7 @@ function mcAvatar(code){
 function mcAgo(ts){
   var t = new Date(ts).getTime(); if(!t) return '';
   var m = Math.max(0, Math.round((Date.now() - t) / 60000));
-  if(m < 2) return 'الحين';
+  if(m < 2) return 'الآن';
   if(m < 60) return 'قبل ' + arDigits(m) + ' دقيقة';
   var h = Math.round(m / 60);
   if(h < 24) return h === 1 ? 'قبل ساعة' : (h === 2 ? 'قبل ساعتين' : 'قبل ' + arDigits(h) + ' ساعات');
@@ -4980,7 +4980,7 @@ function mcGameLabel(id){
   return info ? (info[0] + ' ' + info[1]) : gameTitleById(id);
 }
 function mcMsg(txt){ return '<div class="mc-empty">' + txt + '</div>'; }
-function mcSignedOutMsg(){ return mcMsg('سجّل دخولك بحسابك عشان تنحفظ نتايجك مع أصحابك 🏆'); }
+function mcSignedOutMsg(){ return mcMsg('سجّل دخولك بحسابك لكي تُحفظ نتائجك مع أصحابك 🏆'); }
 
 async function mcRenderFriends(){
   var box = $('mcBody'); if(!box) return;
@@ -4993,13 +4993,13 @@ async function mcRenderFriends(){
     r1 = res[0]; r2 = res[1];
   }catch(e){ r1 = { error: e }; }
   if(seq !== mcLoadSeq || mcTab !== 'friends') return;
-  if(!r1 || r1.error || !r2 || r2.error){ box.innerHTML = mcMsg('ما قدرت أجيب النتايج الحين. جرّب بعد شوي.'); return; }
+  if(!r1 || r1.error || !r2 || r2.error){ box.innerHTML = mcMsg('لم أستطع جلب النتائج الآن. حاول بعد قليل.'); return; }
   var rivals = r1.data || [], matches = r2.data || [];
   if(!rivals.length){
-    box.innerHTML = mcMsg('ما لعبت مع أصحابك للحين.<br>اختر لعبة واضغط «اللعب مع الأصدقاء»، وكل فوز وخسارة بتنحفظ هني 🎮');
+    box.innerHTML = mcMsg('لم تلعب مع أصحابك حتى الآن.<br>اختر لعبة واضغط «اللعب مع الأصدقاء»، وسيُحفظ هنا كل فوز وخسارة 🎮');
     return;
   }
-  var h = '<div class="mc-h">🤜🤛 النتيجة مع كل صاحب</div>';
+  var h = '<div class="mc-h">🤜🤛 النتيجة مع كل صديق</div>';
   h += rivals.map(function(x){
     var nm = mcName(x.other_code);
     var lead = x.my_wins > x.their_wins ? 'النتيجة لصالحك 💪' : (x.my_wins < x.their_wins ? ('النتيجة لصالح ' + esc(nm)) : 'تعادل');
@@ -5046,19 +5046,19 @@ async function mcRenderBb(){
     r1 = res[0]; r2 = res[1];
   }catch(e){ r1 = { error: e }; }
   if(seq !== mcLoadSeq || mcTab !== 'bb') return;
-  if(!r1 || r1.error || !r2 || r2.error){ box.innerHTML = head + mcMsg('ما قدرت أجيب الترتيب الحين. جرّب بعد شوي.'); return; }
+  if(!r1 || r1.error || !r2 || r2.error){ box.innerHTML = head + mcMsg('لم أستطع جلب الترتيب الآن. حاول بعد قليل.'); return; }
   var board = r1.data || [], chs = r2.data || [];
   var medal = ['🥇', '🥈', '🥉'];
   var h = head + '<div class="mc-h">🏆 ترتيبك بين أصحابك ' + (mcBbPeriod === 'week' ? 'هالأسبوع' : 'اليوم') + '</div>';
   if(!board.length){
-    h += mcMsg('محد لعب ' + (mcBbKind === 'daily' ? 'تحدي اليوم' : 'بلوك بلاست') + (mcBbPeriod === 'week' ? ' هالأسبوع' : ' اليوم') + ' للحين. كن أول من يلعب 🧱');
+    h += mcMsg('لم يلعب أحد ' + (mcBbKind === 'daily' ? 'تحدي اليوم' : 'بلوك بلاست') + (mcBbPeriod === 'week' ? ' هذا الأسبوع' : ' اليوم') + ' حتى الآن. كن أول من يلعب 🧱');
   }else{
     h += board.map(function(x, i){
       return '<div class="mc-row' + (x.is_me ? ' me' : '') + '"><span class="mc-rank">' + (medal[i] || arDigits(i + 1)) + '</span>' + mcAvatar(x.code)
         + '<div class="mc-main"><div class="mc-name">' + esc(mcName(x.code)) + '</div></div>'
         + '<span class="mc-score">' + arDigits(x.score) + '</span></div>';
     }).join('');
-    if(board.length === 1 && board[0].is_me) h += mcMsg('ادعُ أصحابك يلعبون ويطلعون في الترتيب معك 💪');
+    if(board.length === 1 && board[0].is_me) h += mcMsg('ادعُ أصحابك ليلعبوا ويظهروا في الترتيب معك 💪');
   }
   if(chs.length){
     h += '<div class="mc-h">⏱️ آخر تحدياتك (دقيقتين)</div>';
@@ -5076,7 +5076,7 @@ async function mcRenderBb(){
         + (tie ? '<span class="mc-tag l">تعادل</span>' : (myWin ? '<span class="mc-tag w">فزت</span>' : '<span class="mc-tag l">خسرت</span>'))
         + '</div>';
     }).join('');
-    h += '<div class="mc-meta" style="text-align:center">«…» يعني اللاعب ما حفظ نتيجته (ممكن ما عنده آخر تحديث).</div>';
+    h += '<div class="mc-meta" style="text-align:center">«…» يعني أن اللاعب لم يحفظ نتيجته (ربما ليس لديه آخر تحديث).</div>';
   }
   box.innerHTML = h;
 }
@@ -5140,11 +5140,11 @@ function bbRenderRankLine(){
 function bbShowOverCard(rankUp){
   var el = $('bbOverCard'); if(!el) return;
   var prev = bbRoundPrevBest || 0, sc = bbScore, msg, cls = '';
-  if(prev <= 0) msg = 'أول نتيجة لك! الجولة الجاية حاول تكسرها 💪';
+  if(prev <= 0) msg = 'أول نتيجة لك! حاول أن تكسرها في الجولة القادمة 💪';
   else if(sc > prev){ msg = '🎉 رقم قياسي جديد! كسرت رقمك (' + arDigits(prev) + ')'; cls = ' rec'; }
-  else if(sc === prev) msg = 'تعادلت مع رقمك القياسي! نقطة وحدة زيادة وتكسره 🔥';
-  else if(sc >= prev * 0.7) msg = 'قربت وايد! باقي ' + arDigits(prev - sc + 1) + ' نقطة وتكسر رقمك (' + arDigits(prev) + ') 🔥';
-  else msg = 'رقمك القياسي ' + arDigits(prev) + '. الجولة الجاية أحسن 💪';
+  else if(sc === prev) msg = 'تعادلت مع رقمك القياسي! نقطة واحدة أخرى وتكسره 🔥';
+  else if(sc >= prev * 0.7) msg = 'اقتربت كثيرًا! بقي ' + arDigits(prev - sc + 1) + ' نقطة لتكسر رقمك (' + arDigits(prev) + ') 🔥';
+  else msg = 'رقمك القياسي ' + arDigits(prev) + '. الجولة القادمة أفضل 💪';
   var pct = prev > 0 ? Math.min(100, Math.round(sc * 100 / prev)) : 100;
   var r = bbRankInfo(bbGetXp());
   var h = '<div class="bb-over-small">' + (bbDaily ? 'نتيجتك في تحدي اليوم' : 'نتيجتك') + '</div>'
@@ -5195,7 +5195,7 @@ function bbSetSkin(id){
   var sk = BB_SKINS.find(function(x){ return x.id === id; }); if(!sk) return;
   var r = bbRankInfo(bbGetXp());
   if(r.idx < sk.rank){
-    if(typeof toast === 'function') toast('«' + sk.name + '» ينفتح لما توصل رتبة ' + BB_RANKS[sk.rank].ic + ' ' + BB_RANKS[sk.rank].name, 'info');
+    if(typeof toast === 'function') toast('«' + sk.name + '» يُفتح عندما تصل إلى رتبة ' + BB_RANKS[sk.rank].ic + ' ' + BB_RANKS[sk.rank].name, 'info');
     return;
   }
   var k = bbSkinKey(); if(k) lsSet(k, id);
@@ -5207,7 +5207,7 @@ function bbRankStatsHTML(){
   var r = bbRankInfo(bbGetXp()), cur = bbCurrentSkin();
   var h = '<h4>🎖️ رتبتك: ' + r.cur.ic + ' ' + esc(r.cur.name) + '</h4>'
     + '<div class="bb-rank" style="justify-content:flex-start">' + bbRankMeterHTML(r) + '<span>'
-    + (r.next ? ('باقي ' + arDigits(r.left) + ' نقطة لـ«' + esc(r.next.name) + '». كل نقطة تجيبها تنحسب') : 'وصلت أعلى رتبة 👑') + '</span></div>'
+    + (r.next ? ('باقي ' + arDigits(r.left) + ' نقطة لـ«' + esc(r.next.name) + '». كل نقطة تحققها تُحسب') : 'وصلت أعلى رتبة 👑') + '</span></div>'
     + '<h4>🎨 شكل القطع</h4><div class="bb-skins">';
   h += BB_SKINS.map(function(sk){
     var locked = r.idx < sk.rank;

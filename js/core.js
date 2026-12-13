@@ -400,11 +400,11 @@ function mediaErrorHelp(err,kind){
   var name=(err&&err.name)||'';
   var what=kind==='cam'?'الكاميرا':'المايك';
   if(name==='NotFoundError'||name==='DevicesNotFoundError'||name==='OverconstrainedError')
-    return uiAlert('لم نعثر على '+what,'تأكد إن جهازك فيه '+what+' وإنه شغال، وجرب مرة ثانية.',kind==='cam'?'videoOff':'micOff');
+    return uiAlert('لم نعثر على '+what,'تأكد أن جهازك فيه '+what+' وأنه يعمل، وحاول مرة أخرى.',kind==='cam'?'videoOff':'micOff');
   if(name==='NotReadableError'||name==='TrackStartError'||name==='AbortError')
-    return uiAlert(what+' مشغول',what+' مستخدم في برنامج ثاني (مثل مكالمة أو تطبيق كاميرا). سكّره وجرب مرة ثانية.',kind==='cam'?'videoOff':'micOff');
+    return uiAlert(what+' مشغول',what+' مستخدم في برنامج آخر (مثل مكالمة أو تطبيق كاميرا). أغلقه وحاول مرة أخرى.',kind==='cam'?'videoOff':'micOff');
   if(!window.isSecureContext)
-    return uiAlert('ما نقدر نوصل لـ'+what,'افتح التطبيق من رابط يبدأ بـ https لكي يشتغل '+what+'.');
+    return uiAlert('لا نستطيع الوصول إلى'+what,'افتح التطبيق من رابط يبدأ بـ https لكي يعمل '+what+'.');
   return showPermissionHelp(kind);
 }
 function showPermissionHelp(kind){
@@ -412,16 +412,16 @@ function showPermissionHelp(kind){
   var steps;
   if(isIOS()){
     if(kind==='notif')steps=['افتح <b>الإعدادات</b> في الآيفون','اختر <b>الإشعارات</b> ثم <b>Our chat</b>','شغّل <b>السماح بالإشعارات</b>'];
-    else steps=['افتح <b>الإعدادات</b> في الآيفون','اختر <b>Safari</b> (أو المتصفح اللي تستخدمه)','اضغط <b>'+(kind==='cam'?'الكاميرا':'الميكروفون')+'</b> واختر <b>سماح</b>','ارجع هنا وجرب مرة ثانية'];
+    else steps=['افتح <b>الإعدادات</b> في الآيفون','اختر <b>Safari</b> (أو المتصفح الذي تستخدمه)','اضغط <b>'+(kind==='cam'?'الكاميرا':'الميكروفون')+'</b> واختر <b>سماح</b>','ارجع هنا وحاول مرة أخرى'];
   }else{
-    steps=['اضغط علامة <b>🔒</b> جنب رابط الموقع فوق','اختر <b>الأذونات</b> أو <b>إعدادات الموقع</b>','خلّ <b>'+what+'</b> على <b>سماح</b>','حدّث الصفحة وجرب مرة ثانية'];
+    steps=['اضغط علامة <b>🔒</b> بجانب رابط الموقع في الأعلى','اختر <b>الأذونات</b> أو <b>إعدادات الموقع</b>','اجعل <b>'+what+'</b> على <b>سماح</b>','حدّث الصفحة وحاول مرة أخرى'];
   }
-  return uiDialog({icon:kind==='cam'?'video':kind==='notif'?'bell':'mic',title:'محتاجين إذن '+what,
-    html:'<div>المتصفح مانع '+what+' الآن. لكي تسمح له:</div><ol>'+steps.map(function(s){return '<li>'+s+'</li>'}).join('')+'</ol>',okText:'فهمت',cancelText:false});
+  return uiDialog({icon:kind==='cam'?'video':kind==='notif'?'bell':'mic',title:'نحتاج إذنًا '+what,
+    html:'<div>المتصفح يمنع '+what+' الآن. لكي تسمح له:</div><ol>'+steps.map(function(s){return '<li>'+s+'</li>'}).join('')+'</ol>',okText:'فهمت',cancelText:false});
 }
 function showIosInstallHelp(reason){
   return uiDialog({icon:'download',title:'ثبّت Our chat على الآيفون',
-    html:(reason?'<div>'+esc(reason)+'</div>':'')+'<ol><li>افتح الموقع في <b>Safari</b></li><li>اضغط زر <b>المشاركة</b> (مربع فيه سهم ⬆️)</li><li>اختر <b>إضافة إلى الشاشة الرئيسية</b> ثم <b>إضافة</b></li><li>افتح Our chat من الأيقونة الجديدة وشغّل التنبيهات</li></ol>',
+    html:(reason?'<div>'+esc(reason)+'</div>':'')+'<ol><li>افتح الموقع في <b>Safari</b></li><li>اضغط زر <b>المشاركة</b> (مربع بداخله سهم ⬆️)</li><li>اختر <b>إضافة إلى الشاشة الرئيسية</b> ثم <b>إضافة</b></li><li>افتح Our chat من الأيقونة الجديدة وشغّل التنبيهات</li></ol>',
     okText:'فهمت',cancelText:false});
 }
 
@@ -444,7 +444,7 @@ function legacyCopy(t){
 function copyText(t,okMsg){
   t=String(t==null?'':t);if(!t)return;
   var done=function(){toast(okMsg||'تم النسخ ✓','ok')};
-  var fail=function(){toast('تعذر علينا ننسخ تلقائياً. اضغط مطولاً على الكلام وانسخه.','err')};
+  var fail=function(){toast('تعذر النسخ تلقائيًا. اضغط مطولًا على النص وانسخه.','err')};
   if(navigator.clipboard&&window.isSecureContext){
     navigator.clipboard.writeText(t).then(done).catch(function(){legacyCopy(t)?done():fail()});
   }else{legacyCopy(t)?done():fail()}
@@ -458,7 +458,7 @@ function shareText(title,text,url){
   if(navigator.share){
     var data={title:title,text:text};if(url)data.url=url;
     navigator.share(data).catch(function(){});
-  }else{copyText(text+(url&&text.indexOf(url)<0?'\n'+url:''),'انسخنا الرسالة، الصقها أين ما تريد ✓')}
+  }else{copyText(text+(url&&text.indexOf(url)<0?'\n'+url:''),'نسخنا الرسالة، الصقها أينما تريد ✓')}
 }
 
 /* ---------- Sounds (one shared audio engine, unlocked on first tap) ---------- */
@@ -514,7 +514,7 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-13-v39';
+var APP_BUILD_VER='2026-12-13-v40';
 var APP_BUILD_AT='2026-12-13T17:17:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
@@ -601,7 +601,7 @@ function loadJsQr(cb){
   if(window.jsQR){jsQrLoaded=true;if(cb)cb();return}
   loadScript(['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'],
     function(){jsQrLoaded=true;if(cb)cb()},
-    function(){if(cb)toast('تعذر علينا نشغّل قارئ المربع، اكتب الكود بيدك.','err')});
+    function(){if(cb)toast('تعذر تشغيل قارئ المربع، اكتب الكود بنفسك.','err')});
 }
 function initDB(){
   hydrateIcons();
@@ -620,13 +620,13 @@ function initDB(){
 }
 function bootFail(){
   var d=document.documentElement;d.classList.remove('is-join');d.classList.add('has-session');
-  $('splashMsg').textContent='تعذر علينا نفتح التطبيق. تأكد إن الإنترنت شغال واضغط (إعادة المحاولة).';
+  $('splashMsg').textContent='تعذر فتح التطبيق. تأكد أن الإنترنت يعمل واضغط (إعادة المحاولة).';
   $('splashRetry').classList.remove('hidden');
   bootRetryFn=function(){location.reload()};
 }
 function retryBoot(){
   $('splashRetry').classList.add('hidden');$('splashLogout').classList.add('hidden');
-  $('splashMsg').textContent='لحظة، نإعادة المحاولة…';
+  $('splashMsg').textContent='لحظة، نعيد المحاولة…';
   if(bootRetryFn)bootRetryFn();
 }
 function forgetSessionAndShowAuth(){lsDel('fu');try{db.auth.signOut()}catch(e){}showAuth()}
@@ -661,11 +661,11 @@ async function boot(){
   var legacyU=lsGet('fu');
   if(legacyU){
     lsDel('fu');showAuth();pg('login');$('i-lu').value=legacyU;
-    toast('حدّثنا حماية الحسابات. سجّل دخولك مرة وحدة بس، وبعدها يبقى محفوظ.','',{icon:'login',ms:7000});
+    toast('حدّثنا حماية الحسابات. سجّل دخولك مرة واحدة فقط، وبعدها يبقى محفوظًا.','',{icon:'login',ms:7000});
     return;
   }
   showAuth();
-  if(oauthErr)toast('ما كمل الدخول بحساب Google. جرب مرة ثانية.','err');
+  if(oauthErr)toast('لم يكتمل الدخول بحساب Google. حاول مرة أخرى.','err');
 }
 /* Games a challenge link can start (name shown before games.js has loaded) */
 var CHALLENGE_GAMES={xo:'إكس أو',uno:'أونو',snakes:'السلم والثعبان',chess:'الشطرنج',blockblast:'بلوك بلاست',memory:'الذاكرة'};
@@ -680,13 +680,13 @@ function showInviteWelcome(params){
   t.textContent='';
   var game=challengeGameOf(params);
   if(game){
-    var who=nm||'صاحبك';
+    var who=nm||'صديقك';
     var gb=document.createElement('b');gb.textContent=who;t.appendChild(gb);
     t.insertBefore(document.createTextNode('تحدّاك '),gb);
-    t.appendChild(document.createTextNode(' في '+CHALLENGE_GAMES[game]+' 🎮 سجّل، وبتلعبون على طول.'));
+    t.appendChild(document.createTextNode(' في '+CHALLENGE_GAMES[game]+' 🎮 سجّل، وستلعبان مباشرة.'));
   }
-  else if(nm){var bb=document.createElement('b');bb.textContent=nm;t.appendChild(bb);t.insertBefore(document.createTextNode('دعوة من '),bb);t.appendChild(document.createTextNode(' للدردشة في Our chat. سجّل، وبتلقى المحادثة جاهزة.'))}
-  else t.textContent='عندك دعوة للدردشة في Our chat. سجّل، وبتلقى المحادثة جاهزة.';
+  else if(nm){var bb=document.createElement('b');bb.textContent=nm;t.appendChild(bb);t.insertBefore(document.createTextNode('دعوة من '),bb);t.appendChild(document.createTextNode(' للدردشة في Our chat. سجّل، وستجد المحادثة جاهزة.'))}
+  else t.textContent='لديك دعوة للدردشة في Our chat. سجّل، وستجد المحادثة جاهزة.';
   b.classList.remove('hidden');
   var sb=$('welcomeSignupBtn');if(sb){var sp=sb.querySelector('span');if(sp)sp.textContent='أنشئ حسابك وابدأ'}
 }
@@ -773,41 +773,41 @@ async function doSignup(btn){
       p=$('i-np').value,
       m=$('m-signup');
   m.className='msg';m.textContent='';
-  if(!u){m.textContent='نسيت تكتب اسمك. اكتب أي اسم تحب.';$('i-nu').focus();return}
-  if(em&&!/^\S+@\S+\.\S+$/.test(em)){m.textContent='الإيميل مو مكتوب صح (مثال: name@gmail.com). أو خلّه فاضي.';$('i-ne').focus();return}
+  if(!u){m.textContent='نسيت كتابة اسمك. اكتب أي اسم تحبه.';$('i-nu').focus();return}
+  if(em&&!/^\S+@\S+\.\S+$/.test(em)){m.textContent='الإيميل غير مكتوب بشكل صحيح (مثال: name@gmail.com). أو اتركه فارغًا.';$('i-ne').focus();return}
   if(normDigits(p).length<8){m.textContent='كلمة المرور قصيرة، لازم تكون ٨ أحرف أو أرقام على الأقل.';$('i-np').focus();return}
   setBusy(btn,true,'نجهّز حسابك…');
   try{
     var res=await accountFn('signup',{username:u,password:p,email:em});
     if(!res.ok){
-      if(res.error==='taken'){m.textContent='هذا الاسم مأخوذ. جرّب اسم ثاني، مثلاً: '+u+' '+(Math.floor(Math.random()*90)+10);return}
-      if(res.error==='too_many'){m.textContent='انسوت حسابات كثيرة من هذي الشبكة. جرب بعد ساعة.';return}
-      if(res.error==='bad_username'){m.textContent='الاسم طويل، خلّه أقل من ٤٠ حرف.';$('i-nu').focus();return}
-      if(res.error==='bad_email'){m.textContent='الإيميل مو مكتوب صح (مثال: name@gmail.com). أو خلّه فاضي.';$('i-ne').focus();return}
+      if(res.error==='taken'){m.textContent='هذا الاسم مستخدم. جرّب اسمًا آخر، مثلًا: '+u+' '+(Math.floor(Math.random()*90)+10);return}
+      if(res.error==='too_many'){m.textContent='أُنشئت حسابات كثيرة من هذه الشبكة. حاول بعد ساعة.';return}
+      if(res.error==='bad_username'){m.textContent='الاسم طويل، اجعله أقل من ٤٠ حرفًا.';$('i-nu').focus();return}
+      if(res.error==='bad_email'){m.textContent='الإيميل غير مكتوب بشكل صحيح (مثال: name@gmail.com). أو اتركه فارغًا.';$('i-ne').focus();return}
       if(res.error==='short_password'){m.textContent='كلمة المرور قصيرة، لازم تكون ٨ أحرف أو أرقام على الأقل.';$('i-np').focus();return}
-      if(res.error==='network'){m.textContent='تعذر علينا نتصل بالإنترنت. تأكد من الشبكة وجرب مرة ثانية.';return}
-      m.textContent='صار خطأ ولم يتم إنشاء الحساب. جرب مرة ثانية.';return;
+      if(res.error==='network'){m.textContent='تعذر الاتصال بالإنترنت. تأكد من الشبكة وحاول مرة أخرى.';return}
+      m.textContent='حدث خطأ ولم يُنشأ الحساب. حاول مرة أخرى.';return;
     }
     var si=await signInWithAuthEmail(res.email,p);
-    if(!si.ok){$('i-lu').value=res.username||u;pg('login');$('m-login').textContent='انعمل حسابك ✓ سجّل دخولك الحين.';return}
+    if(!si.ok){$('i-lu').value=res.username||u;pg('login');$('m-login').textContent='أُنشئ حسابك ✓ سجّل دخولك الآن.';return}
     lsDel('fu');isNewUser=true;
     enter();
-  }catch(e){m.textContent='صار خطأ غير متوقع. جرب مرة ثانية.'}
+  }catch(e){m.textContent='حدث خطأ غير متوقع. حاول مرة أخرى.'}
   finally{setBusy(btn,false)}
 }
 async function doLogin(btn){
   var u=$('i-lu').value.trim().replace(/\s+/g,' '),p=$('i-lp').value,m=$('m-login');
   m.className='msg';m.textContent='';
-  if(!u){m.textContent='اكتب اسمك أول.';$('i-lu').focus();return}
+  if(!u){m.textContent='اكتب اسمك أولًا.';$('i-lu').focus();return}
   if(!p){m.textContent='اكتب كلمة المرور.';$('i-lp').focus();return}
   setBusy(btn,true,'جاري الدخول…');
-  var netMsg='تعذر علينا نتصل بالإنترنت. تأكد من الشبكة وجرب مرة ثانية.';
-  var wrongMsg='كلمة المرور غلط. جرب مرة ثانية، أو اضغط (نسيت كلمة المرور؟).';
+  var netMsg='تعذر الاتصال بالإنترنت. تأكد من الشبكة وحاول مرة أخرى.';
+  var wrongMsg='كلمة المرور خاطئة. حاول مرة أخرى، أو اضغط (نسيت كلمة المرور؟).';
   try{
     var lk=await db.rpc('login_lookup',{p_user:u});
     if(lk.error){m.textContent=netMsg;return}
     var row=(lk.data||[])[0];
-    if(!row){m.textContent='لم نعثر على حساب بهذا الاسم. تأكد إنك كاتبه مثل ما سجلته.';return}
+    if(!row){m.textContent='لم نعثر على حساب بهذا الاسم. تأكد أنك كتبته كما سجلته.';return}
     if(row.google){m.textContent=googleAccMsg;return}
     var email=row.email;
     if(row.legacy||!email){
@@ -815,7 +815,7 @@ async function doLogin(btn){
       if(!mg.ok){
         if(mg.error==='google_account'){m.textContent=googleAccMsg;return}
         if(mg.error==='wrong_password'){m.textContent=wrongMsg;return}
-        if(mg.error==='too_many'){m.textContent='حاولت كثير. انتظر ربع ساعة وجرب مرة ثانية.';return}
+        if(mg.error==='too_many'){m.textContent='حاولت كثيرًا. انتظر ربع ساعة وحاول مرة أخرى.';return}
         m.textContent=netMsg;return;
       }
       email=mg.email;
@@ -824,11 +824,11 @@ async function doLogin(btn){
     if(!si.ok){m.textContent=si.error==='wrong_password'?wrongMsg:netMsg;return}
     lsDel('fu');
     enter();
-  }catch(e){m.textContent='صار خطأ غير متوقع. جرب مرة ثانية.'}
+  }catch(e){m.textContent='حدث خطأ غير متوقع. حاول مرة أخرى.'}
   finally{setBusy(btn,false)}
 }
 /* ---------- Sign in with Google ---------- */
-var googleAccMsg='هذا الحساب يدخل بحساب Google. اضغط (المتابعة باستخدام Google) تحت.';
+var googleAccMsg='هذا الحساب يدخل بحساب Google. اضغط (المتابعة باستخدام Google) في الأسفل.';
 /* Show the Google buttons only when Google sign-in is switched on in Supabase */
 function checkGoogleSignin(){
   try{
@@ -857,8 +857,8 @@ async function signInWithGoogle(btn){
     ['code','error','error_code','error_description','state'].forEach(function(k){u.searchParams.delete(k)});
     u.hash='';
     var r=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:u.toString(),queryParams:{prompt:'select_account'}}});
-    if(r&&r.error){toast('تعذر علينا نفتح Google. جرب مرة ثانية.','err');setBusy(btn,false)}
-  }catch(e){toast('تعذر علينا نفتح Google. جرب مرة ثانية.','err');setBusy(btn,false)}
+    if(r&&r.error){toast('تعذر فتح Google. حاول مرة أخرى.','err');setBusy(btn,false)}
+  }catch(e){toast('تعذر فتح Google. حاول مرة أخرى.','err');setBusy(btn,false)}
 }
 function isGoogleUser(user){
   var am=(user&&user.app_metadata)||{};
@@ -877,21 +877,21 @@ function showGoogleNamePage(user){
 async function doGoogleFinish(btn){
   var u=$('i-gn').value.trim().replace(/\s+/g,' '),m=$('m-gname');
   m.className='msg';m.textContent='';
-  if(!u){m.textContent='نسيت تكتب اسمك. اكتب أي اسم تحب.';$('i-gn').focus();return}
+  if(!u){m.textContent='نسيت كتابة اسمك. اكتب أي اسم تحبه.';$('i-gn').focus();return}
   setBusy(btn,true,'نجهّز حسابك…');
   try{
     var res=await accountFn('google_finish',{username:u});
     if(!res.ok){
-      if(res.error==='taken'){m.textContent='هذا الاسم مأخوذ. جرّب اسم ثاني، مثلاً: '+u+' '+(Math.floor(Math.random()*90)+10);return}
-      if(res.error==='too_many'){m.textContent='انسوت حسابات كثيرة من هذي الشبكة. جرب بعد ساعة.';return}
-      if(res.error==='bad_username'){m.textContent='الاسم طويل، خلّه أقل من ٤٠ حرف.';$('i-gn').focus();return}
-      if(res.error==='no_session'||res.error==='not_google'){m.textContent='انتهى الدخول بحساب Google. اضغط إلغاء وجرب مرة ثانية.';return}
-      if(res.error==='network'){m.textContent='تعذر علينا نتصل بالإنترنت. تأكد من الشبكة وجرب مرة ثانية.';return}
-      m.textContent='صار خطأ ولم يتم إنشاء الحساب. جرب مرة ثانية.';return;
+      if(res.error==='taken'){m.textContent='هذا الاسم مستخدم. جرّب اسمًا آخر، مثلًا: '+u+' '+(Math.floor(Math.random()*90)+10);return}
+      if(res.error==='too_many'){m.textContent='أُنشئت حسابات كثيرة من هذه الشبكة. حاول بعد ساعة.';return}
+      if(res.error==='bad_username'){m.textContent='الاسم طويل، اجعله أقل من ٤٠ حرفًا.';$('i-gn').focus();return}
+      if(res.error==='no_session'||res.error==='not_google'){m.textContent='انتهى الدخول بحساب Google. اضغط إلغاء وحاول مرة أخرى.';return}
+      if(res.error==='network'){m.textContent='تعذر الاتصال بالإنترنت. تأكد من الشبكة وحاول مرة أخرى.';return}
+      m.textContent='حدث خطأ ولم يُنشأ الحساب. حاول مرة أخرى.';return;
     }
     isNewUser=true;
     enter();
-  }catch(e){m.textContent='صار خطأ غير متوقع. جرب مرة ثانية.'}
+  }catch(e){m.textContent='حدث خطأ غير متوقع. حاول مرة أخرى.'}
   finally{setBusy(btn,false)}
 }
 function cancelGoogleSignup(){
@@ -909,38 +909,38 @@ function openForgotPg(){
 async function doSendResetCode(btn,msgEl){
   var u=$('i-fu').value.trim(),em=$('i-fe').value.trim().toLowerCase(),m=msgEl||$('m-forgot');
   m.className='msg';m.textContent='';
-  if(!u||!em){m.textContent='اكتب اسمك وإيميلك أول.';return}
+  if(!u||!em){m.textContent='اكتب اسمك وإيميلك أولًا.';return}
   setBusy(btn,true,'جاري الإرسال…');
   try{
     var res=await accountFn('reset_request',{username:u,email:em});
     if(!res.ok){
       if(res.error==='not_found'){m.textContent='لم نعثر على حساب بهذا الاسم.';return}
-      if(res.error==='google_account'){m.textContent='هذا الحساب يدخل بحساب Google، فما يحتاج كلمة مرور. ارجع واضغط (المتابعة باستخدام Google).';return}
-      if(res.error==='no_email'||res.error==='email_mismatch'){m.textContent='هذا الإيميل مو نفس الإيميل المحفوظ في حسابك.';return}
-      if(res.error==='wait'){m.textContent='أرسلنا لك رقم قبل شوي. انتظر دقيقة وجرب مرة ثانية.';return}
-      if(res.error==='send_failed'){m.textContent='تعذر علينا نرسل الإيميل الآن، جرب بعد قليل.';return}
-      m.textContent='فيه مشكلة في الإنترنت، جرب مرة ثانية.';return;
+      if(res.error==='google_account'){m.textContent='هذا الحساب يدخل بحساب Google، فلا يحتاج كلمة مرور. ارجع واضغط (المتابعة باستخدام Google).';return}
+      if(res.error==='no_email'||res.error==='email_mismatch'){m.textContent='هذا الإيميل لا يطابق الإيميل المحفوظ في حسابك.';return}
+      if(res.error==='wait'){m.textContent='أرسلنا لك رقمًا قبل قليل. انتظر دقيقة وحاول مرة أخرى.';return}
+      if(res.error==='send_failed'){m.textContent='تعذر إرسال الإيميل الآن، حاول بعد قليل.';return}
+      m.textContent='توجد مشكلة في الإنترنت، حاول مرة أخرى.';return;
     }
     resetTargetUser=res.username;
     $('i-fcode').value='';
-    var mv=$('m-verify');mv.className='msg ok';mv.textContent='أرسلنا رقم من ٨ أرقام إلى '+maskEmail(em)+'.';
+    var mv=$('m-verify');mv.className='msg ok';mv.textContent='أرسلنا رقمًا من ٨ أرقام إلى '+maskEmail(em)+'.';
     pg('verify');
-  }catch(e){m.textContent='صار خطأ غير متوقع، جرب مرة ثانية.'}
+  }catch(e){m.textContent='حدث خطأ غير متوقع، حاول مرة أخرى.'}
   finally{setBusy(btn,false)}
 }
 async function doVerifyResetCode(btn){
   var code=normDigits($('i-fcode').value).replace(/\D/g,''),m=$('m-verify');
   m.className='msg';
-  if(!/^\d{8}$/.test(code)){m.textContent='الرقم لازم يكون ٨ أرقام بالضبط.';return}
-  if(!resetTargetUser){m.textContent='انتهى الوقت. ارجع واطلب رقم جديد.';pg('forgot');return}
+  if(!/^\d{8}$/.test(code)){m.textContent='يجب أن يكون الرقم ٨ أرقام بالضبط.';return}
+  if(!resetTargetUser){m.textContent='انتهى الوقت. ارجع واطلب رقمًا جديدًا.';pg('forgot');return}
   setBusy(btn,true,'نتأكد من الرقم…');
   try{
     var res=await accountFn('reset_verify',{username:resetTargetUser,code:code});
     if(!res.ok){
-      if(res.error==='bad_code'){m.textContent='الرقم غلط. تأكد منه في إيميلك.';return}
-      if(res.error==='expired'){m.textContent='خلصت مدة هذا الرقم (١٠ دقائق). اضغط (أرسل الرقم مرة ثانية).';return}
-      if(res.error==='too_many'){m.textContent='غلطت في الرقم أكثر من مرة. ارجع واطلب رقم جديد.';return}
-      m.textContent='فيه مشكلة في الإنترنت، جرب مرة ثانية.';return;
+      if(res.error==='bad_code'){m.textContent='الرقم خاطئ. تأكد منه في إيميلك.';return}
+      if(res.error==='expired'){m.textContent='انتهت مدة هذا الرقم (١٠ دقائق). اضغط (أرسل الرقم مرة أخرى).';return}
+      if(res.error==='too_many'){m.textContent='أخطأت في الرقم أكثر من مرة. ارجع واطلب رقمًا جديدًا.';return}
+      m.textContent='توجد مشكلة في الإنترنت، حاول مرة أخرى.';return;
     }
     resetVerifiedCode=code;
     $('i-fnp1').value='';$('i-fnp2').value='';$('m-newpass').textContent='';
@@ -952,13 +952,13 @@ async function doResetPassword(btn){
   m.className='msg';
   if(!resetTargetUser||!resetVerifiedCode){m.textContent='ارجع وابدأ الخطوات من جديد.';pg('forgot');return}
   if(normDigits(p1).length<8){m.textContent='كلمة المرور قصيرة، لازم ٨ أحرف أو أرقام على الأقل.';return}
-  if(normDigits(p1)!==normDigits(p2)){m.textContent='الكلمتين مو نفس بعض. اكتبهم نفس الشي.';return}
+  if(normDigits(p1)!==normDigits(p2)){m.textContent='الكلمتان غير متطابقتين. اكتبهما بالشكل نفسه.';return}
   setBusy(btn,true,'نحفظ كلمة المرور…');
   try{
     var res=await accountFn('reset_confirm',{username:resetTargetUser,code:resetVerifiedCode,password:p1});
     if(!res.ok){
-      if(res.error==='bad_code'||res.error==='expired'||res.error==='too_many'){resetVerifiedCode='';pg('verify');$('m-verify').textContent='خلصت مدة الرقم أو صار غلط. اطلب رقم جديد.';return}
-      m.textContent='تعذر حفظ كلمة المرور. تأكد من الإنترنت وجرب مرة ثانية.';return;
+      if(res.error==='bad_code'||res.error==='expired'||res.error==='too_many'){resetVerifiedCode='';pg('verify');$('m-verify').textContent='انتهت مدة الرقم أو حدث خطأ. اطلب رقمًا جديدًا.';return}
+      m.textContent='تعذر حفظ كلمة المرور. تأكد من الإنترنت وحاول مرة أخرى.';return;
     }
     var targetU=res.username||resetTargetUser;resetTargetUser='';resetVerifiedCode='';
     var si=await signInWithAuthEmail(res.email,p1);

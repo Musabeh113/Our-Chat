@@ -1,11 +1,11 @@
 /* Our chat: كتم وحظر.
-   الكتم: على هذا الجوال بس. المحادثة المكتومة ما تطلع لها نغمة ولا تنبيه،
+   الكتم: على هذا الجوال فقط. المحادثة المكتومة ما تطلع لها نغمة ولا تنبيه،
    ولا يرن اتصالها (يطلع بهدوء وتقدر ترد)، والرسائل توصل عادي وتبان في القائمة.
-   نحفظ نسخة من قائمة الكتم في ذاكرة المتصفح (Cache) عشان عامل الخلفية sw.js
+   نحفظ نسخة من قائمة الكتم في ذاكرة المتصفح (Cache) لكي عامل الخلفية sw.js
    يقراها ويطلع تنبيه الاتصال بدون صوت لو البرنامج مسكر.
-   الحظر: على السيرفر (جدول blocks). المحظور ما يقدر يراسلك ولا يتصل فيك ولا
-   يشوف حالتك، وأنت بعد ما تراسله لين تلغي الحظر. رسائل المجموعات تبقى مثل
-   ما هي، بس هو ما يقدر يرن عليك ولا يوصلك تنبيه دعوة منه حتى في مجموعة. */
+   الحظر: على السيرفر (جدول blocks). المحظور لا يستطيع يراسلك ولا يتصل فيك ولا
+   يرى حالتك، وأنت بعد ما تراسله حتى تلغي الحظر. رسائل المجموعات تبقى مثل
+   ما هي، فقط هو لا يستطيع يرن عليك ولا يوصلك تنبيه دعوة منه حتى في مجموعة. */
 var myBlocked={},_blkOwner=null,_blkGen=0;
 /* القائمة لصاحب الحساب الحالي بس: لو تغير الحساب نفضيها */
 function _blkSync(){var o=me&&me.code||null;if(o!==_blkOwner){_blkOwner=o;myBlocked={};_blkGen++}}
@@ -48,7 +48,7 @@ function muteUntilText(chatId){
   if(u===0)return 'مكتومة دائماً';
   if(!u)return '';
   var d=new Date(u),same=d.toDateString()===new Date().toDateString();
-  return 'مكتومة لين '+(same?'':fmtDayShort(d)+' ')+fmtMuteTime(d);
+  return 'مكتومة حتى '+(same?'':fmtDayShort(d)+' ')+fmtMuteTime(d);
 }
 function fmtDayShort(d){try{return new Intl.DateTimeFormat(uiLocale(),{weekday:'long'}).format(d)}catch(e){return ''}}
 function fmtMuteTime(d){try{return new Intl.DateTimeFormat(uiLocale(),{hour:'numeric',minute:'2-digit'}).format(d)}catch(e){return ''}}
@@ -57,13 +57,13 @@ function openMutePicker(chatId){
   var on=chatMuted(chatId);
   $('muteOpts').innerHTML=MUTE_OPTS.map(function(o){
     return '<button type="button" class="timer-opt" onclick="pickMute('+jsq(chatId)+','+o.ms+')"><span class="to-dot"></span><span class="to-txt"><b>'+esc(o.t)+'</b></span></button>';
-  }).join('')+(on?'<button type="button" class="timer-opt on" onclick="pickMute('+jsq(chatId)+',null)"><span class="to-dot"></span><span class="to-txt"><b>🔔 شيل الكتم</b><small>'+esc(muteUntilText(chatId))+'</small></span></button>':'');
+  }).join('')+(on?'<button type="button" class="timer-opt on" onclick="pickMute('+jsq(chatId)+',null)"><span class="to-dot"></span><span class="to-txt"><b>🔔 ألغِ الكتم</b><small>'+esc(muteUntilText(chatId))+'</small></span></button>':'');
   showModal('muteModal');
 }
 function pickMute(chatId,ms){
   hideModal('muteModal');
   setChatMute(chatId,ms);
-  toast(ms===null?'رجع التنبيه لهذي المحادثة 🔔':'🔕 '+muteUntilText(chatId),'ok');
+  toast(ms===null?'عاد التنبيه لهذه المحادثة 🔔':'🔕 '+muteUntilText(chatId),'ok');
 }
 function renderMuteUi(){
   var b=$('muteBtn');if(!b)return;
@@ -85,14 +85,14 @@ function openChatMenu(){
   var chatId=activeChat,opts=[];
   function opt(icon,title,sub,fn){opts.push('<button type="button" class="timer-opt" onclick="hideModal(\'chatMenuModal\');'+fn+'"><span class="cm-ic">'+icon+'</span><span class="to-txt"><b>'+esc(title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></button>')}
   var mb=$('muteBtn');
-  if(mb&&mb.dataset.ok){var mu=chatMuted(chatId);opt(mu?'🔕':'🔔',mu?'المحادثة مكتومة':'كتم المحادثة',mu?muteUntilText(chatId):'ما تطلع نغمة ولا تنبيه','openMutePicker()')}
+  if(mb&&mb.dataset.ok){var mu=chatMuted(chatId);opt(mu?'🔕':'🔔',mu?'المحادثة مكتومة':'كتم المحادثة',mu?muteUntilText(chatId):'لا تصدر نغمة ولا تنبيه','openMutePicker()')}
   var tb=$('timerBtn');
   if(tb&&tb.dataset.ok){var ts=(typeof chatTimerSec==='object'&&chatTimerSec[chatId])||0;opt('⏳','الرسائل المختفية',ts?('تختفي بعد '+timerLabel(ts)):'مطفية','openTimerPicker()')}
   if(typeof E2E==='object'&&E2E.mode&&E2E.mode(chatId)==='e2e')opt('🔒','التشفير ورقم الأمان','الرسائل هنا مشفرة','openE2EInfo()');
   var ga=$('grpAddBtn');
   if(activeIsGroup&&ga&&!ga.classList.contains('hidden'))opt('👥','أعضاء المجموعة','','openGrpMembersModal()');
   else if(!activeIsGroup&&activeFCode)opt('👤','الملف الشخصي','والحظر من هنا','openFriendModal('+jsq(activeFCode)+')');
-  if(!opts.length){toast('ما فيه خيارات لهذي المحادثة.','ok');return}
+  if(!opts.length){toast('لا توجد خيارات لهذه المحادثة.','ok');return}
   $('chatMenuOpts').innerHTML=opts.join('');
   showModal('chatMenuModal');
   setTimeout(function(){var b=document.querySelector('#chatMenuOpts button');if(b)try{b.focus({preventScroll:true})}catch(e){}},90);
@@ -126,7 +126,7 @@ async function setBlock(code,on){
   if(!me||isGuestMode||!code||code===me.code)return false;
   var nm=namesByCode[code]||'هذا الشخص';
   if(on){
-    var ok=await uiConfirm('تحظر '+nm+'؟','ما يقدر يراسلك ولا يتصل فيك ولا يشوف حالتك، وأنت بعد ما تراسله لين تلغي الحظر. الرسائل القديمة تبقى، وما يوصله إشعار إنك حظرته.','احظره',true,'shield');
+    var ok=await uiConfirm('تحظر '+nm+'؟','لن يستطيع مراسلتك ولا الاتصال بك ولا رؤية حالتك، ولن تستطيع أنت مراسلته حتى تلغي الحظر. الرسائل القديمة تبقى، ولن يصله إشعار بأنك حظرته.','احظره',true,'shield');
     if(!ok)return false;
     /* لو في مكالمة معه، نسكرها قبل الحظر عشان يوصله إنها انتهت */
     if(typeof inCall!=='undefined'&&inCall&&typeof activeCallPeerCode!=='undefined'&&activeCallPeerCode===code&&typeof endCall==='function'){endCall();await _waitSigsSent()}
@@ -141,7 +141,7 @@ async function setBlock(code,on){
   if(r.error){
     if(prev)myBlocked[code]=true;else delete myBlocked[code];
     renderBlockUi();
-    toast(/too_many/.test(String(r.error.message||r.error))?'وصلت لأكثر عدد للمحظورين.':'ما قدرت، تأكد من النت وجرب مرة ثانية.','err');
+    toast(/too_many/.test(String(r.error.message||r.error))?'وصلت إلى الحد الأقصى للمحظورين.':'لم أستطع، تأكد من الإنترنت وحاول مرة أخرى.','err');
     return false;
   }
   renderBlockedList();
@@ -172,17 +172,17 @@ function renderFriendSafety(code){
   if(!code||!me||isGuestMode){box.innerHTML='';return}
   var chatId=cid(me.code,code),m=chatMuted(chatId),b=isBlocked(code);
   box.innerHTML='<button type="button" class="m-btn tonal sm" onclick="openMutePicker('+jsq(chatId)+')"><span>'+(m?'🔕':'🔔')+'</span><span>'+(m?'مكتوم':'كتم')+'</span></button>'
-    +'<button type="button" class="m-btn '+(b?'tonal':'danger-soft')+' sm" onclick="setBlock('+jsq(code)+','+(!b)+')"><span>🚫</span><span>'+(b?'شيل الحظر':'حظر')+'</span></button>';
+    +'<button type="button" class="m-btn '+(b?'tonal':'danger-soft')+' sm" onclick="setBlock('+jsq(code)+','+(!b)+')"><span>🚫</span><span>'+(b?'ألغِ الحظر':'حظر')+'</span></button>';
 }
 function renderBlockedList(){
   _blkSync();
   var sec=$('blockSec'),box=$('blockList');if(!sec||!box)return;
   var codes=Object.keys(myBlocked);
   sec.classList.toggle('hidden',!me||isGuestMode);
-  if(!codes.length){box.innerHTML='<div class="look-hint">ما حظرت أحد.</div>';return}
+  if(!codes.length){box.innerHTML='<div class="look-hint">لم تحظر أحدًا.</div>';return}
   box.innerHTML=codes.map(function(c){
     var nm=namesByCode[c]||c;
     return '<div class="set-row"><div class="sr-txt"><span class="noi18n">'+esc(nm)+'</span></div>'
-      +'<button type="button" class="m-btn tonal sm" onclick="setBlock('+jsq(c)+',false)">شيل الحظر</button></div>';
+      +'<button type="button" class="m-btn tonal sm" onclick="setBlock('+jsq(c)+',false)">ألغِ الحظر</button></div>';
   }).join('');
 }

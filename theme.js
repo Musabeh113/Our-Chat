@@ -221,7 +221,7 @@
     + '        <button type="button" class="shop-perk-card" style="margin:4px 0 10px" onclick="openMyLookSection()">'
     + '          <div style="display:flex;align-items:center;gap:10px;min-width:0">'
     + '            <span style="font-size:calc(24px*var(--fs));flex:0 0 auto">🎨</span>'
-    + '            <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">الثيمات والإطارات صارت في «حسابي»</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">اضغط هنا وتنفتح لك على طول</div></div>'
+    + '            <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">أصبحت الثيمات والإطارات في «حسابي»</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">اضغط هنا وستُفتح لك مباشرة</div></div>'
     + '          </div>'
     + '        </button>'
     + '        <div class="shop-sub-h">تخصيص الأصدقاء (يظهر لك أنت فقط)</div>'
@@ -229,7 +229,7 @@
     + '      </details>'
     + '      <details id="storeAddonsSection" class="store-acc">'
     + '        <summary><span class="acc-title-wrap"><span>🧩 الإضافات</span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
-    + '        <div class="field-hint">أشياء اختيارية تضيفها لنفسك بس، وتقدر تشيلها وقت ما تبي:</div>'
+    + '        <div class="field-hint">إضافات اختيارية لك وحدك، ويمكنك إزالتها متى شئت:</div>'
     + '        <div id="storeAddonsList" class="shop-perks-list"></div>'
     + '      </details>'
     + '      <details id="storeMissionsSection" class="store-acc">'
@@ -331,7 +331,7 @@ var STORE_FRIEND_PERKS = [
 var STORE_FRIEND_EMOJIS = ['👑','🔥','⭐','❤️','💎','😎','🦁','🌹','🏆','💫','⚡','🎯'];
 
 /* =========================================================
-   ثيمات التطبيق (منفصلة عن الإطار): تغيّر شكل التطبيق لك أنت بس على جهازك
+   ثيمات التطبيق (منفصلة عن الإطار): تغيّر شكل التطبيق لك أنت فقط على جهازك
    ========================================================= */
 var APP_LOOKS = [
   { id: 'default',   label: 'الأصلي',        price: 0,  bar: '' },
@@ -443,16 +443,16 @@ async function onLookClick(id){
     /* جرّبه قبل ما تشتري */
     var prev = getMyLook();
     lsSet(_lookKey(), id); applyMyLook();
-    var ok = await uiConfirm('تبي ثيم «' + lk.label + '»؟',
-      'هذا شكله الحين. بينخصم ⭐ ' + arDigits(lk.price) + ' نجمة، والثيم يغيّر شكل التطبيق عندك أنت بس.',
-      'اشتريه', false, 'sparkle');
+    var ok = await uiConfirm('تريد ثيم «' + lk.label + '»؟',
+      'هذا شكله الآن. سيُخصم ⭐ ' + arDigits(lk.price) + ' نجمة، والثيم يغيّر شكل التطبيق عندك أنت فقط.',
+      'اشترِه', false, 'sparkle');
     if(!ok){ lsSet(_lookKey(), prev); applyMyLook(); renderMyLookSection(); return; }
     if(getUserStars() < lk.price){ lsSet(_lookKey(), prev); applyMyLook(); renderMyLookSection(); return; }
     setUserStars(getUserStars() - lk.price);
     markLookOwned(id);
     recordStorePurchaseCount();
     renderMyLookSection();
-    toast('مبروك! ثيم «' + lk.label + '» صار لك ✨', 'ok');
+    toast('مبروك! ثيم «' + lk.label + '» أصبح لك ✨', 'ok');
     return;
   }
   lsSet(_lookKey(), id);
@@ -911,7 +911,7 @@ async function onStoreFrameClick(frameId){
   }
   var ok = await uiConfirm(
     'شراء "' + item.label + '"؟',
-    'بينخصم ⭐ ' + arDigits(item.price) + ' نجمة من رصيدك، وإطارك بيبان لكل أصحابك.',
+    'سيُخصم ⭐ ' + arDigits(item.price) + ' نجمة من رصيدك، وسيظهر إطارك لكل أصحابك.',
     'شراء وتطبيق',
     false,
     'sparkle'
