@@ -127,6 +127,8 @@ async function clearChatHistory(){
   var ok=await uiConfirm('تمسح هذه المحادثة؟','ستختفي الرسائل من هذا الجهاز عندك فقط، وتبقى عند الطرف الآخر وفي أجهزتك الأخرى. لا يمكن إرجاعها هنا.','امسحها',true,'trash');
   if(!ok||!me||chatId!==activeChat)return;
   var ts=_newestShownTs(chatId);if(!ts)return;
+  /* لا نرجع وقت المسح إلى الوراء أبدًا */
+  var prevTs=chatClearedAt(chatId);if(prevTs&&new Date(prevTs).getTime()>=new Date(ts).getTime())ts=prevTs;
   var m=getClears();m[chatId]=ts;
   try{localStorage.setItem(_clrKey(),JSON.stringify(m))}catch(e){}
   if(chatClearedAt(chatId)!==ts){toast('تعذر مسح المحادثة. قد تكون مساحة التخزين ممتلئة.','err');return}

@@ -686,6 +686,7 @@ function onMsgInsert(row){
 }
 function onMsgUpdate(row){
   if(!row||!row.id)return;
+  if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id||activeChat,row))return;
   var old=msgRows[row.id];
   msgRows[row.id]=row;
   var el=msgEl(row.id);if(!el)return;
@@ -719,6 +720,7 @@ function resolvePending(tmpId,row){
   if(row.chat_id)setChatMeta(row.chat_id,row);
   renderChatSidebarSoon();
   if(row.chat_id!==activeChat)return;
+  if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id,row)){var te=msgEl(tmpId);if(te)te.remove();delete msgRows[tmpId];if(lastRow&&lastRow.id===tmpId)recomputeLastRow();return}
   var tmpEl=msgEl(tmpId),realEl=msgEl(row.id);
   msgRows[row.id]=row;delete msgRows[tmpId];
   if(realEl){if(tmpEl&&tmpEl!==realEl)tmpEl.remove();if(lastRow&&lastRow.id===tmpId)recomputeLastRow();return}
