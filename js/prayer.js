@@ -156,7 +156,7 @@ async function removePrayerAddon(){
 }
 function openPrayerInProfile(){
   if(typeof hideModal==='function')hideModal('starsThemeModal');
-  if(typeof toggleMyProfile==='function')toggleMyProfile(true);
+  if(typeof toggleMyProfile==='function')toggleMyProfile(true,'settings');
   setTimeout(function(){var s=$('prayerSec');if(s&&s.scrollIntoView)s.scrollIntoView({behavior:'smooth',block:'start'})},250);
 }
 function startPrayerWatch(){

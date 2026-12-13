@@ -461,7 +461,7 @@ async function onLookClick(id){
 }
 function openMyLookSection(){
   hideModal('starsThemeModal');
-  if(typeof toggleMyProfile === 'function') toggleMyProfile(true);
+  if(typeof toggleMyProfile === 'function') toggleMyProfile(true, 'look');
   setTimeout(function(){
     var el = $('mp-look-sec');
     if(el && el.scrollIntoView){ try{ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ el.scrollIntoView(); } }
@@ -502,8 +502,8 @@ if(typeof refreshMyAvatarUI === 'function'){
 }
 if(typeof toggleMyProfile === 'function'){
   var _origToggleMyProfileLook = toggleMyProfile;
-  toggleMyProfile = function(show){
-    _origToggleMyProfileLook(show);
+  toggleMyProfile = function(show, tab){
+    _origToggleMyProfileLook(show, tab);
     if(show) renderMyLookSection();
   };
 }
