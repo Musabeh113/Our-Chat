@@ -29,7 +29,7 @@ var APP_I18N = {
     installApp: 'تحميل وتثبيت التطبيق',
     logout: 'تسجيل الخروج',
     addPerson: 'إضافة شخص',
-    permGroup: 'مجموعة عائلية',
+    permGroup: 'مجموعة دائمة',
     tempGroup: 'مجموعة مؤقتة',
     myGroups: 'مجموعاتك',
     langChanged: 'تم تغيير اللغة إلى العربية ✓'
@@ -63,7 +63,7 @@ var APP_I18N = {
     installApp: 'Download & Install App',
     logout: 'Log Out',
     addPerson: 'Add Person',
-    permGroup: 'Family Group',
+    permGroup: 'Group',
     tempGroup: 'Temporary Group',
     myGroups: 'Your Groups',
     langChanged: 'Language changed to English ✓'

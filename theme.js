@@ -839,6 +839,7 @@ window.refreshStarsUI = function(){
   var claimable = countClaimableMissions();
   if($('topStarsCount')) $('topStarsCount').textContent = arDigits(stars);
   if($('topStarsDot')) $('topStarsDot').classList.toggle('hidden', claimable <= 0);
+  if($('scMisDot')) $('scMisDot').classList.toggle('hidden', claimable <= 0);
   if($('storeStarsCount')) $('storeStarsCount').textContent = arDigits(stars);
   if($('shopActStars')) $('shopActStars').textContent = arDigits(stars);
   if($('onlineFrStars')) $('onlineFrStars').textContent = arDigits(stars);

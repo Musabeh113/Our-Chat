@@ -94,7 +94,7 @@ function ringGroupMembers(){
   if(n){
     db.from('messages').insert({chat_id:'group_'+g.id,from_user:me.user,text:'مكالمة جماعية',delivered:true,msg_type:'call'}).then(function(){},function(){});
     toast('رنّينا على '+arDigits(n)+(n===1?' شخص':' أشخاص')+' ✓','ok');
-  }else toast('لا يوجد أحد ثاني في المجموعة نرن عليه. أضف عائلتك من (الأعضاء).','err');
+  }else toast('لا يوجد أحد ثاني في المجموعة نرن عليه. أضف أصحابك من (الأعضاء).','err');
   renderStageInfo();
 }
 function renderStageInfo(){

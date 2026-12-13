@@ -416,12 +416,44 @@ function renderChatSidebar(){
   if(!me||isGuestMode)return;
   var listEl=$('tgChatList');if(!listEl)return;
   var q=($('srchChats').value||'').trim().toLowerCase();
-  var items=chatListItems().filter(function(it){return !q||String(it.name).toLowerCase().indexOf(q)>=0});
+  var all=chatListItems();
+  /* الأدوات (الألعاب، السكرتير، مكالمة برابط) صارت أزرار صغيرة فوق، والمحادثات الحقيقية أول القائمة.
+     لو تبحث، تطلع الأدوات بعد بين النتائج */
+  var items=all.filter(function(it){return q?String(it.name).toLowerCase().indexOf(q)>=0:it.type!=='plugin'});
   var html='';
-  if(!q){if(typeof renderStoriesBar==='function')html+=renderStoriesBar();html+=renderHomeCards()}
+  if(!q){if(typeof renderStoriesBar==='function')html+=renderStoriesBar();html+=renderShortcutChips(all.filter(function(it){return it.type==='plugin'}));html+=renderHomeCards()}
   if(!items.length)html+=q?'<div class="list-note">لم نعثر على أحد بهذا الاسم.</div>':chatsEmptyHTML();
   else html+=items.map(chatItemHTML).join('');
   listEl.innerHTML=html;
+}
+/* شريط أزرار سريعة: المهام، مكالمة برابط، السكرتير وأي إضافة ثانية */
+var SHORTCUT_ORDER={call_link_entry:2,games_store_entry:9};
+function renderShortcutChips(tools){
+  if(!me||isGuestMode)return '';
+  var chips=[];
+  var claim=(typeof countClaimableMissions==='function')?countClaimableMissions():0;
+  chips.push({o:1,on:false,html:'<span class="sc-emo" aria-hidden="true">⭐</span><span class="sc-lbl">مهام اليوم</span>'+'<span id="scMisDot" class="sc-dot'+(claim?'':' hidden')+'"></span>',
+    click:"if(typeof openStarsThemeModal==='function')openStarsThemeModal('missions')"});
+  (tools||[]).forEach(function(it){
+    /* الألعاب لها زر في الشريط اللي تحت */
+    if(it.id==='games_store_entry')return;
+    var unread=unreadByChat[it.chatId]||0;
+    chips.push({o:SHORTCUT_ORDER[it.id]||3+(it.pluginOrder||0),on:activeChat===it.chatId,
+      html:'<img class="sc-img" src="'+esc(it.avatar||letterAvatar(it.name||'؟',it.id,true))+'" alt="">'
+        +'<span class="sc-lbl">'+esc(it.chipName||it.name)+'</span>'
+        +(it.onlineDot?'<span class="sc-live" title="شغالة الآن"></span>':'')
+        +(unread?'<span class="unread-badge">'+(unread>99?'99+':unread)+'</span>':''),
+      click:it.onclick||''});
+  });
+  chips.sort(function(a,b){return a.o-b.o});
+  return '<div class="sc-row" role="list" aria-label="اختصارات">'+chips.map(function(c){
+    return '<button type="button" role="listitem" class="sc-chip'+(c.on?' on':'')+'" onclick="'+c.click+'">'+c.html+'</button>';
+  }).join('')+'</div>';
+}
+function openGamesFromNav(){
+  if(isGuestMode||!me)return;
+  if(typeof openGamesModal==='function')openGamesModal();
+  else if(typeof toast==='function')toast('الألعاب تتحمّل، جرب بعد ثواني','');
 }
 function chatItemHTML(it){
   var unread=unreadByChat[it.chatId]||0,isAct=(activeChat===it.chatId);
@@ -463,7 +495,7 @@ function callRoomItemHTML(g){
 }
 function chatsEmptyHTML(){
   return '<div class="empty-state"><div class="es-ic">'+ic('people')+'</div><h3>ليس لديك محادثات للحين</h3>'
-    +'<p>أضف أحد من عائلتك بكوده، أو أرسل له كودك وهو يضيفك.</p><div class="acts">'
+    +'<p>أضف صاحبك أو أحد من أهلك بكوده، أو أرسل له كودك وهو يضيفك.</p><div class="acts">'
     +'<button type="button" class="m-btn lg" onclick="openAddFriendModal(\'code\')">'+ic('personAdd')+'<span>إضافة شخص</span></button>'
     +'<button type="button" class="m-btn tonal lg" onclick="openAddFriendModal(\'near\')"><span>👋</span><span>أضف اللي جنبي</span></button>'
     +'<button type="button" class="m-btn success lg" onclick="shareMyCode(\'wa\')">'+ic('chat')+'<span>أرسل كودي عبر واتساب</span></button>'
@@ -475,7 +507,7 @@ function pushSupported(){return ('Notification' in window)&&('serviceWorker' in 
 function pushEnabled(){try{return pushSupported()&&Notification.permission==='granted'&&!!(me&&me.push_sub)}catch(e){return false}}
 function onboardingSteps(){
   return [
-    {label:'أضف أول شخص من عائلتك',go:'أضف',done:myFriends.length>0,action:"openAddFriendModal('code')"},
+    {label:'أضف أول صاحب لك',go:'أضف',done:myFriends.length>0,action:"openAddFriendModal('code')"},
     {label:'حط صورتك لكي يعرفونك',go:'اختر صورة',done:!!(me.avatar_url||avatarsByCode[me.code]),action:"document.getElementById('avInput').click()"},
     {label:'خلّ جوالك يرن لما أحد يتصل',go:'شغّل',done:pushEnabled(),action:'enablePush()'}
   ];
@@ -503,8 +535,8 @@ function updateFriendCodeCard(){
   var none=!myFriends.length;
   $('myCodeCard').classList.toggle('big',none);
   $('tabMyCodeDisplay').textContent=me.code;
-  $('ccTitle').textContent=none?'ابدأ بمشاركة كودك 👨‍👩‍👧‍👦':'كودك العائلي';
-  $('ccSub').textContent=none?'أرسله لعائلتك عبر واتساب، وأول ما يضيفونك بتلقونهم هنا.':'أرسله لعائلتك لكي يضيفونك';
+  $('ccTitle').textContent=none?'ابدأ بمشاركة كودك 👋':'كودك';
+  $('ccSub').textContent=none?'أرسله لأصحابك وأهلك عبر واتساب، وأول ما يضيفونك بتلقاهم هنا.':'أرسله لأصحابك لكي يضيفونك';
 }
 function renderFriends(){
   if(!me||isGuestMode)return;
@@ -513,7 +545,7 @@ function renderFriends(){
   var fEl=$('friendsList');
   var hasActiveCall=myGroups.some(function(g){return isCallCode(g.code)&&g.owner===me.user});
   if($('callLinkSub'))$('callLinkSub').textContent=hasActiveCall?'المكالمة شغالة، اضغط للرجوع إليها':'التواصل الفوري مع أي شخص في العالم';
-  $('friendsCountLbl').textContent=myFriends.length?('عائلتك المضافين ('+arDigits(myFriends.length)+')'):'عائلتك المضافين';
+  $('friendsCountLbl').textContent=myFriends.length?('أصحابك ('+arDigits(myFriends.length)+')'):'أصحابك';
   $('srchFriends').classList.toggle('hidden',myFriends.length<5);
   if(!myFriends.length){
     fEl.innerHTML='<div class="list-note">لسه ما أضفت أحد. أرسل كودك فوق أو اضغط (إضافة شخص).</div>';
@@ -549,7 +581,7 @@ function renderRooms(){
     rEl.innerHTML=q?'<div class="list-note">لم نعثر على مجموعة بهذا الاسم.</div>'
       :'<div class="empty-state" style="grid-column:1/-1"><div class="es-ic">'+ic('forum')+'</div><h3>ليس لديك مجموعات للحين</h3>'
       +'<p>سوّ مجموعة للأهل: تكلمون بعض كلكم مرة وحدة، وتتصلون مكالمة جماعية.</p><div class="acts">'
-      +'<button type="button" class="m-btn lg" onclick="openCreateGrpModal(\'perm\')">'+ic('plus')+'<span>أنشئ مجموعة عائلية</span></button></div></div>';
+      +'<button type="button" class="m-btn lg" onclick="openCreateGrpModal(\'perm\')">'+ic('plus')+'<span>أنشئ مجموعة</span></button></div></div>';
     return;
   }
   groups.sort(function(a,b){

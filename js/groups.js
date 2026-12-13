@@ -37,7 +37,7 @@ async function createGroup(btn){
     $('i-gname').value='';
     hideModal('createGrpModal');
     await loadGroups();refreshAllViews();
-    toast('انعملت مجموعة "'+name+'" ✓ أضف عائلتك فيها','ok');
+    toast('انعملت مجموعة "'+name+'" ✓ أضف أصحابك فيها','ok');
     openGroup(ins.data.id);
     setTimeout(function(){openGrpMembersModal(ins.data.id)},250);
   }finally{setBusy(btn,false)}
@@ -112,8 +112,8 @@ function openGrpMembersModal(gid){
   $('gm-temp-link-box').dataset.gid=g.id;
   var addBox=$('gm-friends-to-add');
   var avail=myFriends.filter(function(c){var u=userByCode[c];return u&&(g.members||[]).indexOf(u)<0});
-  if(!myFriends.length)addBox.innerHTML='<div class="field-hint">ليس لديك أحد مضاف للحين. أضف عائلتك أول من قسم (جهات الاتصال).</div>';
-  else if(!avail.length)addBox.innerHTML='<div class="field-hint">كل عائلتك المضافين موجودين في المجموعة ✓</div>';
+  if(!myFriends.length)addBox.innerHTML='<div class="field-hint">ليس لديك أحد مضاف للحين. أضف أصحابك أول من قسم (جهات الاتصال).</div>';
+  else if(!avail.length)addBox.innerHTML='<div class="field-hint">كل أصحابك المضافين موجودين في المجموعة ✓</div>';
   else addBox.innerHTML=avail.map(function(c){
     var nm=namesByCode[c]||'صديق';
     return '<div class="member-row add"><span class="member-av-wrap'+frameClass(c)+'"><img src="'+esc(getAvatar(c))+'" alt=""'+fallbackAvatarAttr(nm,c,false)+'>'+frameOverlayHTML(c)+'</span><span class="mr-name">'+esc(nm)+'</span>'

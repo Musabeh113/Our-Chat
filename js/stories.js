@@ -92,6 +92,7 @@ setInterval(function(){if(me&&!isGuestMode&&document.visibilityState==='visible'
 function renderStoriesBar(){
   if(!me||isGuestMode)return '';
   if(!(myFriends||[]).length&&!hasStory(me.code))return '';
+  /* الحالات بالأخضر، وبعدها المتصلين الحين */
   var mineHas=hasStory(me.code);
   var html='<div class="stories-bar" role="list" aria-label="الحالات">';
   html+='<div class="st-item" role="listitem"><button type="button" class="st-btn" onclick="'+(mineHas?'openStories('+jsq(me.code)+')':'pickStoryPhoto()')+'" aria-label="'+(mineHas?'شوف حالتك':'أضف حالة')+'">'
@@ -111,7 +112,15 @@ function renderStoriesBar(){
       +'<span class="av-wrap st-av'+storyRingClass(c)+'"><img src="'+esc(getAvatar(c))+'" alt=""'+fallbackAvatarAttr(nm,c,false)+'></span>'
       +'<span class="st-name">'+esc(nm)+'</span></button></div>';
   });
-  if(!codes.length)html+='<div class="st-hint">ضيف صورة لحالتك، تختفي بعد ٢٤ ساعة وأصحابك بس يشوفونها</div>';
+  /* أصحابك المتصلين الحين (بدون حالة): نقطة خضرا، والضغط يفتح المحادثة */
+  var onl=(myFriends||[]).filter(function(c){return !hasStory(c)&&typeof onlineCodes!=='undefined'&&onlineCodes[c]&&!(typeof isBlocked==='function'&&isBlocked(c))}).slice(0,15);
+  onl.forEach(function(c){
+    var nm=namesByCode[c]||'صديق';
+    html+='<div class="st-item st-online" role="listitem"><button type="button" class="st-btn" onclick="openChat('+jsq(c)+')" aria-label="'+esc(nm)+' متصل الحين">'
+      +'<span class="av-wrap st-av"><img src="'+esc(getAvatar(c))+'" alt=""'+fallbackAvatarAttr(nm,c,false)+'><span class="av-dot"></span></span>'
+      +'<span class="st-name">'+esc(nm)+'</span></button></div>';
+  });
+  if(!codes.length&&!onl.length)html+='<div class="st-hint">ضيف صورة لحالتك، تختفي بعد ٢٤ ساعة وأصحابك بس يشوفونها</div>';
   return html+'</div>';
 }
 function storyQueue(){
