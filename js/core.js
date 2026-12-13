@@ -515,8 +515,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-13-v43';
-var APP_BUILD_AT='2026-12-13T18:41:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-13-v44';
+var APP_BUILD_AT='2026-12-13T19:49:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
@@ -733,7 +733,7 @@ function setupInputs(){
    Auth
    ========================================================= */
 function pg(id){
-  ['welcome','signup','login','forgot','verify','newpass','gname'].forEach(function(x){var el=$('pg-'+x);if(el)el.classList.add('hidden')});
+  ['welcome','signup','login','forgot','verify','newpass','gname','tfa'].forEach(function(x){var el=$('pg-'+x);if(el)el.classList.add('hidden')});
   var t=$('pg-'+id);if(t)t.classList.remove('hidden');
   $('authBrand').classList.toggle('hidden',id==='welcome');
   try{window.scrollTo(0,0)}catch(e){}
@@ -964,6 +964,7 @@ async function doResetPassword(btn){
     var targetU=res.username||resetTargetUser;resetTargetUser='';resetVerifiedCode='';
     var si=await signInWithAuthEmail(res.email,p1);
     toast('تم تغيير كلمة المرور ✓','ok');
+    if(res.tfa_cleared)toast('أُلغيت كلمة المرور الإضافية وخرجت أجهزتك الأخرى. تستطيع تفعيلها من جديد من «🔐 الأمان».','ok',{ms:7000});
     if(!si.ok){showAuth();pg('login');$('i-lu').value=targetU;return}
     lsDel('fu');
     enter();

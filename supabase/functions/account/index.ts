@@ -352,6 +352,30 @@ async function googleFinish(req: Request, b: Body): Promise<Response> {
   return ok({ username });
 }
 
+// Two-step verification: an account with an extra password may only act from a
+// session that has entered it. The token was already checked by getUser above;
+// here we only read its session id.
+function jwtSessionId(token: string): string {
+  try {
+    const part = token.split(".")[1] || "";
+    const json = atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="));
+    const sid = String((JSON.parse(json) as { session_id?: string }).session_id || "");
+    return /^[0-9a-f-]{36}$/i.test(sid) ? sid : "";
+  } catch (_) {
+    return "";
+  }
+}
+async function tfaPassed(token: string, uid: string): Promise<boolean> {
+  const on = await admin.from("account_tfa").select("auth_id").eq("auth_id", uid).maybeSingle();
+  if (on.error) throw on.error;
+  if (!on.data) return true;
+  const sid = jwtSessionId(token);
+  if (!sid) return false;
+  const ses = await admin.from("tfa_sessions").select("session_id").eq("session_id", sid).eq("auth_id", uid).maybeSingle();
+  if (ses.error) throw ses.error;
+  return !!ses.data;
+}
+
 // Someone deletes their own account from inside the app. Their signed-in
 // session proves who they are, and they type their name to confirm.
 // Files go first, then the data (one transaction), then the sign-in user.
@@ -362,6 +386,7 @@ async function deleteAccount(req: Request, b: Body): Promise<Response> {
   const user = got.data && got.data.user;
   if (got.error || !user) return fail("no_session");
   if (user.is_anonymous) return fail("guest");
+  if (!(await tfaPassed(token, user.id))) return fail("tfa_required");
 
   const acc = await admin.from("accounts").select("user").eq("auth_id", user.id).maybeSingle();
   if (acc.error) throw acc.error;
@@ -380,8 +405,13 @@ async function deleteAccount(req: Request, b: Body): Promise<Response> {
     }
   }
 
+  // Check again right before the data goes: another device may have turned on
+  // two-step verification while the files were being removed.
+  if (!(await tfaPassed(token, user.id))) return fail("tfa_required");
   const del = await admin.rpc("delete_account_data", { p_uid: user.id });
   if (del.error) throw del.error;
+  await admin.from("tfa_sessions").delete().eq("auth_id", user.id);
+  await admin.from("account_tfa").delete().eq("auth_id", user.id);
   const du = await admin.auth.admin.deleteUser(user.id);
   if (du.error) console.error("delete_account: auth user not removed", du.error);
   return ok({ username });
@@ -407,16 +437,21 @@ async function resetConfirm(b: Body): Promise<Response> {
   const acc = await accountRow(username);
   if (!acc) return fail("not_found");
   let email: string;
+  let tfaCleared = false;
   if (acc.auth_id) {
     const upd = await admin.auth.admin.updateUserById(acc.auth_id, { password });
     if (upd.error || !upd.data.user) throw upd.error || new Error("update_failed");
     email = upd.data.user.email!;
     await admin.from("account_private").update({ fail_count: 0, fail_at: null }).eq("user", username);
+    // The email code proves the owner: drop the extra password and sign out every device.
+    const tr = await admin.rpc("tfa_admin_email_reset", { p_uid: acc.auth_id });
+    if (tr.error) console.error("tfa_admin_email_reset", tr.error.message);
+    else tfaCleared = tr.data === true;
   } else {
     email = await linkLegacyAccount(username, password);
   }
   await admin.from("reset_codes").delete().eq("username", username);
-  return ok({ email, username });
+  return ok({ email, username, tfa_cleared: tfaCleared });
 }
 
 Deno.serve(async (req) => {

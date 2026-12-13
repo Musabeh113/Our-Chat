@@ -247,3 +247,9 @@
 تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.	Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back.
 {s} مسح المحادثة عند الطرفين	{1} cleared the chat for both of you
 آخر نشاط {s}	Last active {1}
+التلميح: {s}	Hint: {1}
+طلبت إلغاء كلمة المرور الإضافية، وتُلغى في {s}.	You asked to remove your extra password. It will be removed on {1}.
+تُلغى كلمة المرور الإضافية في {s}. ارجع بعد هذا الوقت واضغط «نسيت كلمة المرور الإضافية؟» مرة أخرى.	Your extra password will be removed on {1}. Come back after that and tap «Forgot your extra password?» again.
+تُلغى كلمة المرور الإضافية في {s}.	Your extra password will be removed on {1}.
+طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.	Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password.
+طلب أحدهم إلغاء كلمة المرور الإضافية، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب.	Someone asked to remove your extra password. It will be removed on {1}. If it wasn't you, stop the request.
