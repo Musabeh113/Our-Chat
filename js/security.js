@@ -5,7 +5,7 @@
    2) أجهزتك: الأجهزة الداخلة إلى حسابك الآن، مع إخراج أي جهاز آخر. */
 
 var LOCK_KEY='ourchat_applock',LOCK_FAIL_KEY='ourchat_applock_fails',LOCK_ITER=210000,LOCK_LEN=4;
-var appLocked=false,_lockMode='unlock',_lockEntry='',_lockFirst='',_lockResolve=null,_lockHiddenAt=0,_lockBusy=false;
+var appLocked=false,_lockMode='unlock',_lockEntry='',_lockFirst='',_lockResolve=null,_lockBusy=false;
 var LOCK_AFTER=[[0,'فورًا'],[60,'بعد دقيقة'],[300,'بعد ٥ دقائق'],[3600,'بعد ساعة']];
 
 function _b64e(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)}
@@ -14,7 +14,7 @@ function _rnd(n){var u=new Uint8Array(n);crypto.getRandomValues(u);return u}
 function lockCfg(){try{var o=JSON.parse(lsGet(LOCK_KEY)||'null');return o&&o.hash&&o.salt?o:null}catch(e){return null}}
 function lockOn(){var c=lockCfg();return !!(c&&(!me||!c.user||c.user===me.user))}
 function _lockSave(o){if(o)lsSet(LOCK_KEY,JSON.stringify(o));else lsDel(LOCK_KEY)}
-function appLockClear(){lsDel(LOCK_KEY);lsDel(LOCK_FAIL_KEY);hideAppLock(true)}
+function appLockClear(){lsDel(LOCK_KEY);lsDel(LOCK_FAIL_KEY);lsDel('ourchat_applock_seen');hideAppLock(true)}
 async function _pinHash(pin,salt,iter){
   var S=crypto.subtle,k=await S.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);
   var bits=await S.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:_b64d(salt),iterations:iter||LOCK_ITER},k,256);
@@ -75,13 +75,13 @@ function showAppLock(mode){
   _lockMode=mode||'unlock';_lockEntry='';_lockFirst='';
   var el=_lockEl();_lockRender();_lockMsg('');
   el.classList.remove('hidden');
-  if(_lockMode==='unlock'){appLocked=true;document.documentElement.classList.add('app-locked');
+  if(_lockMode==='unlock'){appLocked=true;document.documentElement.classList.add('app-locked');lsDel('ourchat_applock_seen');
     var w=_waitLeft();if(w)_lockMsg('محاولات خاطئة كثيرة. حاول بعد '+w+' ثانية.',true)}
   try{var b=el.querySelector('.al-key');if(b)b.focus({preventScroll:true})}catch(e){}
 }
 function hideAppLock(force){
   var el=$('appLock');if(el)el.classList.add('hidden');
-  if(force||_lockMode==='unlock'){appLocked=false;document.documentElement.classList.remove('app-locked')}
+  if(force||_lockMode==='unlock'){appLocked=false;document.documentElement.classList.remove('app-locked');if(typeof _lockSeen==='function')_lockSeen()}
   _lockEntry='';_lockFirst='';
 }
 /* يطلب رمزًا (للضبط أو للتأكد) ويعيد النتيجة: الرمز الجديد، أو true، أو null عند الإلغاء */
@@ -193,21 +193,29 @@ function lockNow(){if(!lockOn())return;if(typeof toggleMyProfile==='function')to
 
 /* يُقفل عند الرجوع للبرنامج بعد المدة المختارة. «فورًا» يُقفل لحظة الخروج حتى لا تظهر الرسائل في قائمة التطبيقات المفتوحة */
 /* اختيار صورة أو ملف، أو نافذة البصمة، يُخرجك من البرنامج لحظة في بعض الهواتف: لا نقفل بسببه */
-var _lockPause=false;
+var _lockPause=false,LOCK_SEEN_KEY='ourchat_applock_seen';
+/* آخر لحظة كان فيها البرنامج مفتوحًا وغير مقفل. نحفظها في الجهاز لأن الهاتف قد يغلق
+   البرنامج في الخلفية، فيبدأ من جديد عند الرجوع إليه: نحسب المدة من هذه اللحظة لا من بداية التشغيل */
+function _lockSeen(){if(!appLocked&&lockCfg())lsSet(LOCK_SEEN_KEY,String(Date.now()))}
+function _lockAway(){var t=+lsGet(LOCK_SEEN_KEY)||0;return t?Date.now()-t:Infinity}
+function _lockDue(c){c=c||lockCfg();if(!c)return false;if(!c.after)return true;return _lockAway()>=c.after*1000}
 document.addEventListener('click',function(e){var t=e.target;if(t&&t.matches&&t.matches('input[type=file]'))_lockPause=true},true);
 document.addEventListener('visibilitychange',function(){
   if(!lockOn()||_lockResolve)return;
   var c=lockCfg();
-  if(_lockPause){if(document.visibilityState==='visible')_lockPause=false;_lockHiddenAt=0;return}
+  if(_lockPause){if(document.visibilityState==='visible'){_lockPause=false;_lockSeen()}return}
   if(document.visibilityState==='hidden'){
-    _lockHiddenAt=Date.now();
+    _lockSeen();
     if(!appLocked&&c&&!c.after)showAppLock('unlock');
-  }else if(!appLocked&&_lockHiddenAt&&c&&Date.now()-_lockHiddenAt>=(c.after||0)*1000){
+  }else if(!appLocked&&_lockDue(c)){
     showAppLock('unlock');
-  }
+  }else _lockSeen();
 });
-/* عند فتح البرنامج: إن كان القفل مفعّلًا نقفل قبل أن تظهر أي رسالة */
-(function(){var c=lockCfg();if(c)showAppLock('unlock')})();
+window.addEventListener('pagehide',function(){if(!_lockPause)_lockSeen()});
+/* ونحدّثها كل ١٥ ثانية ما دام البرنامج ظاهرًا، فلو أُغلق فجأة لا يُحسب وقت الاستخدام غيابًا */
+setInterval(function(){if(document.visibilityState==='visible'&&!_lockPause)_lockSeen()},15000);
+/* عند فتح البرنامج: نقفل قبل أن تظهر أي رسالة، إلا إن رجعت قبل انتهاء المدة المختارة */
+(function(){var c=lockCfg();if(c&&_lockDue(c))showAppLock('unlock');else if(c)_lockSeen()})();
 
 /* ---------- أجهزتك ---------- */
 function deviceLabel(ua){
