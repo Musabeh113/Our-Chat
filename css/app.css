@@ -1071,3 +1071,5 @@ html:not(.rocket) .sc-live{animation:scPulse 1.6s ease-in-out infinite}
 #remoteVideo.screen{object-fit:contain;background:#000}
 #localVideo.screen{transform:none;object-fit:contain;width:160px;height:100px}
 .ctrl-btn.on{background:var(--ok);color:var(--ok-ink)}
+
+#fcpVideo.screen{object-fit:contain;background:#000;transform:none}

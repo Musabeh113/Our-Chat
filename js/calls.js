@@ -423,7 +423,7 @@ function updateMiniCallBar(){
 
   if(!show1to1&&!showRoom){
     pip.classList.remove('on');
-    var v0=$('fcpVideo');if(v0){v0.srcObject=null;v0.classList.remove('on')}
+    var v0=$('fcpVideo');if(v0){v0.srcObject=null;v0.classList.remove('on','screen')}
     return;
   }
 
@@ -450,11 +450,11 @@ function updateMiniCallBar(){
     var hasRemoteVid=!!(rv&&rv.srcObject&&rv.classList.contains('on'));
     var hasLocalVid=!!(localStream&&localStream.getVideoTracks().length>0&&!camOff);
     if(hasRemoteVid){
-      fVid.classList.remove('self-mir');
+      fVid.classList.remove('self-mir');fVid.classList.toggle('screen',rv.classList.contains('screen'));
       if(fVid.srcObject!==rv.srcObject)fVid.srcObject=rv.srcObject;
       fVid.classList.add('on');fVid.play().catch(function(){});
     }else if(hasLocalVid){
-      fVid.classList.add('self-mir');
+      fVid.classList.add('self-mir');fVid.classList.toggle('screen',!!screenSharing);
       if(fVid.srcObject!==localStream)fVid.srcObject=localStream;
       fVid.classList.add('on');fVid.play().catch(function(){});
     }else{
@@ -866,11 +866,11 @@ async function toggleScreenShare(){
   if(screenSharing){await stopScreenShare();return}
   if(!pc||!localStream||!callConnected){toast('ابدأ المكالمة أول، وبعدها شارك الشاشة.','err');return}
   if(!canShareScreen()){toast('مشاركة الشاشة تعمل من الكمبيوتر فقط. ومن الهاتف يمكنك مشاهدتها إذا شاركها صديقك.','err');return}
-  var ds;
+  var ds,callPc=pc,callPeer=activeCallPeerCode;
   try{ds=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false})}
   catch(e){if(e&&e.name!=='NotAllowedError'&&e.name!=='AbortError')toast('تعذرت مشاركة الشاشة.','err');return}
   var st=ds.getVideoTracks()[0];if(!st)return;
-  if(!pc||!inCall){st.stop();return}
+  if(!pc||!inCall||pc!==callPc||activeCallPeerCode!==callPeer){st.stop();return}
   try{st.contentHint='detail'}catch(e){}
   var sender=pc.getSenders().find(function(x){return x.track&&x.track.kind==='video'});
   try{
