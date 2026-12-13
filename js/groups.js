@@ -29,15 +29,15 @@ function computeTempExpiryISO(){
 async function createGroup(btn){
   var name=$('i-gname').value.trim(),m=$('m-group');
   m.className='msg';m.textContent='';
-  if(!name){m.textContent='اكتب اسم المجموعة أول.';$('i-gname').focus();return}
+  if(!name){m.textContent='اكتب اسم المجموعة أولًا.';$('i-gname').focus();return}
   setBusy(btn,true,'ننشئها…');
   try{
     var ins=await db.from('groups').insert({name:name,code:gc(),owner:me.user,members:[me.user],is_temp:false}).select().single();
-    if(ins.error||!ins.data){m.textContent='صار خطأ وتعذر إنشاء المجموعة. تأكد من الإنترنت وجرب مرة ثانية.';return}
+    if(ins.error||!ins.data){m.textContent='حدث خطأ وتعذر إنشاء المجموعة. تأكد من الإنترنت وحاول مرة أخرى.';return}
     $('i-gname').value='';
     hideModal('createGrpModal');
     await loadGroups();refreshAllViews();
-    toast('انعملت مجموعة "'+name+'" ✓ أضف أصحابك فيها','ok');
+    toast('أُنشئت مجموعة "'+name+'" ✓ أضف أصحابك فيها','ok');
     openGroup(ins.data.id);
     setTimeout(function(){openGrpMembersModal(ins.data.id)},250);
   }finally{setBusy(btn,false)}
@@ -52,7 +52,7 @@ async function createTempGroup(btn){
       name:name,code:gc(),owner:me.user,members:[me.user],is_temp:true,
       expires_at:computeTempExpiryISO(),delete_on_leave:$('i-tg-del-leave').checked,guest_counter:0
     }).select().single();
-    if(ins.error){m.textContent='صار خطأ وتعذر إنشاء المجموعة. تأكد من الإنترنت وجرب مرة ثانية.';return}
+    if(ins.error){m.textContent='حدث خطأ وتعذر إنشاء المجموعة. تأكد من الإنترنت وحاول مرة أخرى.';return}
     $('i-tgname').value='';
     hideModal('createGrpModal');
     await loadGroups();refreshAllViews();
@@ -68,13 +68,13 @@ function shareTempLink(mode){
   var u=$('gm-temp-url').value;if(!u)return;
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
   var title=g?g.name:'مجموعة';
-  var txt='تعال ادخل معنا مجموعة ('+title+') في Our chat:\n'+u;
+  var txt='تعال وانضم إلينا في مجموعة ('+title+') في Our chat:\n'+u;
   if(mode==='wa')openWhatsApp(txt);else shareText(title,txt,u);
 }
 function copyInstantCallLink(){var u=$('ic-temp-url').value;if(u)copyText(u,'تم نسخ رابط المكالمة ✓')}
 function shareInstantCallLink(mode){
   var u=$('ic-temp-url').value;if(!u)return;
-  var txt='تعال كلمني الآن 📞 اضغط الرابط وتدخل المكالمة على طول:\n'+u;
+  var txt='تعال كلمني الآن 📞 اضغط الرابط وتدخل المكالمة مباشرة:\n'+u;
   if(mode==='wa')openWhatsApp(txt);else shareText('مكالمة',txt,u);
 }
 function copyCurrentGrpLink(){
@@ -96,7 +96,7 @@ async function startInstantCallRoom(){
     expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),delete_on_leave:false,guest_counter:0
   }).select().single();
   stop();
-  if(ins.error||!ins.data){toast('صار خطأ بسيط. تأكد من الإنترنت وجرب مرة ثانية.','err');return}
+  if(ins.error||!ins.data){toast('حدث خطأ بسيط. تأكد من الإنترنت وحاول مرة أخرى.','err');return}
   await loadGroups();refreshAllViews();
   openGroup(ins.data.id);
   $('ic-temp-url').value=getTempGroupUrl(ins.data);
@@ -112,7 +112,7 @@ function openGrpMembersModal(gid){
   $('gm-temp-link-box').dataset.gid=g.id;
   var addBox=$('gm-friends-to-add');
   var avail=myFriends.filter(function(c){var u=userByCode[c];return u&&(g.members||[]).indexOf(u)<0});
-  if(!myFriends.length)addBox.innerHTML='<div class="field-hint">ليس لديك أحد مضاف للحين. أضف أصحابك أول من قسم (جهات الاتصال).</div>';
+  if(!myFriends.length)addBox.innerHTML='<div class="field-hint">ليس لديك أحد مضاف حتى الآن. أضف أصحابك أولًا من قسم (جهات الاتصال).</div>';
   else if(!avail.length)addBox.innerHTML='<div class="field-hint">كل أصحابك المضافين موجودين في المجموعة ✓</div>';
   else addBox.innerHTML=avail.map(function(c){
     var nm=namesByCode[c]||'صديق';
@@ -123,7 +123,7 @@ function openGrpMembersModal(gid){
   $('gm-current-members').innerHTML=(g.members||[]).map(function(mu){
     var isSelf=!!(me&&mu===me.user);
     var isGrpOwner=(mu===g.owner);
-    var badge=isGuestName(mu)?' <span class="temp-badge">ضيف</span>':(isGrpOwner?' <span class="temp-badge" style="background:var(--accent-soft);color:var(--accent)">المنشئ</span>':'');
+    var badge=isGuestName(mu)?' <span class="temp-badge">أضف</span>':(isGrpOwner?' <span class="temp-badge" style="background:var(--accent-soft);color:var(--accent)">المنشئ</span>':'');
     var nm=isSelf?'أنت':(namesByUser[mu]||mu);
     var acts='';
     if(!isSelf&&!isGuestName(mu)){
@@ -138,7 +138,7 @@ function openGrpMembersModal(gid){
     var curCode=isSelf?(me?me.code:''):(codeByUser[mu]||'');
     return '<div class="member-row"><span class="member-av-wrap'+frameClass(curCode)+'"><img src="'+esc(avatarForUser(mu))+'" alt="">'+frameOverlayHTML(curCode)+'</span><span class="mr-name">'+esc(nm)+badge+'</span>'+(acts?'<div class="fr-acts">'+acts+'</div>':'')+'</div>';
   }).join('');
-  $('btnLeaveOrDelGrp').textContent=(g.is_temp&&me&&g.owner===me.user&&g.delete_on_leave)?'اطلع واحذف المجموعة نهائياً':'مغادرة المجموعة';
+  $('btnLeaveOrDelGrp').textContent=(g.is_temp&&me&&g.owner===me.user&&g.delete_on_leave)?'اخرج واحذف المجموعة نهائيًا':'مغادرة المجموعة';
   $('btnLeaveOrDelGrp').dataset.gid=g.id;
   showModal('grpMembersModal');
 }
@@ -150,12 +150,12 @@ async function addFriendToGroupAndRing(gid,friendCode,btn){
     if((g.members||[]).indexOf(friendUser)<0){
       var updated=(g.members||[]).concat([friendUser]);
       var r=await db.from('groups').update({members:updated}).eq('id',gid);
-      if(r.error){toast('لم تتم الإضافة، جرب مرة ثانية.','err');return}
+      if(r.error){toast('لم تتم الإضافة، حاول مرة أخرى.','err');return}
       g.members=updated;
     }
     sendOneOffSig(friendCode,{type:'group_invite',groupId:g.id,groupName:g.name});
     triggerPushNotification(friendCode,'دعوة لمجموعة '+g.name,g.id);
-    toast('انضاف '+(namesByCode[friendCode]||'')+' للمجموعة ✓','ok');
+    toast('أُضيف '+(namesByCode[friendCode]||'')+' للمجموعة ✓','ok');
     await loadGroups();
     openGrpMembersModal(gid);
     refreshAllViews();updateActiveChatStatus();
@@ -222,21 +222,21 @@ async function leaveGroup(){
   var gid=$('btnLeaveOrDelGrp').dataset.gid||activeGrpId;
   var g=myGroups.find(function(x){return sameId(x.id,gid)});if(!g)return;
   if(g.is_temp&&g.owner===me.user&&g.delete_on_leave){
-    if(!(await uiConfirm('تطلع وتحذف المجموعة؟','بتنحذف المجموعة المؤقتة وكل رسايلها نهائياً.','احذفها',true,'trash')))return;
+    if(!(await uiConfirm('هل تخرج وتحذف المجموعة؟','ستُحذف المجموعة المؤقتة وكل رسائلها نهائيًا.','احذفها',true,'trash')))return;
     hideModal('grpMembersModal');
     await purgeExpiredGroup(g.id);
     if(sameId(activeGrpId,g.id))await closeChat();
     await loadGroups();refreshAllViews();
-    toast('انحذفت المجموعة','ok');return;
+    toast('حُذفت المجموعة','ok');return;
   }
-  if(!(await uiConfirm('تطلع من "'+g.name+'"؟','ما بتوصلك رسايلها بعد كذا.','اطلع',true,'logout')))return;
+  if(!(await uiConfirm('هل تخرج من "'+g.name+'"؟','لن تصلك رسائلها بعد ذلك.','اخرج',true,'logout')))return;
   hideModal('grpMembersModal');
   if(inRoomCall&&sameId(activeCallRoomId,g.id))leaveRoomCall(true);
   var lr=await db.rpc('leave_group',{p_gid:String(g.id)});
-  if(lr.error){toast('تعذر علينا نطلعك، جرب مرة ثانية.','err');return}
+  if(lr.error){toast('تعذر إخراجك، حاول مرة أخرى.','err');return}
   if(sameId(activeGrpId,g.id))await closeChat();
   await loadGroups();refreshAllViews();
-  toast('طلعت من المجموعة','ok');
+  toast('خرجت من المجموعة','ok');
 }
 async function purgeExpiredGroup(gid){
   if(!gid)return;
@@ -273,15 +273,15 @@ window.addEventListener('pagehide',function(){
 });
 async function deleteTempGroupNow(gid){
   if(!gid)return;
-  if(!(await uiConfirm('تنهي المجموعة الآن؟','بتنحذف المجموعة المؤقتة وكل رسايلها عند الكل.','أنهها واحذفها',true,'trash')))return;
+  if(!(await uiConfirm('تنهي المجموعة الآن؟','ستُحذف المجموعة المؤقتة وكل رسائلها عند الجميع.','أنهها واحذفها',true,'trash')))return;
   await purgeExpiredGroup(gid);
   if(sameId(activeGrpId,gid))await closeChat();
   await loadGroups();refreshAllViews();
-  toast('انحذفت المجموعة','ok');
+  toast('حُذفت المجموعة','ok');
 }
 async function endAndDeleteRoomNow(){
   if(!activeGrpId)return;
-  if(!(await uiConfirm('تنهي المكالمة للكل؟','بيطلع الكل والرابط بيوقف يشتغل.','أنهها',true,'hangup')))return;
+  if(!(await uiConfirm('تنهي المكالمة للكل؟','سيخرج الجميع وسيتوقف الرابط عن العمل.','أنهها',true,'hangup')))return;
   var gid=activeGrpId;
   leaveRoomCall(true);
   await purgeExpiredGroup(gid);
@@ -333,15 +333,15 @@ async function handleJoinLinkAsMember(code){
   lsDel('gst_sess_'+code);
   var r;
   try{r=await db.rpc('group_by_code',{p_code:code})}catch(e){r={error:e}}
-  if(r.error){toast('تعذر علينا نفتح الرابط. تأكد من الإنترنت.','err');return}
+  if(r.error){toast('تعذر فتح الرابط. تأكد من الإنترنت.','err');return}
   var g=(r.data&&r.data[0])||null;
   if(!g||(g.expires_at&&new Date(g.expires_at).getTime()<=Date.now())){
-    uiAlert(isCallCode(code)?'المكالمة خلصت':'الرابط منتهي',isCallCode(code)?'صاحب المكالمة أنهاها.':'المجموعة انحذفت أو خلص وقتها.','timer');return;
+    uiAlert(isCallCode(code)?'انتهت المكالمة':'الرابط منتهي',isCallCode(code)?'صاحب المكالمة أنهاها.':'حُذفت المجموعة أو انتهى وقتها.','timer');return;
   }
   if(isCallCode(code)){
     if((g.members||[]).indexOf(me.user)<0){
       var up=await db.rpc('join_group_by_code',{p_code:code});
-      if(up.error||!up.data||!up.data.length){toast('تعذر علينا ندخلك المكالمة، جرب مرة ثانية.','err');return}
+      if(up.error||!up.data||!up.data.length){toast('تعذر إدخالك إلى المكالمة، حاول مرة أخرى.','err');return}
       g.members=(g.members||[]).concat([me.user]);
     }
     if(!myGroups.some(function(x){return sameId(x.id,g.id)}))myGroups.push(g);
@@ -370,7 +370,7 @@ function memberKnockFlow(g){
       if(d.approved){
         toast('وافق صاحب المجموعة ✓','ok');
         await loadGroups();await loadNames();refreshAllViews();openGroup(g.id);
-      }else uiAlert('ما انقبل طلبك','صاحب المجموعة ما سمح بالدخول الآن.','info');
+      }else uiAlert('لم يُقبل طلبك','لم يسمح صاحب المجموعة بالدخول الآن.','info');
     })
     .on('broadcast',{event:'room_closed'},function(){if(memberKnocking){stopMemberKnock();uiAlert('المجموعة انتهت','صاحب المجموعة أنهاها.','timer')}})
     .subscribe(function(st){
@@ -384,7 +384,7 @@ function memberKnockFlow(g){
     });
   clearTimeout(guestWaitSlowTimer);
   guestWaitSlowTimer=setTimeout(function(){
-    if(memberKnocking)$('gwSub').textContent='صاحب المجموعة يمكن مو فاتح التطبيق الآن. خلك هنا، وأول ما يفتحه بيوصله طلبك.';
+    if(memberKnocking)$('gwSub').textContent='ربما لم يفتح صاحب المجموعة التطبيق الآن. ابقَ هنا، وعندما يفتحه سيصله طلبك.';
   },20000);
 }
 function stopMemberKnock(){
@@ -395,7 +395,7 @@ function stopMemberKnock(){
   $('guestWaitScreen').classList.remove('on');
   $('gwBtn').classList.add('hidden');
 }
-function showGuestSignupBtn(){var b=$('gwBtn');b.textContent='سوّ لك حساب في Our chat';b.classList.remove('hidden')}
+function showGuestSignupBtn(){var b=$('gwBtn');b.textContent='أنشئ حسابًا في Our chat';b.classList.remove('hidden')}
 function onGuestWaitBtn(){
   if(memberKnocking){stopMemberKnock();return}
   location.href=location.pathname;
@@ -415,8 +415,8 @@ async function startGuestJoinFlow(gCode){
   if(!gSess){try{var an=await db.auth.signInAnonymously();gSess=an&&an.data&&an.data.session}catch(e){gSess=null}}
   if(!gSess){
     $('gwSpinner').classList.add('hidden');
-    $('gwTitle').textContent='تعذر علينا نتصل';
-    $('gwSub').textContent='تأكد إن الإنترنت شغال وحدّث الصفحة.';
+    $('gwTitle').textContent='تعذر الاتصال';
+    $('gwSub').textContent='تأكد أن الإنترنت يعمل وحدّث الصفحة.';
     return;
   }
   currentAccessToken=gSess.access_token;
@@ -426,15 +426,15 @@ async function startGuestJoinFlow(gCode){
   try{r=await db.rpc('group_by_code',{p_code:gCode})}catch(e){r={error:e}}
   if(r.error){
     $('gwSpinner').classList.add('hidden');
-    $('gwTitle').textContent='تعذر علينا نتصل';
-    $('gwSub').textContent='تأكد إن الإنترنت شغال وحدّث الصفحة.';
+    $('gwTitle').textContent='تعذر الاتصال';
+    $('gwSub').textContent='تأكد أن الإنترنت يعمل وحدّث الصفحة.';
     return;
   }
   var g=(r.data&&r.data[0])||null;
   if(!g){
     $('gwSpinner').classList.add('hidden');
-    $('gwTitle').textContent=isCallLink?'انتهت هذي المكالمة':'المجموعة انحذفت أو خلص وقتها';
-    $('gwSub').textContent=isCallLink?'صاحب المكالمة أنهاها.':'ما تقدر تدخل لأن صاحب المجموعة أنهاها.';
+    $('gwTitle').textContent=isCallLink?'انتهت هذه المكالمة':'حُذفت المجموعة أو انتهى وقتها';
+    $('gwSub').textContent=isCallLink?'صاحب المكالمة أنهاها.':'لا تستطيع الدخول لأن صاحب المجموعة أنهاها.';
     showGuestSignupBtn();
     return;
   }
@@ -447,7 +447,7 @@ async function startGuestJoinFlow(gCode){
     guestAssignedName=joinedName;
     lsSet('gst_sess_'+gCode,JSON.stringify({id:guestSessionId,name:joinedName}));
     enterAsGuest(g,joinedName);
-    if(isCallLink)toast('دخلت المكالمة كضيف ('+joinedName+'). إذا عندك حساب سجّل دخولك لكي يظهر اسمك.', '', {
+    if(isCallLink)toast('دخلت المكالمة كضيف ('+joinedName+'). إذا كان لديك حساب سجّل دخولك لكي يظهر اسمك.', '', {
       icon:'login', action:'دخول بحسابي', ms:6500,
       onAction:function(){
         if(inRoomCall)leaveRoomCall(true);
@@ -459,8 +459,8 @@ async function startGuestJoinFlow(gCode){
   }
   if(isCallLink){
     $('gwSpinner').classList.add('hidden');
-    $('gwTitle').textContent='تعذر علينا ندخلك المكالمة';
-    $('gwSub').textContent='حدّث الصفحة وجرب مرة ثانية.';
+    $('gwTitle').textContent='تعذر إدخالك إلى المكالمة';
+    $('gwSub').textContent='حدّث الصفحة وحاول مرة أخرى.';
     return;
   }
   guestKnockCh=db.channel('temp_room_'+g.code,{config:{broadcast:{self:false}}});
@@ -478,8 +478,8 @@ async function startGuestJoinFlow(gCode){
       }else{
         guestEntered=true;
         $('gwSpinner').classList.add('hidden');
-        $('gwTitle').textContent='ما انقبل طلب الدخول';
-        $('gwSub').textContent='صاحب المجموعة ما سمح بالدخول الآن.';
+        $('gwTitle').textContent='لم يُقبل طلب الدخول';
+        $('gwSub').textContent='لم يسمح صاحب المجموعة بالدخول الآن.';
         showGuestSignupBtn();
       }
     })
@@ -494,7 +494,7 @@ async function startGuestJoinFlow(gCode){
       }
     });
   guestWaitSlowTimer=setTimeout(function(){
-    if(!guestEntered)$('gwSub').textContent='صاحب المجموعة يمكن مو فاتح التطبيق الآن. خلك في هذي الصفحة، وأول ما يفتحه بيوصله طلبك.';
+    if(!guestEntered)$('gwSub').textContent='ربما لم يفتح صاحب المجموعة التطبيق الآن. ابقَ في هذه الصفحة، وعندما يفتحه سيصله طلبك.';
   },20000);
 }
 async function refetchGroupAsGuest(gid){
@@ -537,13 +537,13 @@ function handleTempGroupClosedForAll(){
     $('app').classList.remove('on');
     $('gwSpinner').classList.add('hidden');
     $('gwTitle').textContent=wasCall?'انتهت المكالمة':'انتهت المجموعة المؤقتة';
-    $('gwSub').textContent=wasCall?'صاحب المكالمة أنهاها.':'صاحب المجموعة أنهاها أو خلص وقتها، وانحذفت الدردشة بالكامل.';
+    $('gwSub').textContent=wasCall?'صاحب المكالمة أنهاها.':'أنهاها صاحب المجموعة أو انتهى وقتها، وحُذفت الدردشة بالكامل.';
     showGuestSignupBtn();
     $('guestWaitScreen').classList.add('on');
   }else{
     closeChat();
     loadGroups().then(refreshAllViews);
-    uiAlert(wasCall?'انتهت المكالمة':'انتهت المجموعة المؤقتة',wasCall?'صاحب المكالمة أنهاها.':'خلص وقتها أو أنهاها صاحبها، وانحذفت رسايلها بالكامل.','timer');
+    uiAlert(wasCall?'انتهت المكالمة':'انتهت المجموعة المؤقتة',wasCall?'صاحب المكالمة أنهاها.':'انتهى وقتها أو أنهاها صاحبها، وحُذفت رسائلها بالكامل.','timer');
   }
 }
 
@@ -582,8 +582,8 @@ function handleIncomingGuestKnock(data){
   var nextNum=(g.guest_counter||0)+1;
   var label=isMember?(data.memberName||data.memberUser):('Guest '+nextNum);
   pendingGuestKnock={guestId:data.guestId,authId:data.authId||'',groupId:g.id,groupCode:g.code,groupName:g.name,guestNum:isMember?null:nextNum,guestName:label,memberUser:isMember?data.memberUser:null};
-  $('gk-title').textContent=label+' يريد يدخل';
-  $('gk-desc').textContent=isMember?(label+' من مستخدمي Our chat فتح رابط مجموعة "'+g.name+'". تسمح له يدخل؟'):('ضيف بدون حساب فتح رابط مجموعة "'+g.name+'". تسمح له يدخل؟');
+  $('gk-title').textContent=label+' يريد الدخول';
+  $('gk-desc').textContent=isMember?(label+' من مستخدمي Our chat فتح رابط مجموعة "'+g.name+'". هل تسمح له بالدخول؟'):('أضف بدون حساب فتح رابط مجموعة "'+g.name+'". هل تسمح له بالدخول؟');
   showModal('guestKnockModal');
   if(!(typeof groupMuted==='function'&&groupMuted(g.id)))startRingtone(true);
 }
@@ -600,12 +600,12 @@ async function approveGuestKnock(){
     var mem=g.members||[];
     var updatedMembers=mem.indexOf(memberName)>=0?mem:mem.concat([memberName]);
     var ur=await db.from('groups').update({members:updatedMembers}).eq('id',g.id);
-    if(ur.error){toast('تعذر علينا ندخله، جرب مرة ثانية.','err');return}
+    if(ur.error){toast('تعذر إدخاله، حاول مرة أخرى.','err');return}
     g.members=updatedMembers;
   }else if(g){
-    if(!req.authId){toast('الضيف يستخدم نسخة قديمة. خله يحدّث الصفحة ويطلب الدخول مرة ثانية.','err');return}
+    if(!req.authId){toast('الضيف يستخدم نسخة قديمة. اطلب منه تحديث الصفحة وطلب الدخول مرة أخرى.','err');return}
     var ar=await db.rpc('approve_group_guest',{p_gid:String(g.id),p_auth:req.authId});
-    if(ar.error||!ar.data){toast('تعذر علينا ندخله، جرب مرة ثانية.','err');return}
+    if(ar.error||!ar.data){toast('تعذر إدخاله، حاول مرة أخرى.','err');return}
     memberName=ar.data;
   }
   approvedGuestsMap[key]=memberName;

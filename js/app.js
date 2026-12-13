@@ -7,9 +7,9 @@ async function enter(){
   if(!sess||(sess.user&&sess.user.is_anonymous)){lsDel('fu');showAuth();return}
   currentAccessToken=sess.access_token;
   r=await fetchMyAccount(sess.user.id);
-  if(r.error){showSplashError('تعذر علينا نتصل بالإنترنت. تأكد من الشبكة واضغط (إعادة المحاولة).',function(){enter()});return}
+  if(r.error){showSplashError('تعذر الاتصال بالإنترنت. تأكد من الشبكة واضغط (إعادة المحاولة).',function(){enter()});return}
   if(!r.data&&isGoogleUser(sess.user)){hideSplash();showGoogleNamePage(sess.user);return}
-  if(!r.data){lsDel('fu');try{await db.auth.signOut()}catch(e){}showAuth();toast('لم نعثر على حسابك، سجّل دخولك مرة ثانية.','err');return}
+  if(!r.data){lsDel('fu');try{await db.auth.signOut()}catch(e){}showAuth();toast('لم نعثر على حسابك، سجّل دخولك مرة أخرى.','err');return}
   me=r.data;myFriends=me.friends||[];
   try{var pv=await db.from('account_private').select('email').eq('auth_id',sess.user.id).maybeSingle();me.email=(pv.data&&pv.data.email)||''}catch(e){}
   lsSet('last_user',me.user);
@@ -61,7 +61,7 @@ async function enter(){
   var fromInvite=handleStartupParams();
   if(isNewUser){
     isNewUser=false;
-    if(!fromInvite)setTimeout(function(){toast('أهلاً '+(me.name||me.user)+'! أول خطوة: ادعُ أحد من أهلك أو أصحابك 👋','ok',{ms:5500,action:'ادعُ',onAction:inviteFriends})},500);
+    if(!fromInvite)setTimeout(function(){toast('أهلاً '+(me.name||me.user)+'! أول خطوة: ادعُ أحدًا من أهلك أو أصحابك 👋','ok',{ms:5500,action:'ادعُ',onAction:inviteFriends})},500);
   }
 }
 function handleStartupParams(){
@@ -89,8 +89,8 @@ async function answerChallenge(code,game,tries){
     if((tries||0)<20)setTimeout(function(){answerChallenge(code,game,(tries||0)+1)},500);
     return;
   }
-  var nm=namesByCode[code]||'صاحبك';
-  var ok=await uiConfirm(nm+' تحدّاك في '+(CHALLENGE_GAMES[game]||'لعبة'),'تلعب معه الحين؟ بيوصله تنبيه إنك قبلت التحدي.','العب',false,'forum');
+  var nm=namesByCode[code]||'صديقك';
+  var ok=await uiConfirm(nm+' تحدّاك في '+(CHALLENGE_GAMES[game]||'لعبة'),'هل تلعب معه الآن؟ سيصله تنبيه بأنك قبلت التحدي.','العب',false,'forum');
   if(!ok)return;
   selectedGameType=game;
   openGamesModal();
@@ -388,7 +388,7 @@ function chatListItems(){
       id:'call_link_entry',
       chatId:activeCallRoom?('group_'+activeCallRoom.id):'call_link_entry',
       name:'مكالمة برابط',
-      subtitle:activeCallRoom?'المكالمة شغالة الآن، اضغط للرجوع إليها':'التواصل الفوري مع أي شخص في العالم',
+      subtitle:activeCallRoom?'المكالمة جارية الآن، اضغط للرجوع إليها':'التواصل الفوري مع أي شخص في العالم',
       avatar:CALL_AVATAR,
       onlineDot:!!activeCallRoom,
       onclick:'startInstantCallRoom()',
@@ -445,7 +445,7 @@ function renderShortcutChips(tools){
     chips.push({o:SHORTCUT_ORDER[it.id]||3+(it.pluginOrder||0),on:activeChat===it.chatId,
       html:'<img class="sc-img" src="'+esc(it.avatar||letterAvatar(it.name||'؟',it.id,true))+'" alt="">'
         +'<span class="sc-lbl">'+esc(it.chipName||it.name)+'</span>'
-        +(it.onlineDot?'<span class="sc-live" title="شغالة الآن"></span>':'')
+        +(it.onlineDot?'<span class="sc-live" title="تعمل الآن"></span>':'')
         +(unread?'<span class="unread-badge">'+(unread>99?'99+':unread)+'</span>':''),
       click:it.onclick||''});
   });
@@ -457,7 +457,7 @@ function renderShortcutChips(tools){
 function openGamesFromNav(){
   if(isGuestMode||!me)return;
   if(typeof openGamesModal==='function')openGamesModal();
-  else if(typeof toast==='function')toast('الألعاب تتحمّل، جرب بعد ثواني','');
+  else if(typeof toast==='function')toast('الألعاب قيد التحميل، حاول بعد ثوانٍ','');
 }
 function chatItemHTML(it){
   var unread=unreadByChat[it.chatId]||0,isAct=(activeChat===it.chatId);
@@ -466,7 +466,7 @@ function chatItemHTML(it){
   if(it.type==='plugin'){
     sq=' sq';
     av=it.avatarHtml||('<img src="'+esc(it.avatar||letterAvatar(it.name||'؟',it.id,true))+'" alt="">');
-    if(it.onlineDot){dot='<span class="av-dot" title="شغالة الآن"></span>';prevCls=' online'}
+    if(it.onlineDot){dot='<span class="av-dot" title="تعمل الآن"></span>';prevCls=' online'}
     prev=it.meta?previewOf(it.meta,false,true):esc(it.subtitle||'');
     onclick=it.onclick||'';
   }else if(it.type==='friend'){
@@ -495,13 +495,13 @@ function callRoomItemHTML(g){
   return '<div class="chat-item" role="button" tabindex="0" onclick="openGroup('+jsq(g.id)+')">'
     +'<div class="av-wrap sq"><img src="'+CALL_AVATAR+'" alt=""><span class="av-dot"></span></div>'
     +'<div class="ci-main"><div class="ci-row1"><span class="ci-name">مكالمة برابط</span></div>'
-    +'<div class="ci-row2"><span class="ci-prev online">شغالة الآن، اضغط ترجع لها</span></div></div></div>';
+    +'<div class="ci-row2"><span class="ci-prev online">تعمل الآن، اضغط للعودة إليها</span></div></div></div>';
 }
 function chatsEmptyHTML(){
-  return '<div class="empty-state"><div class="es-ic">'+ic('people')+'</div><h3>ليس لديك محادثات للحين</h3>'
-    +'<p>أضف صاحبك أو أحد من أهلك بكوده، أو أرسل له كودك وهو يضيفك.</p><div class="acts">'
+  return '<div class="empty-state"><div class="es-ic">'+ic('people')+'</div><h3>ليس لديك محادثات حتى الآن</h3>'
+    +'<p>أضف صديقك أو أحد من أهلك بكوده، أو أرسل له كودك وهو يضيفك.</p><div class="acts">'
     +'<button type="button" class="m-btn lg" onclick="openAddFriendModal(\'code\')">'+ic('personAdd')+'<span>إضافة شخص</span></button>'
-    +'<button type="button" class="m-btn tonal lg" onclick="openAddFriendModal(\'near\')"><span>👋</span><span>أضف اللي جنبي</span></button>'
+    +'<button type="button" class="m-btn tonal lg" onclick="openAddFriendModal(\'near\')"><span>👋</span><span>أضف من بجانبي</span></button>'
     +'<button type="button" class="m-btn success lg" onclick="shareMyCode(\'wa\')">'+ic('chat')+'<span>أرسل كودي عبر واتساب</span></button>'
     +'<div style="font-size:14px;margin-top:4px">كودك: <b dir="ltr" style="color:var(--ink)">'+esc(me.code)+'</b></div></div></div>';
 }
@@ -512,8 +512,8 @@ function pushEnabled(){try{return pushSupported()&&Notification.permission==='gr
 function onboardingSteps(){
   return [
     {label:'أضف أول صاحب لك',go:'أضف',done:myFriends.length>0,action:"openAddFriendModal('code')"},
-    {label:'حط صورتك لكي يعرفونك',go:'اختر صورة',done:!!(me.avatar_url||avatarsByCode[me.code]),action:"document.getElementById('avInput').click()"},
-    {label:'خلّ جوالك يرن لما أحد يتصل',go:'شغّل',done:pushEnabled(),action:'enablePush()'}
+    {label:'ضع صورتك لكي يعرفوك',go:'اختر صورة',done:!!(me.avatar_url||avatarsByCode[me.code]),action:"document.getElementById('avInput').click()"},
+    {label:'اجعل هاتفك يرن عندما يتصل بك أحد',go:'شغّل',done:pushEnabled(),action:'enablePush()'}
   ];
 }
 var pushCardDismissedThisLoad=false;
@@ -540,7 +540,7 @@ function updateFriendCodeCard(){
   $('myCodeCard').classList.toggle('big',none);
   $('tabMyCodeDisplay').textContent=me.code;
   $('ccTitle').textContent=none?'ابدأ بمشاركة كودك 👋':'كودك';
-  $('ccSub').textContent=none?'أرسله لأصحابك وأهلك عبر واتساب، وأول ما يضيفونك بتلقاهم هنا.':'أرسله لأصحابك لكي يضيفونك';
+  $('ccSub').textContent=none?'أرسله لأصحابك وأهلك عبر واتساب، وعندما يضيفونك ستجدهم هنا.':'أرسله لأصحابك لكي يضيفوك';
 }
 function renderFriends(){
   if(!me||isGuestMode)return;
@@ -548,11 +548,11 @@ function renderFriends(){
   var q=($('srchFriends').value||'').trim().toLowerCase();
   var fEl=$('friendsList');
   var hasActiveCall=myGroups.some(function(g){return isCallCode(g.code)&&g.owner===me.user});
-  if($('callLinkSub'))$('callLinkSub').textContent=hasActiveCall?'المكالمة شغالة، اضغط للرجوع إليها':'التواصل الفوري مع أي شخص في العالم';
+  if($('callLinkSub'))$('callLinkSub').textContent=hasActiveCall?'المكالمة جارية، اضغط للرجوع إليها':'التواصل الفوري مع أي شخص في العالم';
   $('friendsCountLbl').textContent=myFriends.length?('أصحابك ('+arDigits(myFriends.length)+')'):'أصحابك';
   $('srchFriends').classList.toggle('hidden',myFriends.length<5);
   if(!myFriends.length){
-    fEl.innerHTML='<div class="list-note">لسه ما أضفت أحد. أرسل كودك فوق أو اضغط (إضافة شخص).</div>';
+    fEl.innerHTML='<div class="list-note">لم تضف أحدًا بعد. أرسل كودك في الأعلى أو اضغط (إضافة شخص).</div>';
     return;
   }
   var list=myFriends.map(function(c){return{code:c,name:namesByCode[c]||'صديق'}})
@@ -583,8 +583,8 @@ function renderRooms(){
   var groups=allG.filter(function(g){return !q||String(g.name).toLowerCase().indexOf(q)>=0});
   if(!groups.length){
     rEl.innerHTML=q?'<div class="list-note">لم نعثر على مجموعة بهذا الاسم.</div>'
-      :'<div class="empty-state" style="grid-column:1/-1"><div class="es-ic">'+ic('forum')+'</div><h3>ليس لديك مجموعات للحين</h3>'
-      +'<p>سوّ مجموعة للأهل: تكلمون بعض كلكم مرة وحدة، وتتصلون مكالمة جماعية.</p><div class="acts">'
+      :'<div class="empty-state" style="grid-column:1/-1"><div class="es-ic">'+ic('forum')+'</div><h3>ليس لديك مجموعات حتى الآن</h3>'
+      +'<p>أنشئ مجموعة للأهل: تتحدثون معًا في مكان واحد، وتجرون مكالمة جماعية.</p><div class="acts">'
       +'<button type="button" class="m-btn lg" onclick="openCreateGrpModal(\'perm\')">'+ic('plus')+'<span>أنشئ مجموعة</span></button></div></div>';
     return;
   }
@@ -712,7 +712,7 @@ document.addEventListener('visibilitychange',function(){
 function setupNetworkWatch(){
   var upd=function(){var nb=$('netBar');if(nb)nb.classList.toggle('hidden',navigator.onLine!==false)};
   window.addEventListener('offline',upd);
-  window.addEventListener('online',function(){upd();if(me){toast('رجع الإنترنت ✓','ok');resyncAfterGap()}});
+  window.addEventListener('online',function(){upd();if(me){toast('عاد الإنترنت ✓','ok');resyncAfterGap()}});
   upd();
 }
 async function resyncAfterGap(){
@@ -875,7 +875,7 @@ async function saveMyFrame(style,silent){
     return true;
   }catch(e){
     me.frame_style=prev;framesByCode[me.code]=prev;refreshMyAvatarUI();
-    toast('تعذر الاتصال بالإنترنت، جرب مرة ثانية.','err');
+    toast('تعذر الاتصال بالإنترنت، حاول مرة أخرى.','err');
     return false;
   }
 }
@@ -924,10 +924,10 @@ function gameWinsHTML(rows,isMe){
   var list=(rows||[]).filter(function(x){return x&&x.game&&GAME_WIN_INFO[x.game]&&x.wins>0});
   list.sort(function(a,b){return b.wins-a.wins});
   if(!list.length){
-    return isMe?'<div class="gw-empty">ما عندك فوز للحين. العب مع أصحابك وبيبان فوزك هنا 🎮</div>':'';
+    return isMe?'<div class="gw-empty">ليس لديك فوز حتى الآن. العب مع أصحابك وسيظهر فوزك هنا 🎮</div>':'';
   }
   var total=list.reduce(function(n,x){return n+x.wins},0);
-  var times=total===1?'مرة وحدة':(total===2?'مرتين':esc(arDigits(total))+' مرات');
+  var times=total===1?'مرة واحدة':(total===2?'مرتين':esc(arDigits(total))+' مرات');
   return '<div class="gw-total">🏆 '+(isMe?'فزت '+times+' على أصحابك':'مجموع الفوز في الألعاب: '+esc(arDigits(total)))+'</div>'
     +'<div class="gw-chips">'+list.map(function(x){var g=GAME_WIN_INFO[x.game];
       return '<span class="gw-chip"><span class="gw-ic">'+g[0]+'</span>'+esc(g[1])+' <b>'+esc(arDigits(x.wins))+'</b></span>'}).join('')+'</div>';
@@ -950,10 +950,10 @@ async function setShowGameWins(show){
     var r=await db.rpc('set_show_game_wins',{p_show:!!show});
     if(r.error)throw r.error;
     if(myGameWinsCache)myGameWinsCache.forEach(function(x){x.shown=!!show});
-    toast(show?'إنجازاتك صارت تبان لأصحابك 🏆':'إنجازاتك صارت مخفية عن أصحابك','ok');
+    toast(show?'أصبحت إنجازاتك تظهر لأصحابك 🏆':'أصبحت إنجازاتك مخفية عن أصحابك','ok');
   }catch(e){
     if(tg)tg.checked=!show;
-    toast('ما قدرت أحفظ الإعداد، جرّب مرة ثانية','err');
+    toast('لم أستطع حفظ الإعداد، حاول مرة أخرى','err');
   }
 }
 async function loadFriendGameWins(code){
@@ -968,7 +968,7 @@ function openHelp(){renderAppUpdated();showModal('helpModal')}
 function shareMyCode(mode){
   if(!me)return;
   var url=shareCodeUrl();
-  var txt='تعال دردش معي في Our chat 👋\nافتح الرابط وسجّل، وبنصير عند بعض على طول:\n'+url+'\n(كودي: '+me.code+')';
+  var txt='تعال دردش معي في Our chat 👋\nافتح الرابط وسجّل، وسنكون متصلين مباشرة:\n'+url+'\n(كودي: '+me.code+')';
   lsSet('did_share_'+me.user,'1');
   if(mode==='wa')openWhatsApp(txt);else shareText('Our chat',txt);
 }
@@ -984,7 +984,7 @@ async function uploadMyAvatar(input){
     var path='avatars/'+me.code+'_'+Date.now()+'.'+ext;
     var res=await db.storage.from('chat-media').upload(path,up,{cacheControl:'3600',upsert:true,contentType:up.type||undefined});
     stop();
-    if(res.error){toast('ما انرفعت الصورة. جرب صورة ثانية أو تأكد من الإنترنت.','err');return}
+    if(res.error){toast('لم تُرفع الصورة. جرّب صورة أخرى أو تأكد من الإنترنت.','err');return}
     var url=db.storage.from('chat-media').getPublicUrl(path).data.publicUrl;
     avatarsByCode[me.code]=url;me.avatar_url=url;
     try{await db.from('accounts').update({avatar_url:url}).eq('user',me.user)}catch(e){}
@@ -992,16 +992,16 @@ async function uploadMyAvatar(input){
     if(presenceCh)try{presenceCh.track({code:me.code,user:me.user,avatar:url,frame:getFrameStyle(me.code),at:new Date().toISOString()})}catch(e){}
     toast('تم تغيير صورتك ✓','ok');
     renderChatSidebar();
-  }catch(e){stop();toast('ما انرفعت الصورة، جرب مرة ثانية.','err')}
+  }catch(e){stop();toast('لم تُرفع الصورة، حاول مرة أخرى.','err')}
 }
 async function saveName(btn){
   var v=$('i-name').value.trim(),m=$('m-name');
   m.className='msg';m.textContent='';
-  if(!v){m.textContent='اكتب اسمك أول.';return}
+  if(!v){m.textContent='اكتب اسمك أولًا.';return}
   setBusy(btn,true,'');
   try{
     var r=await db.from('accounts').update({name:v}).eq('user',me.user);
-    if(r.error){m.textContent='لم يتم حفظ الاسم، جرب مرة ثانية.';return}
+    if(r.error){m.textContent='لم يتم حفظ الاسم، حاول مرة أخرى.';return}
     me.name=v;rememberAccount(me);
     $('mp-name').textContent=v;
     toast('تم حفظ اسمك ✓','ok');
@@ -1014,7 +1014,7 @@ async function saveEmail(btn){
   setBusy(btn,true,'');
   try{
     var upd=await db.from('account_private').update({email:v}).eq('auth_id',me.auth_id);
-    if(upd.error){m.textContent='لم يتم حفظ الإيميل، جرب مرة ثانية.';return}
+    if(upd.error){m.textContent='لم يتم حفظ الإيميل، حاول مرة أخرى.';return}
     me.email=v;toast('تم حفظ الإيميل ✓','ok');
   }finally{setBusy(btn,false)}
 }
@@ -1025,7 +1025,7 @@ async function savePw(btn){
   setBusy(btn,true,'');
   try{
     var r=await db.auth.updateUser({password:normDigits(v)});
-    if(r.error){m.textContent='لم تتغير كلمة المرور، جرب مرة ثانية.';return}
+    if(r.error){m.textContent='لم تتغير كلمة المرور، حاول مرة أخرى.';return}
     $('i-pw').value='';toast('تم تغيير كلمة المرور ✓','ok');
   }finally{setBusy(btn,false)}
 }
@@ -1034,11 +1034,11 @@ async function savePw(btn){
 function updatePushBtnUI(){
   var btn=$('pushBtn');if(!btn||btn.dataset.busy==='1')return;
   var set=function(text,cls,disabled){btn.innerHTML=ic('bell','svg-ic-sm')+'<span>'+text+'</span>';btn.className='m-btn full '+cls;btn.disabled=!!disabled};
-  if(isIOS()&&!isStandalone()){set('ثبّت التطبيق لكي يرن جوالك','tonal');return}
+  if(isIOS()&&!isStandalone()){set('ثبّت التطبيق لكي يرن هاتفك','tonal');return}
   if(!pushSupported()){set('التنبيهات لا تعمل في هذا المتصفح','tonal',true);return}
-  if(pushEnabled()){set('التنبيهات شغالة ✓','tonal');return}
+  if(pushEnabled()){set('التنبيهات تعمل ✓','tonal');return}
   var perm='default';try{perm=Notification.permission}catch(e){}
-  if(perm==='denied'){set('التنبيهات مقفلة، اضغط تعرف كيف تفتحها','danger-soft');return}
+  if(perm==='denied'){set('التنبيهات مغلقة، اضغط لتعرف كيف تفتحها','danger-soft');return}
   set('شغّل التنبيهات ورنين المكالمات','success');
 }
 function urlBase64ToUint8Array(base64String){
@@ -1050,14 +1050,14 @@ function urlBase64ToUint8Array(base64String){
 }
 async function enablePush(){
   var m=$('m-push');if(m){m.className='msg';m.textContent=''}
-  if(isIOS()&&!isStandalone()){showIosInstallHelp('في الآيفون، التنبيهات ورنين المكالمات تشتغل فقط بعد ما تثبّت التطبيق على الشاشة الرئيسية.');return}
-  if(!pushSupported()){uiAlert('التنبيهات لا تعمل هنا','هذا المتصفح ما يدعم التنبيهات. جرّب Chrome أو Safari الحديث.','bell');return}
+  if(isIOS()&&!isStandalone()){showIosInstallHelp('في الآيفون، تعمل التنبيهات ورنين المكالمات فقط بعد أن تثبّت التطبيق على الشاشة الرئيسية.');return}
+  if(!pushSupported()){uiAlert('التنبيهات لا تعمل هنا','هذا المتصفح لا يدعم التنبيهات. جرّب Chrome أو Safari الحديث.','bell');return}
   var perm='default';try{perm=Notification.permission}catch(e){}
   if(perm==='denied'){showPermissionHelp('notif');return}
   var btn=$('pushBtn');setBusy(btn,true,'لحظة…');
   try{
     var res=await Notification.requestPermission();
-    if(res!=='granted'){if(m)m.textContent='لازم تضغط (سماح) لكي يرن جوالك.';toast('ما اشتغلت التنبيهات. لازم تضغط (سماح).','err');return}
+    if(res!=='granted'){if(m)m.textContent='يجب أن تضغط (سماح) لكي يرن هاتفك.';toast('لم تعمل التنبيهات. يجب أن تضغط (سماح).','err');return}
     var reg=await Promise.race([navigator.serviceWorker.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error('sw-timeout'))},9000)})]);
     var sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
@@ -1065,10 +1065,10 @@ async function enablePush(){
     var up=await db.from('accounts').update({push_sub:subJson}).eq('user',me.user);
     if(up&&up.error)throw up.error;
     me.push_sub=subJson;
-    toast('تمام! الآن سيصدر هاتفك رنيناً لما أحد يتصل ✓','ok');
+    toast('تم! الآن سيرن هاتفك عندما يتصل بك أحد ✓','ok');
   }catch(e){
-    if(m)m.textContent='تعذر علينا نشغّل التنبيهات الآن. حدّث الصفحة وجرب مرة ثانية.';
-    toast('تعذر علينا نشغّل التنبيهات الآن.','err');
+    if(m)m.textContent='تعذر تشغيل التنبيهات الآن. حدّث الصفحة وحاول مرة أخرى.';
+    toast('تعذر تشغيل التنبيهات الآن.','err');
   }finally{
     setBusy(btn,false);updatePushBtnUI();renderChatSidebar();
   }
@@ -1111,7 +1111,7 @@ async function doInstall(){
 
 /* ---------- Logout ---------- */
 async function doLogout(){
-  var ok=await uiConfirm('تسجيل الخروج؟','بتحتاج اسمك وكلمة المرور لكي ترجع تدخل.','اخرج',true,'logout');
+  var ok=await uiConfirm('تسجيل الخروج؟','ستحتاج اسمك وكلمة المرور لكي تدخل مرة أخرى.','اخرج',true,'logout');
   if(!ok)return;
   await signOutNow(false);
 }
@@ -1120,26 +1120,26 @@ async function doDeleteAccount(btn){
   var user=me.user;
   var ok=await uiDialog({
     title:'تحذف حسابك نهائياً؟',
-    html:'<p style="margin:0 0 6px">بينحذف حسابك ورسائلك وصورك، وبتنشال من عند أصحابك ومن مجموعاتك. ما نقدر نرجعه بعدها.</p>'
+    html:'<p style="margin:0 0 6px">سيُحذف حسابك ورسائلك وصورك، وستُزال من عند أصحابك ومن مجموعاتك. لن نستطيع استرجاعه بعد ذلك.</p>'
       +'<label for="i-delconf" style="text-align:right">للتأكيد اكتب اسمك: <b dir="auto">'+esc(user)+'</b></label>'
       +'<input id="i-delconf" autocomplete="off" autocapitalize="off" spellcheck="false" dir="auto">',
     okText:'احذف حسابي',cancelText:'لا، رجوع',danger:true,icon:'trash'
   });
   var typed=(($('i-delconf')||{}).value||'').trim().replace(/\s+/g,' ');
   if(!ok)return;
-  if(typed.toLowerCase()!==String(user).toLowerCase()){uiAlert('الاسم ما يطابق','ما انحذف شي. اكتب اسمك مثل ما هو بالضبط وجرب مرة ثانية.');return}
+  if(typed.toLowerCase()!==String(user).toLowerCase()){uiAlert('الاسم لا يطابق','لم يُحذف شيء. اكتب اسمك كما هو بالضبط وحاول مرة أخرى.');return}
   if(btn)btn.disabled=true;
   var stop=toast('جاري حذف حسابك…','',{icon:'trash',ms:30000});
   var r=await accountFn('delete_account',{confirm:typed});
   try{stop()}catch(e){}
   if(btn)btn.disabled=false;
   if(!r||!r.ok){
-    var why=(r&&r.error)==='no_session'?'انتهت جلستك. اطلع وادخل من جديد، وبعدها جرب.':'صار خطأ وما انحذف الحساب. جرب مرة ثانية بعد شوي.';
-    uiAlert('ما انحذف الحساب',why);return;
+    var why=(r&&r.error)==='no_session'?'انتهت جلستك. اخرج وادخل من جديد، ثم حاول.':'حدث خطأ ولم يُحذف الحساب. حاول مرة أخرى بعد قليل.';
+    uiAlert('لم يُحذف الحساب',why);return;
   }
   lsDel('sec_reminders_'+user);
   await signOutNow(true);
-  toast('انحذف حسابك. شكراً إنك جربت Our chat.','ok');
+  toast('حُذف حسابك. شكرًا لأنك جربت Our chat.','ok');
 }
 async function signOutNow(deleted){
   if(!deleted)pingPresence();

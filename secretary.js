@@ -499,7 +499,7 @@
         // Say it's saved only once the note really went in.
         sendTextMessage(cleanMsg, chatId).then(function(sent){
           if(sent) setTimeout(function(){
-            sendSecretaryReply(chatId, 'تمام ✓ تم حفظ رسالتك بنجاح.');
+            sendSecretaryReply(chatId, 'تم ✓ حُفظت رسالتك بنجاح.');
           }, 350);
         });
         return true;

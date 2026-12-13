@@ -25,7 +25,7 @@ document.addEventListener('click',function(){if(inRoomCall||roomNeedsTapToJoin)u
 async function joinRoomCall(fromUserTap){
   if(inRoomCall||!activeIsGroup||!activeGrpId)return;
   if(window._roomJoining)return;
-  if(inCall){toast('عندك مكالمة شغالة، سكّرها أول.','err');return}
+  if(inCall){toast('لديك مكالمة جارية، أنهِها أولًا.','err');return}
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});if(!g)return;
   refreshDynamicIceServers();
   var btn=$('grpJoinCallBtn');setBusy(btn,true,'لحظة…');
@@ -94,7 +94,7 @@ function ringGroupMembers(){
   if(n){
     db.from('messages').insert({chat_id:'group_'+g.id,from_user:me.user,text:'مكالمة جماعية',delivered:true,msg_type:'call'}).then(function(){},function(){});
     toast('رنّينا على '+arDigits(n)+(n===1?' شخص':' أشخاص')+' ✓','ok');
-  }else toast('لا يوجد أحد ثاني في المجموعة نرن عليه. أضف أصحابك من (الأعضاء).','err');
+  }else toast('لا يوجد أحد آخر في المجموعة لنرن عليه. أضف أصحابك من (الأعضاء).','err');
   renderStageInfo();
 }
 function renderStageInfo(){
@@ -107,11 +107,11 @@ function renderStageInfo(){
   if(peers){if(emp)emp.remove();return}
   if(!emp){emp=document.createElement('div');emp.id='stageEmpty';emp.className='stage-empty';grid.appendChild(emp)}
   var g=myGroups.find(function(x){return sameId(x.id,activeCallRoomId)});
-  if(isGuestMode)emp.innerHTML='<b>بانتظار الباقين…</b><span>أول ما يدخل أحد بتسمعه هنا.</span>';
-  else if(g&&isCallCode(g.code))emp.innerHTML='<b>بانتظار ما يدخل أحد…</b><span>أرسل رابط المكالمة للي تريد تكلمه.</span><button type="button" class="m-btn success sm" onclick="copyCurrentGrpLink()">'+ic('share','svg-ic-sm')+'<span>أرسل الرابط</span></button>';
+  if(isGuestMode)emp.innerHTML='<b>بانتظار الباقين…</b><span>عندما يدخل أحد ستسمعه هنا.</span>';
+  else if(g&&isCallCode(g.code))emp.innerHTML='<b>بانتظار دخول أحد…</b><span>أرسل رابط المكالمة لمن تريد التحدث معه.</span><button type="button" class="m-btn success sm" onclick="copyCurrentGrpLink()">'+ic('share','svg-ic-sm')+'<span>أرسل الرابط</span></button>';
   else{
     var rang=roomRangAt&&Date.now()-roomRangAt<60000;
-    emp.innerHTML='<b>بانتظار انضمام جهات الاتصال…</b><span>'+(rang?'رنّينا على الكل، انتظرهم ماي.':'خلّ جوالاتهم ترن لكي يدخلون معك.')+'</span>'
+    emp.innerHTML='<b>بانتظار انضمام جهات الاتصال…</b><span>'+(rang?'رننّا على الجميع، انتظرهم قليلًا.':'اجعل هواتفهم ترن لكي يدخلوا معك.')+'</span>'
       +(rang?'':'<button type="button" class="m-btn success sm" onclick="ringGroupMembers()">'+ic('bell','svg-ic-sm')+'<span>رنّ على الكل</span></button>');
   }
 }
@@ -270,7 +270,7 @@ async function handleRoomAvSignal(d){
   if(d.userKey&&d.userKey===myUKey){
     if(d.type==='join'||d.type==='offer'){
       leaveRoomCall(true);
-      toast('تم فتح المكالمة في نافذة أخرى، أوقفنا الصوت هنا لمنع الصدى.','err');
+      toast('فُتحت المكالمة في نافذة أخرى، فأوقفنا الصوت هنا لمنع الصدى.','err');
     }
     return;
   }
@@ -314,7 +314,7 @@ async function handleRoomAvSignal(d){
     }else if(d.type==='leave'){
       var nm=roomPeerNames[d.from];
       dropRoomPeer(d.from);
-      if(nm)toast(nm+' طلع من المكالمة','',{icon:'phone',ms:2500});
+      if(nm)toast(nm+' خرج من المكالمة','',{icon:'phone',ms:2500});
     }
   }catch(e){console.warn('room signal',e)}
 }
@@ -378,12 +378,12 @@ function updateRoomCallButtons(){
   var mBtn=$('grpMicBtn'),cBtn=$('grpCamBtn'),tBtn=$('grpToggleChatBtn');
   if(mBtn){
     mBtn.classList.toggle('is-on',!roomMicMuted);mBtn.classList.toggle('is-off',roomMicMuted);
-    mBtn.innerHTML=(roomMicMuted?ic('micOff','svg-ic-sm'):ic('mic','svg-ic-sm'))+'<span>'+(roomMicMuted?'المايك مقفل':'المايك شغال')+'</span>';
+    mBtn.innerHTML=(roomMicMuted?ic('micOff','svg-ic-sm'):ic('mic','svg-ic-sm'))+'<span>'+(roomMicMuted?'المايك مغلق':'المايك يعمل')+'</span>';
     mBtn.setAttribute('aria-pressed',roomMicMuted?'true':'false');
   }
   if(cBtn){
     cBtn.classList.toggle('is-on',roomCamOn);cBtn.classList.toggle('is-off',!roomCamOn);
-    cBtn.innerHTML=(roomCamOn?ic('video','svg-ic-sm'):ic('videoOff','svg-ic-sm'))+'<span>'+(roomCamOn?'الكاميرا شغالة':'الكاميرا مقفلة')+'</span>';
+    cBtn.innerHTML=(roomCamOn?ic('video','svg-ic-sm'):ic('videoOff','svg-ic-sm'))+'<span>'+(roomCamOn?'الكاميرا تعمل':'الكاميرا مغلقة')+'</span>';
   }
   if(tBtn){
     var sp=tBtn.querySelector('span');
@@ -618,9 +618,9 @@ function finalizeCallLog(){
 }
 async function startCall(withVideo){
   if(activeIsGroup||!activeFCode)return;
-  if(inCall){toast('عندك مكالمة شغالة الآن.','err');return}
+  if(inCall){toast('لديك مكالمة جارية الآن.','err');return}
   if(inRoomCall){
-    if(!(await uiConfirm('أنت في مكالمة جماعية','تريد تطلع منها وتتصل؟','اطلع واتصل',false,'phone')))return;
+    if(!(await uiConfirm('أنت في مكالمة جماعية','هل تريد الخروج منها والاتصال؟','اخرج واتصل',false,'phone')))return;
     leaveRoomCall(true);
   }
   cancelVoiceIfRecording();vpStop();
@@ -648,12 +648,12 @@ async function startCall(withVideo){
     sendSigTo(activeCallPeerCode,{type:'offer',sdp:offer,video:isVideoCall});
     triggerPushNotification(activeCallPeerCode);
     if(!callAccepted)$('callStatus').textContent='يرن…';
-  }catch(e){toast('تعذر علينا نبدأ المكالمة، جرب مرة ثانية.','err');endCall(true);return}
+  }catch(e){toast('تعذر بدء المكالمة، حاول مرة أخرى.','err');endCall(true);return}
   clearTimeout(callNoAnswerTimer);
   callNoAnswerTimer=setTimeout(function(){
     if(inCall&&callIsOutgoing&&!callAccepted){
       callEndReason='noanswer';
-      toast('لم يتم الرد على المكالمة. جرب بعد قليل أو أرسل له رسالة.','err');
+      toast('لم يتم الرد على المكالمة. حاول بعد قليل أو أرسل له رسالة.','err');
       endCall();
     }
   },45000);
@@ -689,7 +689,7 @@ function makePc(){
         callTimerInt=setInterval(function(){var tStr=arDigits(fmtDur((Date.now()-callStartTs)/1000));$('callStatus').textContent='متصل '+tStr;if(callMinimizedToPip&&$('fcpSub'))$('fcpSub').textContent=tStr},1000);
       }
     }else if(st==='disconnected'){
-      if(callConnected)$('callStatus').textContent='الإنترنت ضعيف… نحاول نرجّع الصوت';
+      if(callConnected)$('callStatus').textContent='الإنترنت ضعيف… نحاول إعادة الصوت';
     }else if(st==='failed'){
       if(inCall){toast('انقطعت المكالمة بسبب الإنترنت.','err');endCall()}
     }
@@ -710,7 +710,7 @@ async function handleSig(data){
     pendingInviteGrpId=data.groupId;pendingInviteKind=isCallSig?'call':'invite';
     var gname=data.groupName||'مجموعة',who=data.fromName||data.from;
     $('gi-title').textContent=isCallSig?('مكالمة جماعية: '+gname):('دعوة لمجموعة: '+gname);
-    $('gi-desc').textContent=isCallSig?(who+' يتصل على المجموعة الآن.'):(who+' أضافك للمجموعة ويرن عليك.');
+    $('gi-desc').textContent=isCallSig?(who+' يتصل على المجموعة الآن.'):(who+' أضافك إلى المجموعة ويرن عليك.');
     $('gi-accept').textContent=isCallSig?'انضم للمكالمة':'ادخل المجموعة';
     showModal('grpInviteModal');
     if(!(typeof groupMuted==='function'&&groupMuted(data.groupId)))startRingtone(true);
@@ -773,12 +773,12 @@ async function handleSig(data){
   }else if(data.type==='reject'){
     if(!inCall||!callIsOutgoing)return;
     stopRingtone();callEndReason='rejected';
-    toast('ما قدر يرد الآن. جرب بعد قليل.','err');
+    toast('لم يستطع الرد الآن. حاول بعد قليل.','err');
     endCall(true);
   }else if(data.type==='busy'){
     if(!inCall||!callIsOutgoing)return;
     stopRingtone();callEndReason='busy';
-    toast('الخط مشغول، عنده مكالمة ثانية. جرب بعد قليل.','err');
+    toast('الخط مشغول، لديه مكالمة أخرى. حاول بعد قليل.','err');
     endCall(true);
   }
 }
@@ -810,7 +810,7 @@ async function acceptCall(withVideo){
     sendSigTo(activeCallPeerCode,{type:'answer',sdp:ans});
     renderActiveCallControls();
     if(!isGuestMode&&me&&activeFCode!==data.fromCode)openChat(data.fromCode);
-  }catch(e){toast('تعذر علينا نرد على المكالمة، جرب مرة ثانية.','err');endCall()}
+  }catch(e){toast('تعذر الرد على المكالمة، حاول مرة أخرى.','err');endCall()}
 }
 function toggleMic(){
   if(!localStream)return;
@@ -820,7 +820,7 @@ function toggleMic(){
 }
 async function toggleCam(){
   if(!localStream)return;
-  if(screenSharing){toast('وقّف مشاركة الشاشة أول.','err');return}
+  if(screenSharing){toast('أوقف مشاركة الشاشة أولًا.','err');return}
   var vTracks=localStream.getVideoTracks();
   if(vTracks.length===0){
     try{
@@ -852,7 +852,7 @@ async function switchCallCamera(){
     localStream.addTrack(newVt);
     if(pc){var sender=pc.getSenders().find(function(s){return s.track&&s.track.kind==='video'})||pc.getSenders().find(function(s){return !s.track});if(sender)await sender.replaceTrack(newVt)}
     camOff=false;setupLocalVideoPreview();renderActiveCallControls();
-  }catch(e){toast('تعذر علينا نقلب الكاميرا.','err')}
+  }catch(e){toast('تعذر قلب الكاميرا.','err')}
 }
 /* Screen sharing in a one-to-one call. Browsers allow it on computers only (phones can watch it,
    not send it). The screen goes out on the call's video line, so the other side needs nothing new. */
@@ -865,10 +865,10 @@ function canShareScreen(){
 async function toggleScreenShare(){
   if(screenSharing){await stopScreenShare();return}
   if(!pc||!localStream||!callConnected){toast('ابدأ المكالمة أول، وبعدها شارك الشاشة.','err');return}
-  if(!canShareScreen()){toast('مشاركة الشاشة تشتغل من الكمبيوتر بس. من الجوال تقدر تشوفها إذا صاحبك شاركها.','err');return}
+  if(!canShareScreen()){toast('مشاركة الشاشة تعمل من الكمبيوتر فقط. ومن الهاتف يمكنك مشاهدتها إذا شاركها صديقك.','err');return}
   var ds;
   try{ds=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false})}
-  catch(e){if(e&&e.name!=='NotAllowedError'&&e.name!=='AbortError')toast('تعذر علينا نشارك الشاشة.','err');return}
+  catch(e){if(e&&e.name!=='NotAllowedError'&&e.name!=='AbortError')toast('تعذرت مشاركة الشاشة.','err');return}
   var st=ds.getVideoTracks()[0];if(!st)return;
   if(!pc||!inCall){st.stop();return}
   try{st.contentHint='detail'}catch(e){}
@@ -881,13 +881,13 @@ async function toggleScreenShare(){
       var offer=await pc.createOffer();await pc.setLocalDescription(offer);
       sendSigTo(activeCallPeerCode,{type:'offer_renego',sdp:offer});
     }
-  }catch(e){st.stop();screenSender=null;toast('تعذر علينا نشارك الشاشة.','err');return}
+  }catch(e){st.stop();screenSender=null;toast('تعذرت مشاركة الشاشة.','err');return}
   screenTrack=st;screenSharing=true;
   st.onended=function(){if(screenSharing&&screenTrack===st)stopScreenShare()};
   var lv=$('localVideo');lv.srcObject=new MediaStream([st]);lv.classList.add('on','screen');
   sendSigTo(activeCallPeerCode,{type:'cam_state',camOn:true,screen:true});
   renderActiveCallControls();
-  toast('صاحبك يشوف شاشتك الحين.','ok');
+  toast('صديقك يرى شاشتك الآن.','ok');
 }
 async function stopScreenShare(silent){
   if(!screenSharing&&!screenTrack)return;
@@ -906,10 +906,10 @@ function ctrlBtnHTML(cls,onclick,icon,label){
   return '<div class="ctrl-wrap"><button type="button" class="ctrl-btn '+cls+'" onclick="'+onclick+'" aria-label="'+label+'">'+icon+'</button><span class="ctrl-lbl">'+label+'</span></div>';
 }
 function renderActiveCallControls(){
-  var html=ctrlBtnHTML(micMuted?'off':'','toggleMic()',micMuted?SVG_MIC_OFF:SVG_MIC,micMuted?'المايك مقفل':'كتم المايك');
+  var html=ctrlBtnHTML(micMuted?'off':'','toggleMic()',micMuted?SVG_MIC_OFF:SVG_MIC,micMuted?'المايك مغلق':'كتم المايك');
   html+=ctrlBtnHTML(camOff?'off':'','toggleCam()',camOff?SVG_CAM_OFF:SVG_CAM,camOff?'شغّل الكاميرا':'الكاميرا');
   if(isVideoCall&&!camOff&&!screenSharing)html+=ctrlBtnHTML('','switchCallCamera()',ic('flip'),'اقلب');
-  if(canShareScreen()&&callConnected)html+=ctrlBtnHTML(screenSharing?'on':'','toggleScreenShare()',ic('screen'),screenSharing?'وقّف المشاركة':'شارك الشاشة');
+  if(canShareScreen()&&callConnected)html+=ctrlBtnHTML(screenSharing?'on':'','toggleScreenShare()',ic('screen'),screenSharing?'أوقف المشاركة':'شارك الشاشة');
   html+=ctrlBtnHTML('','minimizeOneToOneCall()',ic('chat'),'فتح الدردشة');
   html+=ctrlBtnHTML('hang','endCall()',SVG_HANGUP,'إنهاء');
   $('callActs').innerHTML=html;

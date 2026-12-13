@@ -37,7 +37,7 @@ async function addFriendByEmail(){
   setBusy(btn,true,'جارٍ البحث…');
   try{
     var r=await db.rpc('find_account_by_email',{p_email:em});
-    if(r.error){m.textContent=isTooMany(r)?'حاولت كثير خلال وقت قصير. انتظر شوي وجرب مرة ثانية.':'تعذر الاتصال بالشبكة، يرجى المحاولة مرة أخرى.';return}
+    if(r.error){m.textContent=isTooMany(r)?'حاولت كثيرًا خلال وقت قصير. انتظر قليلًا وحاول مرة أخرى.':'تعذر الاتصال بالشبكة، يرجى المحاولة مرة أخرى.';return}
     r.data=(r.data||[])[0]||null;
     if(!r.data){
       m.textContent='لم يتم العثور على حساب بهذا البريد الإلكتروني أو لم يضف بريد إلكتروني في حسابه.';
@@ -55,7 +55,7 @@ async function addFriendByEmail(){
     recentSelfAdds[c]=Date.now();
     myFriends=nf;
     var u1=await db.rpc('add_friend',{p_code:c});
-    if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent=isTooMany(u1)?'حاولت كثير خلال وقت قصير. انتظر شوي وجرب مرة ثانية.':'تعذر إتمام الإضافة، يرجى المحاولة مرة أخرى.';return}
+    if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent=isTooMany(u1)?'حاولت كثيرًا خلال وقت قصير. انتظر قليلًا وحاول مرة أخرى.':'تعذر إتمام الإضافة، يرجى المحاولة مرة أخرى.';return}
     rememberAccount(targetAcc);
     $('i-fe-add').value='';
     var nm=targetAcc.name||targetAcc.user;
@@ -84,11 +84,11 @@ async function startQrScanner(){
       $('qrCamWrap').classList.remove('hidden');
       $('btnStartQrCam').classList.add('hidden');
       $('btnStopQrCam').classList.remove('hidden');
-      m.textContent='وجّه الكاميرا على المربع اللي في جوال قريبك…';
+      m.textContent='وجّه الكاميرا إلى المربع الظاهر في هاتف قريبك…';
       tickQrScan();
     }catch(e){
       m.className='msg';
-      m.textContent='الكاميرا ما فتحت. تقدر تختار صورة المربع من الاستوديو أو تكتب الكود بيدك.';
+      m.textContent='لم تُفتح الكاميرا. يمكنك اختيار صورة المربع من الاستوديو أو كتابة الكود بنفسك.';
       if(e&&e.name==='NotAllowedError')showPermissionHelp('cam');
     }
   });
@@ -130,7 +130,7 @@ function scanQrFromFile(input){
         var imgData=ctx.getImageData(0,0,canvas.width,canvas.height);
         var codeObj=window.jsQR&&window.jsQR(imgData.data,imgData.width,imgData.height,{inversionAttempts:'attemptBoth'});
         if(codeObj&&codeObj.data){$('i-fc').value=extractFriendCode(codeObj.data);switchAddFriendMode('code');addFriend()}
-        else{m.className='msg';m.textContent='الصورة مو واضحة. جرب صورة أوضح أو اكتب الكود بيدك.'}
+        else{m.className='msg';m.textContent='الصورة غير واضحة. جرّب صورة أوضح أو اكتب الكود بنفسك.'}
       };
       img.src=ev.target.result;
     };
@@ -140,7 +140,7 @@ function scanQrFromFile(input){
 async function addFriend(){
   var c=extractFriendCode($('i-fc').value),m=$('m-friend'),btn=$('btnAddFriend');
   m.className='msg';m.textContent='';
-  if(!c){m.textContent='اكتب كود الشخص أول، أو صوّر المربع بالكاميرا.';return}
+  if(!c){m.textContent='اكتب كود الشخص أولًا، أو صوّر المربع بالكاميرا.';return}
   if(!me)return;
   if(c===me.code){m.textContent='هذا كودك أنت! اكتب كود قريبك.';return}
   var openAfter=openChatAfterAdd;openChatAfterAdd=false;
@@ -154,7 +154,7 @@ async function addFriend(){
     recentSelfAdds[c]=Date.now();
     myFriends=nf;
     var u1=await db.rpc('add_friend',{p_code:c});
-    if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent=isTooMany(u1)?'حاولت كثير خلال وقت قصير. انتظر شوي وجرب مرة ثانية.':'لم تتم الإضافة، جرب مرة ثانية.';return}
+    if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent=isTooMany(u1)?'حاولت كثيرًا خلال وقت قصير. انتظر قليلًا وحاول مرة أخرى.':'لم تتم الإضافة، حاول مرة أخرى.';return}
     var added=Array.isArray(u1.data)?u1.data[0]:u1.data;
     if(!added){myFriends=myFriends.filter(function(x){return x!==c});delete recentSelfAdds[c];m.textContent='لم نعثر على أحد بهذا الكود. تأكد من الحروف والأرقام (مثال: FAM-AB12C).';return}
     var r={data:added};
@@ -165,8 +165,8 @@ async function addFriend(){
     await loadNames();await loadChatMeta();refreshAllViews();
     setTimeout(function(){
       closeAddFriendModal();m.textContent='';
-      if(openAfter){openChat(c);toast('صرت عند '+nm+' 🎉 ابدأ بالسلام','ok',{ms:4500});return}
-      toast('صار '+nm+' عندك 🎉','ok',{action:'دردش',onAction:function(){openChat(c)}});
+      if(openAfter){openChat(c);toast('أصبحت عند '+nm+' 🎉 ابدأ بالسلام','ok',{ms:4500});return}
+      toast('أُضيف '+nm+' عندك 🎉','ok',{action:'دردش',onAction:function(){openChat(c)}});
     },700);
   }finally{setBusy(btn,false)}
 }
@@ -248,20 +248,20 @@ function callFromProfile(video){var c=selectedProfileCode;closeFriendModal();if(
 async function deleteFriendFromProfile(){
   var c=selectedProfileCode;if(!c)return;
   var fname=namesByCode[c]||'هذا الشخص';
-  var ok=await uiConfirm('حذف '+fname+'؟','بينحذف من قائمتك وأنت من قائمته. الرسائل القديمة تبقى.','احذفه',true,'trash');
+  var ok=await uiConfirm('حذف '+fname+'؟','سيُحذف من قائمتك وتُحذف أنت من قائمته. الرسائل القديمة تبقى.','احذفه',true,'trash');
   if(!ok)return;
   var nf=myFriends.filter(function(x){return x!==c});
   var r1=await db.rpc('remove_friend',{p_code:c});
-  if(r1.error){toast('لم يتم الحذف، جرب مرة ثانية.','err');return}
+  if(r1.error){toast('لم يتم الحذف، حاول مرة أخرى.','err');return}
   myFriends=nf;
   closeFriendModal();
   if(activeFCode===c)closeChat();
   refreshAllViews();
-  toast('انحذف '+fname+' من قائمتك','ok');
+  toast('حُذف '+fname+' من قائمتك','ok');
 }
 
 /* =========================================================
-   «أضف اللي جنبي»: two phones side by side, a 4-digit number,
+   «أضف من بجانبي»: two phones side by side, a 4-digit number,
    one types the other's number and the other says yes.
    ========================================================= */
 var nearTimer=null,nearPinNow='',nearBusy=false,nearSeen={},nearDoneFor=null,nearOutKey='';
@@ -285,7 +285,7 @@ async function nearRestart(){
   try{r=await db.rpc('nearby_start')}catch(e){r={error:e}}
   if(r.error||!r.data){
     $('nearPin').textContent='····';
-    $('nearLeft').textContent='ما قدرنا نجيب رقم، تأكد من النت وجرب مرة ثانية.';
+    $('nearLeft').textContent='لم نستطع جلب رقم، تأكد من الإنترنت وحاول مرة أخرى.';
     return false;
   }
   nearPinNow=String(r.data);
@@ -315,7 +315,7 @@ async function nearPoll(){
       if(!s.out||s.out.state!=='wait'){await nearRestart();return}
     }
     if(s.pin&&s.pin!=='----'&&s.pin!==nearPinNow){nearPinNow=s.pin;$('nearPin').textContent=s.pin}
-    $('nearLeft').textContent=s.left>0?('الرقم يشتغل '+Math.ceil(s.left/60)+' دقايق'):'';
+    $('nearLeft').textContent=s.left>0?('الرقم صالح '+Math.ceil(s.left/60)+' دقائق'):'';
     if(s.out&&s.out.state==='done'){nearFinish(s.out);return}
     nearRender(s.incoming||[],s.out||null);
   }finally{nearBusy=false}
@@ -325,15 +325,15 @@ function nearRender(incoming,out){
   incoming.forEach(function(p){
     if(myFriends.indexOf(p.code)>=0&&!nearSeen[p.code]){nearSeen[p.code]=1;nearAnswer(p.code,true,null);return}
     h+='<div class="near-card">'+nearAvatarHTML(p)
-      +'<div class="near-txt"><b>'+esc(p.name||'شخص')+'</b><span>يبي يضيفك. هذا اللي جنبك؟</span></div>'
-      +'<div class="near-acts"><button type="button" class="m-btn sm" onclick="nearAnswer('+jsq(p.code)+',true,this)">إيه، أضفه</button>'
+      +'<div class="near-txt"><b>'+esc(p.name||'شخص')+'</b><span>يريد أن يضيفك. هل هو الشخص الذي بجانبك؟</span></div>'
+      +'<div class="near-acts"><button type="button" class="m-btn sm" onclick="nearAnswer('+jsq(p.code)+',true,this)">نعم، أضفه</button>'
       +'<button type="button" class="m-btn tonal sm" onclick="nearAnswer('+jsq(p.code)+',false,this)">لا</button></div></div>';
   });
   if(out){
     if(out.state==='wait')h+='<div class="near-card wait">'+nearAvatarHTML(out)
-      +'<div class="near-txt"><b>'+esc(out.name||'شخص')+'</b><span>ننتظره يوافق من جواله…</span></div></div>';
+      +'<div class="near-txt"><b>'+esc(out.name||'شخص')+'</b><span>ننتظر موافقته من هاتفه…</span></div></div>';
     else if(out.state==='declined')h+='<div class="near-card no">'+nearAvatarHTML(out)
-      +'<div class="near-txt"><b>'+esc(out.name||'شخص')+'</b><span>ما وافق. تأكد إنك كتبت رقم الشخص الصح.</span></div></div>';
+      +'<div class="near-txt"><b>'+esc(out.name||'شخص')+'</b><span>لم يوافق. تأكد أنك كتبت الرقم الصحيح للشخص.</span></div></div>';
   }
   var key=h;
   if(key!==nearOutKey){nearOutKey=key;$('nearList').innerHTML=h}
@@ -341,20 +341,20 @@ function nearRender(incoming,out){
 async function nearPick(){
   var v=normDigits($('i-near').value||'').replace(/\D/g,''),m=$('m-friend'),btn=$('btnNearPick');
   m.className='msg';m.textContent='';
-  if(v.length!==4){m.textContent='اكتب الرقم اللي في جوال اللي جنبك (٤ أرقام).';return}
+  if(v.length!==4){m.textContent='اكتب الرقم الظاهر في هاتف الشخص الذي بجانبك (٤ أرقام).';return}
   setBusy(btn,true,'ندوّره…');
   try{
     var r;try{r=await db.rpc('nearby_pick',{p_pin:v})}catch(e){r={error:e}}
-    if(r.error||!r.data){m.textContent='ما قدرنا نوصل، تأكد من النت وجرب مرة ثانية.';return}
+    if(r.error||!r.data){m.textContent='لم نستطع الوصول، تأكد من الإنترنت وحاول مرة أخرى.';return}
     var st=r.data.state;
-    if(st==='self'){m.textContent='هذا رقمك أنت! اكتب الرقم اللي في جوال اللي جنبك.';return}
-    if(st==='none'){m.textContent='ما لقينا أحد بهذا الرقم. تأكد إنه فاتح «أضف اللي جنبي» وإن الرقم صح.';return}
-    if(st==='too_many'){m.textContent='جربت أرقام كثير. انتظر شوي وجرب بعدين.';return}
-    if(st==='expired'){await nearRestart();m.textContent='تجدد رقمك. اكتب رقمه مرة ثانية.';return}
+    if(st==='self'){m.textContent='هذا رقمك أنت! اكتب الرقم الظاهر في هاتف الشخص الذي بجانبك.';return}
+    if(st==='none'){m.textContent='لم نجد أحدًا بهذا الرقم. تأكد أنه فتح «أضف من بجانبي» وأن الرقم صحيح.';return}
+    if(st==='too_many'){m.textContent='جربت أرقامًا كثيرة. انتظر قليلًا وحاول لاحقًا.';return}
+    if(st==='expired'){await nearRestart();m.textContent='تجدد رقمك. اكتب رقمه مرة أخرى.';return}
     $('i-near').value='';
     if(st==='done'){nearFinish(r.data.person);return}
     if(st==='wait'){
-      m.className='msg ok';m.textContent='تمام! الحين خلّ '+(r.data.person&&r.data.person.name||'اللي جنبك')+' يوافق من جواله.';
+      m.className='msg ok';m.textContent='تم! الآن اطلب من '+(r.data.person&&r.data.person.name||'الشخص الذي بجانبك')+' أن يوافق من هاتفه.';
       nearRender([],{code:r.data.person.code,name:r.data.person.name,avatar_url:r.data.person.avatar_url,state:'wait'});
     }
   }finally{setBusy(btn,false)}
@@ -363,7 +363,7 @@ async function nearAnswer(code,yes,btn){
   if(btn)setBusy(btn,true,yes?'نضيفه…':'…');
   var r;try{r=await db.rpc('nearby_answer',{p_code:code,p_yes:!!yes})}catch(e){r={error:e}}
   if(btn)setBusy(btn,false);
-  if(r.error||!r.data){toast('ما قدرنا نوصل، جرب مرة ثانية.','err');return}
+  if(r.error||!r.data){toast('لم نستطع الوصول، حاول مرة أخرى.','err');return}
   if(r.data.state==='done'){nearFinish(r.data.person);return}
   var card=btn&&btn.closest&&btn.closest('.near-card');if(card)card.remove();
   nearOutKey=null;nearPoll();
@@ -377,5 +377,5 @@ async function nearFinish(p){
   try{await loadNames();await loadChatMeta();refreshAllViews()}catch(e){}
   closeAddFriendModal();
   openChat(c);
-  toast('صار '+nm+' عندك 🎉 ابدأ بالسلام','ok',{ms:4500});
+  toast('أُضيف '+nm+' عندك 🎉 ابدأ بالسلام','ok',{ms:4500});
 }

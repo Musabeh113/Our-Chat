@@ -5,7 +5,7 @@
    passes, and a cleanup removes it and its file from the server. */
 var chatTimerSec={};
 var TIMER_OPTS=[
-  {s:0,t:'بدون حذف',d:'الرسائل تبقى مثل ما هي'},
+  {s:0,t:'بدون حذف',d:'تبقى الرسائل كما هي'},
   {s:86400,t:'بعد يوم',d:'كل رسالة جديدة تختفي بعد ٢٤ ساعة'},
   {s:604800,t:'بعد أسبوع',d:'كل رسالة جديدة تختفي بعد ٧ أيام'}
 ];
@@ -54,8 +54,8 @@ function openTimerPicker(){
     return '<button type="button" class="timer-opt'+(o.s===cur?' on':'')+'"'+(can?' onclick="pickTimer('+o.s+')"':' disabled')+'>'
       +'<span class="to-dot"></span><span class="to-txt"><b>'+esc(o.t)+'</b><small>'+esc(o.d)+'</small></span></button>';
   }).join('');
-  $('timerNote').textContent=!can?'بس صاحب المجموعة يقدر يغيرها.'
-    :(activeIsGroup?'يتغير للكل في المجموعة، وتطلع لهم رسالة صغيرة إنك غيرته.':'يتغير للطرفين، وتطلع رسالة صغيرة في المحادثة.');
+  $('timerNote').textContent=!can?'صاحب المجموعة فقط يستطيع تغييرها.'
+    :(activeIsGroup?'يتغير للجميع في المجموعة، وتظهر لهم رسالة صغيرة بأنك غيّرته.':'يتغير للطرفين، وتظهر رسالة صغيرة في المحادثة.');
   showModal('timerModal');
 }
 async function pickTimer(s){
@@ -69,16 +69,16 @@ async function pickTimer(s){
   if(r.error){
     chatTimerSec[chat]=prev;if(activeChat===chat)renderTimerUi();
     var m=String((r.error&&(r.error.message||r.error))||'');
-    toast(isTooMany(r)?'غيرتها كثير خلال وقت قصير. جرب بعد شوي.'
-      :(/not_friends/.test(m)?'لازم يكون من أصحابك عشان تغيرها.':'ما قدرت أغيرها، جرب مرة ثانية.'),'err');
+    toast(isTooMany(r)?'غيّرتها كثيرًا خلال وقت قصير. حاول بعد قليل.'
+      :(/not_friends/.test(m)?'يجب أن يكون من أصحابك لكي تغيّرها.':'لم أستطع تغييرها، حاول مرة أخرى.'),'err');
     return;
   }
-  toast(s?('صارت الرسائل الجديدة تختفي بعد '+timerLabel(s)):'طفّيت الرسائل المختفية','ok');
+  toast(s?('أصبحت الرسائل الجديدة تختفي بعد '+timerLabel(s)):'أطفأت الرسائل المختفية','ok');
 }
 function timerLogText(x){
   var s=parseInt(x&&x.text,10)||0,mine=!!(me&&x&&x.from_user===me.user);
   var who=mine?'أنت':(namesByUser[x.from_user]||x.from_user||'');
-  if(!s)return who+' '+(mine?'طفّيت':'طفّى')+' الرسائل المختفية';
+  if(!s)return who+' '+(mine?'طفّيت':'أطفأ')+' الرسائل المختفية';
   return who+' '+(mine?'شغّلت':'شغّل')+' الرسائل المختفية: الجديدة تختفي بعد '+timerLabel(s);
 }
 function timerLogHTML(x){
