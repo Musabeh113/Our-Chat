@@ -305,6 +305,8 @@ function callInfo(m){
   else short=(video?'مكالمة فيديو':'مكالمة صوتية')+(detail?' ('+detail+')':'');
   return {group:group,video:video,missed:missed&&!mine,detail:detail,who:who,short:short,mine:mine};
 }
+/* A preview that shows someone's own words stays as they wrote it in every language. */
+function previewIsUser(m){var t=(m&&m.msg_type)||'text';return t==='text'||t==='story_reply'||!!(m&&m.text&&(t==='image'||t==='video'||t==='file'))}
 function previewOf(m,isGroup){
   if(!m)return '';
   var t=m.msg_type||'text',txt=String(m.text||''),s;
@@ -430,12 +432,13 @@ function chatItemHTML(it){
     av='<img src="'+esc(getAvatar(it.id))+'" alt=""'+fallbackAvatarAttr(it.name,it.id,false)+'>';
     var st=formatPresence(it.id);
     if(st.online)dot='<span class="av-dot" title="متصل الآن"></span>';
-    if(it.meta)prev=esc(previewOf(it.meta,false));
+    if(it.meta){prev=esc(previewOf(it.meta,false));if(previewIsUser(it.meta))prevCls+=' noi18n'}
     else{prev=st.online?'متصل الآن، سلّم عليه 👋':'اضغط وابدأ الدردشة';prevCls=st.online?' online':''}
     onclick='openChat('+jsq(it.id)+')';
   }else{
     sq=' sq';
     av='<img src="'+esc(groupAvatar(it.g))+'" alt="">';
+    if(it.meta&&previewIsUser(it.meta))prevCls+=' noi18n';
     prev=it.meta?esc(previewOf(it.meta,true)):(arDigits((it.g.members||[]).length)+' أشخاص في المجموعة');
     if(it.g.is_temp)tag='<span class="ci-tag">⏳ '+esc(formatRemainingTime(it.g.expires_at))+'</span>';
     onclick='openGroup('+jsq(it.id)+')';
@@ -602,7 +605,7 @@ function formatPresence(code){
   }
   var dd=dayDiff(iso);
   if(dd===1)return {text:'آخر ظهور أمس '+fmtTime(iso),online:false};
-  try{return {text:'آخر ظهور '+new Date(ts).toLocaleDateString('ar-EG',{month:'short',day:'numeric'}),online:false}}
+  try{return {text:'آخر ظهور '+new Date(ts).toLocaleDateString(uiLocale(),{month:'short',day:'numeric'}),online:false}}
   catch(e){return {text:'غير متصل',online:false}}
 }
 var serverClockOffset=0,refreshMeTimer=null;

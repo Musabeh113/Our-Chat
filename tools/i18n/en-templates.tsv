@@ -1,0 +1,194 @@
+روبوت {n}	Robot {1}
+البرنامج المختار: {s}	Chosen program: {1}
+بدء اللعب ({n} لاعبين) وإرسال الدعوات	Start playing ({1} players) and send the invites
+دعوة لعبة {s} من {s}	{1t} game invite from {2}
+تم إرسال الدعوات إلى {n} أصدقاء! ابدأ اللعب الآن ✓	Invites sent to {1} friends! Start playing now ✓
+{s} قبل تحديك في {s} 🎮	{1} accepted your challenge in {2t} 🎮
+تم إرسال مشاركة {s} إلى {s} ✓	{1t} share sent to {2} ✓
+جارٍ الرنين على {s}…	Ringing {1}…
+لديه دقيقة واحدة للرد على دعوة {s}، وإذا لم يرد عليك المحاولة مرة أخرى.	They have one minute to answer the {1t} invite; if they don't answer, try again.
+انتهت الدقيقة ولم يرد {s}؛ يمكنك إرسال الدعوة مرة أخرى.	The minute ended and {1} didn't answer; you can send the invite again.
+فاتتك دعوة لعب {s} من {s}	You missed a {1t} invite from {2}
+{s} قبل تحديك 🎮	{1} accepted your challenge 🎮
+دعوة لعبة {s}	{1t} game invite
+جاهز يلعب معك {s} الحين. تبدأون؟	{1t} is ready to play with you now. Start?
+{s} يدعوك للعب {s}. هل تريد القبول؟	{1} invites you to play {2t}. Accept?
+فاتتك دعوة لعب من {s}	You missed a game invite from {1}
+{s} انضم إلى اللعبة ✓	{1} joined the game ✓
+إكس أو ضد الروبوت ({s})	X O against the robot ({1t})
+إكس أو مع {s}	X O with {1}
+رمزك: {s} | الصديق: {s}	Your symbol: {1} | Friend: {2}
+دورك ({s})	Your turn ({1})
+بانتظار دور الخصم ({n})…	Waiting for the opponent's turn ({1})…
+مبروك! فزت ({s}) 🎉	Congrats! You won ({1}) 🎉
+فاز الخصم ({s})	The opponent won ({1})
+السلم والثعبان ({n} لاعبين — {s})	Snakes and ladders ({1} players — {2t})
+السلم والثعبان ({n} لاعبين)	Snakes and ladders ({1} players)
+(مربع {n} • {n} رمية)	(square {1} • {2} rolls)
+دور {s}…	{1}'s turn…
+ — سلم! صعود إلى {n} 🪜	 — Ladder! Up to {1} 🪜
+ — ثعبان! نزول إلى {n} 🐍	 — Snake! Down to {1} 🐍
+أحسنت! وصلت إلى ١٠٠ في {n} رمية 🎉	Well done! You reached 100 in {1} rolls 🎉
+وصل {s} إلى ١٠٠ وفاز!	{1} reached 100 and won!
+غادر {s} — تستمر اللعبة بين الباقين	{1} left — the game goes on with the rest
+غادر {s} — مبروك! فزت بالانسحاب 🎉	{1} left — Congrats! You won by forfeit 🎉
+أونو ({n} لاعبين — {s})	UNO ({1} players — {2t})
+أونو ({n} لاعبين)	UNO ({1} players)
+{n} لاعبين	{1} players
+فاز {s} في أونو!	{1} won UNO!
+{s}: أونو! 🃏	{1}: UNO! 🃏
+غادر {s} أونو.	{1} left UNO.
+الشطرنج ضد الروبوت ({s})	Chess against the robot ({1t})
+الشطرنج مع {s}	Chess with {1}
+سودوكو ({s})	Sudoku ({1t})
+الأخطاء: {n}	Mistakes: {1}
+مبروك! حللت لغز سودوكو بالكامل في {n} 🎉	Congrats! You solved the whole Sudoku in {1} 🎉
+خلصت مهمة اليوم: {s} ⭐	Today's mission done: {1t} ⭐
+🔥 كومبو ×{n} {s}	🔥 Combo ×{1} {2t}
+انتهى الوقت! تعادل بـ {n} نقطة 🤝	Time's up! A tie at {1} points 🤝
+انتهى الوقت! مبروك فزت بالمركز الأول ({n} نقطة) 🎉	Time's up! Congrats, you won first place ({1} points) 🎉
+انتهى الوقت! فاز {s} ({n} نقطة)	Time's up! {1} won ({2} points)
+بوم! 💣 +{n}	Boom! 💣 +{1}
+صاعقة! ⚡ +{n}	Lightning! ⚡ +{1}
+ كومبو ×{n} 🔥	 Combo ×{1} 🔥
+تصفير كامل للوحة! +{n} 💥	Full board clear! +{1} 💥
+تفجير رائع ({n} خطوط)! +{n} 🔥	Great blast ({1} lines)! +{2} 🔥
+تفجير خط! +{n} ✨	Line blast! +{1} ✨
+ (كومبو ×{n})	 (combo ×{1})
+كومبو ×{n}	Combo ×{1}
+الكومبو ×{n} باقي له {n} حركة. فجّر خط عشان يكبر 🔥	Combo ×{1} has {2} moves left. Clear a line to grow it 🔥
+ وأفضل نتيجة لك اليوم {n}	 and your best score today is {1}
+انتهت اللعبة! نتيجتك: {n} نقطة 🧱	Game over! Your score: {1} points 🧱
+الذاكرة فردي ({s}) 🧠	Memory solo ({1t}) 🧠
+الذاكرة ضد الروبوت ({s}) 🧠	Memory against the robot ({1t}) 🧠
+الذاكرة مع {s} 🧠	Memory with {1} 🧠
+• المحاولات: {n} • ⏱️ {n}	• Tries: {1} • ⏱️ {2}
+({n} زوج)	({1} pairs)
+مبروك! طابقت كل البطاقات في {n} 🎉	Congrats! You matched all the cards in {1} 🎉
+تعادل! ({n} - {n}) 🤝	Draw! ({1} - {2}) 🤝
+مبروك! فزت بـ {n} أزواج 🎉	Congrats! You won with {1} pairs 🎉
+فاز {s}!	{1} won!
+قبل {n} دقيقة	{1} min ago
+قبل {n} ساعات	{1} hours ago
+قبل {n} أيام	{1} days ago
+النتيجة لصالح {s}	The score favors {1}
+ وفتحت شكل القطع «{s}»	 and unlocked the "{1t}" piece look
+باقي {n} لـ«{s}»	{1} left to "{2t}"
+🎉 رقم قياسي جديد! كسرت رقمك ({n})	🎉 New record! You beat your record ({1})
+قربت وايد! باقي {n} نقطة وتكسر رقمك ({n}) 🔥	So close! {1} more points to beat your record ({2}) 🔥
+رقمك القياسي {n}. الجولة الجاية أحسن 💪	Your record is {1}. Next round will be better 💪
+ · باقي {n} نقطة لـ«{s}»	 · {1} points left to "{2t}"
+ترتيبك اليوم بين أصحابك: {n} من {n} · تحتاج {n} نقطة وتعدّي {s}	Your place today among friends: {1} of {2} · You need {3} points to pass {4}
+باقي {n} نقطة لـ«{s}». كل نقطة تجيبها تنحسب	{1} points left to "{2t}". Every point you get counts
+تحتاج ⭐ {n} نجمة لثيم «{s}»، ورصيدك ⭐ {n}	You need ⭐ {1} stars for the "{2t}" theme, and your balance is ⭐ {3}
+تبي ثيم «{s}»؟	Want the "{1t}" theme?
+هذا شكله الحين. بينخصم ⭐ {n} نجمة، والثيم يغيّر شكل التطبيق عندك أنت بس.	This is how it looks now. ⭐ {1} stars will be charged, and the theme changes how the app looks for you only.
+مبروك! ثيم «{s}» صار لك ✨	Congrats! The "{1t}" theme is yours ✨
+أضف {n} صديقاً	Add {1} friends
+فُز بـ {n} لعبة مع الأصدقاء	Win {1} games with friends
+فُز بـ {n} مباراة شطرنج ♞	Win {1} chess matches ♞
+فُز بـ {n} مباراة أونو 🃏	Win {1} UNO matches 🃏
+فُز بـ {n} تحدي بلوك بلاست مع الأصدقاء 🧱	Win {1} Block Blast challenges with friends 🧱
+فُز بـ {n} جولات في لعبة الذاكرة 🧠	Win {1} rounds of Memory 🧠
+انضم إلى {n} مجموعات	Join {1} groups
+اشترِ {n} ثيمات أو مميزات	Buy {1} themes or extras
+{n} جاهزة للاستلام	{1} ready to claim
+تحتاج ⭐ {n} نجمة لشراء "{s}" (رصيدك: ⭐ {n}). أنجز مهام أكثر!	You need ⭐ {1} stars to buy "{2t}" (your balance: ⭐ {3}). Finish more missions!
+شراء "{s}"؟	Buy "{1t}"?
+بينخصم ⭐ {n} نجمة من رصيدك، وإطارك بيبان لكل أصحابك.	⭐ {1} stars will be charged from your balance, and your frame will show to all your friends.
+مبروك! تم تفعيل "{s}" ✨	Congrats! "{1t}" is on ✨
+عرض المستلمة ({n})	Show claimed ({1})
+تم استلام ⭐ {n} نجمة بنجاح! 🎉	You claimed ⭐ {1} stars! 🎉
+شراء وتطبيق (⭐ {n})	Buy and apply (⭐ {1})
+رصيدك غير كافٍ! تحتاج ⭐ {n} نجمة (رصيدك: ⭐ {n}). أنجز مهام من جدول المهام.	Not enough balance! You need ⭐ {1} stars (your balance: ⭐ {2}). Finish missions from the missions list.
+تم تغيير لقب الصديق إلى "{s}" ✓ (-⭐ {n})	Friend's nickname changed to "{1}" ✓ (-⭐ {2})
+تم تعيين الصورة الخاصة للصديق ✓ (-⭐ {n})	Custom photo set for your friend ✓ (-⭐ {1})
+تم وضع {s} بجانب اسم الصديق ✓ (-⭐ {n})	{1} put next to your friend's name ✓ (-⭐ {2})
+شراء وتفعيل الإطار (⭐ {n})	Buy and turn on the frame (⭐ {1})
+سيتم خصم ⭐ {n} نجمة من رصيدك وتثبيت هذا الإطار حول صورتك ليظهر للجميع.	⭐ {1} stars will be charged from your balance, and this frame is set around your photo for everyone to see.
+مبروك! تم شراء وتفعيل إطارك الأونلاين ✨ (-⭐ {n})	Congrats! Your online frame was bought and turned on ✨ (-⭐ {1})
+{s} — الساعة {s}	{1} — at {2}
+🔔 تنبيه المُذكّر: {s}	🔔 Reminder: {1}
+تمام ✓ تم ضبط المُذكّر لتاريخ {s} الساعة {s}.	Done ✓ Reminder set for {1} at {2}.
+أهلاً {s}! أول خطوة: ادعُ أحد من أهلك أو أصحابك 👋	Hi {1}! First step: invite someone from your family or friends 👋
+{s} تحدّاك في {s}	{1} challenged you in {2t}
+{s} بدأ مكالمة جماعية	{1} started a group call
+💬 رد على الحالة: {s}	💬 Reply to the status: {1}
+أنت: {s}	You: {1}
+{n} أشخاص في المجموعة	{1} people in the group
+عائلتك المضافين ({n})	Your added family ({1})
+آخر ظهور قبل {n} دقائق	Last seen {1} min ago
+آخر ظهور قبل {n} دقيقة	Last seen {1} min ago
+آخر ظهور قبل {n} ساعات	Last seen {1} hours ago
+آخر ظهور قبل {n} ساعة	Last seen {1} hour ago
+آخر ظهور أمس {s}	Last seen yesterday {1t}
+آخر ظهور {s}	Last seen {1t}
+{s} أضافك عنده 🎉	{1} added you 🎉
+{s} مرات	{1} times
+فزت {s} على أصحابك	You won {1t} against your friends
+مجموع الفوز في الألعاب: {s}	Total game wins: {1}
+آخر نسخة: {n}	Last backup: {1}
+انحفظت نسخة من رسايلك ({n}) في جوجل درايف ✓	A backup of your messages ({1}) was saved in Google Drive ✓
+مكالمة جماعية: {s}	Group call: {1}
+في المكالمة: أنت و{n}{s}	In the call: you and {1}{2}
+{s} طلع من المكالمة	{1} left the call
+معك {n} بالصوت	{1} with you on voice
+دعوة لمجموعة: {s}	Group invite: {1}
+{s} يتصل على المجموعة الآن.	{1} is calling the group now.
+{s} أضافك للمجموعة ويرن عليك.	{1} added you to the group and is ringing you.
+{s} يتصل فيك	{1} is calling you
+فاتتك مكالمة من {s}	You missed a call from {1}
+انتهت المكالمة ({n})	Call ended ({1})
+رد على حالة {s}	Replied to {1}'s status
+⏳ مجموعة مؤقتة ({s})	⏳ Temporary group ({1t})
+ و{n} غيرهم	 and {1} more
+لم نعثر على {s}	We couldn't find {1}
+تأكد إن جهازك فيه {s} وإنه شغال، وجرب مرة ثانية.	Make sure your device has a {1t} and that it's on, then try again.
+{s} مشغول	{1} is busy
+{s} مستخدم في برنامج ثاني (مثل مكالمة أو تطبيق كاميرا). سكّره وجرب مرة ثانية.	The {1t} is being used by another app (like a call or a camera app). Close it and try again.
+ما نقدر نوصل لـ{s}	We can't reach the {1t}
+افتح التطبيق من رابط يبدأ بـ https لكي يشتغل {s}.	Open the app from a link that starts with https so the {1t} works.
+محتاجين إذن {s}	We need permission for the {1t}
+آخر تحديث: {s}	Last update: {1}
+هذا الاسم مأخوذ. جرّب اسم ثاني، مثلاً: {s} {n}{n}	This name is taken. Try another one, for example: {1} {2}{3}
+أرسلنا رقم من ٨ أرقام إلى {s}.	We sent an 8-digit number to {1}.
+تمت إضافة {s} بنجاح.	{1} was added.
+تمت إضافة {s} إلى قائمتك	{1} was added to your list
+تمت إضافة {s} ✓	{1} was added ✓
+صرت عند {s} 🎉 ابدأ بالسلام	You're now in {1}'s list 🎉 Say hello
+صار {s} عندك 🎉	{1} is now in your list 🎉
+الاسم الأصلي: {s}	Original name: {1}
+الكود: {s}	Code: {1}
+حذف {s}؟	Delete {1}?
+انحذف {s} من قائمتك	{1} was removed from your list
+الرقم يشتغل {n} دقايق	The number works for {1} minutes
+تمام! الحين خلّ {s} يوافق من جواله.	Great! Now have {1} accept from their phone.
+صار {s} عندك 🎉 ابدأ بالسلام	{1} is now in your list 🎉 Say hello
+انعملت مجموعة "{s}" ✓ أضف عائلتك فيها	Group "{1}" was created ✓ Add your family to it
+دعوة لمجموعة {s}	Invite to group {1}
+انضاف {s} للمجموعة ✓	{1} joined the group ✓
+تم إرسال الرنين إلى {s} ✓	Ringing sent to {1} ✓
+طرد {s}؟	Remove {1}?
+سيتم إخراج {s} من مجموعة "{s}".	{1} will be removed from the group "{2}".
+تم طرد {s} من المجموعة	{1} was removed from the group
+تطلع من "{s}"؟	Leave "{1}"?
+باقي {n} يوم	{1} days left
+باقي {n} س و{n} د	{1} h {2} min left
+باقي {n} د و{n} ث	{1} min {2} s left
+بانتظار موافقة صاحب مجموعة "{s}".	Waiting for the owner of group "{1}" to approve.
+دخلت المكالمة كضيف ({s}). إذا عندك حساب سجّل دخولك لكي يظهر اسمك.	You joined the call as a guest ({1}). If you have an account, sign in so your name shows.
+أهلاً! دخلت باسم {s}	Welcome! You joined as {1}
+{s} يريد يدخل	{1} wants to join
+{s} من مستخدمي Our chat فتح رابط مجموعة "{s}". تسمح له يدخل؟	{1}, an Our chat user, opened the link of group "{2}". Let them in?
+ضيف بدون حساب فتح رابط مجموعة "{s}". تسمح له يدخل؟	A guest without an account opened the link of group "{1}". Let them in?
+دخل {s} ✓	{1} joined ✓
+حان وقت إقامة صلاة {s}	It's time for the iqama of {1t} prayer
+حان وقت أذان {s}	It's time for the {1t} adhan
+الإقامة {s} 🕌	Iqama {1t} 🕌
+إقامة {s}	Iqama {1t}
+شوف حالتك ({n})	See your status ({1})
+قبل {n}	{1} ago
+شافها {n}	Seen by {1}
+الرسائل تختفي بعد {s}	Messages disappear after {1t}
+⏳ الرسائل الجديدة هنا تختفي بعد {s}	⏳ New messages here disappear after {1t}
+صارت الرسائل الجديدة تختفي بعد {s}	New messages now disappear after {1t}

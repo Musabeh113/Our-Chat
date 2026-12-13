@@ -12,7 +12,7 @@ function refreshBackupUI(){
   if(!driveBackupAvailable()){sec.classList.add('hidden');return}
   sec.classList.remove('hidden');
   var last=parseInt(lsGet(driveLastKey())||'0',10),st=$('backupStatus');
-  if(st)st.textContent=last?('آخر نسخة: '+arDigits(new Date(last).toLocaleString('ar',{dateStyle:'medium',timeStyle:'short'}))):'ما سويت نسخة للحين';
+  if(st)st.textContent=last?('آخر نسخة: '+arDigits(new Date(last).toLocaleString(uiLocale(),{dateStyle:'medium',timeStyle:'short'}))):'ما سويت نسخة للحين';
   loadGis().catch(function(){});
 }
 function loadGis(){
