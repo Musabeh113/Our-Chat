@@ -498,6 +498,9 @@ function msgHTML(x,cont,isNew){
   }else if(t==='voice'&&url){
     bcls+=' voice-bub';
     body=sender+voicePlayerHTML(x)+meta;
+  }else if(t==='poll'&&typeof pollOf==='function'&&pollOf(x)){
+    bcls+=' poll-bub';
+    body=pollBodyHTML(x,sender,meta);
   }else if(x._e2eFail){
     body=sender+'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
   }else{
@@ -728,6 +731,10 @@ function onMsgUpdate(row){
   msgRows[row.id]=row;
   var el=msgEl(row.id);if(!el)return;
   if((row.msg_type||'text')==='call'){el.outerHTML=callLogHTML(row);return}
+  if(old&&row.msg_type==='poll'&&(JSON.stringify(old.poll)!==JSON.stringify(row.poll)||JSON.stringify(old.poll_votes||{})!==JSON.stringify(row.poll_votes||{}))){
+    if(typeof pollBusy==='object'&&pollBusy[row.id])return;
+    el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);return;
+  }
   if(old&&old.text===row.text&&old.attachment_url===row.attachment_url){
     var mt=el.querySelector('.meta');
     if(mt&&me&&row.from_user===me.user){var t=mt.querySelector('.tick');if(t)t.outerHTML=tickHTML(row)}

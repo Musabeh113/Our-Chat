@@ -332,6 +332,7 @@ function previewOf(m,isGroup,html){
   else if(t==='call'){var info=callInfo(m);s=L((info.video?'🎥 ':'📞 ')+info.short)}
   else if(t==='timer')s=L('⏳ '+timerLogText(m));
   else if(t==='clear')s=L('🧹 '+clearLogText(m));
+  else if(t==='poll')s=L('📊 تصويت: ')+U(pollQuestion(m));
   else s=U(txt);
   if(t!=='call'&&t!=='timer'&&t!=='clear'){
     if(me&&m.from_user===me.user)s=L('أنت: ')+s;
