@@ -6,6 +6,8 @@ async function enter(){
   try{sess=(await db.auth.getSession()).data.session}catch(e){sess=null}
   if(!sess||(sess.user&&sess.user.is_anonymous)){lsDel('fu');showAuth();return}
   currentAccessToken=sess.access_token;
+  /* التحقق بخطوتين: إن كان الحساب محميًا نطلب كلمة المرور الإضافية قبل أي بيانات */
+  if(typeof tfaGate==='function'){var tg=await tfaGate(sess);if(tg!=='ok')return}
   r=await fetchMyAccount(sess.user.id);
   if(r.error){showSplashError('تعذر الاتصال بالإنترنت. تأكد من الشبكة واضغط (إعادة المحاولة).',function(){enter()});return}
   if(!r.data&&isGoogleUser(sess.user)){hideSplash();showGoogleNamePage(sess.user);return}
@@ -1141,7 +1143,7 @@ async function doDeleteAccount(btn){
   try{stop()}catch(e){}
   if(btn)btn.disabled=false;
   if(!r||!r.ok){
-    var why=(r&&r.error)==='no_session'?'انتهت جلستك. اخرج وادخل من جديد، ثم حاول.':'حدث خطأ ولم يُحذف الحساب. حاول مرة أخرى بعد قليل.';
+    var er=r&&r.error,why=er==='no_session'?'انتهت جلستك. اخرج وادخل من جديد، ثم حاول.':er==='tfa_required'?'هذا الجهاز لم يُدخل كلمة المرور الإضافية بعد. اخرج وادخل من جديد بها، ثم حاول.':'حدث خطأ ولم يُحذف الحساب. حاول مرة أخرى بعد قليل.';
     uiAlert('لم يُحذف الحساب',why);return;
   }
   lsDel('sec_reminders_'+user);

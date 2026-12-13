@@ -1104,3 +1104,7 @@ html:not(.rocket) .sc-live{animation:scPulse 1.6s ease-in-out infinite}
 .dev-ic{font-size:calc(22px*var(--fs));flex:0 0 auto}
 .dev-this{display:inline-block;font-size:calc(11.5px*var(--fs));font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:1px 8px;margin-inline-start:6px}
 html.app-locked body{overflow:hidden}
+/* التحقق بخطوتين */
+.tfa-ic{font-size:44px;text-align:center;margin:4px 0 2px}
+#pg-tfa .look-hint{margin:6px 2px}
+.look-hint.warn{color:var(--danger,#d33);font-weight:600}

@@ -292,7 +292,209 @@ async function renderSecurity(){
   if(br){var av=c?await bioAvailable():false;br.classList.toggle('hidden',!av);if(bt)bt.checked=!!(c&&c.bio)}
 }
 function openSecurityTab(){
-  renderSecurity();loadMyDevices();
+  renderSecurity();renderTfa();loadMyDevices();
   if(typeof renderE2ESettings==='function')renderE2ESettings();
   if(typeof renderBlockedList==='function')renderBlockedList();
+}
+
+/* ---------- التحقق بخطوتين: كلمة مرور إضافية ----------
+   تُطلب عند الدخول من جهاز جديد. لا نرسل كلمة المرور نفسها: نرسل بصمتها (PBKDF2 في الجهاز)،
+   والخادم يحفظ bcrypt لتلك البصمة. قبل إدخالها لا يرى الجهاز الجديد أي بيانات من حسابك. */
+var TFA_ITER=150000,TFA_MIN=6,_tfaState=null,_tfaUid='',_tfaWait=null;
+async function _tfaPre(pass,uid){
+  var S=crypto.subtle,p=String(typeof normDigits==='function'?normDigits(pass):pass);
+  var k=await S.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
+  var bits=await S.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('ourchat-tfa|'+uid),iterations:TFA_ITER},k,256);
+  return _b64e(new Uint8Array(bits));
+}
+async function _tfaMyUid(){
+  if(_tfaUid)return _tfaUid;
+  try{var s=(await db.auth.getSession()).data.session;if(s&&s.user)_tfaUid=s.user.id}catch(e){}
+  return _tfaUid;
+}
+async function tfaStatus(){
+  try{var r=await db.rpc('tfa_status');if(r.error)return null;_tfaState=r.data||{on:false,ok:true};return _tfaState}catch(e){return null}
+}
+function _tfaDate(iso){
+  var d=new Date(iso);if(!isFinite(d.getTime()))return '';
+  try{return d.toLocaleString(typeof uiLocale==='function'?uiLocale():'ar-AE',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})}catch(e){return d.toLocaleString()}
+}
+function _tfaWaitTxt(sec){
+  sec=Math.max(1,sec|0);
+  if(sec<120)return 'حاولت كثيرًا. حاول بعد '+sec+' ثانية.';
+  if(sec<7200)return 'حاولت كثيرًا. حاول بعد '+Math.ceil(sec/60)+' دقيقة.';
+  return 'حاولت كثيرًا. حاول بعد '+Math.ceil(sec/3600)+' ساعة.';
+}
+
+/* عند الدخول: إن كان الحساب محميًا ولم تُدخل كلمة المرور في هذا الجهاز، نطلبها قبل أي شيء */
+async function tfaGate(sess){
+  _tfaUid=sess&&sess.user?sess.user.id:'';
+  var st=await tfaStatus();
+  if(!st||!st.on)return 'ok';
+  if(st.ok){if(st.reset_at)setTimeout(tfaCheckReset,2500);return 'ok'}
+  return new Promise(function(res){_tfaWait=res;showTfaPage(st)});
+}
+function showTfaPage(st){
+  if(typeof hideSplash==='function')hideSplash();
+  $('auth').style.display='';$('app').classList.remove('on');
+  pg('tfa');
+  var h=$('tfaHint');if(h){h.textContent=st&&st.hint?'التلميح: '+st.hint:'';h.classList.toggle('hidden',!(st&&st.hint))}
+  var m=$('m-tfa');if(m){m.className='msg';m.textContent=st&&st.wait?_tfaWaitTxt(st.wait):''}
+  _tfaResetLine(st);
+}
+function _tfaResetLine(st){
+  var el=$('tfaResetInfo');if(!el)return;
+  var at=st&&st.reset_at;
+  if(!at){el.classList.add('hidden');el.textContent='';return}
+  var due=new Date(at).getTime()<=Date.now();
+  el.textContent=due?'انتهت مدة الانتظار. تستطيع الآن إلغاء كلمة المرور الإضافية والدخول.':'طلبت إلغاء كلمة المرور الإضافية، وتُلغى في '+_tfaDate(at)+'.';
+  el.classList.remove('hidden');
+}
+async function tfaSubmit(btn){
+  var inp=$('i-tfa'),m=$('m-tfa'),v=inp?inp.value:'';
+  m.className='msg';m.textContent='';
+  if(!v){m.textContent='اكتب كلمة المرور الإضافية.';if(inp)inp.focus();return}
+  setBusy(btn,true,'لحظة…');
+  try{
+    var pre=await _tfaPre(v,await _tfaMyUid());
+    var r=await db.rpc('tfa_verify',{p_pass:pre});
+    if(r.error){m.textContent='تعذر الاتصال بالإنترنت. تأكد من الشبكة وحاول مرة أخرى.';return}
+    var d=r.data||{};
+    if(d.ok){if(inp)inp.value='';var w=_tfaWait;_tfaWait=null;if(w)w('ok');return}
+    if(d.err==='wait'){m.textContent=_tfaWaitTxt(d.wait);return}
+    if(d.err==='no_session'){tfaLeave();return}
+    m.textContent='كلمة المرور الإضافية خاطئة.'+(d.left&&d.left<5?' بقيت '+d.left+' محاولات قبل الانتظار.':'');
+    if(inp){inp.value='';inp.focus()}
+  }catch(e){m.textContent='حدث خطأ غير متوقع. حاول مرة أخرى.'}
+  finally{setBusy(btn,false)}
+}
+async function tfaLeave(){
+  var w=_tfaWait;_tfaWait=null;_tfaUid='';
+  try{await db.auth.signOut()}catch(e){}
+  if(typeof showAuth==='function')showAuth();
+  if(w)w('stop');
+}
+async function tfaForgot(){
+  var st=await tfaStatus()||_tfaState||{};
+  if(st.reset_at&&new Date(st.reset_at).getTime()<=Date.now()){
+    var go=await uiConfirm('أتلغي كلمة المرور الإضافية؟','انتهت مدة الانتظار. سنلغي التحقق بخطوتين وتدخل إلى حسابك، ثم تستطيع تفعيله من جديد من «🔐 الأمان».','ألغها وادخل',false,'key');
+    if(!go)return;
+    var f=await db.rpc('tfa_reset_finish');
+    if(f.error||!f.data||!f.data.ok){toast('لم نستطع إلغاءها الآن. حاول بعد قليل.','err');return}
+    toast('أُلغيت كلمة المرور الإضافية.','ok');
+    var w=_tfaWait;_tfaWait=null;if(w)w('ok');return;
+  }
+  if(st.reset_at){
+    await uiAlert('طلبك قائم','تُلغى كلمة المرور الإضافية في '+_tfaDate(st.reset_at)+'. ارجع بعد هذا الوقت واضغط «نسيت كلمة المرور الإضافية؟» مرة أخرى.','clock');return;
+  }
+  var ok=await uiConfirm('نسيت كلمة المرور الإضافية؟','لا نستطيع استرجاعها لك. نستطيع إلغاءها بعد ٧ أيام من الآن، وستصل رسالة إلى أجهزتك الأخرى الداخلة إلى حسابك ليوقف الطلب من لم يطلبه. إن تذكرتها قبل ذلك فادخل بها كالعادة.','اطلب إلغاءها',false,'key');
+  if(!ok)return;
+  var r=await db.rpc('tfa_reset_request');
+  if(r.error||!r.data||!r.data.ok){toast('لم نستطع تسجيل الطلب الآن. حاول بعد قليل.','err');return}
+  if(_tfaState)_tfaState.reset_at=r.data.reset_at;
+  _tfaResetLine({reset_at:r.data.reset_at});
+  uiAlert('سجّلنا طلبك','تُلغى كلمة المرور الإضافية في '+_tfaDate(r.data.reset_at)+'.','clock');
+}
+/* جهاز أدخل كلمة المرور: إن طلب أحدهم إلغاءها نخبرك فورًا */
+async function tfaCheckReset(){
+  var st=await tfaStatus();
+  if(!st||!st.on||!st.ok||!st.reset_at)return;
+  var ok=await uiDialog({title:'طلب إلغاء التحقق بخطوتين',danger:true,icon:'key',
+    text:'طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في '+_tfaDate(st.reset_at)+'. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.',
+    okText:'أوقف الطلب',cancelText:'أنا طلبته'});
+  if(ok)tfaCancelReset();
+}
+async function tfaCancelReset(){
+  var r=await db.rpc('tfa_reset_cancel');
+  if(r.error||!r.data||!r.data.ok){toast('لم نستطع إيقاف الطلب الآن. حاول بعد قليل.','err');return}
+  toast('أوقفنا طلب الإلغاء ✓','ok');renderTfa();
+}
+
+/* في «🔐 الأمان» */
+async function renderTfa(){
+  var sec=$('tfaSec');if(!sec)return;
+  var guest=!me||isGuestMode;
+  if(guest){sec.classList.add('hidden');return}
+  var st=await tfaStatus();
+  if(!st){sec.classList.add('hidden');return}
+  sec.classList.remove('hidden');
+  $('tfaStatusTxt').textContent=st.on
+    ?'مفعّل. يطلب البرنامج كلمة المرور الإضافية عند الدخول إلى حسابك من جهاز جديد.'
+    :'أضف كلمة مرور ثانية تعرفها أنت فقط. يطلبها البرنامج عند الدخول من جهاز جديد، فلا يدخل أحد إلى حسابك حتى لو عرف كلمة مرورك.';
+  var w=$('tfaResetWarn');
+  if(w){
+    if(st.on&&st.reset_at){w.textContent='طلب أحدهم إلغاء كلمة المرور الإضافية، وستُلغى في '+_tfaDate(st.reset_at)+'. إن لم تكن أنت فأوقف الطلب.';w.classList.remove('hidden')}
+    else{w.textContent='';w.classList.add('hidden')}
+  }
+  var a=$('tfaActs');if(!a)return;
+  a.innerHTML=st.on
+    ?(st.reset_at?'<button type="button" class="m-btn sm" onclick="tfaCancelReset()"><span>✋</span><span>أوقف طلب الإلغاء</span></button>':'')
+      +'<button type="button" class="m-btn tonal sm" onclick="tfaChange()"><span>🔑</span><span>غيّر كلمة المرور الإضافية</span></button>'
+      +'<button type="button" class="m-btn danger-soft sm" onclick="tfaDisable()"><span>⏻</span><span>أوقفه</span></button>'
+    :'<button type="button" class="m-btn sm" onclick="tfaEnable()"><span>🔑</span><span>فعّل التحقق بخطوتين</span></button>';
+}
+function _tfaForm(withOld){
+  return (withOld?'<label for="tfaOld">كلمة المرور الإضافية الحالية</label><input id="tfaOld" type="password" autocomplete="current-password" dir="auto">':'')
+    +'<label for="tfaP1">كلمة المرور الإضافية ('+TFA_MIN+' حروف أو أكثر)</label><input id="tfaP1" type="password" autocomplete="new-password" dir="auto">'
+    +'<label for="tfaP2">اكتبها مرة أخرى</label><input id="tfaP2" type="password" autocomplete="new-password" dir="auto">'
+    +'<label for="tfaHintIn">تلميح يذكّرك بها (اختياري)</label><input id="tfaHintIn" type="text" maxlength="40" autocomplete="off" dir="auto">';
+}
+function _tfaVals(){
+  var o={old:($('tfaOld')||{}).value||'',a:($('tfaP1')||{}).value||'',b:($('tfaP2')||{}).value||'',hint:(($('tfaHintIn')||{}).value||'').trim()};
+  ['tfaOld','tfaP1','tfaP2','tfaHintIn'].forEach(function(id){if($(id))$(id).value=''});
+  return o;
+}
+function _tfaCheckNew(v){
+  if(v.a.length<TFA_MIN){toast('كلمة المرور الإضافية لازم تكون '+TFA_MIN+' حروف أو أكثر.','err');return false}
+  if(v.a!==v.b){toast('الكلمتان غير متطابقتين.','err');return false}
+  if(v.hint&&v.hint.toLowerCase().indexOf(v.a.toLowerCase())>=0){toast('لا تكتب كلمة المرور نفسها في التلميح.','err');return false}
+  return true;
+}
+function _tfaErr(d){
+  if(d&&d.err==='wait')return _tfaWaitTxt(d.wait);
+  if(d&&d.err==='wrong')return 'كلمة المرور الإضافية الحالية خاطئة.';
+  if(d&&d.err==='guest')return 'التحقق بخطوتين للحسابات المسجلة فقط.';
+  return 'لم نستطع حفظها الآن. حاول بعد قليل.';
+}
+async function tfaEnable(){
+  var ok=await uiDialog({title:'فعّل التحقق بخطوتين',icon:'key',
+    html:'<p style="margin:0 0 8px">اختر كلمة مرور ثانية غير كلمة مرور حسابك. احفظها جيدًا: إن نسيتها فلن تدخل من جهاز جديد إلا بعد انتظار ٧ أيام.</p>'+_tfaForm(false),
+    okText:'فعّله',cancelText:'إلغاء'});
+  var v=_tfaVals();if(!ok)return;
+  if(!_tfaCheckNew(v))return tfaEnable();
+  toast('لحظة…');
+  try{
+    var uid=await _tfaMyUid(),r=await db.rpc('tfa_set',{p_new:await _tfaPre(v.a,uid),p_hint:v.hint,p_old:null});
+    if(r.error||!r.data||!r.data.ok){toast(_tfaErr(r.data),'err');return}
+    toast('فُعّل التحقق بخطوتين ✓','ok');
+    uiAlert('فُعّل التحقق بخطوتين','من الآن يطلب البرنامج كلمة المرور الإضافية عند الدخول إلى حسابك من أي جهاز آخر، ومنها أجهزتك الأخرى الداخلة الآن، مرة واحدة لكل جهاز.','key');
+  }catch(e){toast('لم نستطع حفظها الآن. حاول بعد قليل.','err')}
+  renderTfa();
+}
+async function tfaChange(){
+  var ok=await uiDialog({title:'غيّر كلمة المرور الإضافية',icon:'key',html:_tfaForm(true),okText:'غيّرها',cancelText:'إلغاء'});
+  var v=_tfaVals();if(!ok)return;
+  if(!v.old){toast('اكتب كلمة المرور الإضافية الحالية.','err');return tfaChange()}
+  if(!_tfaCheckNew(v))return tfaChange();
+  toast('لحظة…');
+  try{
+    var uid=await _tfaMyUid();
+    var r=await db.rpc('tfa_set',{p_new:await _tfaPre(v.a,uid),p_hint:v.hint,p_old:await _tfaPre(v.old,uid)});
+    if(r.error||!r.data||!r.data.ok){toast(_tfaErr(r.data),'err');return}
+    toast('غيّرت كلمة المرور الإضافية ✓','ok');
+  }catch(e){toast('لم نستطع حفظها الآن. حاول بعد قليل.','err')}
+  renderTfa();
+}
+async function tfaDisable(){
+  var ok=await uiDialog({title:'أتوقف التحقق بخطوتين؟',icon:'key',danger:true,
+    html:'<p style="margin:0 0 8px">بعد إيقافه يكفي اسمك وكلمة مرور حسابك للدخول من أي جهاز.</p><label for="tfaOld">كلمة المرور الإضافية الحالية</label><input id="tfaOld" type="password" autocomplete="current-password" dir="auto">',
+    okText:'أوقفه',cancelText:'رجوع'});
+  var v=_tfaVals();if(!ok)return;
+  if(!v.old){toast('اكتب كلمة المرور الإضافية الحالية.','err');return tfaDisable()}
+  try{
+    var r=await db.rpc('tfa_off',{p_old:await _tfaPre(v.old,await _tfaMyUid())});
+    if(r.error||!r.data||!r.data.ok){toast(_tfaErr(r.data),'err');return}
+    toast('أُوقف التحقق بخطوتين.','ok');
+  }catch(e){toast('لم نستطع إيقافه الآن. حاول بعد قليل.','err')}
+  renderTfa();
 }

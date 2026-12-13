@@ -352,6 +352,30 @@ async function googleFinish(req: Request, b: Body): Promise<Response> {
   return ok({ username });
 }
 
+// Two-step verification: an account with an extra password may only act from a
+// session that has entered it. The token was already checked by getUser above;
+// here we only read its session id.
+function jwtSessionId(token: string): string {
+  try {
+    const part = token.split(".")[1] || "";
+    const json = atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="));
+    const sid = String((JSON.parse(json) as { session_id?: string }).session_id || "");
+    return /^[0-9a-f-]{36}$/i.test(sid) ? sid : "";
+  } catch (_) {
+    return "";
+  }
+}
+async function tfaPassed(token: string, uid: string): Promise<boolean> {
+  const on = await admin.from("account_tfa").select("auth_id").eq("auth_id", uid).maybeSingle();
+  if (on.error) throw on.error;
+  if (!on.data) return true;
+  const sid = jwtSessionId(token);
+  if (!sid) return false;
+  const ses = await admin.from("tfa_sessions").select("session_id").eq("session_id", sid).eq("auth_id", uid).maybeSingle();
+  if (ses.error) throw ses.error;
+  return !!ses.data;
+}
+
 // Someone deletes their own account from inside the app. Their signed-in
 // session proves who they are, and they type their name to confirm.
 // Files go first, then the data (one transaction), then the sign-in user.
@@ -362,6 +386,7 @@ async function deleteAccount(req: Request, b: Body): Promise<Response> {
   const user = got.data && got.data.user;
   if (got.error || !user) return fail("no_session");
   if (user.is_anonymous) return fail("guest");
+  if (!(await tfaPassed(token, user.id))) return fail("tfa_required");
 
   const acc = await admin.from("accounts").select("user").eq("auth_id", user.id).maybeSingle();
   if (acc.error) throw acc.error;
