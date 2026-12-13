@@ -24,6 +24,7 @@ document.addEventListener('click',function(){if(inRoomCall||roomNeedsTapToJoin)u
 
 async function joinRoomCall(fromUserTap){
   if(inRoomCall||!activeIsGroup||!activeGrpId)return;
+  if(window._roomJoining)return;
   if(inCall){toast('عندك مكالمة شغالة، سكّرها أول.','err');return}
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});if(!g)return;
   refreshDynamicIceServers();
@@ -436,7 +437,7 @@ function updateMiniCallBar(){
   if(show1to1){
     var pCode=activeCallPeerCode;
     var pName=namesByCode[pCode]||'صديق';
-    fNm.classList.toggle('noi18n',!!namesByCode[pCode]);
+    fNm.classList.toggle('noi18n',hasRealName(pCode));
     fNm.textContent=pName;
     fSub.textContent=callConnected?arDigits(fmtDur((Date.now()-callStartTs)/1000)):'متصل…';
     fAv.src=getAvatar(pCode);

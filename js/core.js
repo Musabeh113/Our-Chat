@@ -311,7 +311,7 @@ function toast(msg,type,opts){
   t.setAttribute('role',type==='err'?'alert':'status');
   var icn=opts.icon||(type==='ok'?'checkCircle':type==='err'?'info':'');
   if(icn)t.insertAdjacentHTML('beforeend','<span class="t-ic">'+ic(icn,'svg-ic-sm')+'</span>');
-  var s=document.createElement('span');s.className='toast-txt';s.textContent=msg;t.appendChild(s);
+  var s=document.createElement('span');s.className='toast-txt';if(opts.html)s.innerHTML=opts.html;else s.textContent=msg;t.appendChild(s);
   var done=false,tm=null;
   function remove(){if(done)return;done=true;clearTimeout(tm);t.classList.add('out');setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},220)}
   if(opts.action){

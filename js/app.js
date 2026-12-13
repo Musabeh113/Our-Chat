@@ -116,6 +116,8 @@ function setFriendEmoji(code,emo){
   if(activeFCode===code)$('chat-title').textContent=namesByCode[code]||'صديق';
   if(selectedProfileCode===code&&$('friendModal').classList.contains('on'))refreshFriendModalUI(code);
 }
+/* True when the name shown for a code is the person's own name or a nickname, not the app's stand-in 'صديق'. */
+function hasRealName(code){var ov=nicknamesByCode[code];return !!(code&&(realNamesByCode[code]||(ov&&ov.nickname&&ov.nickname.trim())))}
 function syncDisplayNameForCode(code){
   if(!code)return;
   var ov=nicknamesByCode[code];
@@ -771,7 +773,11 @@ function notifyIncoming(m){
   };
   if(document.visibilityState==='visible'){
     playMsgSound();
-    toast(title+': '+(isGrp?body:previewOf(m,false)).slice(0,90),'',{icon:'chat',action:'افتح',onAction:open});
+    /* Names and message words go in noi18n spans so an English screen never changes them */
+    var nm=function(x){return '<span class="noi18n">'+esc(x)+'</span>'};
+    var short=Object.assign({},m,{text:String(m.text||'').slice(0,80)});
+    var html=(isGrp&&!g?esc(title):nm(title))+': '+(isGrp?nm(who)+': ':'')+previewOf(short,false,true);
+    toast(title+': '+(isGrp?body:previewOf(m,false)).slice(0,90),'',{icon:'chat',action:'افتح',onAction:open,html:html});
   }else{
     try{
       if('Notification' in window&&Notification.permission==='granted'){
