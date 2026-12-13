@@ -510,19 +510,14 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
    Boot
    ========================================================= */
 var APP_BUILD_VER='2026-12-13-v29';
-var APP_BUILD_AT='2026-12-13T10:34:00+04:00'; /* set by tools/bump.sh with every update */
-/* "Last update" line in Help: date and time of this version, in the phone's own time. */
+var APP_BUILD_AT='2026-12-13T10:36:00+04:00'; /* set by tools/bump.sh with every update */
+/* "Last update" line in Help: a short stamp of when this version was made,
+   day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
-  var n=(APP_BUILD_VER.match(/v(\d+)$/)||[])[1];
-  var d=new Date(APP_BUILD_AT),txt='';
-  if(!isNaN(d)){
-    try{
-      txt=d.toLocaleString('ar-u-nu-latn-ca-gregory',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
-    }catch(e){txt=APP_BUILD_AT.slice(0,10)}
-  }
-  return 'آخر تحديث: '+(txt||APP_BUILD_VER.slice(0,10))+(n?' · النسخة '+n:'');
+  var m=String(APP_BUILD_AT).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  return 'آخر تحديث: '+(m?m[3]+m[2]+m[1]+m[4]+m[5]:APP_BUILD_VER);
 }
-function renderAppUpdated(){var el=document.getElementById('helpUpdated');if(el)el.textContent=appUpdatedLabel()}
+function renderAppUpdated(){var el=document.getElementById('helpUpdated');if(el){el.textContent=appUpdatedLabel();el.setAttribute('dir','rtl')}}
 async function forceClearAppCachesAndReload(){
   try{
     if('caches' in window){
