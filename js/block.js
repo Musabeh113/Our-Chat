@@ -71,6 +71,7 @@ async function loadBlocks(){
   var owner=_blkOwner,gen=_blkGen;
   var r;try{r=await db.from('blocks').select('blocked_code')}catch(e){return}
   /* لا نكتب فوق حظر أو فك حظر صار بعد ما بدأت القراية */
+  _blkSync();
   if(owner!==_blkOwner||gen!==_blkGen)return;
   if(!r||r.error||!Array.isArray(r.data))return;
   myBlocked={};r.data.forEach(function(x){if(x&&x.blocked_code)myBlocked[x.blocked_code]=true});
@@ -100,6 +101,7 @@ async function setBlock(code,on){
   if(on)myBlocked[code]=true;else delete myBlocked[code];
   renderBlockUi();
   var r;try{r=await db.rpc('set_block',{p_code:code,p_on:!!on})}catch(e){r={error:e}}
+  _blkSync();
   if(owner!==_blkOwner)return false;
   if(r.error){
     if(prev)myBlocked[code]=true;else delete myBlocked[code];
