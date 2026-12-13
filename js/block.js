@@ -147,7 +147,7 @@ async function clearChatHistory(){
   if(ok==='alt'){
     if(isSaved){
       /* حذف نهائي لكل رسائل محادثة المساعد من الخادم: تختفي من كل أجهزة المستخدم */
-      var rs;try{rs=await db.rpc('clear_saved_chat')}catch(e){rs={error:e}}
+      var rs;try{rs=await db.rpc('clear_saved_chat',{p_chat:chatId})}catch(e){rs={error:e}}
       if(!rs||rs.error){toast('تعذر حذف الرسائل. تحقق من الاتصال وحاول مرة أخرى.','err');return}
       if(chatId!==activeChat)return;
     }else{

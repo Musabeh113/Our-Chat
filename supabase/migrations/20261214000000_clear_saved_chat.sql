@@ -1,7 +1,9 @@
 -- حذف رسائل محادثة المساعد/الرسائل المحفوظة نهائيًا (التحديث ٥٤)
 -- محادثة المساعد خاصة بصاحبها وحده (معرّفها 'saved_' + user)، فلا طرف آخر فيها.
 -- تحذف كل رسائل هذه المحادثة من الخادم، فتختفي من كل أجهزة المستخدم. لا يمكن إرجاعها.
-create or replace function public.clear_saved_chat()
+-- يمرّر العميل معرّف المحادثة المؤكَّد، ويتحقق الخادم أنه يطابق محادثة المستخدم الحالي
+-- قبل أي حذف، كي لا يُحذف حساب آخر بالخطأ لو بدّل المستخدم حسابه أثناء فتح نافذة التأكيد.
+create or replace function public.clear_saved_chat(p_chat text)
 returns integer
 language plpgsql
 security definer
@@ -12,9 +14,10 @@ begin
   v_user := public.my_user();
   if v_user is null then raise exception 'not_allowed'; end if;
   v_chat := 'saved_' || v_user;
+  if p_chat is distinct from v_chat then raise exception 'chat_mismatch'; end if;
   delete from public.messages where chat_id = v_chat;
   get diagnostics v_n = row_count;
   return v_n;
 end $$;
-revoke all on function public.clear_saved_chat() from public, anon;
-grant execute on function public.clear_saved_chat() to authenticated;
+revoke all on function public.clear_saved_chat(text) from public, anon;
+grant execute on function public.clear_saved_chat(text) to authenticated;
