@@ -90,7 +90,7 @@ function openChatMenu(){
   if(tb&&tb.dataset.ok){var ts=(typeof chatTimerSec==='object'&&chatTimerSec[chatId])||0;opt('⏳','الرسائل المختفية',ts?('تختفي بعد '+timerLabel(ts)):'مطفية','openTimerPicker()')}
   if(typeof E2E==='object'&&E2E.mode&&E2E.mode(chatId)==='e2e')opt('🔒','التشفير ورقم الأمان','الرسائل هنا مشفرة','openE2EInfo()');
   if(activeIsGroup&&!(typeof activeIsCallRoom==='function'&&activeIsCallRoom())&&typeof openPollCreator==='function')opt('📊','تصويت جديد','سؤال وأجوبة، وكل عضو يختار','openPollCreator()');
-  opt('🧹','مسح المحادثة','من هذا الجهاز عندك فقط','clearChatHistory()');
+  opt('🧹','مسح المحادثة',(chatId.indexOf('saved_')===0?'من هذا الجهاز، أو حذف نهائي من كل الأجهزة':'من هذا الجهاز عندك فقط'),'clearChatHistory()');
   var ga=$('grpAddBtn');
   if(activeIsGroup&&ga&&!ga.classList.contains('hidden'))opt('👥','أعضاء المجموعة','','openGrpMembersModal()');
   else if(!activeIsGroup&&activeFCode)opt('👤','الملف الشخصي','والحظر من هنا','openFriendModal('+jsq(activeFCode)+')');
@@ -129,24 +129,35 @@ async function clearChatHistory(){
   if(!_newestShownTs(chatId)&&!localOnly){toast('لا توجد رسائل لمسحها.','ok');return}
   /* المحادثة الخاصة: يختار بين جهازه فقط أو الطرفين. المجموعات والرسائل المحفوظة: جهازه فقط */
   var isPriv=!activeIsGroup&&chatId.indexOf('group_')!==0&&chatId.indexOf('saved_')!==0;
+  var isSaved=chatId.indexOf('saved_')===0;
   var canBoth=isPriv&&!!_newestShownTs(chatId);
   var ok;
   if(canBoth){
     ok=await uiDialog({title:'تمسح هذه المحادثة؟',text:'اختر: من هذا الجهاز عندك فقط، أو من عندك وعند الطرف الآخر. لا يمكن إرجاعها.',
       okText:'امسحها من جهازي فقط',altText:'امسحها عند الطرفين',cancelText:'لا، رجوع',danger:true,icon:'trash'});
+  }else if(isSaved&&!!_newestShownTs(chatId)){
+    ok=await uiDialog({title:'تحذف رسائل محادثة المساعد؟',text:'اختر: إخفاؤها من هذا الجهاز فقط، أو حذفها نهائيًا من كل أجهزتك. لا يمكن إرجاعها.',
+      okText:'من هذا الجهاز فقط',altText:'احذفها نهائيًا',cancelText:'لا، رجوع',danger:true,icon:'trash'});
   }else{
     ok=await uiConfirm('تمسح هذه المحادثة؟','ستختفي الرسائل من هذا الجهاز عندك فقط، وتبقى عند الطرف الآخر وفي أجهزتك الأخرى. لا يمكن إرجاعها هنا.','امسحها',true,'trash');
   }
   if(!ok||!me||chatId!==activeChat)return;
   var ts=_newestShownTs(chatId);
   if(ok==='alt'){
-    if(!ts)return;
-    var nm=(activeFCode&&namesByCode[activeFCode])||'الطرف الآخر';
-    var sure=await uiConfirm('تمسحها عند الطرفين؟','تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند '+nm+' وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.','امسحها عند الطرفين',true,'trash');
-    if(!sure||!me||chatId!==activeChat)return;
-    var rr;try{rr=await db.rpc('clear_chat_both',{p_chat:chatId,p_before:ts})}catch(e){rr={error:e}}
-    if(!rr||rr.error){toast('تعذر مسح المحادثة عند الطرفين. تحقق من الاتصال وحاول مرة أخرى.','err');return}
-    if(chatId!==activeChat)return;
+    if(isSaved){
+      /* حذف نهائي لكل رسائل محادثة المساعد من الخادم: تختفي من كل أجهزة المستخدم */
+      var rs;try{rs=await db.rpc('clear_saved_chat')}catch(e){rs={error:e}}
+      if(!rs||rs.error){toast('تعذر حذف الرسائل. تحقق من الاتصال وحاول مرة أخرى.','err');return}
+      if(chatId!==activeChat)return;
+    }else{
+      if(!ts)return;
+      var nm=(activeFCode&&namesByCode[activeFCode])||'الطرف الآخر';
+      var sure=await uiConfirm('تمسحها عند الطرفين؟','تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند '+nm+' وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.','امسحها عند الطرفين',true,'trash');
+      if(!sure||!me||chatId!==activeChat)return;
+      var rr;try{rr=await db.rpc('clear_chat_both',{p_chat:chatId,p_before:ts})}catch(e){rr={error:e}}
+      if(!rr||rr.error){toast('تعذر مسح المحادثة عند الطرفين. تحقق من الاتصال وحاول مرة أخرى.','err');return}
+      if(chatId!==activeChat)return;
+    }
   }
   if(ts){
     /* لا نرجع وقت المسح إلى الوراء أبدًا */
@@ -166,7 +177,7 @@ async function clearChatHistory(){
   }
   if(typeof loadMsgs==='function')await loadMsgs({soft:true});
   if(typeof renderChatSidebarSoon==='function')renderChatSidebarSoon();
-  toast(ok==='alt'?'مُسحت المحادثة عندك وعند الطرف الآخر.':'مُسحت المحادثة من هذا الجهاز.','ok');
+  toast(ok==='alt'?(isSaved?'حُذفت رسائل محادثة المساعد نهائيًا.':'مُسحت المحادثة عندك وعند الطرف الآخر.'):'مُسحت المحادثة من هذا الجهاز.','ok');
 }
 /* سطر يظهر للطرفين عندما يمسح أحدهما المحادثة عند الطرفين */
 function clearLogText(x){

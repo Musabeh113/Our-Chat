@@ -2376,3 +2376,10 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 السماح باختيار أكثر من جواب	Allow more than one answer
 إرسال التصويت	Send poll
 إلغاء	Cancel
+تحذف رسائل محادثة المساعد؟	Delete the assistant chat's messages?
+اختر: إخفاؤها من هذا الجهاز فقط، أو حذفها نهائيًا من كل أجهزتك. لا يمكن إرجاعها.	Choose: hide them on this device only, or delete them permanently from all your devices. You can't get them back.
+من هذا الجهاز فقط	On this device only
+احذفها نهائيًا	Delete permanently
+تعذر حذف الرسائل. تحقق من الاتصال وحاول مرة أخرى.	Couldn't delete the messages. Check your connection and try again.
+حُذفت رسائل محادثة المساعد نهائيًا.	The assistant chat's messages were permanently deleted.
+من هذا الجهاز، أو حذف نهائي من كل الأجهزة	On this device, or permanently from all devices
