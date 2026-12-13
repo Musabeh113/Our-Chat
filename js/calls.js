@@ -433,6 +433,7 @@ function updateMiniCallBar(){
   if(show1to1){
     var pCode=activeCallPeerCode;
     var pName=namesByCode[pCode]||'صديق';
+    fNm.classList.toggle('noi18n',!!namesByCode[pCode]);
     fNm.textContent=pName;
     fSub.textContent=callConnected?arDigits(fmtDur((Date.now()-callStartTs)/1000)):'متصل…';
     fAv.src=getAvatar(pCode);
@@ -458,6 +459,7 @@ function updateMiniCallBar(){
   }else if(showRoom){
     var g=myGroups.find(function(x){return sameId(x.id,activeCallRoomId)});
     var peersCnt=Object.keys(roomPcs).length;
+    fNm.classList.toggle('noi18n',!!(g&&!isCallCode(g.code)&&g.name));
     fNm.textContent=(g&&!isCallCode(g.code))?(g.name||'مجموعة'):'مكالمة بالرابط';
     fSub.textContent=peersCnt?('معك '+arDigits(peersCnt)+' بالصوت'):'في المكالمة';
     fAv.src=g?groupAvatar(g):CALL_AVATAR;

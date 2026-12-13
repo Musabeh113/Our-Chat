@@ -142,10 +142,10 @@ function gc(){return 'GRP-'+randCode(10)}
 function maskEmail(em){var p=String(em||'').split('@');if(p.length<2)return em;return p[0].slice(0,2)+'•••@'+p[1]}
 
 /* ---------- Time ---------- */
-var _tf=null;
+var _tf=null,_tfLoc='';
 function fmtTime(iso){
   try{var d=new Date(iso);if(isNaN(d.getTime()))return '';
-    if(!_tf)_tf=new Intl.DateTimeFormat(uiLocale(),{hour:'numeric',minute:'2-digit'});
+    var loc=uiLocale();if(!_tf||_tfLoc!==loc){_tf=new Intl.DateTimeFormat(loc,{hour:'numeric',minute:'2-digit'});_tfLoc=loc}
     return _tf.format(d);
   }catch(e){return ''}
 }

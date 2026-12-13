@@ -443,7 +443,7 @@ function chatItemHTML(it){
     if(it.g.is_temp)tag='<span class="ci-tag">⏳ '+esc(formatRemainingTime(it.g.expires_at))+'</span>';
     onclick='openGroup('+jsq(it.id)+')';
   }
-  if(draft){prev='<span style="color:var(--err);font-weight:600">مسودة:</span> '+esc(draft.replace(/\s+/g,' '));prevCls=''}
+  if(draft){prev='<span style="color:var(--err);font-weight:600">مسودة:</span> <span class="noi18n">'+esc(draft.replace(/\s+/g,' '))+'</span>';prevCls=''}
   return '<div class="chat-item'+(isAct?' active':'')+(unread?' unread':'')+'" role="button" tabindex="0" onclick="'+onclick+'">'
     +'<div class="av-wrap'+sq+(it.type==='friend'?frameClass(it.id)+storyRing(it.id):'')+'"'+(it.type==='friend'?storyTap(it.id):'')+'>'+av+(it.type==='friend'?frameOverlayHTML(it.id):'')+dot+'</div>'
     +'<div class="ci-main"><div class="ci-row1"><span class="ci-name">'+esc(it.name)+'</span>'

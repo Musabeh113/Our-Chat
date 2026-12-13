@@ -166,7 +166,7 @@ function applyAppLanguage(lang, silent){
   if(rmSecTitle) rmSecTitle.textContent = t.myGroups;
 
   if(code==='en')i18nLoadEnglish();
-  else if(i18nObs){i18nObs.disconnect();i18nObs=null}
+  else{if(i18nObs){i18nObs.disconnect();i18nObs=null}i18nOn=false}
   if(!silent && typeof toast === 'function'){
     toast(t.langChanged, 'ok');
   }
@@ -174,14 +174,14 @@ function applyAppLanguage(lang, silent){
   if(!silent && code!==UI_LANG){
     var inCall=(typeof pc!=='undefined'&&pc)||(typeof activeCallRoomId!=='undefined'&&activeCallRoomId);
     if(!inCall)setTimeout(function(){location.reload()},700);
-    else if(code==='en')UI_LANG='en';
+    else UI_LANG=code;
   }
 }
 function i18nLoadEnglish(){
   if(i18nOn)return;
   if(typeof APP_EN_DICT!=='undefined'){i18nStartEnglish();return}
   if(window._i18nLoading)return;window._i18nLoading=true;
-  loadScript(['./js/i18n-en.js?v='+APP_BUILD_VER],function(){window._i18nLoading=false;i18nStartEnglish()},function(){window._i18nLoading=false});
+  loadScript(['./js/i18n-en.js?v='+APP_BUILD_VER],function(){window._i18nLoading=false;if(getAppLang()==='en')i18nStartEnglish()},function(){window._i18nLoading=false});
 }
 
 /* ---------- Full English for every screen ----------
@@ -190,7 +190,7 @@ function i18nLoadEnglish(){
    looked up and swapped, and new screens are swapped as they appear.
    People's own words (messages, names, previews) are never touched. */
 var I18N_USER='.txt,.emo,.sender,.ci-name,.f-name,.room-name,.mr-name,.mc-name,.st-name,.grp-tile-name,.grp-tile-center-name,.nm,.noi18n,'
-  +'#chat-title,#callPeerName,#fm-name,#fm-real-name,#mp-name,[contenteditable]';
+  +'.sec-rem-title,#secAlarmText,#chat-title,#callPeerName,#fm-name,#fm-real-name,#mp-name,[contenteditable]';
 var I18N_SKIP=I18N_USER+',script,style,code,pre,textarea,input';
 var I18N_ATTRS=['placeholder','title','aria-label','alt'];
 var I18N_SPLIT=/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u;
@@ -198,7 +198,7 @@ var I18N_NUM=/[0-9٠-٩۰-۹]+(?:[.,:٫][0-9٠-٩۰-۹]+)*/g;
 var I18N_HASAR=/[ء-يٱ-ۓ]/;
 var I18N_PIECES=/([0-9٠-٩۰-۹]+(?:[.,:٫][0-9٠-٩۰-۹]+)*|[«»"“”()\[\]:•·|\/—–←→\n]+|[←-⯿☀-➿️‍]+|[\uD83C-\uDBFF][\uDC00-\uDFFF](?:[️‍]|[\uD83C-\uDBFF][\uDC00-\uDFFF])*)/;
 var I18N_NAMEY=['سماح','جواهر','هلال','ورود','شروق'],i18nCurEl=null;
-var i18nOn=false,i18nObs=null,i18nQueue=[],i18nTimer=null;
+var i18nDone=window.WeakMap?new WeakMap():null,i18nOn=false,i18nObs=null,i18nQueue=[],i18nTimer=null;
 
 function i18nWestern(s){return String(s).replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-0x660}).replace(/[۰-۹]/g,function(d){return d.charCodeAt(0)-0x6F0}).replace(/٫/g,'.')}
 function i18nPunct(s){return String(s).replace(/\u066A/g,'%').replace(/،/g,',').replace(/؟/g,'?').replace(/؛/g,';').replace(/[«»]/g,'"').replace(/ـ/g,'')}
@@ -296,7 +296,7 @@ function i18nUser(el){try{return !!(el&&el.closest&&el.closest(I18N_USER))}catch
 function i18nNode(n){
   if(n.nodeType===3){
     var p=n.parentNode;if(!p||i18nSkip(p))return;
-    i18nCurEl=p;var v=n.nodeValue,r=i18nText(v);i18nCurEl=null;if(r!=null&&r!==v)n.nodeValue=r;
+    i18nTextNode(n);
   }else if(n.nodeType===1){
     i18nAttrs(n);
     if(i18nSkip(n))return;
@@ -309,8 +309,14 @@ function i18nNode(n){
       return (I18N_HASAR.test(x.nodeValue)||I18N_ARNUM.test(x.nodeValue))?1:3;
     }});
     var list=[],x;while((x=w.nextNode()))list.push(x);
-    list.forEach(function(t){i18nCurEl=t.parentNode;var r=i18nText(t.nodeValue);i18nCurEl=null;if(r!=null&&r!==t.nodeValue)t.nodeValue=r});
+    list.forEach(i18nTextNode);
   }
+}
+/* Our own output is never translated a second time, so a name inside it stays as written. */
+function i18nTextNode(t){
+  var v=t.nodeValue;if(i18nDone&&i18nDone.get(t)===v)return;
+  i18nCurEl=t.parentNode;var r=i18nText(v);i18nCurEl=null;
+  if(r!=null&&r!==v){if(i18nDone)i18nDone.set(t,r);t.nodeValue=r}
 }
 function i18nAttrs(el){
   if(!el.getAttribute)return;
@@ -318,7 +324,8 @@ function i18nAttrs(el){
     var a=I18N_ATTRS[i],v=el.getAttribute(a);
     if(v&&I18N_HASAR.test(v)){
       if(i18nUser(el))continue;
-      var r=i18nText(v);if(r!=null&&r!==v)el.setAttribute(a,r);
+      var d=i18nDone&&i18nDone.get(el);if(d&&d[a]===v)continue;
+      var r=i18nText(v);if(r!=null&&r!==v){if(i18nDone){if(!d){d={};i18nDone.set(el,d)}d[a]=r}el.setAttribute(a,r)}
     }
   }
 }
