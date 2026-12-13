@@ -366,6 +366,7 @@
     + '      <div class="field-hint" id="gmFriendsStepHint">اختر صديقاً لإرسال مشاركة اللعب إليه:</div>'
     + '      <div id="gmFriendsGameList" style="display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:260px;overflow-y:auto"></div>'
     + '      <button type="button" class="m-btn lg full hidden" id="btnStartMultiFriendGame" onclick="confirmMultiFriendInvite()">بدء وإرسال الدعوات</button>'
+    + '      <div id="gmReadyBox" class="rp-box"></div>'
     + '      <button type="button" class="m-btn success full" onclick="shareGameChallenge()">صديقك ليس هنا؟ أرسل له رابط تحدٍّ 🔗</button>'
     + '      <button type="button" class="m-btn ghost full" onclick="showGamesStep(\'modes\')">رجوع</button>'
     + '    </div>'
@@ -750,7 +751,7 @@ function gmMyPlayerInfo(){
 function gmFriendPlayerInfo(code){
   return {
     code: code,
-    name: namesByCode[code] || code,
+    name: namesByCode[code] || rpName(code) || code,
     avatar: (typeof getAvatar === 'function') ? getAvatar(code) : '',
     frame: (typeof getFrameStyle === 'function') ? getFrameStyle(code) : 'none',
     isBot: false
@@ -897,6 +898,7 @@ function openFriendsForGame(){
     startBtn.textContent = 'بدء وإرسال الدعوات';
   }
 
+  rpRefresh();
   if(!myFriends || !myFriends.length){
     box.innerHTML = '<div class="field-hint">لا يوجد أصدقاء مضافون حالياً.</div>';
     if(startBtn) startBtn.classList.add('hidden');
@@ -907,6 +909,156 @@ function openFriendsForGame(){
   renderFriendsGamePicker();
   showGamesStep('friends');
 }
+
+/* =========================================================
+   «🎯 جاهز للعب»: friends of your friends who are ready now.
+   Only those who switch it on show up, for 15, 30 or 60 minutes, and only to the
+   friends of their friends. They show a name, the game and a level from their
+   wins: no photo and no chat. Invites and moves with someone who is not a friend
+   go through their game-only inbox (calls never go there).
+   ========================================================= */
+var rpNames = {};          /* code -> name, for players who are not friends */
+var rpMine = {until: 0, game: ''};
+var rpList = [], rpBusy = false, rpTick = null;
+function rpIsFriend(code){ return !!(code && Array.isArray(myFriends) && myFriends.indexOf(code) >= 0); }
+function rpName(code){ return (code && rpNames[code]) || ''; }
+function rpIsReady(){ return rpMine.until > Date.now(); }
+function rpLevel(w){
+  if(w == null) return '';
+  if(w >= 50) return 'بطل 🏆';
+  if(w >= 20) return 'قوي 🔥';
+  if(w >= 5) return 'متوسط ⭐';
+  return 'مبتدئ 🌱';
+}
+/* Each read gets a number; a switch on/off makes older reads stale, so a slow read never undoes it */
+var rpMineGen = 0;
+async function rpLoadMine(){
+  if(!db || !me || isGuestMode) return;
+  var gen = ++rpMineGen;
+  try{
+    var r = await db.rpc('my_play_ready');
+    if(gen !== rpMineGen || rpBusy) return;
+    if(r && !r.error){
+      var x = (r.data || [])[0];
+      rpMine = x ? {until: Date.parse(x.until) || 0, game: x.game || ''} : {until: 0, game: ''};
+    }
+  }catch(e){}
+}
+async function rpLoadList(){
+  if(!db || !me || isGuestMode) return false;
+  try{
+    var r = await db.rpc('ready_players');
+    if(!r || r.error) return false;
+    rpList = (r.data || []).filter(function(p){ return p && p.code && p.code !== me.code && !(typeof isBlocked === 'function' && isBlocked(p.code)); });
+    rpList.forEach(function(p){ if(!rpIsFriend(p.code)) rpNames[p.code] = String(p.name || '').slice(0, 40); });
+    return true;
+  }catch(e){ return false; }
+}
+async function rpRefresh(){
+  var box = $('gmReadyBox');
+  if(!box) return;
+  if(!me || isGuestMode){ box.innerHTML = ''; return; }
+  if(!rpList.length && !rpMine.until) box.innerHTML = '<div class="field-hint">جاري التحميل…</div>';
+  var ok = await Promise.all([rpLoadMine(), rpLoadList()]).then(function(x){ return x[1]; });
+  rpRender(ok);
+  clearInterval(rpTick);
+  rpTick = setInterval(function(){
+    var st = $('gmStepFriends');
+    var gm = $('gamesModal');
+    if(!st || st.classList.contains('hidden') || !gm || gm.classList.contains('hidden') || !gm.classList.contains('on')){ clearInterval(rpTick); rpTick = null; return; }
+    Promise.all([rpLoadMine(), rpLoadList()]).then(function(){ rpRender(true); });
+  }, 30000);
+}
+function rpGameFits(g){
+  if(!g || g === 'any') return true;
+  return g === (selectedGameType || 'xo');
+}
+function rpRender(ok){
+  var box = $('gmReadyBox');
+  if(!box) return;
+  var gType = selectedGameType || 'xo';
+  var h = '<div class="rp-head">🎯 <span>جاهزون للعب الآن</span></div>'
+    + '<div class="field-hint">أصحاب أصحابك الذين اختاروا الظهور. يظهر الاسم والمستوى فقط، بلا صورة ولا محادثة.</div>';
+  /* your own switch */
+  if(rpIsReady()){
+    h += '<div class="rp-me on"><div class="rp-me-txt"><b>أنت ظاهر الآن للعب</b>'
+      + '<span class="rp-sub">' + esc(rpMine.game === 'any' ? 'أي لعبة' : gameTitleById(rpMine.game)) + '</span>'
+      + '<span class="rp-sub">حتى ' + esc(fmtTime(new Date(rpMine.until).toISOString())) + '</span></div>'
+      + '<button type="button" class="m-btn sm ghost" onclick="rpSetReady(0)">إيقاف</button></div>';
+  }else{
+    h += '<div class="rp-me"><div class="rp-me-txt"><b>أظهرني جاهزًا للعب</b>'
+      + '<span class="rp-sub">' + esc(gameTitleById(gType)) + '</span></div>'
+      + '<div class="rp-btns">'
+      + '<button type="button" class="m-btn sm tonal" onclick="rpSetReady(15)">١٥ دقيقة</button>'
+      + '<button type="button" class="m-btn sm tonal" onclick="rpSetReady(30)">٣٠ دقيقة</button>'
+      + '<button type="button" class="m-btn sm tonal" onclick="rpSetReady(60)">ساعة واحدة</button>'
+      + '</div></div>';
+  }
+  var list = rpList.filter(function(p){ return rpGameFits(p.game); });
+  if(ok === false && !rpList.length){
+    h += '<div class="field-hint">لم نستطع تحميل القائمة الآن.</div>';
+  }else if(!list.length){
+    h += '<div class="field-hint">لا أحد جاهز الآن لهذه اللعبة من أصحاب أصحابك.</div>';
+  }else{
+    h += list.map(function(p){
+      var nm = p.is_friend ? (namesByCode[p.code] || p.name) : p.name;
+      var lv = rpLevel(p.wins);
+      var via = p.is_friend ? '<span class="rp-sub">صديقك</span>'
+        : (p.via_name ? '<span class="rp-sub"><span>صديق لـ</span> ' + esc(p.via_name) + '</span>' : '');
+      return '<div class="member-row add rp-row">'
+        + '<img src="' + esc(letterAvatar(nm, p.code, false)) + '" alt="">'
+        + '<div style="flex:1;min-width:0"><div class="mr-name">' + esc(nm) + '</div>'
+        + '<div class="rp-tags">' + via
+        + (p.game && p.game !== 'any' ? '<span class="temp-badge">' + esc(gameTitleById(p.game)) + '</span>' : '<span class="temp-badge">أي لعبة</span>')
+        + (lv ? '<span class="temp-badge rp-lv">' + esc(lv) + '</span>' : '')
+        + '</div></div>'
+        + '<button type="button" class="m-btn success sm" onclick="rpInvite(' + jsq(p.code) + ')">دعوة</button></div>';
+    }).join('');
+  }
+  box.innerHTML = h;
+}
+async function rpSetReady(min){
+  if(rpBusy || !db || !me) return;
+  rpBusy = true; rpMineGen++;
+  try{
+    var g = selectedGameType || 'xo';
+    var r = await db.rpc('set_play_ready', {p_game: min ? g : 'any', p_minutes: min | 0});
+    if(r && r.error) throw r.error;
+    rpMine = (min && r.data) ? {until: Date.parse(r.data) || 0, game: g} : {until: 0, game: ''};
+    toast(min ? 'أنت ظاهر الآن لأصحاب أصحابك للعب ✓' : 'أوقفتَ ظهورك للعب.', 'ok');
+  }catch(e){
+    toast('لم نستطع الحفظ الآن. حاول مرة أخرى.', 'err');
+  }finally{ rpBusy = false; }
+  rpRender(true);
+}
+function rpInvite(code){
+  if(!code || !me) return;
+  if(typeof isBlocked === 'function' && isBlocked(code)) return;
+  var p = rpList.find(function(x){ return x.code === code; });
+  if(p && p.game && p.game !== 'any') selectedGameType = p.game;
+  if(p && !rpIsFriend(code)) rpNames[code] = String(p.name || '').slice(0, 40);
+  inviteFriendToGame(code);
+}
+/* A signal in the game-only inbox, from someone who may not be a friend */
+function rpOnPlaySig(d){
+  if(!d || typeof d.type !== 'string' || !d.fromCode || !me || d.fromCode === me.code) return;
+  if(!/^(game_|sl_|uno_|chess_|mem_|bb_)/.test(d.type)) return;
+  if(typeof isBlocked === 'function' && isBlocked(d.fromCode)) return;
+  /* Friends always write to the call inbox, so a "friend" here is someone using a friend's code: drop it */
+  if(rpIsFriend(d.fromCode)) return;
+  if(d.type === 'game_invite'){
+    /* only while you show yourself as ready, and never a "challenge" link invite */
+    if(!rpIsReady() || d.challenge) return;
+    /* the name the server gave in the ready list wins over the name in the signal */
+    var known = rpList.find(function(x){ return x.code === d.fromCode; });
+    rpNames[d.fromCode] = String((known && known.name) || d.fromName || '').slice(0, 40);
+  }else if(!rpIsFriend(d.fromCode) && !rpName(d.fromCode)){
+    return;
+  }
+  handleSig(d);
+}
+/* After a reload, know at once whether you are still shown as ready (so invites reach you) */
+if(typeof me !== 'undefined' && me && !isGuestMode) rpLoadMine();
 
 function renderFriendsGamePicker(){
   var box = $('gmFriendsGameList');
@@ -1016,7 +1168,7 @@ function shareGameChallenge(){
 function inviteFriendToGame(friendCode, opts){
   if(!friendCode || !me) return;
   opts = opts || {};
-  var nm = namesByCode[friendCode] || friendCode;
+  var nm = namesByCode[friendCode] || rpName(friendCode) || friendCode;
   var isOn = !!onlineCodes[friendCode];
   var gType = selectedGameType || 'xo';
   var sessId = gType + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
@@ -1032,7 +1184,7 @@ function inviteFriendToGame(friendCode, opts){
     players: players,
     challenge: !!opts.challenge
   });
-  triggerPushNotification(friendCode, opts.challenge
+  if(rpIsFriend(friendCode)) triggerPushNotification(friendCode, opts.challenge
     ? ((me.name || me.user) + ' قبل تحديك في ' + gameTitleById(gType) + ' 🎮')
     : ('دعوة لعبة ' + gameTitleById(gType) + ' من ' + (me.name || me.user)));
 
@@ -1117,11 +1269,13 @@ handleSig = async function(data){
     var gName = gameTitleById(data.game || 'xo');
     if(typeof startRingtone === 'function') startRingtone(true);
     var fromNm = (data.fromCode && namesByCode[data.fromCode]) || data.fromName || 'صديق';
+    var fromFof = !!(data.fromCode && !rpIsFriend(data.fromCode) && rpName(data.fromCode));
     clearTimeout(gmInviteTimer);
     gmInviteTimer = setTimeout(function(){ gmEndIncomingInvite(data.sessionId, 'فاتتك دعوة لعب ' + gName + ' من ' + fromNm); }, 60000);
     var ok = await uiConfirm(
       data.challenge ? (fromNm + ' قبل تحديك 🎮') : ('دعوة لعبة ' + gName),
-      data.challenge ? ('جاهز للعب معك ' + gName + ' الآن. هل تبدؤون؟') : (fromNm + ' يدعوك للعب ' + gName + '. هل تريد القبول؟'),
+      data.challenge ? ('جاهز للعب معك ' + gName + ' الآن. هل تبدؤون؟')
+        : (fromNm + ' يدعوك للعب ' + gName + '. هل تريد القبول؟' + (fromFof ? (' ' + 'هذا الشخص من أصحاب أصحابك، وليس في قائمة أصدقائك.') : '')),
       data.challenge ? 'هيا نلعب' : 'قبول اللعب',
       false,
       'forum'

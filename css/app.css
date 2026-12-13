@@ -1117,3 +1117,13 @@ html.app-locked body{overflow:hidden}
 .e2m-video{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:min(260px,64vw);height:160px;border:0;border-radius:14px;background:#111;color:#fff;font:inherit;font-size:calc(13px*var(--fs));cursor:pointer}
 .e2m-video svg{width:34px;height:34px}
 .e2m-video.busy{opacity:.6;cursor:progress}
+/* «🎯 جاهز للعب» */
+.rp-box{margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--line,rgba(127,127,127,.2));display:flex;flex-direction:column;gap:8px}
+.rp-head{font-weight:800;font-size:15px}
+.rp-me{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;border-radius:14px;background:var(--surface-2,rgba(127,127,127,.08))}
+.rp-me.on{outline:2px solid var(--ok,#22a06b)}
+.rp-me-txt{flex:1;min-width:140px;display:flex;flex-direction:column;gap:2px}
+.rp-btns{display:flex;gap:6px;flex-wrap:wrap}
+.rp-sub{font-size:12px;opacity:.75}
+.rp-tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.rp-lv{font-weight:700}
