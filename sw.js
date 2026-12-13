@@ -1,5 +1,5 @@
 /* Our chat Service Worker — Network-First for App Shell + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-13-v52';
+var CACHE_NAME = 'ourchat-shell-2026-12-13-v53';
 /* قائمة الكتم: البرنامج يكتبها هنا عشان نطلع تنبيه المحادثة المكتومة بدون صوت */
 var PREFS_CACHE = 'ourchat-prefs';
 var CORE_ASSETS = ['./', './index.html', './manifest.json', './secretary.js', './theme.js', './games.js', './css/app.css', './js/core.js', './js/app.js', './js/chat.js', './js/timer.js', './js/family.js', './js/groups.js', './js/calls.js', './js/i18n.js', './js/stories.js', './js/backup.js', './js/speed.js', './js/wallpaper.js', './js/qrart.js', './js/vendor/qrcode.js', './js/chess-engine.js', './js/prayer.js', './js/block.js', './js/e2e.js', './js/security.js', './js/poll.js', './icons/icon-192.png'];
@@ -8,9 +8,11 @@ self.addEventListener('install', function(event) {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(function(cache) {
-      /* The English file is stored on its own, so if it fails the rest of the app still works offline */
+      /* The English and Amharic files are stored on their own, so if it fails the rest of the app still works offline */
       return cache.addAll(CORE_ASSETS).catch(function() {}).then(function() {
-        return cache.add('./js/i18n-en.js').catch(function() {});
+        return cache.add('./js/i18n-en.js').catch(function() {}).then(function() {
+          return cache.add('./js/i18n-am.js').catch(function() {});
+        });
       });
     })
   );
