@@ -2058,7 +2058,8 @@ var APP_EN_DICT={"أو":"or",
 "تمسح هذه المحادثة":"Clear this chat",
 "ستختفي الرسائل من هذا الجهاز عندك فقط، وتبقى عند الطرف الآخر وفي أجهزتك الأخرى. لا يمكن إرجاعها هنا":"The messages will disappear from this device only. They stay with the other person and on your other devices. You can't get them back here",
 "امسحها":"Clear",
-"مُسحت المحادثة من هذا الجهاز":"Chat cleared from this device"};
+"مُسحت المحادثة من هذا الجهاز":"Chat cleared from this device",
+"تعذر مسح المحادثة. قد تكون مساحة التخزين ممتلئة":"Couldn't clear the chat. Your device storage may be full"};
 var APP_EN_TPL=[["{s} مستخدم في برنامج ثاني (مثل مكالمة أو تطبيق كاميرا). سكّره وجرب مرة ثانية.","The {1t} is being used by another app (like a call or a camera app). Close it and try again."],
 ["{s} مستخدم في برنامج آخر (مثل مكالمة أو تطبيق كاميرا). أغلقه وحاول مرة أخرى.","The {1t} is being used by another app (like a call or a camera app). Close it and try again."],
 ["هذا شكله الحين. بينخصم ⭐ {n} نجمة، والثيم يغيّر شكل التطبيق عندك أنت بس.","This is how it looks now. ⭐ {1} stars will be charged, and the theme changes how the app looks for you only."],

@@ -329,14 +329,14 @@ async function loadMsgs(opts){
 }
 async function loadOlderMsgs(btn){
   if(!activeChat||!oldestLoadedTs)return;
-  var curChat=activeChat;
+  var curChat=activeChat,seq=loadSeq;
   setBusy(btn,true,'لحظة…');
   var r;
   var ca=typeof chatClearedAt==='function'?chatClearedAt(curChat):null;
   try{var q=db.from('messages').select('*').eq('chat_id',curChat).lt('created_at',oldestLoadedTs);if(ca)q=q.gt('created_at',ca);r=await q.order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
   if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
   setBusy(btn,false);
-  if(curChat!==activeChat)return;
+  if(curChat!==activeChat||seq!==loadSeq)return;
   if(r.error){toast('تعذر جلب الرسائل الأقدم.','err');return}
   var older=(r.data||[]).slice().reverse();
   if(!older.length){hasOlderMsgs=false;var w=btn.closest('.older-wrap');if(w)w.remove();return}
@@ -661,6 +661,7 @@ function findPendingMatch(row){
 function onMsgInsert(row){
   if(!row||!row.id)return;
   if(row.msg_type==='timer')onTimerMsg(row);
+  if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id||activeChat,row))return;
   if(msgEl(row.id))return;
   if(me&&row.from_user===me.user){
     var tmpId=findPendingMatch(row);

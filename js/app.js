@@ -795,6 +795,7 @@ function startGlobalUnreadSub(){
 }
 function onGlobalMsgInsert(m){
       if(!me)return;
+      if(typeof isClearedRow==='function'&&isClearedRow(m.chat_id,m))return;
       setChatMeta(m.chat_id,m);
       if(m.from_user===me.user){renderChatSidebarSoon();return}
       if(activeChat===m.chat_id&&document.visibilityState==='visible'){markChatAsRead(m.chat_id);renderChatSidebarSoon();return}

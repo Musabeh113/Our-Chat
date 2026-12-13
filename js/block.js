@@ -114,7 +114,8 @@ function isClearedRow(chatId,row){
 }
 function _newestShownTs(chatId){
   var best=null,bt=-1;
-  function see(r){if(!r||!r.created_at||String(r.id).indexOf('tmp_')===0)return;var t=new Date(r.created_at).getTime();if(!isNaN(t)&&t>bt){bt=t;best=r.created_at}}
+  /* رسائل الخادم فقط (رقمها عدد): الرسائل المحلية مثل tmp_ وsec_ وقتها من ساعة الجهاز */
+  function see(r){if(!r||!r.created_at||!/^\d+$/.test(String(r.id)))return;var t=new Date(r.created_at).getTime();if(!isNaN(t)&&t>bt){bt=t;best=r.created_at}}
   if(activeChat===chatId&&typeof msgRows==='object')Object.keys(msgRows).forEach(function(k){see(msgRows[k])});
   if(typeof chatMeta==='object')see(chatMeta[chatId]);
   return best;
@@ -126,7 +127,9 @@ async function clearChatHistory(){
   var ok=await uiConfirm('تمسح هذه المحادثة؟','ستختفي الرسائل من هذا الجهاز عندك فقط، وتبقى عند الطرف الآخر وفي أجهزتك الأخرى. لا يمكن إرجاعها هنا.','امسحها',true,'trash');
   if(!ok||!me||chatId!==activeChat)return;
   var ts=_newestShownTs(chatId);if(!ts)return;
-  var m=getClears();m[chatId]=ts;lsSet(_clrKey(),JSON.stringify(m));
+  var m=getClears();m[chatId]=ts;
+  try{localStorage.setItem(_clrKey(),JSON.stringify(m))}catch(e){}
+  if(chatClearedAt(chatId)!==ts){toast('تعذر مسح المحادثة. قد تكون مساحة التخزين ممتلئة.','err');return}
   if(typeof chatMeta==='object')delete chatMeta[chatId];
   if(typeof unreadByChat==='object'&&unreadByChat[chatId]){delete unreadByChat[chatId];if(typeof updateNavUnreadBadge==='function')updateNavUnreadBadge()}
   if(typeof loadMsgs==='function')await loadMsgs();
