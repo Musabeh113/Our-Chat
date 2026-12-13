@@ -11,7 +11,7 @@ async function enter(){
   r=await fetchMyAccount(sess.user.id);
   if(r.error){showSplashError('تعذر الاتصال بالإنترنت. تأكد من الشبكة واضغط (إعادة المحاولة).',function(){enter()});return}
   if(!r.data&&isGoogleUser(sess.user)){hideSplash();showGoogleNamePage(sess.user);return}
-  if(!r.data){lsDel('fu');try{await db.auth.signOut()}catch(e){}showAuth();toast('لم نعثر على حسابك، سجّل دخولك مرة أخرى.','err');return}
+  if(!r.data){lsDel('fu');try{await db.auth.signOut({scope:'local'})}catch(e){}showAuth();toast('لم نعثر على حسابك، سجّل دخولك مرة أخرى.','err');return}
   me=r.data;myFriends=me.friends||[];
   try{var pv=await db.from('account_private').select('email').eq('auth_id',sess.user.id).maybeSingle();me.email=(pv.data&&pv.data.email)||''}catch(e){}
   lsSet('last_user',me.user);
@@ -1150,7 +1150,7 @@ async function doDeleteAccount(btn){
   await signOutNow(true);
   toast('حُذف حسابك. شكرًا لأنك جربت Our chat.','ok');
 }
-async function signOutNow(deleted){
+async function signOutNow(deleted,localOnly){
   if(!deleted)pingPresence();
   toggleMyProfile(false);
   if(inRoomCall)leaveRoomCall(true);
@@ -1160,7 +1160,7 @@ async function signOutNow(deleted){
   if(typeof appLockClear==='function')appLockClear();
   if(typeof E2E!=='undefined')E2E.reset();
   if(typeof clearWallpaper==='function')clearWallpaper();lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer');if(typeof startPrayerWatch==='function')startPrayerWatch();lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
-  try{await db.auth.signOut()}catch(e){}
+  try{await db.auth.signOut(localOnly?{scope:'local'}:undefined)}catch(e){}
   subs.forEach(function(c){db.removeChannel(c)});subs=[];
   Object.keys(tempRoomChannels).forEach(function(k){db.removeChannel(tempRoomChannels[k])});tempRoomChannels={};
   if(tempExpiryTimer){clearInterval(tempExpiryTimer);tempExpiryTimer=null}

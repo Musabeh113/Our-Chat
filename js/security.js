@@ -342,7 +342,7 @@ async function tfaGate(sess){
     st=await tfaStatus();
   }
   if(!st.on)return 'ok';
-  if(st.ok){if(st.reset_at&&lsGet('ourchat_tfa_warned')!==String(st.reset_at)){lsSet('ourchat_tfa_warned',String(st.reset_at));setTimeout(tfaCheckReset,2500)}return 'ok'}
+  if(st.ok){if(st.reset_at&&lsGet('ourchat_tfa_warned')!==String(st.reset_at)){setTimeout(function(){tfaCheckReset(st)},2500)}return 'ok'}
   return new Promise(function(res){_tfaWait=res;showTfaPage(st)});
 }
 function showTfaPage(st){
@@ -381,8 +381,8 @@ async function tfaSubmit(btn){
 }
 async function tfaLeave(){
   var w=_tfaWait;_tfaWait=null;_tfaUid='';
-  try{await db.auth.signOut({scope:'local'})}catch(e){}
-  if(typeof showAuth==='function')showAuth();
+  if(me&&typeof signOutNow==='function'){try{await signOutNow(false,true)}catch(e){}}
+  else{try{await db.auth.signOut({scope:'local'})}catch(e){}if(typeof showAuth==='function')showAuth()}
   if(w)w('stop');
 }
 async function tfaForgot(){
@@ -407,13 +407,14 @@ async function tfaForgot(){
   uiAlert('سجّلنا طلبك','تُلغى كلمة المرور الإضافية في '+_tfaDate(r.data.reset_at)+'.','clock');
 }
 /* جهاز أدخل كلمة المرور: إن طلب أحدهم إلغاءها نخبرك فورًا */
-async function tfaCheckReset(){
-  var st=await tfaStatus();
+async function tfaCheckReset(known){
+  var st=known||await tfaStatus();
   if(!st||!st.on||!st.ok||!st.reset_at)return;
-  var ok=await uiDialog({title:'طلب إلغاء التحقق بخطوتين',danger:true,icon:'key',
+  var dlg=uiDialog({title:'طلب إلغاء التحقق بخطوتين',danger:true,icon:'key',
     text:'طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في '+_tfaDate(st.reset_at)+'. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.',
     okText:'أوقف الطلب',cancelText:'أنا طلبته'});
-  if(ok)tfaCancelReset();
+  lsSet('ourchat_tfa_warned',String(st.reset_at));
+  if(await dlg)tfaCancelReset();
 }
 async function tfaCancelReset(){
   var r=await db.rpc('tfa_reset_cancel');
@@ -514,13 +515,18 @@ async function tfaDisable(){
 
 /* عند التفعيل يمسح الخادم عنوان التنبيهات القديم (قد يكون لجهاز لم يُدخل كلمة المرور الإضافية)، فنسجّل هذا الجهاز من جديد */
 async function _tfaRepush(){
+  if(!me)return;
+  var had=!!me.push_sub,done=false;me.push_sub=null;
   try{
-    if(typeof pushSupported!=='function'||!pushSupported()||Notification.permission!=='granted'||!me)return;
-    var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
-    var j=sub.toJSON(),up=await db.from('accounts').update({push_sub:j}).eq('user',me.user);
-    if(!up||!up.error)me.push_sub=j;
+    if(typeof pushSupported==='function'&&pushSupported()&&Notification.permission==='granted'){
+      var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+      var j=sub.toJSON(),up=await db.from('accounts').update({push_sub:j}).eq('user',me.user);
+      if(up&&!up.error){me.push_sub=j;done=true}
+    }
   }catch(e){}
+  if(typeof updatePushBtnUI==='function')updatePushBtnUI();
+  if(had&&!done)toast('أُوقفت التنبيهات على هذا الجهاز. شغّلها من جديد من «حسابي».','err',{ms:6000});
 }
 /* البرنامج المفتوح يسأل كل دقيقة، وعند الرجوع إليه:
    - إن فُعّل التحقق بخطوتين من جهاز آخر نطلب كلمة المرور الإضافية هنا فورًا
@@ -540,10 +546,7 @@ async function tfaPoll(force){
       if(g==='ok')location.reload();
       return;
     }
-    if(st.reset_at&&lsGet('ourchat_tfa_warned')!==String(st.reset_at)){
-      lsSet('ourchat_tfa_warned',String(st.reset_at));
-      tfaCheckReset();
-    }
+    if(st.reset_at&&lsGet('ourchat_tfa_warned')!==String(st.reset_at))tfaCheckReset(st);
   }finally{_tfaPollBusy=false}
 }
 setInterval(function(){tfaPoll(false)},60000);
