@@ -37,6 +37,7 @@ async function enter(){
     Promise.all([loadNicknames(),loadChatMeta()]).then(function(){
       applyAllNicknameOverlays();refreshMyAvatarUI();refreshAllViews();startGlobalUnreadSub();if(typeof loadStories==='function')loadStories();
     },function(){});
+    if(typeof loadBlocks==='function')loadBlocks();
     return;
   }
   try{
@@ -50,6 +51,7 @@ async function enter(){
   startSubs(me.user);
   startGlobalUnreadSub();
   if(typeof loadStories==='function')loadStories();
+  if(typeof loadBlocks==='function')loadBlocks();
   setupPresence();
   setupGlobalCallCh();
   setupTempRoomsListeners();
@@ -448,7 +450,7 @@ function chatItemHTML(it){
   if(draft){prev='<span style="color:var(--err);font-weight:600">مسودة:</span> <span class="noi18n">'+esc(draft.replace(/\s+/g,' '))+'</span>';prevCls=''}
   return '<div class="chat-item'+(isAct?' active':'')+(unread?' unread':'')+'" role="button" tabindex="0" onclick="'+onclick+'">'
     +'<div class="av-wrap'+sq+(it.type==='friend'?frameClass(it.id)+storyRing(it.id):'')+'"'+(it.type==='friend'?storyTap(it.id):'')+'>'+av+(it.type==='friend'?frameOverlayHTML(it.id):'')+dot+'</div>'
-    +'<div class="ci-main"><div class="ci-row1"><span class="ci-name">'+esc(it.name)+'</span>'
+    +'<div class="ci-main"><div class="ci-row1"><span class="ci-name">'+esc(it.name)+'</span>'+(typeof isBlocked==='function'&&it.type==='friend'&&isBlocked(it.id)?'<span class="ci-flag" title="محظور">🚫</span>':'')+(typeof chatMuted==='function'&&chatMuted(it.chatId||('group_'+it.id))?'<span class="ci-flag" title="مكتومة">🔕</span>':'')
     +(it.meta?'<span class="ci-time">'+esc(fmtListTime(it.meta.created_at))+'</span>':'')+'</div>'
     +'<div class="ci-row2"><span class="ci-prev'+prevCls+'">'+prev+'</span>'+tag
     +(unread?'<span class="unread-badge" aria-label="رسائل جديدة">'+(unread>99?'99+':unread)+'</span>':'')+'</div></div></div>';
@@ -759,6 +761,8 @@ function startGlobalUnreadSub(){
     }).subscribe();
 }
 function notifyIncoming(m){
+  if(typeof chatMuted==='function'&&chatMuted(m.chat_id))return;
+  if(m.chat_id.indexOf('group_')!==0&&typeof isBlockedUser==='function'&&isBlockedUser(m.from_user))return;
   var now=Date.now();
   if(_notifyAt[m.chat_id]&&now-_notifyAt[m.chat_id]<7000)return;
   _notifyAt[m.chat_id]=now;
@@ -859,6 +863,7 @@ function toggleMyProfile(show,tab){
     updatePushBtnUI();
     loadMyGameWins();
     if(typeof refreshBackupUI==='function')refreshBackupUI();
+    if(typeof renderBlockedList==='function'){renderBlockedList();loadBlocks()}
     if(typeof renderPrayerSection==='function'){renderPrayerSection();updatePrayerPill()}
     var ib=$('installBtn');if(ib)ib.classList.remove('hidden');
     showModal('myProfileModal');

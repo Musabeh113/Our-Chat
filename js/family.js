@@ -194,6 +194,7 @@ function openFriendModal(code){
   selectedProfileCode=code;
   refreshFriendModalUI(code);
   if(typeof loadFriendGameWins==='function')loadFriendGameWins(code);
+  if(typeof renderFriendSafety==='function')renderFriendSafety(code);
   showModal('friendModal');
 }
 async function upsertFriendOverride(code,nextNick,nextAvUrl){

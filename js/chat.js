@@ -108,6 +108,7 @@ function resetChatHeaderToNormal(){
   $('i-msg').placeholder='اكتب رسالتك…';
   applyFrameToEl($('chat-av-wrap'),null);
   if(typeof hideTimerUi==='function')hideTimerUi();
+  if(typeof resetBlockUi==='function')resetBlockUi();
   if(typeof window.onChatHeaderReset==='function')window.onChatHeaderReset();
   updateMiniCallBar();
 }
@@ -135,6 +136,7 @@ async function openChat(code){
   loadMsgs();
   listenMsgs();
   if(typeof onChatOpenedTimer==='function')onChatOpenedTimer();
+  if(typeof onChatOpenedSafety==='function')onChatOpenedSafety();
   focusComposerIfDesktop();
   try{
     var r=await db.from('accounts').select(ACC_COLS).eq('code',code).maybeSingle();
@@ -186,6 +188,7 @@ function openGroup(id){
   loadMsgs();
   listenMsgs();
   if(typeof onChatOpenedTimer==='function')onChatOpenedTimer();
+  if(typeof onChatOpenedSafety==='function')onChatOpenedSafety();
   if(!isCallRoom)focusComposerIfDesktop();
   if(isCallRoom&&!inRoomCall)joinRoomCall();
 }
@@ -662,7 +665,7 @@ function onMsgInsert(row){
     }
   }else{
     clearTyping(row.from_user);
-    if(document.visibilityState==='visible')playMsgSound();
+    if(document.visibilityState==='visible'&&!(typeof chatMuted==='function'&&chatMuted(activeChat)))playMsgSound();
   }
   appendMsg(row,true);
   setChatMeta(activeChat,row);
