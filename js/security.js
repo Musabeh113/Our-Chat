@@ -312,8 +312,13 @@ async function _tfaMyUid(){
   try{var s=(await db.auth.getSession()).data.session;if(s&&s.user)_tfaUid=s.user.id}catch(e){}
   return _tfaUid;
 }
+/* null = تعذر السؤال (الشبكة)؛ {missing:true} = الخادم لا يعرف هذه الميزة بعد */
 async function tfaStatus(){
-  try{var r=await db.rpc('tfa_status');if(r.error)return null;_tfaState=r.data||{on:false,ok:true};return _tfaState}catch(e){return null}
+  try{
+    var r=await db.rpc('tfa_status');
+    if(r.error){var c=String(r.error.code||'');return (c==='PGRST202'||c==='42883')?{missing:true,on:false,ok:true}:null}
+    _tfaState=r.data||{on:false,ok:true};return _tfaState;
+  }catch(e){return null}
 }
 function _tfaDate(iso){
   var d=new Date(iso);if(!isFinite(d.getTime()))return '';
@@ -330,8 +335,14 @@ function _tfaWaitTxt(sec){
 async function tfaGate(sess){
   _tfaUid=sess&&sess.user?sess.user.id:'';
   var st=await tfaStatus();
-  if(!st||!st.on)return 'ok';
-  if(st.ok){if(st.reset_at)setTimeout(tfaCheckReset,2500);return 'ok'}
+  while(!st){
+    if(typeof hideSplash==='function')hideSplash();
+    var again=await uiDialog({title:'تعذر فتح حسابك',icon:'info',text:'لم نستطع التأكد من حماية حسابك. تأكد من الإنترنت وحاول مرة أخرى.',okText:'حاول مرة أخرى',cancelText:'خروج من الحساب'});
+    if(!again){await tfaLeave();return 'stop'}
+    st=await tfaStatus();
+  }
+  if(!st.on)return 'ok';
+  if(st.ok){if(st.reset_at&&lsGet('ourchat_tfa_warned')!==String(st.reset_at)){lsSet('ourchat_tfa_warned',String(st.reset_at));setTimeout(tfaCheckReset,2500)}return 'ok'}
   return new Promise(function(res){_tfaWait=res;showTfaPage(st)});
 }
 function showTfaPage(st){
@@ -370,7 +381,7 @@ async function tfaSubmit(btn){
 }
 async function tfaLeave(){
   var w=_tfaWait;_tfaWait=null;_tfaUid='';
-  try{await db.auth.signOut()}catch(e){}
+  try{await db.auth.signOut({scope:'local'})}catch(e){}
   if(typeof showAuth==='function')showAuth();
   if(w)w('stop');
 }
@@ -447,7 +458,8 @@ function _tfaVals(){
 function _tfaCheckNew(v){
   if(v.a.length<TFA_MIN){toast('كلمة المرور الإضافية لازم تكون '+TFA_MIN+' حروف أو أكثر.','err');return false}
   if(v.a!==v.b){toast('الكلمتان غير متطابقتين.','err');return false}
-  if(v.hint&&v.hint.toLowerCase().indexOf(v.a.toLowerCase())>=0){toast('لا تكتب كلمة المرور نفسها في التلميح.','err');return false}
+  var nd=function(x){return String(typeof normDigits==='function'?normDigits(x):x).toLowerCase().replace(/\s+/g,'')};
+  if(v.hint&&nd(v.hint).indexOf(nd(v.a))>=0){toast('لا تكتب كلمة المرور نفسها في التلميح.','err');return false}
   return true;
 }
 function _tfaErr(d){
@@ -467,6 +479,7 @@ async function tfaEnable(){
     var uid=await _tfaMyUid(),r=await db.rpc('tfa_set',{p_new:await _tfaPre(v.a,uid),p_hint:v.hint,p_old:null});
     if(r.error||!r.data||!r.data.ok){toast(_tfaErr(r.data),'err');return}
     toast('فُعّل التحقق بخطوتين ✓','ok');
+    _tfaRepush();
     uiAlert('فُعّل التحقق بخطوتين','من الآن يطلب البرنامج كلمة المرور الإضافية عند الدخول إلى حسابك من أي جهاز آخر، ومنها أجهزتك الأخرى الداخلة الآن، مرة واحدة لكل جهاز.','key');
   }catch(e){toast('لم نستطع حفظها الآن. حاول بعد قليل.','err')}
   renderTfa();
@@ -498,3 +511,40 @@ async function tfaDisable(){
   }catch(e){toast('لم نستطع إيقافه الآن. حاول بعد قليل.','err')}
   renderTfa();
 }
+
+/* عند التفعيل يمسح الخادم عنوان التنبيهات القديم (قد يكون لجهاز لم يُدخل كلمة المرور الإضافية)، فنسجّل هذا الجهاز من جديد */
+async function _tfaRepush(){
+  try{
+    if(typeof pushSupported!=='function'||!pushSupported()||Notification.permission!=='granted'||!me)return;
+    var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    var j=sub.toJSON(),up=await db.from('accounts').update({push_sub:j}).eq('user',me.user);
+    if(!up||!up.error)me.push_sub=j;
+  }catch(e){}
+}
+/* البرنامج المفتوح يسأل كل دقيقة، وعند الرجوع إليه:
+   - إن فُعّل التحقق بخطوتين من جهاز آخر نطلب كلمة المرور الإضافية هنا فورًا
+   - إن طلب أحدهم إلغاءها ننبّهك مرة واحدة لكل طلب */
+var _tfaPollBusy=false,_tfaPollLast=0;
+async function tfaPoll(force){
+  if(_tfaPollBusy||_tfaWait||!me||isGuestMode||typeof db==='undefined'||!db)return;
+  if(!force&&Date.now()-_tfaPollLast<55000)return;
+  if(document.visibilityState==='hidden')return;
+  _tfaPollBusy=true;_tfaPollLast=Date.now();
+  try{
+    var st=await tfaStatus();
+    if(!st||!st.on)return;
+    if(!st.ok){
+      var s=(await db.auth.getSession()).data.session;if(!s)return;
+      var g=await tfaGate(s);
+      if(g==='ok')location.reload();
+      return;
+    }
+    if(st.reset_at&&lsGet('ourchat_tfa_warned')!==String(st.reset_at)){
+      lsSet('ourchat_tfa_warned',String(st.reset_at));
+      tfaCheckReset();
+    }
+  }finally{_tfaPollBusy=false}
+}
+setInterval(function(){tfaPoll(false)},60000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')tfaPoll(false)});

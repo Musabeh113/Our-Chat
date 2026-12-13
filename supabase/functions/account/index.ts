@@ -405,8 +405,13 @@ async function deleteAccount(req: Request, b: Body): Promise<Response> {
     }
   }
 
+  // Check again right before the data goes: another device may have turned on
+  // two-step verification while the files were being removed.
+  if (!(await tfaPassed(token, user.id))) return fail("tfa_required");
   const del = await admin.rpc("delete_account_data", { p_uid: user.id });
   if (del.error) throw del.error;
+  await admin.from("tfa_sessions").delete().eq("auth_id", user.id);
+  await admin.from("account_tfa").delete().eq("auth_id", user.id);
   const du = await admin.auth.admin.deleteUser(user.id);
   if (du.error) console.error("delete_account: auth user not removed", du.error);
   return ok({ username });

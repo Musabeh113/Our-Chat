@@ -2312,3 +2312,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 أُوقف التحقق بخطوتين.	Two-step verification is off.
 لم نستطع إيقافه الآن. حاول بعد قليل.	We couldn't turn it off right now. Try again shortly.
 هذا الجهاز لم يُدخل كلمة المرور الإضافية بعد. اخرج وادخل من جديد بها، ثم حاول.	This device hasn't entered the extra password yet. Sign out and sign in again with it, then try.
+تعذر فتح حسابك	Couldn't open your account
+لم نستطع التأكد من حماية حسابك. تأكد من الإنترنت وحاول مرة أخرى.	We couldn't check your account's protection. Check your internet and try again.
+حاول مرة أخرى	Try again

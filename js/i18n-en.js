@@ -2178,7 +2178,10 @@ var APP_EN_DICT={"أو":"or",
 "بعد إيقافه يكفي اسمك وكلمة مرور حسابك للدخول من أي جهاز":"Once it's off, your name and account password are enough to sign in on any device",
 "أُوقف التحقق بخطوتين":"Two-step verification is off",
 "لم نستطع إيقافه الآن. حاول بعد قليل":"We couldn't turn it off right now. Try again shortly",
-"هذا الجهاز لم يُدخل كلمة المرور الإضافية بعد. اخرج وادخل من جديد بها، ثم حاول":"This device hasn't entered the extra password yet. Sign out and sign in again with it, then try"};
+"هذا الجهاز لم يُدخل كلمة المرور الإضافية بعد. اخرج وادخل من جديد بها، ثم حاول":"This device hasn't entered the extra password yet. Sign out and sign in again with it, then try",
+"تعذر فتح حسابك":"Couldn't open your account",
+"لم نستطع التأكد من حماية حسابك. تأكد من الإنترنت وحاول مرة أخرى":"We couldn't check your account's protection. Check your internet and try again",
+"حاول مرة أخرى":"Try again"};
 var APP_EN_TPL=[["تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.","Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back."],
 ["طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.","Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password."],
 ["تُلغى كلمة المرور الإضافية في {s}. ارجع بعد هذا الوقت واضغط «نسيت كلمة المرور الإضافية؟» مرة أخرى.","Your extra password will be removed on {1}. Come back after that and tap «Forgot your extra password?» again."],

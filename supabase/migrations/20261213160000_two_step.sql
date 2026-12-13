@@ -86,14 +86,10 @@ begin
   end loop;
 end $$;
 
--- ملفات الصور والصوت: نفس الشرط (إن لم يُسمح بتعديل شروط التخزين نكمل بدونها، فالقراءة محمية أصلًا عبر my_code)
-do $$
-begin
-  execute 'drop policy if exists tfa_gate on storage.objects';
-  execute 'create policy tfa_gate on storage.objects as restrictive for all to authenticated using ((select public.tfa_ok())) with check ((select public.tfa_ok()))';
-exception when insufficient_privilege then
-  raise notice 'storage.objects policy skipped: %', sqlerrm;
-end $$;
+-- ملفات الصور والصوت: نفس الشرط
+drop policy if exists tfa_gate on storage.objects;
+create policy tfa_gate on storage.objects as restrictive for all to authenticated
+  using ((select public.tfa_ok())) with check ((select public.tfa_ok()));
 
 -- حالة التحقق بخطوتين لهذه الجلسة
 create or replace function public.tfa_status() returns jsonb
@@ -164,6 +160,8 @@ begin
     insert into public.account_tfa(auth_id, pass_hash, hint)
     values (auth.uid(), crypt(p_new, gen_salt('bf', 10)), nullif(left(btrim(coalesce(p_hint,'')), 40), ''));
     delete from public.tfa_sessions where auth_id = auth.uid();
+    -- عنوان التنبيهات المحفوظ قد يكون لجهاز آخر لم يُدخل كلمة المرور الإضافية؛ هذا الجهاز يسجّل نفسه من جديد
+    update public.accounts set push_sub = null where auth_id = auth.uid();
   end if;
   insert into public.tfa_sessions(session_id, auth_id) values (v_sid, auth.uid()) on conflict (session_id) do nothing;
   return jsonb_build_object('ok', true);
@@ -213,10 +211,11 @@ language plpgsql security definer set search_path = public as $$
 declare v timestamptz;
 begin
   if auth.uid() is null then return jsonb_build_object('ok', false, 'err', 'no_session'); end if;
-  select reset_at into v from public.account_tfa where auth_id = auth.uid();
+  select reset_at into v from public.account_tfa where auth_id = auth.uid() for update;
   if v is null then return jsonb_build_object('ok', false, 'err', 'no_request'); end if;
   if v > now() then return jsonb_build_object('ok', false, 'err', 'not_yet', 'reset_at', v); end if;
-  delete from public.account_tfa where auth_id = auth.uid();
+  delete from public.account_tfa where auth_id = auth.uid() and reset_at is not null and reset_at <= now();
+  if not found then return jsonb_build_object('ok', false, 'err', 'no_request'); end if;
   delete from public.tfa_sessions where auth_id = auth.uid();
   return jsonb_build_object('ok', true);
 end $$;
