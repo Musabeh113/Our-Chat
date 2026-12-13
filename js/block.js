@@ -144,10 +144,13 @@ async function clearChatHistory(){
   }
   if(!ok||!me||chatId!==activeChat)return;
   var ts=_newestShownTs(chatId);
+  /* محادثة المساعد، المسح من هذا الجهاز فقط مع عدم تحميل رسائل بعد: نثبّت الحدّ عند الآن كي تُكتب العلامة ولا نُبلّغ بنجاح وهمي */
+  if(isSaved&&ok!=='alt'&&!ts)ts=new Date().toISOString();
   if(ok==='alt'){
     if(isSaved){
-      /* حذف نهائي لكل رسائل محادثة المساعد من الخادم: تختفي من كل أجهزة المستخدم */
-      var rs;try{rs=await db.rpc('clear_saved_chat',{p_chat:chatId})}catch(e){rs={error:e}}
+      /* حذف نهائي لرسائل محادثة المساعد حتى حدٍّ ثابت (مثل clear_chat_both): تختفي من كل أجهزة المستخدم، ولا تمسح إعادةُ المحاولة ما وصل بعد التأكيد */
+      var cutoff=ts||new Date().toISOString();
+      var rs;try{rs=await db.rpc('clear_saved_chat',{p_chat:chatId,p_before:cutoff})}catch(e){rs={error:e}}
       if(!rs||rs.error){toast('تعذر حذف الرسائل. تحقق من الاتصال وحاول مرة أخرى.','err');return}
       if(chatId!==activeChat)return;
     }else{
