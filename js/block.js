@@ -95,6 +95,7 @@ function openChatMenu(){
   if(!opts.length){toast('ما فيه خيارات لهذي المحادثة.','ok');return}
   $('chatMenuOpts').innerHTML=opts.join('');
   showModal('chatMenuModal');
+  setTimeout(function(){var b=document.querySelector('#chatMenuOpts button');if(b)try{b.focus({preventScroll:true})}catch(e){}},90);
 }
 
 /* ---------- الحظر ---------- */
