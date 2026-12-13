@@ -461,7 +461,25 @@ function msgHTML(x,cont,isNew){
   if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(namesByUser[x.from_user]||x.from_user)+'</div>';
   var meta='<span class="meta"><span class="mt">'+esc(fmtTime(x.created_at))+'</span>'+(mine?tickHTML(x):'')+'</span>';
   var bcls='bub',body,url=safeUrl(x.attachment_url);
-  if(t==='image'&&url){
+  // A locked photo, video, voice note or file: shown from a copy opened on this phone.
+  var isMedia=t==='image'||t==='video'||t==='file'||t==='voice',enc=isMedia&&!!x._mk,eid=esc(x.id);
+  if(enc)url=E2E.mediaCached(x);
+  var capHTML=x.text&&!x._e2eFail?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span><span class="meta-sp"></span></div>':'';
+  if(isMedia&&x._mkFail){
+    body=sender+'<span class="e2e-fail">🔒 ملف مشفر لا يُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
+  }else if(t==='image'&&enc&&!url){
+    bcls+=' img-bub e2m-wait'+(x.text?'':' no-cap');
+    body=sender+'<button type="button" class="img-open" onclick="openLightbox(this)" data-src="" data-e2m="'+eid+'" aria-label="فتح الصورة"><img alt="صورة" onload="onMsgImgLoad(this)"></button>'+capHTML+meta;
+    e2mHydrateSoon();
+  }else if(t==='video'&&enc&&!url){
+    bcls+=' img-bub';
+    body=sender+'<button type="button" class="e2m-video" onclick="e2mOpenVideo(this)" data-e2m="'+eid+'" aria-label="تشغيل الفيديو">'+ic('play')+'<span>فيديو مشفر، اضغط للتشغيل</span></button>'+(capHTML||'<div style="height:20px"></div>')+meta;
+  }else if(t==='file'&&enc&&!url){
+    body=sender+'<a class="file-chip" href="#" onclick="return e2mOpenFile(this)" data-e2m="'+eid+'">'+ic('file','svg-ic-sm')+'<span'+(x.text?' class="noi18n"':'')+'>'+esc(x.text||'ملف مرفق')+'</span></a><span class="meta-sp"></span>'+meta;
+  }else if(t==='voice'&&enc){
+    bcls+=' voice-bub';
+    body=sender+voicePlayerHTML(x,url)+meta;
+  }else if(t==='image'&&url){
     bcls+=' img-bub'+(x.text?'':' no-cap');
     body=sender+'<button type="button" class="img-open" onclick="openLightbox(this)" data-src="'+esc(url)+'" aria-label="فتح الصورة"><img src="'+esc(url)+'" alt="صورة" loading="lazy" onload="onMsgImgLoad(this)"></button>'
       +(x.text?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span><span class="meta-sp"></span></div>':'')+meta;
@@ -470,7 +488,7 @@ function msgHTML(x,cont,isNew){
     body=sender+'<video src="'+esc(url)+'" controls playsinline preload="metadata" style="display:block;max-width:min(280px,66vw);max-height:360px;border-radius:14px;background:#000"></video>'
       +(x.text?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span><span class="meta-sp"></span></div>':'<div style="height:20px"></div>')+meta;
   }else if(t==='file'&&url){
-    body=sender+'<a class="file-chip" href="'+esc(url)+'" target="_blank" rel="noopener">'+ic('file','svg-ic-sm')+'<span'+(x.text?' class="noi18n"':'')+'>'+esc(x.text||'ملف مرفق')+'</span></a><span class="meta-sp"></span>'+meta;
+    body=sender+'<a class="file-chip" href="'+esc(url)+'" target="_blank" rel="noopener"'+(enc?' download="'+esc(x.text||'file')+'"':'')+'>'+ic('file','svg-ic-sm')+'<span'+(x.text?' class="noi18n"':'')+'>'+esc(x.text||'ملف مرفق')+'</span></a><span class="meta-sp"></span>'+meta;
   }else if(t==='story_reply'){
     var owner=mine?(namesByCode[activeFCode]||'صديقك'):'';
     body=sender+'<button type="button" class="story-quote" onclick="openStoryQuote(this)" data-src="'+esc(url)+'" aria-label="الحالة التي رُدّ عليها">'
@@ -592,10 +610,11 @@ function onMsgImgLoad(img){
 
 /* ---------- Voice note player ---------- */
 var vpAudio=null,vpCur=null;
-function voicePlayerHTML(x){
+function voicePlayerHTML(x,src){
   var dur=parseDur(x.text),bars='',seed=hashStr(x.id||x.attachment_url)||7;
   for(var i=0;i<28;i++){seed=(seed*1103515245+12345)&0x7fffffff;bars+='<i style="height:'+(24+(seed%76))+'%"></i>'}
-  return '<div class="vplayer" data-src="'+esc(x.attachment_url)+'" data-dur="'+(dur||'')+'">'
+  var enc=!!x._mk;
+  return '<div class="vplayer" data-src="'+esc(enc?(src||''):x.attachment_url)+'"'+(enc?' data-e2m="'+esc(x.id)+'"':'')+' data-dur="'+(dur||'')+'">'
     +'<button type="button" class="vp-btn" onclick="vpToggle(this)" aria-label="تشغيل الرسالة الصوتية">'+ic('play')+'</button>'
     +'<div class="vp-body"><div class="vp-wave" onclick="vpSeek(event,this)"><div class="vp-bars">'+bars+'</div><div class="vp-bars fg">'+bars+'</div></div>'
     +'<div class="vp-time">'+(dur?arDigits(fmtDur(dur)):'رسالة صوتية')+'</div></div></div>';
@@ -609,12 +628,26 @@ function vpRender(pl,frac,playing,elapsed){
   if(tm)tm.textContent=(playing||frac>0)?arDigits(fmtDur(elapsed||0)):(dur?arDigits(fmtDur(dur)):'رسالة صوتية');
 }
 function vpStop(){
+  vpWant++;
   if(vpAudio){try{vpAudio.pause()}catch(e){}}
   if(vpCur)vpRender(vpCur,0,false,0);
   vpAudio=null;vpCur=null;
 }
+var vpWant=0;
 function vpToggle(btn){
   var pl=btn.closest('.vplayer');if(!pl)return;
+  if(!pl.dataset.src&&pl.dataset.e2m){
+    // A locked voice note: open it on this phone first, then play.
+    if(pl.dataset.opening)return;pl.dataset.opening='1';
+    vpStop();var tok=++vpWant;
+    e2mRowUrl(pl.dataset.e2m).then(function(u){
+      delete pl.dataset.opening;pl.dataset.src=u;
+      // Play only if nothing else was started meanwhile and the chat is still open.
+      if(tok===vpWant&&pl.isConnected)vpToggle(btn);
+    },function(){delete pl.dataset.opening;if(tok===vpWant&&pl.isConnected)toast('لم نستطع فتح الرسالة الصوتية الآن. حاول مرة أخرى.','err')});
+    return;
+  }
+  vpWant++;
   if(vpCur===pl&&vpAudio){if(vpAudio.paused)vpAudio.play().catch(function(){vpFail(pl)});else vpAudio.pause();return}
   vpStop();
   var a=new Audio();vpAudio=a;vpCur=pl;a.preload='auto';a.src=pl.dataset.src;
@@ -629,6 +662,7 @@ function vpToggle(btn){
 }
 function vpFail(pl){
   var src=pl&&pl.dataset.src;
+  if(pl&&pl.dataset.e2m){toast('لم تعمل الرسالة الصوتية على هذا الجهاز.','err');return}
   toast('لم تعمل الرسالة الصوتية على هذا الجهاز.','err',{action:'افتحها',onAction:function(){src=safeUrl(src);if(src)window.open(src,'_blank','noopener')}});
 }
 function vpSeek(e,wave){
@@ -818,7 +852,7 @@ async function sendOneFile(file,chatId){
   if(!file||!chatId||!me)return;
   var isImg=/^image\//.test(file.type)||/\.(png|jpe?g|gif|webp|bmp|heic|heif)$/i.test(file.name||'');
   var isVid=/^video\//.test(file.type)||/\.(mp4|webm|mov|m4v|ogv|3gp|mkv)$/i.test(file.name||'');
-  if(!isImg&&file.size>50*1024*1024){toast('الملف كبير جداً. الحد الأقصى ٥٠ ميجابايت.','err');return}
+  if(!isImg&&file.size>50*1024*1024-16){toast('الملف كبير جداً. الحد الأقصى ٥٠ ميجابايت.','err');return}
   var mType=isImg?'image':(isVid?'video':'file');
   var tmpId=newTmpId(),localUrl=(isImg||isVid)?URL.createObjectURL(file):'';
   var txtVal=(isImg||isVid)?'':(file.name||'ملف');
@@ -830,19 +864,24 @@ async function sendOneFile(file,chatId){
   try{sealed=await E2E.seal(chatId,me.user,mType,txtVal)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return}
   if(!pendingPayloads[tmpId])return;
   var upFile=isImg?await compressImage(file):file;
-  var ext=(upFile.type==='image/jpeg')?'jpg':((String(file.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin');
+  // In a locked chat the file itself is locked here; the storage gets scrambled bytes only.
+  var lock=null;
+  try{lock=await E2E.sealMedia(chatId,me.user,mType,upFile)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return}
+  if(!pendingPayloads[tmpId])return;
+  var ext=lock?'bin':((upFile.type==='image/jpeg')?'jpg':((String(file.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin'));
   var path=chatId+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
   var up;
-  try{up=await db.storage.from('chat-media').upload(path,upFile,{cacheControl:'3600',upsert:false,contentType:upFile.type||undefined})}catch(e){up={error:e}}
+  try{up=await db.storage.from('chat-media').upload(path,lock?lock.blob:upFile,{cacheControl:'3600',upsert:false,contentType:lock?'application/octet-stream':(upFile.type||undefined)})}catch(e){up={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(up.error){markFailed(tmpId);return}
-  var url=db.storage.from('chat-media').getPublicUrl(path).data.publicUrl;
+  var url=db.storage.from('chat-media').getPublicUrl(path).data.publicUrl+(lock?'#'+lock.frag:'');
   pendingPayloads[tmpId].url=url;
   var ins;
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType,attachment_url:url}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(ins.error||!ins.data){markFailed(tmpId);return}
-  resolvePending(tmpId,E2E.adopt(ins.data,txtVal));
+  var done=E2E.adopt(ins.data,txtVal);if(lock)E2E.adoptMedia(done,lock.mk,upFile);
+  resolvePending(tmpId,done);
 }
 
 /* ---------- Voice notes: tap once to record, then send or cancel ---------- */
@@ -905,17 +944,23 @@ async function uploadVoice(blob,durSec,chatId,mime){
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:durTxt,msg_type:'voice',attachment_url:localUrl,created_at:new Date().toISOString(),_pending:true};
   pendingPayloads[tmpId]={kind:'voice',blob:blob,dur:durSec,chat:chatId,mime:mime,localUrl:localUrl};
   if(chatId===activeChat)appendMsg(row,true);
-  var path=chatId+'/voice_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext,up;
-  try{up=await db.storage.from('chat-media').upload(path,blob,{cacheControl:'3600',upsert:false,contentType:base})}catch(e){up={error:e}}
+  // In a locked chat: lock the length shown and the recording itself before upload.
+  var sealed,lock=null,vblob=new Blob([blob],{type:base});
+  try{sealed=await E2E.seal(chatId,me.user,'voice',durTxt);lock=await E2E.sealMedia(chatId,me.user,'voice',vblob)}
+  catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return}
+  if(!pendingPayloads[tmpId])return;
+  var path=chatId+'/voice_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+(lock?'bin':ext),up;
+  try{up=await db.storage.from('chat-media').upload(path,lock?lock.blob:blob,{cacheControl:'3600',upsert:false,contentType:lock?'application/octet-stream':base})}catch(e){up={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(up.error){markFailed(tmpId);return}
-  var url=db.storage.from('chat-media').getPublicUrl(path).data.publicUrl;
+  var url=db.storage.from('chat-media').getPublicUrl(path).data.publicUrl+(lock?'#'+lock.frag:'');
   pendingPayloads[tmpId].url=url;
   var ins;
-  try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:durTxt,delivered:false,msg_type:'voice',attachment_url:url}).select().single()}catch(e){ins={error:e}}
+  try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'voice',attachment_url:url}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(ins.error||!ins.data){markFailed(tmpId);return}
-  resolvePending(tmpId,ins.data);
+  var done=E2E.adopt(ins.data,durTxt);if(lock)E2E.adoptMedia(done,lock.mk,vblob);
+  resolvePending(tmpId,done);
 }
 
 /* ---------- Emoji ---------- */
@@ -1014,6 +1059,8 @@ function ctxSaveFile(){
   var r=ctxMsg&&msgRows[ctxMsg.dataset.id];if(!r||!r.attachment_url)return;
   var t=r.msg_type,ext=t==='image'?'jpg':(t==='video'?'mp4':(t==='voice'?'m4a':'bin'));
   var nm=(t==='file'&&r.text)?r.text:('dardashatna-'+Date.now()+'.'+ext);
+  if(r._mk){E2E.mediaUrl(r).then(function(u){downloadUrl(u,nm)},function(){toast('لم نستطع فتح الملف الآن. حاول مرة أخرى.','err')});return}
+  if(r._mkFail)return;
   downloadUrl(r.attachment_url,nm);
 }
 async function ctxDelete(){
@@ -1031,7 +1078,9 @@ async function ctxDelete(){
 
 /* ---------- Image viewer ---------- */
 function openLightbox(btn){
-  var src=btn.getAttribute('data-src');if(!src||src==='#')return;
+  var src=btn.getAttribute('data-src');
+  if(!src&&btn.getAttribute('data-e2m')){btn.removeAttribute('data-e2m-st');e2mHydrate();return}
+  if(!src||src==='#')return;
   $('lbImg').src=src;
   $('lightbox').classList.add('on');
   pushLayer('lightbox');
@@ -1053,3 +1102,38 @@ async function downloadUrl(url,name){
   }catch(e){window.open(url,'_blank','noopener')}
 }
 function downloadLightbox(){var s=$('lbImg').getAttribute('src');if(s)downloadUrl(s,'dardashatna-'+Date.now()+'.jpg')}
+
+/* ---------- Locked photos, videos and files: opened on this phone ---------- */
+function e2mRowUrl(id){var row=msgRows[id];return row&&row._mk?E2E.mediaUrl(row):Promise.reject(new Error('no_row'))}
+function e2mSel(id){return '[data-e2m="'+String(id).replace(/["\\]/g,'')+'"]'}
+var _e2mT=null;
+function e2mHydrateSoon(){if(_e2mT)return;_e2mT=setTimeout(function(){_e2mT=null;e2mHydrate()},0)}
+function e2mHydrate(){
+  document.querySelectorAll('.img-open[data-e2m]:not([data-e2m-st])').forEach(function(b){
+    var id=b.getAttribute('data-e2m');if(!msgRows[id])return;
+    b.setAttribute('data-e2m-st','1');
+    e2mRowUrl(id).then(function(u){
+      document.querySelectorAll('.img-open'+e2mSel(id)).forEach(function(el){
+        el.setAttribute('data-src',u);var im=el.querySelector('img');if(im)im.src=u;
+        var bub=el.closest('.bub');if(bub)bub.classList.remove('e2m-wait','e2m-bad');
+      });
+    },function(){
+      document.querySelectorAll('.img-open'+e2mSel(id)).forEach(function(el){el.setAttribute('data-e2m-st','x');var bub=el.closest('.bub');if(bub)bub.classList.add('e2m-bad')});
+    });
+  });
+}
+function e2mRerender(id){
+  var el=msgEl(id),row=msgRows[id];if(!el||!row)return;
+  el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);
+}
+function e2mOpenVideo(btn){
+  var id=btn.getAttribute('data-e2m');if(btn.dataset.opening)return;
+  btn.dataset.opening='1';btn.classList.add('busy');
+  e2mRowUrl(id).then(function(){e2mRerender(id);var v=msgEl(id)&&msgEl(id).querySelector('video');if(v)v.play().catch(function(){})},
+    function(){delete btn.dataset.opening;btn.classList.remove('busy');toast('لم نستطع فتح الفيديو الآن. حاول مرة أخرى.','err')});
+}
+function e2mOpenFile(a){
+  var id=a.getAttribute('data-e2m'),row=msgRows[id];if(!row)return false;
+  e2mRowUrl(id).then(function(u){downloadUrl(u,row.text||'file');e2mRerender(id)},function(){toast('لم نستطع فتح الملف الآن. حاول مرة أخرى.','err')});
+  return false;
+}

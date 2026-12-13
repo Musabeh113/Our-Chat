@@ -31,7 +31,7 @@ export function chatFilePath(chatId: string, url: unknown): string | null {
   const u = String(url ?? "");
   if (!u.startsWith(MEDIA_PREFIX)) return null;
   let path: string;
-  try { path = decodeURIComponent(u.slice(MEDIA_PREFIX.length).split("?")[0]); } catch { return null; }
+  try { path = decodeURIComponent(u.slice(MEDIA_PREFIX.length).split("#")[0].split("?")[0]); } catch { return null; }
   if (!path || path.includes("..") || !path.startsWith(chatId + "/")) return null;
   return path;
 }

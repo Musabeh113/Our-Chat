@@ -93,7 +93,10 @@ function buildBackupFiles(rows){
   var now=new Date(),chats=[];
   Object.keys(byChat).forEach(function(id){
     chats.push({id:id,title:backupChatTitle(id),messages:byChat[id].map(function(m){
-      return {at:m.created_at,from:m.from_user,from_name:backupWho(m.from_user),type:m.msg_type||'text',text:m.text||'',file:m.attachment_url||null,reactions:m.reactions||{}};
+      // A locked file: its link holds scrambled bytes, so the copy keeps the file's key with it.
+      var o={at:m.created_at,from:m.from_user,from_name:backupWho(m.from_user),type:m.msg_type||'text',text:m.text||'',file:(m._mBase||m.attachment_url)||null,reactions:m.reactions||{}};
+      if(m._mk)o.file_key={alg:'AES-256-GCM',key:m._mk.k,iv:m._mk.iv,aad:'ourchat-media1',type:m._mk.m};
+      return o;
     })});
   });
   chats.sort(function(a,b){return a.title.localeCompare(b.title,'ar')});
@@ -104,7 +107,7 @@ function buildBackupFiles(rows){
     lines.push('==== '+c.title+' ====');
     c.messages.forEach(function(m){
       var t=new Date(m.at),ts=t.toLocaleDateString('en-CA')+' '+t.toTimeString().slice(0,5);
-      var body=m.text;if(kind[m.type]&&m.type!=='call')body='['+kind[m.type]+(m.file?': '+m.file:'')+']'+(m.text&&m.type!=='voice'?' '+m.text:'');
+      var body=m.text;if(kind[m.type]&&m.type!=='call')body='['+kind[m.type]+(m.file?': '+m.file:'')+(m.file_key?' (مشفر)':'')+']'+(m.text&&m.type!=='voice'?' '+m.text:'');
       if(m.type==='call')body='['+kind.call+'] '+m.text;
       if(m.type==='clear')body='[مُسحت المحادثة عند الطرفين]';
       if(m.type==='timer')body='[الرسائل المختفية: '+(m.text==='86400'?'يوم':(m.text==='604800'?'أسبوع':'طفّيت'))+']';
@@ -124,7 +127,7 @@ async function doDriveBackup(btn){
     await getDriveToken();
     var rows=await collectBackupMessages();
     // A phone without the encryption key would save blanks over a good copy: stop instead.
-    if(rows.some(function(m){return m._e2eFail})){var le=new Error('e2e_locked');le.e2eLocked=true;throw le}
+    if(rows.some(function(m){return m._e2eFail||m._mkFail})){var le=new Error('e2e_locked');le.e2eLocked=true;throw le}
     // The copy in Drive is readable (not locked). Say so once, before the first copy with locked chats.
     var hasE2E=rows.some(function(m){return m._e2e});
     if(hasE2E&&!lsGet('ourchat_e2e_drive_ok_'+me.user)){

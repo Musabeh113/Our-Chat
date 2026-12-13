@@ -10,7 +10,9 @@
      message to another chat or pass it off as someone else's.
    - Optional: the private key(s) can be saved on the server locked with the person's own
      password (PBKDF2-SHA-256, 600k rounds), or handed to another phone with a one-time code.
-   - Typed text, captions and file names are locked. Photos, videos and voice notes are not yet.
+   - Typed text, captions and file names are locked. Photos, videos, voice notes and files are
+     locked too: each file gets its own random AES-256-GCM key, the file is locked on the phone
+     before upload, and its key travels locked with the chat key after "#" in the link.
    All of this is built-in browser crypto (Web Crypto): no extra library, and well under a
    millisecond per message once a chat's key is made. */
 var E2E=(function(){
@@ -134,26 +136,29 @@ var E2E=(function(){
   // Words we already opened, kept only for exactly the same locked text in the same place.
   function cacheHit(m,raw){var c=m.id!=null&&plain[m.id];return c&&c.r===raw&&c.c===m.chat_id&&c.f===m.from_user&&c.t===(m.msg_type||'text')?c.w:undefined}
   function cachePut(m,raw,w){if(m.id!=null&&String(m.id).indexOf('tmp_')!==0)plain[m.id]={r:raw,c:m.chat_id,f:m.from_user,t:m.msg_type||'text',w:w}}
+  // Opens one locked string (a message's words or a file's key) for this chat and sender.
+  async function openSealed(chatId,from,type,raw){
+    var parts=String(raw).split('.');if(parts.length!==4)throw 0;
+    if(initP)await initP.catch(function(){});
+    if(!ring||!me)throw 0;
+    var mine=from===me.user,myFp=mine?parts[1]:parts[2],otherFp=mine?parts[2]:parts[1];
+    if(!ring.keys[myFp])throw 0;
+    var otherPub=ring.keys[otherFp]?ring.keys[otherFp].pub:pubs[otherFp];
+    if(!otherPub){var p=peerOf(chatId);if(p&&p.code){var pe=await ensurePeer(p.code,true);if(pe&&pe.fp===otherFp)otherPub=pe.pub}}
+    if(!otherPub)throw 0;
+    var k=await chatKey(chatId,myFp,otherFp,otherPub),buf=unb64u(parts[3]);
+    var pt=await S.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:aad(chatId,from,type)},k,buf.slice(12));
+    return DEC.decode(pt);
+  }
   async function openRow(m){
     if(!m)return m;
+    await openMedia(m);
     if(m._e2eFail&&m._e2eRaw){m.text=m._e2eRaw}
     if(!isLocked(m.text))return m;
     var raw=m.text,hit=cacheHit(m,raw);
     if(hit!==undefined){m.text=hit;m._e2e=true;m._e2eFail=false;delete m._e2eRaw;return m}
     var ok=false,txt='';
-    try{
-      var parts=raw.split('.');if(parts.length!==4)throw 0;
-      if(initP)await initP.catch(function(){});
-      if(!ring||!me)throw 0;
-      var mine=m.from_user===me.user,myFp=mine?parts[1]:parts[2],otherFp=mine?parts[2]:parts[1];
-      if(!ring.keys[myFp])throw 0;
-      var otherPub=ring.keys[otherFp]?ring.keys[otherFp].pub:pubs[otherFp];
-      if(!otherPub){var p=peerOf(m.chat_id);if(p&&p.code){var pe=await ensurePeer(p.code,true);if(pe&&pe.fp===otherFp)otherPub=pe.pub}}
-      if(!otherPub)throw 0;
-      var k=await chatKey(m.chat_id,myFp,otherFp,otherPub),buf=unb64u(parts[3]);
-      var pt=await S.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:aad(m.chat_id,m.from_user,m.msg_type)},k,buf.slice(12));
-      txt=DEC.decode(pt);ok=true;
-    }catch(e){}
+    try{txt=await openSealed(m.chat_id,m.from_user,m.msg_type,raw);ok=true}catch(e){}
     m._e2e=true;
     if(ok){m.text=txt;m._e2eFail=false;delete m._e2eRaw;cachePut(m,raw,txt)}
     else{m._e2eRaw=raw;m.text='';m._e2eFail=true}
@@ -169,8 +174,98 @@ var E2E=(function(){
   // After our own insert: the server hands back the locked text; show the words we typed.
   function adopt(row,words){if(row&&isLocked(row.text)){cachePut(row,row.text,words);row.text=words;row._e2e=true}return row}
 
+  /* ---- photos, videos, voice notes and files ---- */
+  // Each file gets its own random AES-256-GCM key and IV. The file is locked here before upload,
+  // so the storage only ever holds scrambled bytes. The file's key, IV and type are locked with
+  // the chat key (bound to chat, sender and message type) and kept after "#" in the link.
+  var mkCache={},mediaCache={},mediaOrder=[],mediaBytes=0,mediaLoads={},MEDIA_CAP=150*1024*1024;
+  var MEDIA_AAD=ENC.encode('ourchat-media1');
+  function splitUrl(u){u=String(u||'');var i=u.indexOf('#');return i<0?{base:u,frag:''}:{base:u.slice(0,i),frag:u.slice(i+1)}}
+  function mkType(type){return (type||'file')+'#key'}
+  // Only types the app shows inline; anything else is handed out as plain bytes (never as a page).
+  function safeMime(m,type){
+    m=String(m||'').toLowerCase().split(';')[0].trim();
+    if(type==='file')return 'application/octet-stream';
+    if(/^image\/(jpeg|png|gif|webp|bmp|heic|heif|avif)$/.test(m))return m;
+    if(/^(video|audio)\/[a-z0-9.+-]{1,40}$/.test(m))return m;
+    return type==='image'?'image/jpeg':'application/octet-stream';
+  }
+  function bytesOf(blob){return blob.arrayBuffer?blob.arrayBuffer():new Response(blob).arrayBuffer()}
+  // Returns null when the chat isn't locked (friend has no key yet): then the file goes as before.
+  async function sealMedia(chatId,from,type,blob){
+    if(!peerOf(chatId)||!S||!blob)return null;
+    var key=await S.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+    var raw=new Uint8Array(await S.exportKey('raw',key)),iv=rnd(12);
+    var mk={v:1,k:b64u(raw),iv:b64u(iv),m:safeMime(blob.type,type)};
+    var sealed=await seal(chatId,from,mkType(type),JSON.stringify(mk));
+    if(!isLocked(sealed))return null;
+    var ct=await S.encrypt({name:'AES-GCM',iv:iv,additionalData:MEDIA_AAD},key,await bytesOf(blob));
+    return {blob:new Blob([ct],{type:'application/octet-stream'}),frag:sealed,mk:{k:mk.k,iv:mk.iv,m:mk.m}};
+  }
+  async function openMedia(m){
+    var s=splitUrl(m.attachment_url);
+    if(!s.frag||!isLocked(s.frag))return;
+    m._mBase=s.base;
+    var ck=m.chat_id+'|'+m.from_user+'|'+(m.msg_type||'')+'|'+s.frag;
+    if(mkCache[ck]){m._mk=mkCache[ck];m._mkFail=false;return}
+    try{
+      var o=JSON.parse(await openSealed(m.chat_id,m.from_user,mkType(m.msg_type),s.frag));
+      if(!o||typeof o.k!=='string'||typeof o.iv!=='string')throw 0;
+      m._mk={k:o.k,iv:o.iv,m:safeMime(o.m,m.msg_type)};mkCache[ck]=m._mk;m._mkFail=false;
+    }catch(e){m._mk=null;m._mkFail=true}
+  }
+  function inUse(url){
+    try{
+      if(typeof vpAudio!=='undefined'&&vpAudio&&vpAudio.src===url)return true;
+      var q=String(url).replace(/["\\]/g,'');
+      return !!document.querySelector('[src="'+q+'"],[data-src="'+q+'"],[href="'+q+'"]');
+    }catch(e){return true}
+  }
+  function putMedia(base,blob){
+    var url=URL.createObjectURL(blob);
+    mediaCache[base]={url:url,size:blob.size};mediaOrder.push(base);mediaBytes+=blob.size;
+    // Keep memory in check: drop the oldest files that aren't on screen.
+    for(var i=0;i<mediaOrder.length-1&&mediaBytes>MEDIA_CAP;){
+      var b=mediaOrder[i],c=mediaCache[b];
+      if(inUse(c.url)){i++;continue}
+      mediaOrder.splice(i,1);delete mediaCache[b];mediaBytes-=c.size;try{URL.revokeObjectURL(c.url)}catch(e){}
+    }
+    return url;
+  }
+  function mediaCached(m){var c=m&&m._mk&&m._mBase&&mediaCache[m._mBase];return c?c.url:''}
+  // Downloads the scrambled file once, opens it on this phone, and hands back a local link.
+  function mediaUrl(m){
+    if(!m||!m._mk||!m._mBase||!S)return Promise.reject(new Error('no_key'));
+    var base=m._mBase,c=mediaCache[base];
+    if(c){var i=mediaOrder.indexOf(base);if(i>=0){mediaOrder.splice(i,1);mediaOrder.push(base)}return Promise.resolve(c.url)}
+    if(mediaLoads[base])return mediaLoads[base];
+    var mk=m._mk,type=m.msg_type,g=gen;
+    var p=(async function(){
+      var res=await fetch(base);if(!res.ok)throw new Error('http');
+      var ct=await res.arrayBuffer();
+      var key=await S.importKey('raw',unb64u(mk.k),{name:'AES-GCM'},false,['decrypt']);
+      var pt=await S.decrypt({name:'AES-GCM',iv:unb64u(mk.iv),additionalData:MEDIA_AAD},key,ct);
+      if(stale(g))throw new Error('stale');
+      if(mediaCache[base])return mediaCache[base].url;
+      return putMedia(base,new Blob([pt],{type:safeMime(mk.m,type)}));
+    })();
+    mediaLoads[base]=p;
+    var fin=function(){if(mediaLoads[base]===p)delete mediaLoads[base]};p.then(fin,fin);
+    return p;
+  }
+  // After our own upload: we still hold the file, so show it without downloading it again.
+  function adoptMedia(row,mk,blob){
+    if(!row||!mk)return row;
+    var s=splitUrl(row.attachment_url);if(!s.frag)return row;
+    row._mBase=s.base;row._mk=mk;row._mkFail=false;
+    mkCache[row.chat_id+'|'+row.from_user+'|'+(row.msg_type||'')+'|'+s.frag]=mk;
+    if(blob&&!mediaCache[s.base])putMedia(s.base,new Blob([blob],{type:safeMime(mk.m,row.msg_type)}));
+    return row;
+  }
+  function dropMedia(){for(var b in mediaCache){try{URL.revokeObjectURL(mediaCache[b].url)}catch(e){}}mkCache={};mediaCache={};mediaOrder=[];mediaBytes=0;mediaLoads={}}
+
   /* ---- start, per account ---- */
-  function reset(){gen++;acct=null;ring=null;state='off';serverPub=null;initP=null;pubs={};seen={};peer={};chatKeys={};plain={};chains={};backup={known:false,has:false,fp:null};backupP=null;lastCheck=0}
+  function reset(){dropMedia();gen++;acct=null;ring=null;state='off';serverPub=null;initP=null;pubs={};seen={};peer={};chatKeys={};plain={};chains={};backup={known:false,has:false,fp:null};backupP=null;lastCheck=0}
   // Each async step checks it still belongs to the same signed-in account.
   function stale(g){return g!==gen}
   function init(){
@@ -382,7 +477,7 @@ var E2E=(function(){
 
   return {init:init,recheck:recheck,reset:reset,onChange:onChange,
     state:function(){return state},mode:mode,peerOf:peerOf,ensurePeer:ensurePeer,
-    seal:seal,openRow:openRow,openRows:openRows,after:after,queue:queue,adopt:adopt,isLocked:isLocked,
+    seal:seal,openRow:openRow,sealMedia:sealMedia,mediaUrl:mediaUrl,mediaCached:mediaCached,adoptMedia:adoptMedia,splitUrl:splitUrl,openRows:openRows,after:after,queue:queue,adopt:adopt,isLocked:isLocked,
     backupInfo:function(){return backup},loadBackupInfo:loadBackupInfo,saveBackup:saveBackup,removeBackup:removeBackup,restoreBackup:restoreBackup,
     makeLink:makeLink,useLink:useLink,startFresh:startFresh,safetyNumber:safetyNumber,
     peerChanged:function(code){var c=peer[code];return !!(c&&c.changed)},
@@ -428,9 +523,9 @@ async function openE2EInfo(ev){
   if(ev&&ev.stopPropagation)ev.stopPropagation();
   var p=E2E.peerOf(activeChat),num=null;
   if(p&&p.code)num=await E2E.safetyNumber(p.code);
-  var html='<p style="margin:0 0 8px">🔒 تُقفل الرسائل المكتوبة على هاتفك قبل أن تُرسل، ولا تُفتح إلا على هاتف من ترسل إليه. يحفظها الخادم مقفلة، فلا يستطيع أحد قراءتها، حتى صاحب التطبيق.</p>'
+  var html='<p style="margin:0 0 8px">🔒 تُقفل الرسائل والصور والفيديو والرسائل الصوتية والملفات على هاتفك قبل أن تُرسل، ولا تُفتح إلا على هاتف من ترسل إليه. يحفظها الخادم مقفلة، فلا يستطيع أحد فتحها، حتى صاحب التطبيق.</p>'
     +(p&&p.code?'<p style="margin:0 0 8px">وإذا أردت التأكد أن المفتاح هو فعلًا مفتاح صديقك ولا أحد بينكما، قارنا رقم الأمان في الأسفل وأنتما بجانب بعضكما.</p>':'')
-    +'<p style="margin:0 0 8px">الصور والفيديو والرسائل الصوتية ما زالت بدون تشفير، وسيأتي تشفيرها قريبًا.</p>';
+    +'<p style="margin:0 0 8px">الصور والملفات التي أُرسلت قبل هذا التحديث تبقى بدون تشفير.</p>';
   if(num)html+='<p style="margin:0 0 4px">رقم الأمان بينكما:</p><div class="e2e-num noi18n" dir="ltr">'+esc(num)+'</div>'
     +'<p class="field-hint" style="margin:4px 0 0">إذا أردت التأكد، قارن هذا الرقم مع صديقك وأنتما بجانب بعضكما. إذا كان الرقم نفسه، فلا أحد بينكما.</p>';
   var ok=await uiDialog({title:'المحادثة مشفرة',html:html,okText:'إعدادات التشفير',cancelText:'تمام',icon:'lock'});
