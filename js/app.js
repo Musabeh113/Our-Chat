@@ -37,6 +37,7 @@ async function enter(){
     Promise.all([loadNicknames(),loadChatMeta()]).then(function(){
       applyAllNicknameOverlays();refreshMyAvatarUI();refreshAllViews();startGlobalUnreadSub();if(typeof loadStories==='function')loadStories();
     },function(){});
+    if(typeof loadBlocks==='function')loadBlocks();
     return;
   }
   try{

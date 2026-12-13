@@ -108,6 +108,7 @@ function resetChatHeaderToNormal(){
   $('i-msg').placeholder='اكتب رسالتك…';
   applyFrameToEl($('chat-av-wrap'),null);
   if(typeof hideTimerUi==='function')hideTimerUi();
+  if(typeof resetBlockUi==='function')resetBlockUi();
   if(typeof window.onChatHeaderReset==='function')window.onChatHeaderReset();
   updateMiniCallBar();
 }

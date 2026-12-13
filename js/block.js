@@ -2,8 +2,11 @@
    الكتم: على هذا الجوال بس. المحادثة المكتومة ما تطلع لها نغمة ولا تنبيه،
    والرسائل توصل عادي وتبان في القائمة.
    الحظر: على السيرفر (جدول blocks). المحظور ما يقدر يراسلك ولا يتصل فيك ولا
-   يشوف حالتك، وأنت بعد ما تراسله لين تلغي الحظر. المجموعات تبقى مثل ما هي. */
-var myBlocked={};
+   يشوف حالتك، وأنت بعد ما تراسله لين تلغي الحظر. رسائل المجموعات تبقى مثل
+   ما هي، بس هو ما يقدر يرن عليك ولا يوصلك تنبيه دعوة منه حتى في مجموعة. */
+var myBlocked={},_blkOwner=null,_blkGen=0;
+/* القائمة لصاحب الحساب الحالي بس: لو تغير الحساب نفضيها */
+function _blkSync(){var o=me&&me.code||null;if(o!==_blkOwner){_blkOwner=o;myBlocked={};_blkGen++}}
 function _muteKey(){return 'ourchat_mutes_'+(me&&me.user||'')}
 function getMutes(){try{return JSON.parse(lsGet(_muteKey())||'{}')||{}}catch(e){return {}}}
 function saveMutes(m){lsSet(_muteKey(),JSON.stringify(m||{}))}
@@ -32,10 +35,10 @@ function muteUntilText(chatId){
   if(u===0)return 'مكتومة دائماً';
   if(!u)return '';
   var d=new Date(u),same=d.toDateString()===new Date().toDateString();
-  return 'مكتومة لين '+(same?'':fmtDayShort(d)+' ')+fmtTime(d);
+  return 'مكتومة لين '+(same?'':fmtDayShort(d)+' ')+fmtMuteTime(d);
 }
 function fmtDayShort(d){try{return new Intl.DateTimeFormat(uiLocale(),{weekday:'long'}).format(d)}catch(e){return ''}}
-function fmtTime(d){try{return new Intl.DateTimeFormat(uiLocale(),{hour:'numeric',minute:'2-digit'}).format(d)}catch(e){return ''}}
+function fmtMuteTime(d){try{return new Intl.DateTimeFormat(uiLocale(),{hour:'numeric',minute:'2-digit'}).format(d)}catch(e){return ''}}
 function openMutePicker(chatId){
   chatId=chatId||activeChat;if(!chatId||!me||isGuestMode)return;
   var on=chatMuted(chatId);
@@ -63,14 +66,18 @@ function renderMuteUi(){
 
 /* ---------- الحظر ---------- */
 async function loadBlocks(){
+  _blkSync();
   if(!me||isGuestMode||!db)return;
+  var owner=_blkOwner,gen=_blkGen;
   var r;try{r=await db.from('blocks').select('blocked_code')}catch(e){return}
+  /* لا نكتب فوق حظر أو فك حظر صار بعد ما بدأت القراية */
+  if(owner!==_blkOwner||gen!==_blkGen)return;
   if(!r||r.error||!Array.isArray(r.data))return;
   myBlocked={};r.data.forEach(function(x){if(x&&x.blocked_code)myBlocked[x.blocked_code]=true});
   renderBlockUi();renderBlockedList();
   if(typeof renderChatSidebarSoon==='function')renderChatSidebarSoon();
 }
-function isBlocked(code){return !!(code&&myBlocked[code])}
+function isBlocked(code){_blkSync();return !!(code&&myBlocked[code])}
 function isBlockedUser(user){var c=user&&typeof codeByUser!=='undefined'?codeByUser[user]:null;return isBlocked(c)}
 async function setBlock(code,on){
   if(!me||isGuestMode||!code||code===me.code)return false;
@@ -78,11 +85,15 @@ async function setBlock(code,on){
   if(on){
     var ok=await uiConfirm('تحظر '+nm+'؟','ما يقدر يراسلك ولا يتصل فيك ولا يشوف حالتك، وأنت بعد ما تراسله لين تلغي الحظر. الرسائل القديمة تبقى، وما يوصله إشعار إنك حظرته.','احظره',true,'shield');
     if(!ok)return false;
+    /* لو في مكالمة معه، نسكرها قبل الحظر عشان يوصله إنها انتهت */
+    if(typeof inCall!=='undefined'&&inCall&&typeof activeCallPeerCode!=='undefined'&&activeCallPeerCode===code&&typeof endCall==='function')endCall();
   }
-  var prev=!!myBlocked[code];
+  _blkSync();_blkGen++;
+  var owner=_blkOwner,prev=!!myBlocked[code];
   if(on)myBlocked[code]=true;else delete myBlocked[code];
   renderBlockUi();
   var r;try{r=await db.rpc('set_block',{p_code:code,p_on:!!on})}catch(e){r={error:e}}
+  if(owner!==_blkOwner)return false;
   if(r.error){
     if(prev)myBlocked[code]=true;else delete myBlocked[code];
     renderBlockUi();
@@ -106,6 +117,12 @@ function renderBlockUi(){
   ['callAudioBtn','callVideoBtn'].forEach(function(id){var x=$(id);if(x&&!activeIsGroup)x.classList.toggle('hidden',b)});
 }
 function onChatOpenedSafety(){renderMuteUi();renderBlockUi()}
+/* يرجع الشريط والكتابة لما نطلع من محادثة محظورة أو نفتح غيرها */
+function resetBlockUi(){
+  var bar=$('blockBannerBar');if(bar)bar.classList.add('hidden');
+  var cb=$('chatbar');if(cb&&cb._blockHid){cb.classList.remove('hidden');cb._blockHid=false}
+  var mb=$('muteBtn');if(mb)mb.classList.add('hidden');
+}
 function renderFriendSafety(code){
   var box=$('fmSafety');if(!box)return;
   if(!code||!me||isGuestMode){box.innerHTML='';return}
@@ -114,6 +131,7 @@ function renderFriendSafety(code){
     +'<button type="button" class="m-btn '+(b?'tonal':'danger-soft')+' sm" onclick="setBlock('+jsq(code)+','+(!b)+')"><span>🚫</span><span>'+(b?'شيل الحظر':'حظر')+'</span></button>';
 }
 function renderBlockedList(){
+  _blkSync();
   var sec=$('blockSec'),box=$('blockList');if(!sec||!box)return;
   var codes=Object.keys(myBlocked);
   sec.classList.toggle('hidden',!me||isGuestMode);

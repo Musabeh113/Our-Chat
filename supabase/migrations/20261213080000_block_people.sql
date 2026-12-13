@@ -45,7 +45,10 @@ end $$;
 revoke execute on function public.set_block(text, boolean) from public, anon;
 grant execute on function public.set_block(text, boolean) to authenticated;
 
--- Messages and one-to-one rings go through can_ring: a block on either side stops them.
+-- Messages and rings go through can_ring: a block on either side stops them.
+-- On purpose this also covers rings sent while sharing a group (a group call or
+-- a group invite from the blocked person): a block means they cannot ring you at
+-- all. Group messages are not touched; group calls started by others still ring.
 create or replace function public.can_ring(p_target_code text)
 returns boolean language sql stable security definer set search_path = public as $$
   with me as (select a."user"::text as u, a.code::text as c, a.friends from public.accounts a
