@@ -243,8 +243,9 @@ function updateActiveChatStatus(){
     var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
     if(g&&isCallCode(g.code))el.textContent=inRoomCall?'المكالمة شغالة':'اضغط (اتصال) لكي تدخل';
     else if(g){
-      var names=(g.members||[]).map(function(u){return (me&&u===me.user)?'أنت':(namesByUser[u]||u)});
-      el.textContent=names.slice(0,4).join('، ')+(names.length>4?' و'+arDigits(names.length-4)+' غيرهم':'');
+      var names=(g.members||[]).map(function(u){return {me:!!(me&&u===me.user),n:namesByUser[u]||u}});
+      /* Member names stay as written when the screen is in English; only 'أنت' and the count are translated. */
+      el.innerHTML=names.slice(0,4).map(function(x){return x.me?'<span>أنت</span>':'<span class="noi18n">'+esc(x.n)+'</span>'}).join(UI_LANG==='en'?', ':'، ')+(names.length>4?'<span> و'+arDigits(names.length-4)+' غيرهم</span>':'');
     }else el.textContent='مجموعة عائلية';
     el.className='status-pill';
     return;
@@ -457,7 +458,7 @@ function msgHTML(x,cont,isNew){
     body=sender+'<video src="'+esc(url)+'" controls playsinline preload="metadata" style="display:block;max-width:min(280px,66vw);max-height:360px;border-radius:14px;background:#000"></video>'
       +(x.text?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span><span class="meta-sp"></span></div>':'<div style="height:20px"></div>')+meta;
   }else if(t==='file'&&url){
-    body=sender+'<a class="file-chip" href="'+esc(url)+'" target="_blank" rel="noopener">'+ic('file','svg-ic-sm')+'<span>'+esc(x.text||'ملف مرفق')+'</span></a><span class="meta-sp"></span>'+meta;
+    body=sender+'<a class="file-chip" href="'+esc(url)+'" target="_blank" rel="noopener">'+ic('file','svg-ic-sm')+'<span'+(x.text?' class="noi18n"':'')+'>'+esc(x.text||'ملف مرفق')+'</span></a><span class="meta-sp"></span>'+meta;
   }else if(t==='story_reply'){
     var owner=mine?(namesByCode[activeFCode]||'صديقك'):'';
     body=sender+'<button type="button" class="story-quote" onclick="openStoryQuote(this)" data-src="'+esc(url)+'" aria-label="الحالة اللي انرد عليها">'

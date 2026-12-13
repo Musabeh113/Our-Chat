@@ -122,7 +122,10 @@ function isTooMany(r){var e=r&&r.error;return !!e&&/too_many/.test(String(e.mess
 function jsq(s){return esc(JSON.stringify(String(s==null?'':s)))}
 function hashStr(s){s=String(s||'');var h=0;for(var i=0;i<s.length;i++){h=((h<<5)-h+s.charCodeAt(i))|0}return Math.abs(h)}
 function normDigits(s){return String(s==null?'':s).replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x660)}).replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-0x6F0)})}
-function arDigits(s){return String(s).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.charAt(+d)})}
+/* The app's language (ar, en or am). Numbers are Arabic-Indic only in Arabic. */
+var UI_LANG=(function(){var l=null;try{l=localStorage.getItem('ui_lang')}catch(e){}return (l==='en'||l==='am')?l:'ar'})();
+function uiLocale(){return UI_LANG==='en'?'en-US':(UI_LANG==='am'?'am-ET':'ar-EG')}
+function arDigits(s){if(UI_LANG!=='ar')return String(s);return String(s).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.charAt(+d)})}
 function fmtDur(sec){sec=Math.max(0,Math.round(sec||0));var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(s<10?'0':'')+s}
 function parseDur(t){var m=String(t||'').match(/^(\d+):(\d{2})$/);return m?(parseInt(m[1],10)*60+parseInt(m[2],10)):0}
 function sameId(a,b){return String(a)===String(b)}
@@ -139,10 +142,10 @@ function gc(){return 'GRP-'+randCode(10)}
 function maskEmail(em){var p=String(em||'').split('@');if(p.length<2)return em;return p[0].slice(0,2)+'•••@'+p[1]}
 
 /* ---------- Time ---------- */
-var _tf=null;
+var _tf=null,_tfLoc='';
 function fmtTime(iso){
   try{var d=new Date(iso);if(isNaN(d.getTime()))return '';
-    if(!_tf)_tf=new Intl.DateTimeFormat('ar-EG',{hour:'numeric',minute:'2-digit'});
+    var loc=uiLocale();if(!_tf||_tfLoc!==loc){_tf=new Intl.DateTimeFormat(loc,{hour:'numeric',minute:'2-digit'});_tfLoc=loc}
     return _tf.format(d);
   }catch(e){return ''}
 }
@@ -155,9 +158,9 @@ function dayLabel(iso){
   if(diff===0)return 'اليوم';
   if(diff===1)return 'أمس';
   try{
-    if(diff>1&&diff<7)return d.toLocaleDateString('ar-EG',{weekday:'long'});
+    if(diff>1&&diff<7)return d.toLocaleDateString(uiLocale(),{weekday:'long'});
     var o={day:'numeric',month:'long'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';
-    return d.toLocaleDateString('ar-EG',o);
+    return d.toLocaleDateString(uiLocale(),o);
   }catch(e){return ''}
 }
 function fmtListTime(iso){
@@ -167,8 +170,8 @@ function fmtListTime(iso){
   if(diff===1)return 'أمس';
   try{
     var d=new Date(iso);
-    if(diff>1&&diff<7)return d.toLocaleDateString('ar-EG',{weekday:'long'});
-    return d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'});
+    if(diff>1&&diff<7)return d.toLocaleDateString(uiLocale(),{weekday:'long'});
+    return d.toLocaleDateString(uiLocale(),{day:'numeric',month:'short'});
   }catch(e){return ''}
 }
 
@@ -308,7 +311,7 @@ function toast(msg,type,opts){
   t.setAttribute('role',type==='err'?'alert':'status');
   var icn=opts.icon||(type==='ok'?'checkCircle':type==='err'?'info':'');
   if(icn)t.insertAdjacentHTML('beforeend','<span class="t-ic">'+ic(icn,'svg-ic-sm')+'</span>');
-  var s=document.createElement('span');s.className='toast-txt';s.textContent=msg;t.appendChild(s);
+  var s=document.createElement('span');s.className='toast-txt';if(opts.html)s.innerHTML=opts.html;else s.textContent=msg;t.appendChild(s);
   var done=false,tm=null;
   function remove(){if(done)return;done=true;clearTimeout(tm);t.classList.add('out');setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},220)}
   if(opts.action){
@@ -509,8 +512,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-13-v31';
-var APP_BUILD_AT='2026-12-13T10:52:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-13-v32';
+var APP_BUILD_AT='2026-12-13T11:06:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){

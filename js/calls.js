@@ -24,13 +24,16 @@ document.addEventListener('click',function(){if(inRoomCall||roomNeedsTapToJoin)u
 
 async function joinRoomCall(fromUserTap){
   if(inRoomCall||!activeIsGroup||!activeGrpId)return;
+  if(window._roomJoining)return;
   if(inCall){toast('عندك مكالمة شغالة، سكّرها أول.','err');return}
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});if(!g)return;
   refreshDynamicIceServers();
   var btn=$('grpJoinCallBtn');setBusy(btn,true,'لحظة…');
+  window._roomJoining=true;
   try{
     roomLocalStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
   }catch(e){
+    window._roomJoining=false;
     setBusy(btn,false);
     /* If opened automatically from a link without a user tap, show a 1-tap button inside the stage instead of failing silently */
     if(!fromUserTap&&isCallCode(g.code)){
@@ -43,6 +46,7 @@ async function joinRoomCall(fromUserTap){
     }
     mediaErrorHelp(e,'mic');return;
   }
+  window._roomJoining=false;
   setBusy(btn,false);
   roomNeedsTapToJoin=false;
   roomMinimizedToPip=false;
@@ -433,6 +437,7 @@ function updateMiniCallBar(){
   if(show1to1){
     var pCode=activeCallPeerCode;
     var pName=namesByCode[pCode]||'صديق';
+    fNm.classList.toggle('noi18n',hasRealName(pCode));
     fNm.textContent=pName;
     fSub.textContent=callConnected?arDigits(fmtDur((Date.now()-callStartTs)/1000)):'متصل…';
     fAv.src=getAvatar(pCode);
@@ -458,6 +463,7 @@ function updateMiniCallBar(){
   }else if(showRoom){
     var g=myGroups.find(function(x){return sameId(x.id,activeCallRoomId)});
     var peersCnt=Object.keys(roomPcs).length;
+    fNm.classList.toggle('noi18n',!!(g&&!isCallCode(g.code)&&g.name));
     fNm.textContent=(g&&!isCallCode(g.code))?(g.name||'مجموعة'):'مكالمة بالرابط';
     fSub.textContent=peersCnt?('معك '+arDigits(peersCnt)+' بالصوت'):'في المكالمة';
     fAv.src=g?groupAvatar(g):CALL_AVATAR;
