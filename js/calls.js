@@ -697,6 +697,8 @@ function makePc(){
 var incomingNotif=null;
 async function handleSig(data){
   if(!data||!me||data.from===me.user)return;
+  /* المحظور ما يرن عليك. مكالمات المجموعات تبقى مثل ما هي */
+  if(typeof isBlocked==='function'&&String(data.type||'').indexOf('group_')!==0&&(isBlocked(data.fromCode)||(data.from&&isBlockedUser(data.from))))return;
   if(data.type==='group_invite'||data.type==='group_call'){
     var isCallSig=data.type==='group_call';
     if(isCallSig&&inRoomCall&&sameId(activeCallRoomId,data.groupId))return;

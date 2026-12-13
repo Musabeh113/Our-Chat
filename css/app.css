@@ -1010,3 +1010,12 @@ html.rocket .mwrap[data-pending] .img-open::after{animation-duration:.8s!importa
 .timer-opt:disabled{cursor:default;opacity:.7}
 .timer-note{text-align:center;font-size:calc(13px*var(--fs));opacity:.75;margin:12px 0 10px}
 .call-log.timer-log{cursor:pointer}
+
+/* كتم وحظر */
+.mute-btn{font-size:calc(18px*var(--fs));line-height:1}
+.mute-btn.on{background:var(--surface-2)}
+.chat-banner.block{background:var(--err-soft);color:var(--err)}
+.ci-flag{flex:0 0 auto;font-size:calc(12px*var(--fs));margin-inline-start:4px;opacity:.75}
+.fm-safety{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.fm-safety .m-btn{flex:1}
+#blockList .set-row{border-bottom:1px solid var(--line)}
