@@ -3769,6 +3769,8 @@ var BB_SHAPES = [
 
 var bbMode = 'solo', bbSessionId = null, bbPlayers = [], bbScoresMap = {}, bbEndAt = 0, bbClockInt = null;
 var bbCh = null, bbChReady = false;
+/* friend challenge: my board filled up (my score is final), and who else is out */
+var bbBoardFull = false, bbOutMap = {};
 var bbGrid = [], bbTray = [], bbSelSlot = -1, bbScore = 0, bbCombo = 0, bbOver = false, bbWinCounted = false;
 var bbHoverAnchor = null, bbDragState = null, bbListenersReady = false;
 
@@ -3809,7 +3811,8 @@ function bbBroadcastMyScore(isDone){
     fromName: me.name || me.user,
     score: bbScore,
     endAt: bbEndAt,
-    done: !!isDone
+    done: !!isDone,
+    out: !!bbBoardFull
   };
   if(bbCh && bbChReady){
     try{ bbCh.send({ type: 'broadcast', event: 'bb_pkt', payload: pkt }); }catch(e){}
@@ -3826,7 +3829,16 @@ function bbApplyRemoteScore(d){
   var sc = Number(d.score || 0);
   if(sc >= (bbScoresMap[d.fromCode] || 0)) bbScoresMap[d.fromCode] = sc;
   if(d.endAt && d.endAt < bbEndAt) bbEndAt = d.endAt;
+  if(d.out || d.done) bbOutMap[d.fromCode] = true;
   renderBbVsBar();
+  bbMaybeEndEarly();
+}
+
+/* Everyone's board is full (or they left): no need to wait for the clock */
+function bbMaybeEndEarly(){
+  if(bbMode !== 'friend' || bbOver || !bbBoardFull || !me) return;
+  var all = bbPlayers.every(function(p){ return !p || !p.code || p.code === me.code || bbOutMap[p.code]; });
+  if(all) bbFinishTwoMinChallenge(true);
 }
 
 function getBlockBlastBestScore(){
@@ -4232,7 +4244,7 @@ function bbUpdateChallengeTimer(){
   }
 }
 
-function bbFinishTwoMinChallenge(){
+function bbFinishTwoMinChallenge(early){
   if(bbOver) return;
   bbOver = true;
   bbCleanupDrag();
@@ -4249,9 +4261,10 @@ function bbFinishTwoMinChallenge(){
 
   var iWon = (!tie && me && bestCode === me.code);
   var winnerObj = bbPlayers.find(function(p){ return p.code === bestCode; });
+  var head = early ? 'امتلأت كل اللوحات! ' : 'انتهى الوقت! ';
   var msg = tie
-    ? ('انتهى الوقت! تعادل بـ ' + arDigits(bestVal) + ' نقطة 🤝')
-    : (iWon ? ('انتهى الوقت! مبروك فزت بالمركز الأول (' + arDigits(bbScore) + ' نقطة) 🎉') : ('انتهى الوقت! فاز ' + (winnerObj ? winnerObj.name : 'الخصم') + ' (' + arDigits(bestVal) + ' نقطة)'));
+    ? (head + 'تعادل بـ ' + arDigits(bestVal) + ' نقطة 🤝')
+    : (iWon ? (head + 'مبروك فزت بالمركز الأول (' + arDigits(bbScore) + ' نقطة) 🎉') : (head + 'فاز ' + (winnerObj ? winnerObj.name : 'الخصم') + ' (' + arDigits(bestVal) + ' نقطة)'));
   if($('bbStatus')) $('bbStatus').textContent = msg;
   bbSaveChallengeToServer();
   bbAddXp(bbScore);
@@ -4272,7 +4285,7 @@ function renderBbVsBar(){
     var sc = bbScoresMap[p.code] || 0;
     return gmPlayerChipHTML(p, {
       active: (sc > 0 && sc === topScore),
-      extra: '(' + arDigits(sc) + ')'
+      extra: '(' + arDigits(sc) + ')' + (bbOutMap[p.code] ? ' 🧱' : '')
     });
   }).join('');
 }
@@ -4295,6 +4308,8 @@ function bbResetMatch(){
   bbRescueUsed = false;
   bbRoundCounted = false;
   bbOver = false;
+  bbBoardFull = false;
+  bbOutMap = {};
   bbWinCounted = false;
   bbHoverAnchor = null;
   bbRoundPrevBest = bbDaily ? bbGetDailyBest() : getBlockBlastBestScore();
@@ -4425,7 +4440,7 @@ function bbAnchorForTap(piece, r, c){
 }
 
 function onBbBoardHover(r, c){
-  if(bbOver || bbSelSlot < 0 || bbDragState) return;
+  if(bbOver || bbBoardFull || bbSelSlot < 0 || bbDragState) return;
   var piece = bbTray[bbSelSlot];
   if(!piece) return;
   var anc = bbAnchorForTap(piece, r, c);
@@ -4437,7 +4452,7 @@ function onBbBoardHover(r, c){
 }
 
 function onBbBoardClick(r, c){
-  if(bbOver || bbSelSlot < 0 || bbDragState) return;
+  if(bbOver || bbBoardFull || bbSelSlot < 0 || bbDragState) return;
   var piece = bbTray[bbSelSlot];
   if(!piece) return;
   var anc = bbAnchorForTap(piece, r, c);
@@ -4482,7 +4497,7 @@ function bbAnchorFromClientXY(piece, cx, cy){
 }
 
 function onBbSlotPointerDown(e, idx){
-  if(bbOver || !bbTray[idx]) return;
+  if(bbOver || bbBoardFull || !bbTray[idx]) return;
   if(e.button && e.button !== 0) return;
   e.preventDefault();
   bbCleanupDrag();
@@ -4580,7 +4595,7 @@ function bbEnsureGlobalDragListeners(){
 }
 
 function bbCommitPlace(slotIdx, r0, c0){
-  if(bbOver) return;
+  if(bbOver || bbBoardFull) return;
   var piece = bbTray[slotIdx];
   if(!piece || !bbCanPlaceP(piece, r0, c0)) return;
   bbTray[slotIdx] = null;
@@ -4702,13 +4717,16 @@ function bbCommitPlace(slotIdx, r0, c0){
   }
   if(!canContinue){
     if(bbMode === 'friend'){
-      /* In 2-minute friend challenge, clear board with a fresh set so you can keep racing! */
-      bbClearEmptyBoardOnly();
-      bbRescueUsed = false;
-      bbCombo = 0; bbComboLife = 0;
-      bbRefillTray();
-      var bdf = $('bbBoard'); if(bdf) bdf.classList.remove('critical');
-      if($('bbStatus')) $('bbStatus').textContent = 'امتلأت اللوحة! لوحة جديدة، واصل جمع النقاط ⏱️';
+      /* In the 2-minute challenge a full board ends your run: the score stays as it is
+         (a fresh board each time let people pile up points without clearing lines). */
+      bbBoardFull = true;
+      bbCleanupDrag();
+      bbSelSlot = -1;
+      if(me) bbOutMap[me.code] = true;
+      bbBroadcastMyScore(false);
+      if($('bbStatus')) $('bbStatus').textContent = 'امتلأت لوحتك! نتيجتك ' + arDigits(bbScore) + ' نقطة، وننتظر انتهاء الوقت ⏱️';
+      if(typeof tone === 'function' && soundOn()) tone(240, 0, 0.28, 0.14);
+      bbMaybeEndEarly();
     }else{
       bbOver = true;
       var dayBestBefore = bbDaily ? bbGetDailyBest() : 0;

@@ -255,3 +255,7 @@
 طلب أحدهم إلغاء كلمة المرور الإضافية، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب.	Someone asked to remove your extra password. It will be removed on {1}. If it wasn't you, stop the request.
 {s} يدعوك للعب {s}. هل تريد القبول؟ هذا الشخص من أصحاب أصحابك، وليس في قائمة أصدقائك.	{1} invites you to play {2t}. Accept? This person is a friend of your friends, not on your friends list.
 حتى {s}	Until {1}
+امتلأت لوحتك! نتيجتك {n} نقطة، وننتظر انتهاء الوقت ⏱️	Your board is full! Your score is {1} points. Waiting for the time to run out ⏱️
+امتلأت كل اللوحات! تعادل بـ {n} نقطة 🤝	All boards are full! A tie at {1} points 🤝
+امتلأت كل اللوحات! مبروك فزت بالمركز الأول ({n} نقطة) 🎉	All boards are full! Congrats, you won first place ({1} points) 🎉
+امتلأت كل اللوحات! فاز {s} ({n} نقطة)	All boards are full! {1} won ({2} points)
