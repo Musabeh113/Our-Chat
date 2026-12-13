@@ -892,7 +892,7 @@ async function loadFriendGameWins(code){
   var h=gameWinsHTML(rows,false);
   if(h){box.innerHTML=h;box.classList.remove('hidden')}
 }
-function openHelp(){showModal('helpModal')}
+function openHelp(){renderAppUpdated();showModal('helpModal')}
 function shareMyCode(mode){
   if(!me)return;
   var url=shareCodeUrl();
