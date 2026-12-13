@@ -198,5 +198,5 @@ Deno.serve(async (req) => {
   const parsed = extractJson(outText);
   if (!parsed) return reply({ ok: false, error: "parse" });
 
-  return reply({ ok: true, kind: parsed.kind, reminder: parsed.reminder, answer: parsed.answer });
+  return reply({ ok: true, kind: parsed.kind, reminder: parsed.reminder, answer: parsed.answer, cancel: parsed.cancel });
 });
