@@ -79,6 +79,13 @@ async function loadBlocks(){
 }
 function isBlocked(code){_blkSync();return !!(code&&myBlocked[code])}
 function isBlockedUser(user){var c=user&&typeof codeByUser!=='undefined'?codeByUser[user]:null;return isBlocked(c)}
+/* ننتظر إشارة إنهاء المكالمة تطلع قبل ما نحفظ الحظر (بحد أقصى ٣ ثواني) */
+async function _waitSigsSent(){
+  for(var i=0;i<30;i++){
+    if(typeof sigOut==='undefined'||(!sigOut.length&&!sigSending&&!sigFlushTimer))return;
+    await new Promise(function(r){setTimeout(r,100)});
+  }
+}
 async function setBlock(code,on){
   if(!me||isGuestMode||!code||code===me.code)return false;
   var nm=namesByCode[code]||'هذا الشخص';
@@ -86,7 +93,7 @@ async function setBlock(code,on){
     var ok=await uiConfirm('تحظر '+nm+'؟','ما يقدر يراسلك ولا يتصل فيك ولا يشوف حالتك، وأنت بعد ما تراسله لين تلغي الحظر. الرسائل القديمة تبقى، وما يوصله إشعار إنك حظرته.','احظره',true,'shield');
     if(!ok)return false;
     /* لو في مكالمة معه، نسكرها قبل الحظر عشان يوصله إنها انتهت */
-    if(typeof inCall!=='undefined'&&inCall&&typeof activeCallPeerCode!=='undefined'&&activeCallPeerCode===code&&typeof endCall==='function')endCall();
+    if(typeof inCall!=='undefined'&&inCall&&typeof activeCallPeerCode!=='undefined'&&activeCallPeerCode===code&&typeof endCall==='function'){endCall();await _waitSigsSent()}
   }
   _blkSync();_blkGen++;
   var owner=_blkOwner,prev=!!myBlocked[code];
