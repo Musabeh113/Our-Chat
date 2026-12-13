@@ -19,18 +19,19 @@ function timerChatOk(){return !!activeChat&&!!me&&!isGuestMode&&!activeIsCallRoo
 function canSetTimer(){return !activeIsGroup||isOwner()}
 function hideTimerUi(){
   var b=$('timerBtn'),bar=$('timerBannerBar');
-  if(b)b.classList.add('hidden');
+  if(b){b.classList.add('hidden');b.dataset.ok=''}
   if(bar)bar.classList.add('hidden');
 }
 function renderTimerUi(){
   var btn=$('timerBtn'),bar=$('timerBannerBar');if(!btn||!bar)return;
   var known=timerChatOk()&&Object.prototype.hasOwnProperty.call(chatTimerSec,activeChat);
-  btn.classList.toggle('hidden',!known);
+  btn.dataset.ok=known?'1':'';
   var s=known?(chatTimerSec[activeChat]||0):0;
-  btn.classList.toggle('on',s>0);
+  /* a small ⏳ by the name instead of a header button and a banner, so the header stays readable */
+  btn.classList.toggle('hidden',!s);
   btn.setAttribute('aria-label',s?('الرسائل تختفي بعد '+timerLabel(s)):'الرسائل المختفية');
-  bar.classList.toggle('hidden',!s);
-  if(s)$('timerBannerTxt').textContent='⏳ الرسائل الجديدة هنا تختفي بعد '+timerLabel(s);
+  btn.title=s?('الرسائل الجديدة تختفي بعد '+timerLabel(s)):'الرسائل المختفية';
+  bar.classList.add('hidden');
 }
 async function loadChatTimer(chatId){
   if(!chatId||!me||isGuestMode)return;

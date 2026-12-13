@@ -68,13 +68,33 @@ function pickMute(chatId,ms){
 function renderMuteUi(){
   var b=$('muteBtn');if(!b)return;
   var ok=!!activeChat&&!!me&&!isGuestMode&&!(typeof activeIsCallRoom==='function'&&activeIsCallRoom());
-  b.classList.toggle('hidden',!ok);
-  if(!ok)return;
-  var on=chatMuted(activeChat);
-  b.classList.toggle('on',on);
-  b.textContent=on?'🔕':'🔔';
-  b.setAttribute('aria-label',on?'المحادثة مكتومة':'كتم المحادثة');
-  b.title=on?muteUntilText(activeChat):'كتم المحادثة';
+  /* the header keeps only the calls and «⋮»; a small 🔕 by the name shows when the chat is muted */
+  b.dataset.ok=ok?'1':'';
+  var on=ok&&chatMuted(activeChat);
+  b.classList.toggle('hidden',!on);
+  if(on)b.title=muteUntilText(activeChat);
+  renderChatMoreBtn();
+}
+function renderChatMoreBtn(){
+  var m=$('chatMoreBtn');if(!m)return;
+  m.classList.toggle('hidden',!(activeChat&&me&&!isGuestMode));
+}
+/* «⋮» in the chat header: mute, disappearing messages, encryption, members or profile */
+function openChatMenu(){
+  if(!activeChat||!me||isGuestMode)return;
+  var chatId=activeChat,opts=[];
+  function opt(icon,title,sub,fn){opts.push('<button type="button" class="timer-opt" onclick="hideModal(\'chatMenuModal\');'+fn+'"><span class="cm-ic">'+icon+'</span><span class="to-txt"><b>'+esc(title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></button>')}
+  var mb=$('muteBtn');
+  if(mb&&mb.dataset.ok){var mu=chatMuted(chatId);opt(mu?'🔕':'🔔',mu?'المحادثة مكتومة':'كتم المحادثة',mu?muteUntilText(chatId):'ما تطلع نغمة ولا تنبيه','openMutePicker()')}
+  var tb=$('timerBtn');
+  if(tb&&tb.dataset.ok){var ts=(typeof chatTimerSec==='object'&&chatTimerSec[chatId])||0;opt('⏳','الرسائل المختفية',ts?('تختفي بعد '+timerLabel(ts)):'مطفية','openTimerPicker()')}
+  if(typeof E2E==='object'&&E2E.mode&&E2E.mode(chatId)==='e2e')opt('🔒','التشفير ورقم الأمان','الرسائل هنا مشفرة','openE2EInfo()');
+  var ga=$('grpAddBtn');
+  if(activeIsGroup&&ga&&!ga.classList.contains('hidden'))opt('👥','أعضاء المجموعة','','openGrpMembersModal()');
+  else if(!activeIsGroup&&activeFCode)opt('👤','الملف الشخصي','والحظر من هنا','openFriendModal('+jsq(activeFCode)+')');
+  if(!opts.length){toast('ما فيه خيارات لهذي المحادثة.','ok');return}
+  $('chatMenuOpts').innerHTML=opts.join('');
+  showModal('chatMenuModal');
 }
 
 /* ---------- الحظر ---------- */
@@ -144,7 +164,7 @@ function onChatOpenedSafety(){renderMuteUi();renderBlockUi()}
 function resetBlockUi(){
   var bar=$('blockBannerBar');if(bar)bar.classList.add('hidden');
   var cb=$('chatbar');if(cb&&cb._blockHid){cb.classList.remove('hidden');cb._blockHid=false}
-  var mb=$('muteBtn');if(mb)mb.classList.add('hidden');
+  var mb=$('muteBtn');if(mb){mb.classList.add('hidden');mb.dataset.ok=''}
 }
 function renderFriendSafety(code){
   var box=$('fmSafety');if(!box)return;

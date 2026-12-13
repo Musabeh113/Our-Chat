@@ -572,11 +572,12 @@ function callLogHTML(x){
   }else if(info.mine){
     title=esc(info.short);
   }else if(info.missed){
-    title='<b>'+esc(info.short)+'</b> من '+esc(info.who);
+    /* in a private chat the caller is the person at the top, so the name only makes the card longer */
+    title='<b>'+esc(info.short)+'</b>'+(activeIsGroup?' من '+esc(info.who):'');
   }else{
     title=esc(info.who)+' اتصل عليك'+(info.detail?' ('+esc(info.detail)+')':'');
   }
-  if(info.missed&&!activeIsGroup&&!isGuestMode)btn='<button type="button" class="cl-btn" onclick="startCall('+(info.video?'true':'false')+')">رد الاتصال</button>';
+  if(info.missed&&!activeIsGroup&&!isGuestMode)btn='<button type="button" class="cl-btn" onclick="startCall('+(info.video?'true':'false')+')" aria-label="رد الاتصال">'+ic(info.video?'video':'phone','svg-ic-sm')+'<span>اتصل</span></button>';
   return '<div class="call-log'+(info.missed?' missed':'')+'" data-id="'+esc(x.id)+'" data-type="call"><span class="cl-ic">'+ic(icn,'svg-ic-sm')+'</span>'
     +'<span class="cl-txt"><span>'+title+'</span><small>'+esc(fmtTime(x.created_at))+'</small></span>'+btn+'</div>';
 }

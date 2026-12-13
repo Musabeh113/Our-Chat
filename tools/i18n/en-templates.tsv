@@ -200,3 +200,6 @@
 أصحابك ({n})	Your friends ({1})
 انعملت مجموعة "{s}" ✓ أضف أصحابك فيها	Group "{1}" created ✓ Add your friends to it
 {s} متصل الحين	{1} is online now
+إصدار: {s}	Version: {1}
+تختفي بعد {s}	Disappear after {1t}
+الرسائل الجديدة تختفي بعد {s}	New messages disappear after {1t}
