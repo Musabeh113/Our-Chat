@@ -104,6 +104,7 @@ function buildBackupFiles(rows){
       var t=new Date(m.at),ts=t.toLocaleDateString('en-CA')+' '+t.toTimeString().slice(0,5);
       var body=m.text;if(kind[m.type]&&m.type!=='call')body='['+kind[m.type]+(m.file?': '+m.file:'')+']'+(m.text&&m.type!=='voice'?' '+m.text:'');
       if(m.type==='call')body='['+kind.call+'] '+m.text;
+      if(m.type==='timer')body='[الرسائل المختفية: '+(m.text==='86400'?'يوم':(m.text==='604800'?'أسبوع':'طفّيت'))+']';
       var rx=Object.keys(m.reactions||{}).map(function(k){return m.reactions[k]}).join('');
       lines.push('['+ts+'] '+m.from_name+': '+body+(rx?'  '+rx:''));
     });

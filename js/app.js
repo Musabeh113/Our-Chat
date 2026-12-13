@@ -270,7 +270,7 @@ async function loadChatMeta(){
   var unread={};
   if(ids.length){
     try{
-      var r=await db.from('messages').select('id,chat_id,from_user,text,msg_type,created_at,delivered').in('chat_id',ids).order('created_at',{ascending:false}).limit(500);
+      var r=await db.from('messages').select('id,chat_id,from_user,text,msg_type,created_at,delivered,expires_at').in('chat_id',ids).order('created_at',{ascending:false}).limit(500);
       if(r.data){
         r.data.forEach(function(m){
           setChatMeta(m.chat_id,m);
@@ -314,9 +314,10 @@ function previewOf(m,isGroup){
   else if(t==='voice'){var d=parseDur(txt);s='🎤 رسالة صوتية'+(d?' ('+arDigits(fmtDur(d))+')':'')}
   else if(t==='story_reply')s='💬 رد على الحالة: '+txt;
   else if(t==='call'){var info=callInfo(m);s=(info.video?'🎥 ':'📞 ')+info.short}
+  else if(t==='timer')s='⏳ '+timerLogText(m);
   else s=txt;
   s=s.replace(/\s+/g,' ').trim();
-  if(t!=='call'){
+  if(t!=='call'&&t!=='timer'){
     if(me&&m.from_user===me.user)s='أنت: '+s;
     else if(isGroup)s=(namesByUser[m.from_user]||m.from_user)+': '+s;
   }

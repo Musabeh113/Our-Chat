@@ -107,6 +107,7 @@ function resetChatHeaderToNormal(){
   $('mainActBtn').classList.remove('hidden');
   $('i-msg').placeholder='اكتب رسالتك…';
   applyFrameToEl($('chat-av-wrap'),null);
+  if(typeof hideTimerUi==='function')hideTimerUi();
   if(typeof window.onChatHeaderReset==='function')window.onChatHeaderReset();
   updateMiniCallBar();
 }
@@ -133,6 +134,7 @@ async function openChat(code){
   restoreDraft();
   loadMsgs();
   listenMsgs();
+  if(typeof onChatOpenedTimer==='function')onChatOpenedTimer();
   focusComposerIfDesktop();
   try{
     var r=await db.from('accounts').select(ACC_COLS).eq('code',code).maybeSingle();
@@ -183,6 +185,7 @@ function openGroup(id){
   restoreDraft();
   loadMsgs();
   listenMsgs();
+  if(typeof onChatOpenedTimer==='function')onChatOpenedTimer();
   if(!isCallRoom)focusComposerIfDesktop();
   if(isCallRoom&&!inRoomCall)joinRoomCall();
 }
@@ -349,6 +352,7 @@ function daySepHTML(iso){return '<div class="day-sep" data-day="'+esc(iso)+'">'+
 function isCont(prev,x){
   if(!prev||!x)return false;
   if((prev.msg_type||'text')==='call'||(x.msg_type||'text')==='call')return false;
+  if(prev.msg_type==='timer'||x.msg_type==='timer')return false;
   if(prev.from_user!==x.from_user||dayKeyOf(prev)!==dayKeyOf(x))return false;
   return Math.abs(new Date(x.created_at).getTime()-new Date(prev.created_at).getTime())<5*60*1000;
 }
@@ -439,6 +443,7 @@ function linkifyText(s){
 function msgHTML(x,cont,isNew){
   var mine=!!(me&&x.from_user===me.user),t=x.msg_type||'text';
   if(t==='call')return callLogHTML(x);
+  if(t==='timer')return timerLogHTML(x);
   var sender='';
   if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(namesByUser[x.from_user]||x.from_user)+'</div>';
   var meta='<span class="meta"><span class="mt">'+esc(fmtTime(x.created_at))+'</span>'+(mine?tickHTML(x):'')+'</span>';
@@ -641,6 +646,7 @@ function findPendingMatch(row){
 }
 function onMsgInsert(row){
   if(!row||!row.id)return;
+  if(row.msg_type==='timer')onTimerMsg(row);
   if(msgEl(row.id))return;
   if(me&&row.from_user===me.user){
     var tmpId=findPendingMatch(row);
