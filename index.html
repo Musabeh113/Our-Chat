@@ -48,7 +48,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&text=%D8%AF%D8%B1%D8%AF%D8%B4%D8%AA%D9%86%D8%A7&display=swap">
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v41">
+<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v42">
 </head>
 <body>
 <script>
@@ -270,6 +270,7 @@ window.addEventListener('beforeinstallprompt',function(e){
       <button type="button" class="mp-tab" role="tab" data-tab="look" onclick="mpTab('look')"><span class="mp-tab-ic">🎨</span><span>الشكل</span></button>
       <button type="button" class="mp-tab" role="tab" data-tab="code" onclick="mpTab('code')"><span class="mp-tab-ic">🪪</span><span>كودي</span></button>
       <button type="button" class="mp-tab" role="tab" data-tab="settings" onclick="mpTab('settings')"><span class="mp-tab-ic">⚙️</span><span>الخيارات</span></button>
+      <button type="button" class="mp-tab" role="tab" data-tab="security" onclick="mpTab('security')"><span class="mp-tab-ic">🔐</span><span>الأمان</span></button>
       <button type="button" class="mp-tab" role="tab" data-tab="account" onclick="mpTab('account')"><span class="mp-tab-ic">👤</span><span>الحساب</span></button>
     </div>
 
@@ -379,17 +380,57 @@ window.addEventListener('beforeinstallprompt',function(e){
         <div id="prayerBox" class="hidden"></div>
       </section>
 
-      <section class="prof-sec hidden" id="e2eSec">
-        <div class="sec-h">🔒 تشفير رسائلك</div>
-        <div class="look-hint" id="e2eStatusTxt"></div>
-        <div id="e2eActs" class="e2e-acts"></div>
-      </section>
 
       <section class="prof-sec hidden" id="backupSec">
         <div class="sec-h">☁️ نسخة احتياطية لمحادثاتك</div>
         <div class="look-hint">تُحفظ نسخة من كل رسائلك في جوجل درايف الخاص بك، في مجلد اسمه «Our chat». للصور والصوت تُحفظ روابطها فقط. النسخة في درايف غير مشفرة، فحافظ على حساب جوجل الخاص بك.</div>
         <button type="button" class="m-btn tonal full" id="backupBtn" onclick="doDriveBackup(this)"><i data-ic="download" data-c="svg-ic-sm"></i><span>احفظ نسخة في جوجل درايف</span></button>
         <div class="field-hint" id="backupStatus" style="text-align:center;margin-top:6px"></div>
+      </section>
+
+
+    </div>
+
+    <div class="mp-pane" data-pane="security" role="tabpanel">
+      <section class="prof-sec hidden" id="lockSec">
+        <div class="sec-h">🔒 قفل البرنامج</div>
+        <div class="set-row">
+          <div><div class="sr-txt">اقفله برمز</div><div class="sr-sub">يطلب رمزًا من ٤ أرقام عند فتح البرنامج في هذا الجهاز</div></div>
+          <label class="switch" aria-label="قفل البرنامج برمز"><input type="checkbox" id="lockToggle" onchange="setAppLock(this.checked)"><span></span></label>
+        </div>
+        <div id="lockOpts" class="hidden">
+          <div class="set-row">
+            <div><div class="sr-txt">يُقفل تلقائيًا</div><div class="sr-sub">بعد خروجك من البرنامج</div></div>
+          </div>
+          <div class="seg lock-seg" id="lockAfterSeg" role="group" aria-label="يُقفل تلقائيًا"></div>
+          <div class="set-row hidden" id="lockBioRow">
+            <div><div class="sr-txt">افتحه بالبصمة أو الوجه</div><div class="sr-sub">من هاتفك نفسه، ولا تخرج بصمتك منه</div></div>
+            <label class="switch" aria-label="افتحه بالبصمة أو الوجه"><input type="checkbox" id="lockBioToggle" onchange="setLockBio(this.checked)"><span></span></label>
+          </div>
+          <div class="qr-acts">
+            <button type="button" class="m-btn tonal sm" onclick="changeLockPin()"><span>🔢</span><span>غيّر الرمز</span></button>
+            <button type="button" class="m-btn tonal sm" onclick="lockNow()"><span>🔒</span><span>اقفله الآن</span></button>
+          </div>
+        </div>
+        <div class="look-hint">القفل يحمي محادثاتك إذا أمسك أحد هاتفك وهو مفتوح. اجعل لهاتفك نفسه قفلًا أيضًا.</div>
+      </section>
+
+      <section class="prof-sec hidden" id="devSec">
+        <div class="sec-h">📱 أجهزتك</div>
+        <div class="look-hint">الأجهزة الداخلة إلى حسابك الآن. إذا رأيت جهازًا لا تعرفه فأخرجه وغيّر كلمة المرور.</div>
+        <div id="devList"></div>
+        <button type="button" class="m-btn danger-soft full hidden" id="devOthersBtn" onclick="endOtherDevices(this)"><i data-ic="logout" data-c="svg-ic-sm"></i><span>أخرج كل الأجهزة الأخرى</span></button>
+      </section>
+
+      <section class="prof-sec hidden" id="e2eSec">
+        <div class="sec-h">🔒 تشفير رسائلك</div>
+        <div class="look-hint" id="e2eStatusTxt"></div>
+        <div id="e2eActs" class="e2e-acts"></div>
+      </section>
+
+      <section class="prof-sec">
+        <div class="sec-h">⏳ الرسائل المختفية</div>
+        <div class="look-hint">تستطيع جعل رسائل أي محادثة تختفي بعد يوم أو أسبوع: افتح المحادثة، ثم «⋮» ثم «⏳ الرسائل المختفية». ولمسح محادثة كاملة: «⋮» ثم «🧹 مسح المحادثة».</div>
       </section>
 
       <section class="prof-sec hidden" id="blockSec">
@@ -817,22 +858,23 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div id="grpSelfPip" class="pip-self-box"><video id="grpLocalVid" autoplay playsinline muted></video><span class="pip-self-lbl">أنت</span></div>
   <div id="emojiPanel" class="emoji-panel hidden" role="dialog" aria-label="الوجوه"></div>
 </div>
-<script src="./js/core.js?v=2026-12-13-v41"></script>
-<script src="./js/app.js?v=2026-12-13-v41"></script>
-<script src="./js/chat.js?v=2026-12-13-v41"></script>
-<script src="./js/timer.js?v=2026-12-13-v41"></script>
-<script src="./js/family.js?v=2026-12-13-v41"></script>
-<script src="./js/groups.js?v=2026-12-13-v41"></script>
-<script src="./js/calls.js?v=2026-12-13-v41"></script>
-<script src="./js/i18n.js?v=2026-12-13-v41"></script>
-<script src="./js/stories.js?v=2026-12-13-v41"></script>
-<script src="./js/backup.js?v=2026-12-13-v41"></script>
-<script src="./js/speed.js?v=2026-12-13-v41"></script>
-<script src="./js/wallpaper.js?v=2026-12-13-v41"></script>
-<script src="./js/qrart.js?v=2026-12-13-v41"></script>
-<script src="./js/prayer.js?v=2026-12-13-v41"></script>
-<script src="./js/block.js?v=2026-12-13-v41"></script>
-<script src="./js/e2e.js?v=2026-12-13-v41"></script>
+<script src="./js/core.js?v=2026-12-13-v42"></script>
+<script src="./js/app.js?v=2026-12-13-v42"></script>
+<script src="./js/chat.js?v=2026-12-13-v42"></script>
+<script src="./js/timer.js?v=2026-12-13-v42"></script>
+<script src="./js/family.js?v=2026-12-13-v42"></script>
+<script src="./js/groups.js?v=2026-12-13-v42"></script>
+<script src="./js/calls.js?v=2026-12-13-v42"></script>
+<script src="./js/i18n.js?v=2026-12-13-v42"></script>
+<script src="./js/stories.js?v=2026-12-13-v42"></script>
+<script src="./js/backup.js?v=2026-12-13-v42"></script>
+<script src="./js/speed.js?v=2026-12-13-v42"></script>
+<script src="./js/wallpaper.js?v=2026-12-13-v42"></script>
+<script src="./js/qrart.js?v=2026-12-13-v42"></script>
+<script src="./js/prayer.js?v=2026-12-13-v42"></script>
+<script src="./js/block.js?v=2026-12-13-v42"></script>
+<script src="./js/e2e.js?v=2026-12-13-v42"></script>
+<script src="./js/security.js?v=2026-12-13-v42"></script>
 <script>
 initDB();
 loadScript(['./secretary.js?v='+APP_BUILD_VER]);
