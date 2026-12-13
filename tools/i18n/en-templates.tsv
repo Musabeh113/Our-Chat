@@ -253,3 +253,5 @@
 تُلغى كلمة المرور الإضافية في {s}.	Your extra password will be removed on {1}.
 طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.	Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password.
 طلب أحدهم إلغاء كلمة المرور الإضافية، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب.	Someone asked to remove your extra password. It will be removed on {1}. If it wasn't you, stop the request.
+{s} يدعوك للعب {s}. هل تريد القبول؟ هذا الشخص من أصحاب أصحابك، وليس في قائمة أصدقائك.	{1} invites you to play {2t}. Accept? This person is a friend of your friends, not on your friends list.
+حتى {s}	Until {1}

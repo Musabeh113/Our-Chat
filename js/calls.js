@@ -537,15 +537,23 @@ function setupGlobalCallCh(){
   if(!me||!me.code||isGuestMode)return;
   globalCallCh=db.channel('inbox_call_'+me.code,{config:{broadcast:{self:false}}});
   globalCallCh.on('broadcast',{event:'signal'},function(p){handleSig(p.payload)}).subscribe();
+  globalPlayCh=db.channel('inbox_play_'+me.code,{config:{broadcast:{self:false}}});
+  globalPlayCh.on('broadcast',{event:'signal'},function(p){if(typeof rpOnPlaySig==='function')rpOnPlaySig(p.payload)}).subscribe();
+  if(typeof rpLoadMine==='function')rpLoadMine();
 }
-function cleanGlobalCallCh(){if(globalCallCh){db.removeChannel(globalCallCh);globalCallCh=null}}
+var globalPlayCh=null;
+function cleanGlobalCallCh(){if(globalCallCh){db.removeChannel(globalCallCh);globalCallCh=null}if(globalPlayCh){db.removeChannel(globalPlayCh);globalPlayCh=null}}
 function cleanPeerCallCh(){peerChReady=false;peerSigQueue=[];if(peerCallCh){db.removeChannel(peerCallCh);peerCallCh=null}}
 /* Signals (calls, game moves, invites) go into the other person's call inbox
    through Realtime's send-only door, so nobody has to open someone else's inbox.
    Queued signals leave together, in order, one request at a time. */
 var sigOut=[],sigFlushTimer=null,sigSending=false;
+/* Game players who are not friends (from «جاهز للعب») get game signals in their game-only inbox */
+function sigInboxFor(targetCode){
+  return (typeof rpName==='function'&&rpName(targetCode)&&!rpIsFriend(targetCode))?'inbox_play_':'inbox_call_';
+}
 function postSig(targetCode,payload){
-  sigOut.push({topic:'inbox_call_'+targetCode,event:'signal',payload:payload,private:true});
+  sigOut.push({topic:sigInboxFor(targetCode)+targetCode,event:'signal',payload:payload,private:true});
   if(!sigFlushTimer&&!sigSending)sigFlushTimer=setTimeout(flushSigs,20);
 }
 async function flushSigs(){
