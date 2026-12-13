@@ -1154,3 +1154,12 @@ html.app-locked body{overflow:hidden}
 .poll-multi input{width:auto;margin:0}
 .poll-voters{display:flex;flex-direction:column;gap:10px;text-align:start}
 .pv-names{color:var(--sub);font-size:calc(14px*var(--fs));margin-top:2px}
+/* Polls in my own bubble: take every colour from the bubble's ink, so the answers stay readable on any look (gold, gradients, dark) */
+.me .poll-tag,.me .poll-how,.me .po-n{color:var(--bub-me-sub)}
+.me .poll-opt{background:color-mix(in srgb,var(--bub-me-ink) 8%,transparent);border-color:color-mix(in srgb,var(--bub-me-ink) 28%,transparent);color:var(--bub-me-ink)}
+.me .poll-opt.on{border-color:var(--bub-me-ink)}
+.me .po-box{border-color:color-mix(in srgb,var(--bub-me-ink) 45%,transparent)}
+.me .poll-opt.on .po-box{background:transparent;border-color:var(--bub-me-ink);color:var(--bub-me-ink)}
+.me .po-bar{background:color-mix(in srgb,var(--bub-me-ink) 16%,transparent)}
+.me .poll-link{color:var(--bub-me-ink);text-decoration:underline;text-underline-offset:3px}
+.me .poll-link:disabled{color:var(--bub-me-sub);text-decoration:none}
