@@ -76,6 +76,27 @@ function randomFamCode(): string {
   return "FAM-" + Array.from(bytes, (b) => abc[b % abc.length]).join("");
 }
 
+// Reset codes are kept as a keyed hash, so the table never holds a code that
+// works. The key is the service role key, which only the server has.
+let codeKey: CryptoKey | null = null;
+async function codeHash(username: string, code: string): Promise<string> {
+  if (!codeKey) {
+    codeKey = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode("ourchat-reset|" + SERVICE_KEY),
+      { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+    );
+  }
+  const sig = await crypto.subtle.sign("HMAC", codeKey, new TextEncoder().encode(username + "|" + code));
+  return "h1:" + Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function sameText(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 function random8Digits(): string {
   const n = crypto.getRandomValues(new Uint32Array(1))[0];
   return String(10000000 + (n % 90000000));
@@ -222,11 +243,13 @@ async function migrate(b: Body): Promise<Response> {
     return fail("too_many");
   }
 
-  const candidates = [...new Set([raw, normDigits(raw), raw.trim(), normDigits(raw.trim())])];
-  let matched: string | null = null;
-  for (const c of candidates) {
-    if (c && (await sha256Hex(c)) === priv.legacy_pass) { matched = c; break; }
-  }
+  // The stored old hash is wrapped in bcrypt; the database checks it
+  const candidates = [...new Set([raw, normDigits(raw), raw.trim(), normDigits(raw.trim())])].filter((c) => c);
+  const hashes = await Promise.all(candidates.map((c) => sha256Hex(c)));
+  const chk = await admin.rpc("legacy_pass_match", { p_user: lk.username, p_hashes: hashes });
+  if (chk.error) throw chk.error;
+  const hit = hashes.indexOf(String(chk.data ?? ""));
+  const matched: string | null = hit >= 0 ? candidates[hit] : null;
   if (!matched) {
     const recent = priv.fail_at && Date.now() - new Date(priv.fail_at).getTime() < LOGIN_LOCK_MS;
     await admin.from("account_private").update({
@@ -258,7 +281,7 @@ async function resetRequest(b: Body): Promise<Response> {
   const now = new Date();
   await admin.from("reset_codes").delete().eq("username", lk.username);
   const ins = await admin.from("reset_codes").insert({
-    username: lk.username, code, attempts: 0,
+    username: lk.username, code: await codeHash(lk.username, code), attempts: 0,
     created_at: now.toISOString(), expires_at: new Date(now.getTime() + CODE_TTL_MS).toISOString(),
   });
   if (ins.error) throw ins.error;
@@ -284,7 +307,7 @@ async function checkCode(username: string, code: string): Promise<string | null>
   if (!data) return "bad_code";
   if (Date.now() > new Date(data.expires_at).getTime()) return "expired";
   if ((data.attempts ?? 0) >= MAX_CODE_TRIES) return "too_many";
-  if (String(data.code) !== code) {
+  if (!sameText(String(data.code), await codeHash(username, code))) {
     await admin.from("reset_codes").update({ attempts: (data.attempts ?? 0) + 1 })
       .eq("username", username).eq("created_at", data.created_at);
     return "bad_code";
