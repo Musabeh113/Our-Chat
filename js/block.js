@@ -126,7 +126,8 @@ async function clearChatHistory(){
   var chatId=activeChat;
   /* الرسائل المحلية (مثل ردود السكرتير التي لم تُحفظ) تُزال بإعادة التحميل؛ الرسائل التي تُرسل الآن أو فشلت تبقى ليعيد إرسالها */
   var localOnly=activeChat===chatId&&typeof msgRows==='object'&&Object.keys(msgRows).some(function(k){return !/^\d+$/.test(k)&&!(typeof pendingPayloads==='object'&&pendingPayloads[k])});
-  if(!_newestShownTs(chatId)&&!localOnly){toast('لا توجد رسائل لمسحها.','ok');return}
+  /* للمحادثة المحفوظة (المساعد) نكمل حتى لو لا يظهر شيء، فقد تبقى نسخ على الخادم بعد إخفاء محلي سابق */
+  if(!_newestShownTs(chatId)&&!localOnly&&chatId.indexOf('saved_')!==0){toast('لا توجد رسائل لمسحها.','ok');return}
   /* المحادثة الخاصة: يختار بين جهازه فقط أو الطرفين. المجموعات والرسائل المحفوظة: جهازه فقط */
   var isPriv=!activeIsGroup&&chatId.indexOf('group_')!==0&&chatId.indexOf('saved_')!==0;
   var isSaved=chatId.indexOf('saved_')===0;
@@ -135,7 +136,7 @@ async function clearChatHistory(){
   if(canBoth){
     ok=await uiDialog({title:'تمسح هذه المحادثة؟',text:'اختر: من هذا الجهاز عندك فقط، أو من عندك وعند الطرف الآخر. لا يمكن إرجاعها.',
       okText:'امسحها من جهازي فقط',altText:'امسحها عند الطرفين',cancelText:'لا، رجوع',danger:true,icon:'trash'});
-  }else if(isSaved&&!!_newestShownTs(chatId)){
+  }else if(isSaved){
     ok=await uiDialog({title:'تحذف رسائل محادثة المساعد؟',text:'اختر: إخفاؤها من هذا الجهاز فقط، أو حذفها نهائيًا من كل أجهزتك. لا يمكن إرجاعها.',
       okText:'من هذا الجهاز فقط',altText:'احذفها نهائيًا',cancelText:'لا، رجوع',danger:true,icon:'trash'});
   }else{
@@ -164,7 +165,8 @@ async function clearChatHistory(){
     var prevTs=chatClearedAt(chatId);if(prevTs&&new Date(prevTs).getTime()>=new Date(ts).getTime())ts=prevTs;
     var m=getClears();m[chatId]=ts;
     try{localStorage.setItem(_clrKey(),JSON.stringify(m))}catch(e){}
-    if(chatClearedAt(chatId)!==ts){toast('تعذر مسح المحادثة. قد تكون مساحة التخزين ممتلئة.','err');return}
+    /* بعد الحذف النهائي الناجح، فشل كتابة العلامة المحلية لا يُبطل الحذف من الخادم */
+    if(chatClearedAt(chatId)!==ts&&!(isSaved&&ok==='alt')){toast('تعذر مسح المحادثة. قد تكون مساحة التخزين ممتلئة.','err');return}
   }
   if(typeof chatMeta==='object')delete chatMeta[chatId];
   if(typeof unreadByChat==='object'&&unreadByChat[chatId]){delete unreadByChat[chatId];if(typeof updateNavUnreadBadge==='function')updateNavUnreadBadge()}
