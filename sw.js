@@ -8,9 +8,11 @@ self.addEventListener('install', function(event) {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(function(cache) {
-      /* The English file is stored on its own, so if it fails the rest of the app still works offline */
+      /* The English and Amharic files are stored on their own, so if it fails the rest of the app still works offline */
       return cache.addAll(CORE_ASSETS).catch(function() {}).then(function() {
-        return cache.add('./js/i18n-en.js').catch(function() {});
+        return cache.add('./js/i18n-en.js').catch(function() {}).then(function() {
+          return cache.add('./js/i18n-am.js').catch(function() {});
+        });
       });
     })
   );

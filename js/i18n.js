@@ -165,7 +165,7 @@ function applyAppLanguage(lang, silent){
   var rmSecTitle = document.querySelector('#roomsView .sec-title');
   if(rmSecTitle) rmSecTitle.textContent = t.myGroups;
 
-  if(code==='en')i18nLoadEnglish();
+  if(code==='en'||code==='am')i18nLoadPack(code);
   else{if(i18nObs){i18nObs.disconnect();i18nObs=null}i18nOn=false}
   if(!silent && typeof toast === 'function'){
     toast(t.langChanged, 'ok');
@@ -193,15 +193,18 @@ function i18nReloadSoon(){
     location.reload();
   },700);
 }
-function i18nLoadEnglish(){
+/* The words for English (js/i18n-en.js) or Amharic (js/i18n-am.js). Each file sets APP_TR_DICT
+   and APP_TR_TPL. A page holds one language: changing it reloads the page. */
+function i18nLoadPack(code){
   if(i18nOn)return;
-  if(typeof APP_EN_DICT!=='undefined'){i18nStartEnglish();return}
+  if(typeof APP_TR_DICT!=='undefined'&&window.APP_TR_LANG===code){i18nStartEnglish();return}
   if(window._i18nLoading)return;window._i18nLoading=true;
-  loadScript(['./js/i18n-en.js?v='+APP_BUILD_VER],function(){window._i18nLoading=false;if(getAppLang()==='en')i18nStartEnglish()},function(){window._i18nLoading=false});
+  loadScript(['./js/i18n-'+code+'.js?v='+APP_BUILD_VER],function(){window._i18nLoading=false;if(getAppLang()===code&&window.APP_TR_LANG===code)i18nStartEnglish()},function(){window._i18nLoading=false});
 }
+function i18nLoadEnglish(){i18nLoadPack('en')}
 
-/* ---------- Full English for every screen ----------
-   APP_EN_DICT (js/i18n-en.js) holds the English for each Arabic sentence of the app,
+/* ---------- Full English (or Amharic) for every screen ----------
+   APP_TR_DICT (js/i18n-en.js or js/i18n-am.js) holds the words for each Arabic sentence of the app,
    with numbers written as {n}. When English is on, every Arabic text on the screen is
    looked up and swapped, and new screens are swapped as they appear.
    People's own words (messages, names, previews) are never touched. */
@@ -210,6 +213,8 @@ var I18N_USER='.txt,.emo,.sender,.ci-name,.f-name,.room-name,.mr-name,.mc-name,.
 var I18N_SKIP=I18N_USER+',script,style,code,pre,textarea,input';
 var I18N_ATTRS=['placeholder','title','aria-label','alt'];
 var I18N_SPLIT=/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u;
+/* Arabic vowel marks right after the last letter (نهائياً) belong to the words, not to what follows them. */
+var I18N_MARKS=/^[\u064B-\u065F\u0670]+/;
 var I18N_NUM=/[0-9٠-٩۰-۹]+(?:[.,:٫][0-9٠-٩۰-۹]+)*/g;
 var I18N_HASAR=/[ء-يٱ-ۓ]/;
 var I18N_PIECES=/([0-9٠-٩۰-۹]+(?:[.,:٫][0-9٠-٩۰-۹]+)*|[«»"“”()\[\]:•·|\/—–←→\n]+|[←-⯿☀-➿️‍]+|[\uD83C-\uDBFF][\uDC00-\uDFFF](?:[️‍]|[\uD83C-\uDBFF][\uDC00-\uDFFF])*)/;
@@ -229,22 +234,23 @@ function i18nBal(m){
 function i18nOne(t){
   if(!I18N_HASAR.test(t))return null;
   var m=String(t).match(I18N_SPLIT);if(!m)return null;
-  m=i18nBal([m[0],m[1],m[2].replace(/\s+/g,' '),m[3]]);
+  var mk=(m[3].match(I18N_MARKS)||[''])[0];
+  m=i18nBal([m[0],m[1],m[2].replace(/\s+/g,' ')+mk,m[3].slice(mk.length)]);
   var core=m[2],nums=core.match(I18N_NUM)||[];
-  var key=core.replace(I18N_NUM,'{n}'),en=APP_EN_DICT[key];
+  var key=core.replace(I18N_NUM,'{n}'),en=APP_TR_DICT[key];
   if(en==null)return null;
   /* Theme names that are also people's names: only on a theme or piece label. */
   if(I18N_NAMEY.indexOf(key)>=0&&!(i18nCurEl&&i18nCurEl.closest&&i18nCurEl.closest('.lk-name,.sf-name,[class*="skin"]')))return null;
   var i=0;en=en.replace(/\{n\}/g,function(){return i18nWestern(nums[i++]||'')});
   return i18nPunct(m[1])+en+i18nPunct(m[3]);
 }
-/* Sentences made in code with a name or a number inside: APP_EN_TPL ("{n}" a number, "{s}" any words).
+/* Sentences made in code with a name or a number inside: APP_TR_TPL ("{n}" a number, "{s}" any words).
    In the English, {1} is the first of them; {1t} means those words are translated too (a game or theme name). */
 var i18nTplList=null,I18N_NUMRE='([0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,:\u066B][0-9\u0660-\u0669\u06F0-\u06F9]+)*)';
 function i18nTplInit(){
   if(i18nTplList)return i18nTplList;i18nTplList=[];
-  if(typeof APP_EN_TPL==='undefined')return i18nTplList;
-  APP_EN_TPL.forEach(function(p){
+  if(typeof APP_TR_TPL==='undefined')return i18nTplList;
+  APP_TR_TPL.forEach(function(p){
     var kinds=[],re='^\\s*';
     p[0].split(/(\{[ns]\})/).forEach(function(x){
       if(x==='{n}'){kinds.push('n');re+=I18N_NUMRE}
@@ -285,7 +291,7 @@ function i18nJoin(t){
 /* Any text: the whole first, then piece by piece around numbers, emoji and marks. */
 var I18N_ARNUM=/[\u0660-\u0669\u066A\u066B]/;
 function i18nText(t){
-  if(!t||typeof APP_EN_DICT==='undefined')return null;
+  if(!t||typeof APP_TR_DICT==='undefined')return null;
   if(!I18N_HASAR.test(t))return I18N_ARNUM.test(t)?i18nWestern(i18nPunct(t)):null;
   var whole=i18nOne(t);if(whole==null)whole=i18nTpl(t);if(whole!=null)return whole;
   /* Lines joined with · or • : each line on its own. */
@@ -351,8 +357,8 @@ function i18nFlush(){
 }
 function i18nPush(n){i18nQueue.push(n);if(!i18nTimer)i18nTimer=setTimeout(i18nFlush,0)}
 function i18nStartEnglish(){
-  if(i18nOn||typeof APP_EN_DICT==='undefined'||!document.body)return;
-  i18nOn=true;if(i18nPageLang!=='en')i18nTouched=true;
+  if(i18nOn||typeof APP_TR_DICT==='undefined'||!document.body)return;
+  i18nOn=true;if(i18nPageLang!==window.APP_TR_LANG)i18nTouched=true;
   var tt=i18nText(document.title);if(tt)document.title=tt;
   i18nNode(document.body);
   if(!window.MutationObserver)return;
