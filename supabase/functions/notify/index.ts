@@ -45,6 +45,9 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { /* empty body */ }
   const target = String(body.target_code ?? "").trim().toUpperCase();
   const title = String(body.title ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  // Which group the ring is for, so a phone that muted that group shows it silently
+  const groupRaw = String(body.group_id ?? "").trim();
+  const group = /^[A-Za-z0-9-]{1,40}$/.test(groupRaw) ? groupRaw : "";
   if (!/^[A-Z]+-[A-Z0-9]{3,20}$/.test(target)) return reply({ ok: false, error: "bad_request" }, 400);
 
   const user = createClient(SUPABASE_URL, ANON_KEY, {
@@ -74,6 +77,7 @@ Deno.serve(async (req) => {
     title: "دردشتنا 📞",
     body: title ? `${sender}: ${title}` : `مكالمة صوتية واردة من ${sender}`,
     callerCode: String(row.sender_code || ""),
+    ...(group ? { group } : {}),
   });
   try {
     await webpush.sendNotification(acc.push_sub, payload);

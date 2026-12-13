@@ -1,5 +1,7 @@
 /* Our chat Service Worker — Network-First for App Shell + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-13-v40';
+var CACHE_NAME = 'ourchat-shell-2026-12-13-v41';
+/* قائمة الكتم: البرنامج يكتبها هنا عشان نطلع تنبيه المحادثة المكتومة بدون صوت */
+var PREFS_CACHE = 'ourchat-prefs';
 var CORE_ASSETS = ['./', './index.html', './manifest.json', './secretary.js', './theme.js', './games.js', './css/app.css', './js/core.js', './js/app.js', './js/chat.js', './js/timer.js', './js/family.js', './js/groups.js', './js/calls.js', './js/i18n.js', './js/stories.js', './js/backup.js', './js/speed.js', './js/wallpaper.js', './js/qrart.js', './js/vendor/qrcode.js', './js/chess-engine.js', './js/prayer.js', './js/block.js', './icons/icon-192.png'];
 
 self.addEventListener('install', function(event) {
@@ -18,7 +20,7 @@ self.addEventListener('activate', function(event) {
   event.waitUntil(
     caches.keys().then(function(keys) {
       return Promise.all(
-        keys.filter(function(k) { return k !== CACHE_NAME; }).map(function(k) { return caches.delete(k); })
+        keys.filter(function(k) { return k !== CACHE_NAME && k !== PREFS_CACHE; }).map(function(k) { return caches.delete(k); })
       );
     }).then(function() {
       return self.clients.claim();
@@ -52,19 +54,41 @@ self.addEventListener('fetch', function(event) {
   );
 });
 
+function readMutes() {
+  return caches.open(PREFS_CACHE).then(function(c) { return c.match('./__prefs/mutes'); })
+    .then(function(r) { return r ? r.json() : null; }).catch(function() { return null; });
+}
+function isMutedPush(p, data) {
+  if (!p || !p.mutes || typeof p.mutes !== 'object') return false;
+  var ids = [];
+  if (data.group) ids.push('group_' + data.group);
+  var caller = String(data.callerCode || data.caller_code || '');
+  if (caller && p.code) ids.push([String(p.code), caller].sort().join('_'));
+  var now = Date.now();
+  return ids.some(function(id) {
+    var u = p.mutes[id];
+    return u === 0 || (typeof u === 'number' && u > now);
+  });
+}
+
 self.addEventListener('push', function(event) {
   var data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) {}
   var title = data.title || 'Our chat';
   var body = data.body || 'لديك إشعار جديد';
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: body,
-      tag: data.tag || 'ourchat-notif',
-      renotify: true,
-      icon: './icons/icon-192.png',
-      badge: './icons/badge-96.png',
-      data: data
+    readMutes().then(function(p) {
+      var muted = isMutedPush(p, data);
+      /* المكتوم: نطلع التنبيه بس بدون صوت ولا هزاز */
+      return self.registration.showNotification(title, {
+        body: body,
+        tag: muted ? 'ourchat-muted' : (data.tag || 'ourchat-notif'),
+        renotify: !muted,
+        silent: muted,
+        icon: './icons/icon-192.png',
+        badge: './icons/badge-96.png',
+        data: data
+      });
     })
   );
 });
@@ -72,6 +96,7 @@ self.addEventListener('push', function(event) {
 self.addEventListener('notificationclick', function(event) {
   event.notification.close();
   var d = event.notification.data || {};
+  if (!d.caller_code && d.callerCode) d.caller_code = d.callerCode;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(list) {
       for (var i = 0; i < list.length; i++) {

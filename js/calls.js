@@ -89,7 +89,7 @@ function ringGroupMembers(){
     var code=codeByUser[mu];if(!code)return;
     n++;
     sendOneOffSig(code,{type:'group_call',groupId:g.id,groupName:g.name});
-    triggerPushNotification(code,'مكالمة جماعية: '+g.name);
+    triggerPushNotification(code,'مكالمة جماعية: '+g.name,g.id);
   });
   if(n){
     db.from('messages').insert({chat_id:'group_'+g.id,from_user:me.user,text:'مكالمة جماعية',delivered:true,msg_type:'call'}).then(function(){},function(){});
@@ -593,8 +593,10 @@ function sendOneOffSig(targetCode,data){
   var payload=Object.assign({from:me.user,fromCode:me.code,fromName:me.name||me.user},data);
   postSig(targetCode,payload);
 }
-async function triggerPushNotification(targetCode,customTitle){
-  try{await db.functions.invoke('notify',{body:{target_code:targetCode,title:customTitle||''}})}catch(e){}
+async function triggerPushNotification(targetCode,customTitle,groupId){
+  var b={target_code:targetCode,title:customTitle||''};
+  if(groupId!=null&&groupId!=='')b.group_id=String(groupId);
+  try{await db.functions.invoke('notify',{body:b})}catch(e){}
 }
 function unlockRemoteAudio(){var ra=$('remoteAudio');if(ra){ra.muted=false;ra.volume=1.0;ra.play().catch(function(){})}}
 async function flushPendingIce(){
@@ -709,7 +711,7 @@ async function handleSig(data){
     $('gi-desc').textContent=isCallSig?(who+' يتصل على المجموعة الآن.'):(who+' أضافك للمجموعة ويرن عليك.');
     $('gi-accept').textContent=isCallSig?'انضم للمكالمة':'ادخل المجموعة';
     showModal('grpInviteModal');
-    startRingtone(true);
+    if(!(typeof groupMuted==='function'&&groupMuted(data.groupId)))startRingtone(true);
     clearTimeout(inviteAutoClose);
     inviteAutoClose=setTimeout(function(){
       if($('grpInviteModal').classList.contains('on')){
@@ -726,11 +728,13 @@ async function handleSig(data){
     callIsOutgoing=false;callConnected=false;callAccepted=false;window._pendIce=[];
     if(data.fromName&&data.from)realNamesByUser[data.from]=data.fromName;
     if(data.fromName&&data.fromCode){realNamesByCode[data.fromCode]=data.fromName;syncDisplayNameForCode(data.fromCode)}
+    /* المحادثة مكتومة: الاتصال يطلع بهدوء بدون نغمة ولا هزاز ولا تنبيه */
+    var quietCall=typeof callFromMuted==='function'&&callFromMuted(data.fromCode);
     showCallUI(isVideoCall?'يتصل فيك فيديو':'يتصل فيك',true,data.fromCode);
-    startRingtone(true);
+    if(!quietCall)startRingtone(true);
     window._pendOffer=data;
     try{
-      if(document.visibilityState!=='visible'&&'Notification' in window&&Notification.permission==='granted'){
+      if(!quietCall&&document.visibilityState!=='visible'&&'Notification' in window&&Notification.permission==='granted'){
         incomingNotif=new Notification((data.fromName||'')+' يتصل فيك',{body:'اضغط لكي ترد',tag:'call',requireInteraction:true,icon:'./icons/icon-192.png'});
         incomingNotif.onclick=function(){try{window.focus()}catch(e){}incomingNotif.close()};
       }

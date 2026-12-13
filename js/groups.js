@@ -154,7 +154,7 @@ async function addFriendToGroupAndRing(gid,friendCode,btn){
       g.members=updated;
     }
     sendOneOffSig(friendCode,{type:'group_invite',groupId:g.id,groupName:g.name});
-    triggerPushNotification(friendCode,'دعوة لمجموعة '+g.name);
+    triggerPushNotification(friendCode,'دعوة لمجموعة '+g.name,g.id);
     toast('انضاف '+(namesByCode[friendCode]||'')+' للمجموعة ✓','ok');
     await loadGroups();
     openGrpMembersModal(gid);
@@ -165,7 +165,7 @@ function ringMemberInGroup(gid,friendCode,btn){
   var g=myGroups.find(function(x){return sameId(x.id,gid)});
   if(!g||!friendCode)return;
   sendOneOffSig(friendCode,{type:'group_call',groupId:g.id,groupName:g.name});
-  triggerPushNotification(friendCode,'مكالمة جماعية: '+g.name);
+  triggerPushNotification(friendCode,'مكالمة جماعية: '+g.name,g.id);
   toast('تم إرسال الرنين إلى '+(namesByCode[friendCode]||'العضو')+' ✓','ok');
 }
 async function kickMemberFromGroup(gid,memberUser,btn){
@@ -585,7 +585,7 @@ function handleIncomingGuestKnock(data){
   $('gk-title').textContent=label+' يريد يدخل';
   $('gk-desc').textContent=isMember?(label+' من مستخدمي Our chat فتح رابط مجموعة "'+g.name+'". تسمح له يدخل؟'):('ضيف بدون حساب فتح رابط مجموعة "'+g.name+'". تسمح له يدخل؟');
   showModal('guestKnockModal');
-  startRingtone(true);
+  if(!(typeof groupMuted==='function'&&groupMuted(g.id)))startRingtone(true);
 }
 modalHooks.guestKnockModal=function(){stopRingtone();if(pendingGuestKnock)rejectGuestKnock(true)};
 async function approveGuestKnock(){
