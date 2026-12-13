@@ -885,7 +885,7 @@ async function saveMyFrame(style,silent){
   }
 }
 /* تبويبات «حسابي»: الشكل، كودي، الخيارات، الحساب */
-var MP_TABS=['look','code','settings','account'];
+var MP_TABS=['look','code','settings','security','account'];
 function mpTab(name,keepScroll){
   var box=$('myProfileModal');if(!box)return;
   var lookTab=box.querySelector('.mp-tab[data-tab="look"]');
@@ -895,6 +895,7 @@ function mpTab(name,keepScroll){
   box.querySelectorAll('.mp-pane').forEach(function(p){p.classList.toggle('hidden',p.getAttribute('data-pane')!==name)});
   lsSet('mp_tab',name);
   if(name==='code'&&typeof renderMyQrArt==='function')renderMyQrArt();
+  if(name==='security'&&typeof openSecurityTab==='function')openSecurityTab();
   if(!keepScroll){var card=box.querySelector('.modal-card'),tabs=box.querySelector('.mp-tabs');
     if(card&&tabs&&card.scrollTop>tabs.offsetTop)card.scrollTop=tabs.offsetTop}
 }
@@ -913,6 +914,7 @@ function toggleMyProfile(show,tab){
     if(typeof renderE2ESettings==='function')renderE2ESettings();
     if(typeof renderBlockedList==='function'){renderBlockedList();loadBlocks()}
     if(typeof renderPrayerSection==='function'){renderPrayerSection();updatePrayerPill()}
+    if(typeof renderSecurity==='function')renderSecurity();
     var ib=$('installBtn');if(ib)ib.classList.remove('hidden');
     showModal('myProfileModal');
     if(typeof renderMyQrArt==='function')renderMyQrArt();
@@ -1153,6 +1155,7 @@ async function signOutNow(deleted){
   if(inCall)endCall();
   if(activeChat)closeChat();
   lsDel('fu');
+  if(typeof appLockClear==='function')appLockClear();
   if(typeof E2E!=='undefined')E2E.reset();
   if(typeof clearWallpaper==='function')clearWallpaper();lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer');if(typeof startPrayerWatch==='function')startPrayerWatch();lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
   try{await db.auth.signOut()}catch(e){}
