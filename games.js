@@ -53,39 +53,101 @@
     '.sl-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:4px;vertical-align:middle}',
 
     /* UNO */
-    '.uno-top{display:flex;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:14px;padding:8px 12px;margin-bottom:10px;font-size:calc(14px*var(--fs));font-weight:600}',
-    '.uno-table{display:flex;align-items:center;justify-content:center;gap:18px;margin:12px 0}',
-    '.uno-card{width:62px;height:90px;border-radius:12px;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.22);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:calc(22px*var(--fs));color:#fff;position:relative;flex:0 0 auto;transition:transform .14s,opacity .14s;user-select:none}',
-    '.uno-card.red{background:#d93025}',
-    '.uno-card.blue{background:#1a5fd0}',
-    '.uno-card.green{background:#1b8a3d}',
-    '.uno-card.yellow{background:#e09f1f;color:#16202c}',
-    '.uno-card.wild{background:linear-gradient(135deg,#d93025 25%,#1a5fd0 25%,#1a5fd0 50%,#1b8a3d 50%,#1b8a3d 75%,#e09f1f 75%);text-shadow:0 1px 4px rgba(0,0,0,.75)}',
-    '.uno-card.back{background:#1b1f25;font-size:calc(13px*var(--fs));border-color:#86b2ff;cursor:pointer}',
-    '.uno-card.playable{cursor:pointer;transform:translateY(-6px);box-shadow:0 6px 14px rgba(26,95,208,.4)}',
-    '.uno-card.playable:hover{transform:translateY(-11px)}',
-    '.uno-card.dim{opacity:.52;cursor:not-allowed}',
-    '.uno-hand{display:flex;gap:8px;overflow-x:auto;padding:14px 6px 8px;justify-content:flex-start;min-height:112px;-webkit-overflow-scrolling:touch}',
-    '.uno-color-pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:calc(12.5px*var(--fs));font-weight:700;color:#fff}',
-    '.uno-color-pill.red{background:#d93025}',
-    '.uno-color-pill.blue{background:#1a5fd0}',
-    '.uno-color-pill.green{background:#1b8a3d}',
-    '.uno-color-pill.yellow{background:#e09f1f;color:#16202c}',
-    '.uno-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}',
-    /* UNO Opponent Facedown Cards & Side Draw Deck */
-    '.uno-opp-hand{display:flex;align-items:center;justify-content:center;padding:4px 8px 6px;min-height:56px;overflow-x:auto;margin-bottom:4px;-webkit-overflow-scrolling:touch}',
-    '.uno-opp-card{width:32px;height:48px;border-radius:7px;background:linear-gradient(145deg,#1f2633,#0e131a);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.32);position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;transition:transform .18s}',
-    '.uno-opp-card::after{content:"UNO";font-size:7px;font-weight:900;color:#fff;background:#d93025;padding:2px 4px;border-radius:999px;transform:rotate(-24deg);border:1px solid #f0bd52;letter-spacing:.4px}',
-    '.uno-opp-hand.tight .uno-opp-card:not(:first-child){margin-inline-start:-11px}',
-    '.uno-opp-hand:not(.tight) .uno-opp-card:not(:first-child){margin-inline-start:4px}',
-    '.uno-table-wide{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 4px 12px;padding:10px 12px;border-radius:18px;background:var(--surface-2);border:1px solid var(--line)}',
-    '.uno-center-pile{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}',
-    '.uno-deck-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:5px;padding-inline-start:10px;border-inline-start:1.5px dashed var(--line)}',
-    '.uno-deck-btn{width:64px;height:92px;border-radius:12px;border:2.5px solid #fff;background:linear-gradient(145deg,#222b3a,#121720);color:#fff;font-weight:800;font-size:calc(13px*var(--fs));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;cursor:pointer;box-shadow:3px 3px 0 #d93025,5px 5px 0 #fff,7px 7px 0 #1a5fd0,0 6px 14px rgba(0,0,0,.28);transition:transform .12s,opacity .15s}',
-    '.uno-deck-btn:active{transform:translate(2px,2px) scale(.97)}',
-    '.uno-deck-btn:disabled{opacity:.52;cursor:not-allowed;transform:none}',
-    '.uno-deck-btn .ud-oval{background:#d93025;color:#fff;border:1.5px solid #f0bd52;border-radius:999px;padding:2px 8px;font-size:calc(12px*var(--fs));font-weight:800}',
-    '.uno-deck-btn .ud-sub{font-size:calc(11px*var(--fs));color:#cfe0ff}',
+    /* UNO table (PR 39: our own look — felt table, seats, bubble cards) */
+    '#unoPlayModal .modal-card{max-width:520px;padding:14px 12px 16px}',
+    '.uno-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:calc(13px*var(--fs));font-weight:700;color:var(--sub)}',
+    '.uno-top .ut-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border-radius:999px;padding:4px 10px}',
+    '.uno-color-pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:calc(12.5px*var(--fs));font-weight:800;color:#fff;transition:background .25s}',
+    '.uno-color-pill.red{background:#e5484d}.uno-color-pill.blue{background:#2f6fe4}.uno-color-pill.green{background:#1f9d57}.uno-color-pill.yellow{background:#f2b632;color:#2a1d00}',
+    '#unoFelt{--uc:#e5484d;--ucg:rgba(229,72,77,.34);position:relative;direction:ltr;display:grid;grid-template-columns:minmax(62px,auto) 1fr minmax(62px,auto);grid-template-rows:auto 1fr auto;grid-template-areas:"l t r" "l c r" "s s s";gap:4px;min-height:300px;padding:10px 6px 10px;border-radius:26px;overflow:hidden;color:#eef2ff;background:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.14),transparent 60%),radial-gradient(circle at 50% 55%,#2b2f6e 0%,#191b47 55%,#0f1030 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08),inset 0 0 46px var(--ucg),0 8px 24px rgba(10,12,40,.35);transition:box-shadow .35s}',
+    '#unoFelt::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background-image:radial-gradient(rgba(255,255,255,.55) 1px,transparent 1.4px),radial-gradient(rgba(255,255,255,.3) 1px,transparent 1.4px);background-size:46px 46px,29px 29px;background-position:0 0,13px 17px;-webkit-mask-image:linear-gradient(transparent,#000 55%);mask-image:linear-gradient(transparent,#000 55%)}',
+    '#unoFelt[data-color="blue"]{--uc:#2f6fe4;--ucg:rgba(47,111,228,.38)}',
+    '#unoFelt[data-color="green"]{--uc:#1f9d57;--ucg:rgba(31,157,87,.36)}',
+    '#unoFelt[data-color="yellow"]{--uc:#f2b632;--ucg:rgba(242,182,50,.34)}',
+    'html[dir="rtl"] #unoFelt .uno-seat,html[dir="rtl"] #unoFelt .uno-status,html[dir="rtl"] #unoFelt .uno-log,html[dir="rtl"] #unoFelt .uno-wild-pick{direction:rtl}',
+    '.uno-seat{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;font-size:calc(11.5px*var(--fs));font-weight:700}',
+    '.uno-seat.seat-t{grid-area:t}.uno-seat.seat-l{grid-area:l;align-self:center}.uno-seat.seat-r{grid-area:r;align-self:center}',
+    '.uno-seat .us-av{position:relative;display:inline-flex}',
+    '.uno-seat .gm-pchip-av{width:40px;height:40px;box-shadow:0 0 0 2px rgba(255,255,255,.75)}',
+    '.uno-seat .gm-pchip-av.av-framed::before,.uno-seat .gm-pchip-av.av-framed::after{font-size:12px}',
+    '.uno-seat.turn .gm-pchip-av{box-shadow:0 0 0 3px var(--uc),0 0 16px 4px var(--ucg)}',
+    '.uno-seat.turn .us-av::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid var(--uc);animation:unoPulse 1.2s ease-out infinite;pointer-events:none}',
+    '@keyframes unoPulse{from{transform:scale(.85);opacity:.9}to{transform:scale(1.25);opacity:0}}',
+    '.uno-seat .us-cnt{position:absolute;bottom:-4px;inset-inline-end:-10px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#fff;color:#191b47;font-size:calc(12px*var(--fs));font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}',
+    '.uno-seat .us-nm{max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dfe4ff}',
+    '.uno-seat .us-fan{display:flex;justify-content:center;height:24px;margin-top:1px}',
+    '.uno-seat .us-fan .uno-mini{margin-inline-start:-10px;transform:rotate(var(--r,0deg));transform-origin:50% 120%}',
+    '.uno-seat .us-fan .uno-mini:first-child{margin-inline-start:0}',
+    '.uno-seat .us-last{background:#ffcc33;color:#3a2600;border-radius:999px;padding:1px 8px;font-size:calc(10.5px*var(--fs));font-weight:900;animation:unoWobble 1s ease-in-out infinite}',
+    '@keyframes unoWobble{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) scale(1.06)}}',
+    '.uno-center{grid-area:c;position:relative;display:flex;align-items:center;justify-content:center;gap:22px;min-height:150px}',
+    '.uno-ring{position:absolute;left:50%;top:50%;width:176px;height:176px;margin:-88px 0 0 -88px;border-radius:50%;border:3px dashed var(--uc);opacity:.55;pointer-events:none;animation:unoSpin 9s linear infinite;transition:border-color .35s}',
+    '.uno-ring::before,.uno-ring::after{content:"";position:absolute;width:0;height:0;border:8px solid transparent}',
+    '.uno-ring::before{top:-9px;left:50%;margin-left:-4px;border-left:12px solid var(--uc);border-right:0}',
+    '.uno-ring::after{bottom:-9px;left:50%;margin-left:-8px;border-right:12px solid var(--uc);border-left:0}',
+    '#unoFelt.ccw .uno-ring{animation-direction:reverse}',
+    '#unoFelt.ccw .uno-ring::before{border-left:0;border-right:12px solid var(--uc);margin-left:-8px}',
+    '#unoFelt.ccw .uno-ring::after{border-right:0;border-left:12px solid var(--uc);margin-left:-4px}',
+    '@keyframes unoSpin{to{transform:rotate(360deg)}}',
+    '.uno-pile{position:relative;width:64px;height:94px;z-index:1}',
+    '.uno-pile .uno-card{position:absolute;left:0;top:0;transform:rotate(var(--r,0deg))}',
+    '.uno-pile .uno-card.under{filter:brightness(.82)}',
+    '.uno-card{width:64px;height:94px;border-radius:13px;border:2.5px solid rgba(255,255,255,.95);box-shadow:0 4px 12px rgba(0,0,0,.35);display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:#fff;position:relative;flex:0 0 auto;padding:0;font-family:inherit;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden;--k1:#ff6b70;--k2:#d42a35;--kc:#d42a35;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 6px,transparent 6px 13px),linear-gradient(155deg,var(--k1),var(--k2))}',
+    '.uno-card.blue{--k1:#5d95ff;--k2:#1c55c9;--kc:#1c55c9}',
+    '.uno-card.green{--k1:#3fcf81;--k2:#14824a;--kc:#14824a}',
+    '.uno-card.yellow{--k1:#ffd35c;--k2:#e39b12;--kc:#b87900}',
+    '.uno-card.wild{--k1:#3b3f7a;--k2:#15173a;--kc:#15173a}',
+    '.uno-card .uc-b{width:44px;height:44px;border-radius:50% 50% 50% 14%;background:#fff;color:var(--kc);display:flex;align-items:center;justify-content:center;font-size:calc(21px*var(--fs));line-height:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12),0 2px 5px rgba(0,0,0,.18)}',
+    '.uno-card .uc-b.sm{font-size:calc(17px*var(--fs))}',
+    '.uno-card.wild .uc-b{background:conic-gradient(#e5484d 0 25%,#2f6fe4 0 50%,#1f9d57 0 75%,#f2b632 0);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}',
+    '.uno-card .uc-i{position:absolute;font-size:calc(11px*var(--fs));line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35)}',
+    '.uno-card .uc-i.a{top:5px;left:6px}.uno-card .uc-i.z{bottom:5px;right:6px;transform:rotate(180deg)}',
+    '.uno-card.wild.as-red{box-shadow:0 0 0 3px #e5484d,0 4px 12px rgba(0,0,0,.35)}.uno-card.wild.as-blue{box-shadow:0 0 0 3px #2f6fe4,0 4px 12px rgba(0,0,0,.35)}.uno-card.wild.as-green{box-shadow:0 0 0 3px #1f9d57,0 4px 12px rgba(0,0,0,.35)}.uno-card.wild.as-yellow{box-shadow:0 0 0 3px #f2b632,0 4px 12px rgba(0,0,0,.35)}',
+    '.uno-back,.uno-mini{background:radial-gradient(circle at 30% 20%,#5a4bd1,transparent 60%),linear-gradient(155deg,#3a2f9b,#141537);border:2px solid rgba(255,255,255,.92);box-shadow:0 2px 6px rgba(0,0,0,.4);position:relative;flex:0 0 auto}',
+    '.uno-back::after,.uno-mini::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50% 50% 50% 14%;background:conic-gradient(#e5484d 0 25%,#2f6fe4 0 50%,#1f9d57 0 75%,#f2b632 0);border:2px solid #fff}',
+    '.uno-mini{display:inline-block;width:16px;height:24px;border-radius:4px;border-width:1.5px}',
+    '.uno-mini::after{width:8px;height:8px;margin:-4px 0 0 -4px;border-width:1px}',
+    '.uno-deck{width:64px;height:94px;border-radius:13px;cursor:pointer;color:#fff;font-family:inherit;padding:0;box-shadow:3px 3px 0 -1px #262a63,3px 3px 0 1px rgba(255,255,255,.75),6px 6px 0 -1px #1c1f4d,6px 6px 0 1px rgba(255,255,255,.55),0 10px 18px rgba(0,0,0,.45);transition:transform .12s,opacity .15s}',
+    '.uno-deck .ud-lbl{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#191b47;border-radius:999px;padding:2px 9px;font-size:calc(11.5px*var(--fs));font-weight:900;z-index:2;box-shadow:0 2px 6px rgba(0,0,0,.35)}',
+    '.uno-deck.go{animation:unoNudge 1.6s ease-in-out infinite}',
+    '@keyframes unoNudge{0%,70%,100%{transform:none}80%{transform:translateY(-5px) rotate(-3deg)}90%{transform:translateY(-2px) rotate(2deg)}}',
+    '.uno-deck:active{transform:translate(2px,2px) scale(.97)}',
+    '.uno-deck:disabled{opacity:.55;cursor:not-allowed;animation:none}',
+    '.uno-status{grid-area:s;position:relative;z-index:1;justify-self:center;max-width:100%;margin:8px 0 0;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 14px;font-weight:800;font-size:calc(14px*var(--fs));color:#fff}',
+    '.uno-status.mine{background:var(--uc);border-color:transparent;color:#fff;box-shadow:0 0 18px var(--ucg)}',
+    '#unoFelt[data-color="yellow"] .uno-status.mine{color:#2a1d00}',
+    '.uno-log{position:relative;z-index:1;grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:18px;font-size:calc(11.5px*var(--fs));font-weight:600;color:rgba(230,234,255,.62)}',
+    '.uno-log .ul-row{display:flex;align-items:center;gap:5px}',
+    '.uno-log .ul-row:last-child{color:#fff}',
+    '.uno-log .ul-nm{max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.uno-log .ul-chip{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:6px;font-size:calc(11px*var(--fs));font-weight:900;color:#fff;border:1.5px solid #fff}',
+    '.uno-log .ul-chip.red{background:#e5484d}.uno-log .ul-chip.blue{background:#2f6fe4}.uno-log .ul-chip.green{background:#1f9d57}.uno-log .ul-chip.yellow{background:#f2b632;color:#2a1d00}',
+    '.uno-burst{position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);font-size:calc(46px*var(--fs));font-weight:900;color:#fff;text-shadow:0 0 18px var(--uc),0 3px 0 rgba(0,0,0,.35);pointer-events:none;animation:unoBurst .9s ease-out forwards}',
+    '@keyframes unoBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-80%) scale(1.4)}}',
+    '.uno-pile .uno-card.land{animation:unoLand .38s cubic-bezier(.2,.9,.3,1.2)}',
+    '@keyframes unoLand{from{transform:translateY(-46px) scale(1.25) rotate(-14deg);opacity:.2}to{transform:rotate(var(--r,0deg));opacity:1}}',
+    '.uno-wild-pick{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,11,35,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);font-weight:800;font-size:calc(15px*var(--fs))}',
+    '.uno-wild-pick.hidden{display:none}',
+    '.uno-picker{display:grid;grid-template-columns:repeat(4,auto);gap:12px}',
+    '.uno-pick-btn{width:58px;height:58px;border-radius:50% 50% 50% 16%;border:3px solid #fff;color:#fff;font-family:inherit;font-weight:800;font-size:calc(11.5px*var(--fs));cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .12s}',
+    '.uno-pick-btn:active{transform:scale(.92)}',
+    '.uno-pick-btn.red{background:#e5484d}.uno-pick-btn.blue{background:#2f6fe4}.uno-pick-btn.green{background:#1f9d57}.uno-pick-btn.yellow{background:#f2b632;color:#2a1d00}',
+    '.uno-hand-lbl{display:flex;justify-content:space-between;align-items:center;margin:10px 4px 0;font-size:calc(12.5px*var(--fs));font-weight:700;color:var(--sub)}',
+    '.uno-hand{display:flex;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;padding:20px 22px 8px;min-height:128px;-webkit-overflow-scrolling:touch;border-radius:20px;transition:background .25s}',
+    '.uno-hand.mine{background:var(--accent-softer,rgba(47,111,228,.08))}',
+    '.uno-hand .uno-card{margin-inline-start:var(--ov,-10px);transform:translateY(var(--y,0px)) rotate(var(--r,0deg));transform-origin:50% 110%;transition:transform .16s,filter .16s}',
+    '.uno-hand .uno-card:first-child{margin-inline-start:auto}',
+    '.uno-hand .uno-card:last-child{margin-inline-end:auto}',
+    '.uno-hand .uno-card.playable{cursor:pointer;transform:translateY(calc(var(--y,0px) - 14px)) rotate(var(--r,0deg));box-shadow:0 0 0 2px #fff,0 8px 18px rgba(0,0,0,.35),0 0 14px rgba(255,255,255,.55);z-index:1}',
+    '.uno-hand .uno-card.playable:hover,.uno-hand .uno-card.playable:focus-visible{transform:translateY(calc(var(--y,0px) - 22px)) rotate(0deg);z-index:2}',
+    '.uno-hand .uno-card.dim{filter:saturate(.55) brightness(.78);cursor:not-allowed}',
+    '.uno-hand.wait .uno-card.dim{filter:none}',
+    '.uno-hand .uno-card.fresh{animation:unoFresh .42s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:var(--d,0ms)}',
+    '@keyframes unoFresh{from{transform:translateY(-70px) scale(.6) rotate(-20deg);opacity:0}}',
+    'html.rocket #unoFelt *,html.rocket #unoFelt::before,html.rocket .uno-hand .uno-card{animation:none!important}',
+    'html.rocket #unoFelt::before{display:none}',
+    '#unoBurst{position:absolute;inset:0;pointer-events:none;z-index:3}',
+    '#unoFelt.n2{grid-template-columns:0 1fr 0}',
 
     /* Chess (الشطرنج) */
     '.ch-info-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface-2);border-radius:14px;padding:8px 12px;margin-bottom:8px;font-size:calc(13.5px*var(--fs));font-weight:600}',
@@ -227,15 +289,6 @@
     '.sl-pawn.p3{background:#1b8a3d}',
     '.sl-pawn.p4{background:#7e22ce}',
 
-    /* Multi-player UNO Opponents Strip (2 to 4 players) */
-    '.uno-opps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin-bottom:8px}',
-    '.uno-opp-box{background:var(--surface-2);border:1.5px solid var(--line);border-radius:14px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;transition:border-color .15s,background .15s}',
-    '.uno-opp-box.turn{border-color:var(--accent);background:var(--accent-soft)}',
-    '.uno-opp-hdr{display:flex;align-items:center;gap:5px;max-width:100%;font-size:calc(12px*var(--fs));font-weight:700}',
-    '.uno-opp-hdr span.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74px}',
-    '.uno-opp-mini-cards{display:flex;align-items:center;justify-content:center;min-height:26px;padding:2px 0}',
-    '.uno-opp-mcard{width:16px;height:24px;border-radius:4px;background:linear-gradient(145deg,#1f2633,#0e131a);border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);flex:0 0 auto}',
-    '.uno-opp-mcard:not(:first-child){margin-inline-start:-7px}',
 
     /* Block Blast 2-Minute Friend Challenge */
     '.bb-timer-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--saffron-soft);color:var(--saffron-ink);font-weight:800;font-size:calc(14px*var(--fs));font-variant-numeric:tabular-nums}',
@@ -370,28 +423,28 @@
     + '<div id="unoPlayModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة أونو">'
     + '    <div class="modal-hdr"><h3 id="unoTitle">أونو (UNO)</h3><button type="button" class="m-icon-btn x-btn" onclick="exitUnoGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
-    + '    <div class="uno-top"><span id="unoPlayersCountLbl">٢ لاعبين</span><span>اللون: <span id="unoColorBadge" class="uno-color-pill red">أحمر</span></span></div>'
-    + '    <div id="unoOppsBar" class="uno-opps-grid" aria-label="الخصوم وأوراقهم"></div>'
-    + '    <div id="unoStatus" class="xo-status">دورك</div>'
-    + '    <div class="uno-table-wide">'
-    + '      <div class="uno-deck-side">'
-    + '        <button type="button" class="uno-deck-btn" id="unoDrawBtn" onclick="onUnoDrawClick()"><span class="ud-oval">اسحب</span><span class="ud-sub">+1 ورقة</span></button>'
+    + '    <div class="uno-top"><span class="ut-chip" id="unoPlayersCountLbl">٢ لاعبين</span><span class="ut-chip">اللون: <span id="unoColorBadge" class="uno-color-pill red">أحمر</span></span></div>'
+    + '    <div id="unoFelt" data-color="red">'
+    + '      <div id="unoOppsBar" style="display:contents" aria-label="الخصوم وأوراقهم"></div>'
+    + '      <div class="uno-center">'
+    + '        <div class="uno-ring" aria-hidden="true"></div>'
+    + '        <button type="button" class="uno-deck uno-back" id="unoDrawBtn" onclick="onUnoDrawClick()" aria-label="اسحب ورقة"><span class="ud-lbl">اسحب ورقة</span></button>'
+    + '        <div id="unoTopCardWrap" class="uno-pile" aria-label="الورقة الحالية"></div>'
+    + '        <div id="unoBurst"></div>'
     + '      </div>'
-    + '      <div class="uno-center-pile">'
-    + '        <div id="unoTopCardWrap"></div>'
-    + '        <div class="field-hint" style="margin:2px 0 0">الورقة الحالية</div>'
+    + '      <div id="unoStatus" class="uno-status" role="status">دورك</div>'
+    + '      <div id="unoLog" class="uno-log" aria-live="polite"></div>'
+    + '      <div id="unoColorPicker" class="uno-wild-pick hidden">'
+    + '        <div>اختر اللون الجديد</div>'
+    + '        <div class="uno-picker">'
+    + '          <button type="button" class="uno-pick-btn red" onclick="unoPickWildColor(\'red\')">أحمر</button>'
+    + '          <button type="button" class="uno-pick-btn blue" onclick="unoPickWildColor(\'blue\')">أزرق</button>'
+    + '          <button type="button" class="uno-pick-btn green" onclick="unoPickWildColor(\'green\')">أخضر</button>'
+    + '          <button type="button" class="uno-pick-btn yellow" onclick="unoPickWildColor(\'yellow\')">أصفر</button>'
+    + '        </div>'
     + '      </div>'
     + '    </div>'
-    + '    <div id="unoColorPicker" class="hidden">'
-    + '      <div class="field-hint">اختر اللون الجديد:</div>'
-    + '      <div class="uno-picker">'
-    + '        <button type="button" class="m-btn sm" style="background:#d93025" onclick="unoPickWildColor(\'red\')">أحمر</button>'
-    + '        <button type="button" class="m-btn sm" style="background:#1a5fd0" onclick="unoPickWildColor(\'blue\')">أزرق</button>'
-    + '        <button type="button" class="m-btn sm" style="background:#1b8a3d" onclick="unoPickWildColor(\'green\')">أخضر</button>'
-    + '        <button type="button" class="m-btn sm" style="background:#e09f1f;color:#16202c" onclick="unoPickWildColor(\'yellow\')">أصفر</button>'
-    + '      </div>'
-    + '    </div>'
-    + '    <div class="field-hint">أوراقك (اضغط على الورقة المناسبة للعبها):</div>'
+    + '    <div class="uno-hand-lbl"><span>أوراقك</span><span id="unoMyCount"></span></div>'
     + '    <div id="unoHand" class="uno-hand"></div>'
     + '    <div class="btn-pair" style="margin-top:8px">'
     + '      <button type="button" class="m-btn tonal sm" onclick="restartUnoGame()">إعادة اللعب</button>'
@@ -2119,6 +2172,7 @@ function initNewUnoMatch(){
   unoDir = 1;
   unoOver = false;
   unoPendingWildCardIdx = -1;
+  unoLog = [];
   unoSeq = 1;
   unoMatchNonce = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
 }
@@ -2180,6 +2234,7 @@ function unoBuildStatePayload(soundHint){
     turn: unoTurn,
     dir: unoDir,
     over: unoOver,
+    log: unoLog,
     soundHint: soundHint || 1
   };
 }
@@ -2223,6 +2278,7 @@ function unoApplyRemoteState(st){
   unoTurn = Number(st.turn || 0);
   unoDir = st.dir === -1 ? -1 : 1;
   unoOver = !!st.over;
+  unoLog = Array.isArray(st.log) ? st.log.slice(-3) : [];
   unoPendingWildCardIdx = -1;
   playUnoCardSound(st.soundHint || 1);
   renderUnoUI();
@@ -2235,73 +2291,170 @@ function isUnoCardPlayable(card){
   return card.color === unoActiveColor || card.val === top.val;
 }
 
+var unoFxNonce = '', unoFxDiscLen = 0, unoFxHandLen = 0, unoBurstTimer = null, unoLog = [];
+
+function unoLogPush(pIdx, act, card, col){
+  var p = unoPlayers[pIdx] || {};
+  unoLog.push({ c: p.code || '', n: p.name || '', a: act, v: card ? String(card.val) : '', k: col || (card ? card.color : '') });
+  if(unoLog.length > 3) unoLog = unoLog.slice(-3);
+}
+
+function unoCardInner(card){
+  var v = String(card && card.val != null ? card.val : '');
+  var e = esc(v);
+  var sm = (v.length > 1) ? ' sm' : '';
+  return '<span class="uc-i a">' + e + '</span><span class="uc-b' + sm + '">' + e + '</span><span class="uc-i z">' + e + '</span>';
+}
+
+function unoCardClass(card, shownColor){
+  var c = card && card.color;
+  if(c === 'wild') return 'uno-card wild' + (UNO_COLORS.indexOf(shownColor) >= 0 ? ' as-' + shownColor : '');
+  return 'uno-card ' + (UNO_COLORS.indexOf(c) >= 0 ? c : 'red');
+}
+
+function unoAvatarHtml(p){
+  var fc = (p.frame && p.frame !== 'none' && typeof VALID_FRAMES !== 'undefined' && VALID_FRAMES[p.frame])
+    ? (' av-framed frame-' + p.frame)
+    : ((p.frame && String(p.frame).indexOf('url:') === 0) ? ' av-framed frame-custom' : '');
+  var ovImg = (p.frame && String(p.frame).indexOf('url:') === 0)
+    ? '<img class="av-frame-img" src="' + esc(p.frame.slice(4)) + '" alt="" onerror="this.remove()">'
+    : '';
+  var avUrl = p.avatar || ((typeof getAvatar === 'function' && p.code) ? getAvatar(p.code) : '');
+  return '<span class="gm-pchip-av' + fc + '"><img src="' + esc(avUrl) + '" alt="">' + ovImg + '</span>';
+}
+
+function unoPName(p){
+  var nm = (p && p.name) || '';
+  if(p && /^BOT_/.test(p.code || '') && typeof i18nText === 'function'){
+    var t = i18nText(nm); if(t) return t;
+  }
+  return nm;
+}
+
 function renderUnoUI(){
   var n = unoPlayers.length || 2;
   if($('unoPlayersCountLbl')) $('unoPlayersCountLbl').textContent = arDigits(n) + ' لاعبين';
   var myHand = unoHands[unoMyIdx] || [];
+  var rocket = (typeof isRocketMode === 'function') && isRocketMode();
+  var newMatch = (unoMatchNonce !== unoFxNonce);
+  var felt = $('unoFelt');
+  if(felt){
+    felt.setAttribute('data-color', UNO_COLORS.indexOf(unoActiveColor) >= 0 ? unoActiveColor : 'red');
+    felt.classList.toggle('ccw', unoDir === -1);
+    felt.classList.toggle('n2', n <= 2);
+  }
 
-  /* Render all opponents (1, 2, or 3 opponents) with their profile avatar/frame & facedown cards */
+  /* Opponents seated around the table, in play order going clockwise from you */
   var oppsBar = $('unoOppsBar');
   if(oppsBar){
-    var oppIndices = [];
+    var seatPos = n <= 2 ? ['t'] : (n === 3 ? ['l', 'r'] : ['l', 't', 'r']);
+    var html = '';
     for(var step = 1; step < n; step++){
-      oppIndices.push((unoMyIdx + step) % n);
-    }
-    oppsBar.innerHTML = oppIndices.map(function(pIdx){
+      var pIdx = (unoMyIdx + step) % n;
       var p = unoPlayers[pIdx] || { name: 'لاعب', code: '' };
       var h = unoHands[pIdx] || [];
       var isTurn = (!unoOver && unoDiscard.length > 0 && unoTurn === pIdx);
-      var fc = (p.frame && p.frame !== 'none' && typeof VALID_FRAMES !== 'undefined' && VALID_FRAMES[p.frame])
-        ? (' av-framed frame-' + p.frame)
-        : ((p.frame && String(p.frame).indexOf('url:') === 0) ? ' av-framed frame-custom' : '');
-      var ovImg = (p.frame && String(p.frame).indexOf('url:') === 0)
-        ? '<img class="av-frame-img" src="' + esc(p.frame.slice(4)) + '" alt="" onerror="this.remove()">'
-        : '';
-      var avUrl = p.avatar || ((typeof getAvatar === 'function' && p.code) ? getAvatar(p.code) : '');
-      var backs = '';
-      var showMax = Math.min(h.length, 10);
-      for(var b = 0; b < showMax; b++) backs += '<span class="uno-opp-mcard"></span>';
-      return '<div class="uno-opp-box' + (isTurn ? ' turn' : '') + '">'
-        + '<div class="uno-opp-hdr">'
-        + '<span class="gm-pchip-av' + fc + '"><img src="' + esc(avUrl) + '" alt="">' + ovImg + '</span>'
-        + '<span class="nm">' + esc(p.name) + '</span>'
-        + '<span>(' + arDigits(h.length) + (h.length === 1 ? ' 🔥' : '') + ')</span>'
-        + '</div>'
-        + '<div class="uno-opp-mini-cards">' + backs + '</div>'
+      var m = Math.min(h.length, 7), mid = (m - 1) / 2, fan = '';
+      for(var b = 0; b < m; b++) fan += '<span class="uno-mini" style="--r:' + Math.round((b - mid) * 9) + 'deg"></span>';
+      html += '<div class="uno-seat seat-' + (seatPos[step - 1] || 't') + (isTurn ? ' turn' : '') + '">'
+        + '<span class="us-av">' + unoAvatarHtml(p) + '<span class="us-cnt">' + arDigits(h.length) + '</span></span>'
+        + '<span class="us-nm nm">' + esc(unoPName(p)) + '</span>'
+        + '<span class="us-fan">' + fan + '</span>'
+        + (h.length === 1 && !unoOver ? '<span class="us-last">آخر ورقة</span>' : '')
         + '</div>';
-    }).join('');
+    }
+    oppsBar.innerHTML = html;
   }
 
   var cb = $('unoColorBadge');
   cb.className = 'uno-color-pill ' + unoActiveColor;
   cb.textContent = UNO_COLOR_AR[unoActiveColor] || unoActiveColor;
 
-  var top = unoDiscard[unoDiscard.length - 1];
-  $('unoTopCardWrap').innerHTML = top
-    ? '<div class="uno-card ' + (top.color === 'wild' ? unoActiveColor : top.color) + '">' + esc(top.val) + '</div>'
-    : '';
+  /* Discard pile: the top card with the two before it peeking underneath */
+  var dl = unoDiscard.length;
+  var landed = !newMatch && dl > unoFxDiscLen && dl > 0;
+  var pileHtml = '';
+  for(var di = Math.max(0, dl - 3); di < dl; di++){
+    var dc = unoDiscard[di];
+    var isTop = (di === dl - 1);
+    var rot = ((di * 37) % 24) - 12;
+    pileHtml += '<div class="' + unoCardClass(dc, isTop ? unoActiveColor : '') + (isTop ? '' : ' under') + (isTop && landed && !rocket ? ' land' : '')
+      + '" style="--r:' + rot + 'deg">' + unoCardInner(dc) + '</div>';
+  }
+  $('unoTopCardWrap').innerHTML = pileHtml;
+  var burstEl = $('unoBurst');
+  if(burstEl && landed && !rocket){
+    var tv = String(unoDiscard[dl - 1].val);
+    if(tv === '+2' || tv === '+4' || tv === '⊘' || tv === '⇄'){
+      burstEl.innerHTML = '<div class="uno-burst">' + esc(tv) + '</div>';
+      if(unoBurstTimer) clearTimeout(unoBurstTimer);
+      unoBurstTimer = setTimeout(function(){ unoBurstTimer = null; if($('unoBurst')) $('unoBurst').innerHTML = ''; }, 950);
+    }
+  }
 
   $('unoColorPicker').classList.toggle('hidden', unoPendingWildCardIdx < 0);
 
   var isMyTurn = (!unoOver && unoDiscard.length > 0 && unoTurn === unoMyIdx && unoPendingWildCardIdx < 0);
-  $('unoDrawBtn').disabled = !isMyTurn;
+  var drawBtn = $('unoDrawBtn');
+  drawBtn.disabled = !isMyTurn;
+  drawBtn.classList.toggle('go', isMyTurn && !myHand.some(isUnoCardPlayable));
 
+  var st = $('unoStatus');
   if(unoOver && unoDiscard.length > 0){
     var winIdx = unoHands.findIndex(function(h){ return h && h.length === 0; });
-    if(winIdx === unoMyIdx) $('unoStatus').textContent = 'مبروك! خلّصت أوراقك وفزت في أونو 🎉';
-    else if(winIdx >= 0) $('unoStatus').textContent = 'فاز ' + (unoPlayers[winIdx] ? unoPlayers[winIdx].name : 'الخصم') + ' في أونو!';
+    if(winIdx === unoMyIdx) st.textContent = 'مبروك! خلّصت أوراقك وفزت في أونو 🎉';
+    else if(winIdx >= 0) st.textContent = 'فاز ' + (unoPlayers[winIdx] ? unoPName(unoPlayers[winIdx]) : 'الخصم') + ' في أونو!';
   }else if(unoPendingWildCardIdx >= 0){
-    $('unoStatus').textContent = 'اختر اللون الجديد';
+    st.textContent = 'اختر اللون الجديد';
   }else if(unoDiscard.length > 0){
     var curP = unoPlayers[unoTurn];
-    $('unoStatus').textContent = isMyTurn ? 'دورك — العب ورقة أو اسحب' : ('دور ' + (curP ? curP.name : 'الخصم') + '…');
+    st.textContent = isMyTurn ? 'دورك — العب ورقة أو اسحب' : ('دور ' + (curP ? unoPName(curP) : 'الخصم') + '…');
+  }
+  st.classList.toggle('mine', isMyTurn || (unoOver && unoHands[unoMyIdx] && unoHands[unoMyIdx].length === 0 && unoDiscard.length > 0));
+
+  /* Last moves, newest at the bottom */
+  var logEl = $('unoLog');
+  if(logEl){
+    var myCode = (typeof me !== 'undefined' && me) ? me.code : '';
+    logEl.innerHTML = unoLog.slice(-3).map(function(e){
+      if(!e) return '';
+      var col = UNO_COLORS.indexOf(e.k) >= 0 ? e.k : '';
+      var chip = (e.a === 'p' && e.v) ? '<span class="ul-chip ' + (col || 'red') + '">' + esc(String(e.v).slice(0, 4)) + '</span>' : '';
+      var mine = !!(myCode && e.c && e.c === myCode);
+      var txt = mine
+        ? '<span>' + (e.a === 'p' ? 'أنت لعبت' : 'أنت سحبت ورقة') + '</span>'
+        : '<span class="ul-nm nm">' + esc(String(unoPName({ code: e.c, name: e.n || 'لاعب' })).slice(0, 40)) + '</span><span>' + (e.a === 'p' ? 'لعب الورقة' : 'سحب ورقة') + '</span>';
+      return '<div class="ul-row">' + txt + chip + '</div>';
+    }).join('');
   }
 
-  $('unoHand').innerHTML = myHand.map(function(card, idx){
+  /* Your hand as a fan; new cards slide in from the pile */
+  var hm = myHand.length, hmid = (hm - 1) / 2;
+  var stepDeg = Math.min(5, 44 / Math.max(1, hm));
+  var sign = (document.documentElement.getAttribute('dir') === 'rtl') ? -1 : 1;
+  var ov = hm <= 4 ? '4px' : (hm <= 6 ? '-14px' : (hm <= 9 ? '-26px' : '-34px'));
+  var freshFrom = newMatch ? 0 : (hm > unoFxHandLen ? unoFxHandLen : hm);
+  var handEl = $('unoHand');
+  handEl.classList.toggle('mine', isMyTurn);
+  handEl.classList.toggle('wait', !isMyTurn);
+  handEl.style.setProperty('--ov', ov);
+  handEl.innerHTML = myHand.map(function(card, idx){
     var can = isMyTurn && isUnoCardPlayable(card);
-    var cls = 'uno-card ' + card.color + (can ? ' playable' : ' dim');
-    return '<button type="button" class="'+cls+'" '+(can?'':'disabled')+' onclick="onUnoCardClick('+idx+')">'+esc(card.val)+'</button>';
+    var off = idx - hmid;
+    var r = Math.round(sign * off * stepDeg * 10) / 10;
+    var y = Math.min(16, Math.round(Math.pow(Math.abs(off), 1.6) * 1.3));
+    var fresh = (!rocket && idx >= freshFrom && unoDiscard.length > 0);
+    var cls = unoCardClass(card, '') + (can ? ' playable' : ' dim') + (fresh ? ' fresh' : '');
+    var sty = '--r:' + r + 'deg;--y:' + y + 'px' + (fresh ? ';--d:' + ((idx - freshFrom) * 45) + 'ms' : '');
+    return '<button type="button" class="' + cls + '" style="' + sty + '" ' + (can ? '' : 'disabled') + ' onclick="onUnoCardClick(' + idx + ')">' + unoCardInner(card) + '</button>';
   }).join('');
+  if($('unoMyCount')) $('unoMyCount').textContent = '🃏 ' + arDigits(hm);
+
+  if(unoDiscard.length > 0){
+    unoFxNonce = unoMatchNonce;
+    unoFxDiscLen = dl;
+    unoFxHandLen = hm;
+  }
 }
 
 function onUnoCardClick(idx){
@@ -2333,6 +2486,7 @@ function unoCommitPlay(playerIdx, cardIdx, chosenColor){
   var card = hand.splice(cardIdx, 1)[0];
   unoDiscard.push(card);
   unoActiveColor = (card.color === 'wild') ? (chosenColor || 'red') : card.color;
+  unoLogPush(playerIdx, 'p', card, unoActiveColor);
   var nPlayers = unoPlayers.length || 2;
   var nextIdx = unoNextPlayerIdx(playerIdx, 1);
   var sndCount = 1;
@@ -2389,6 +2543,7 @@ function onUnoDrawClick(){
   if(unoOver || unoTurn !== unoMyIdx || unoPendingWildCardIdx >= 0) return;
   unoLastActAt = now;
   unoHands[unoMyIdx].push(unoDrawFromDeck());
+  unoLogPush(unoMyIdx, 'd');
   unoTurn = unoNextPlayerIdx(unoMyIdx, 1);
   unoSeq++;
   playUnoCardSound(1);
@@ -2417,6 +2572,7 @@ function unoBotPlayStep(botIdx){
   }
   if(!playable.length){
     hand.push(unoDrawFromDeck());
+    unoLogPush(botIdx, 'd');
     unoTurn = unoNextPlayerIdx(botIdx, 1);
     playUnoCardSound(1);
     renderUnoUI();
