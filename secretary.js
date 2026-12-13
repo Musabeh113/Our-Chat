@@ -1,6 +1,7 @@
 /* =========================================================
    Our chat — Dedicated Private Secretary Module (secretary.js)
-   - Chat: "السكرتير الخاص" (uses saved_<user> so previous saved messages stay)
+   - Chat: "المساعد" (uses saved_<user> so previous saved messages stay; the
+     internal sender id stays "السكرتير الخاص" so old messages and E2EE keep working)
    - "+" button in composer:
      1) احفظ رسائلك -> pre-fills "احفظ لي هذه الرسالة: " and confirms saving
      2) المُذكّر -> date/time/daily reminder + "تمام" reply + alarm beep ("طيط طيط")
@@ -94,7 +95,7 @@
       btn.type = 'button';
       btn.id = 'secPlusBtn';
       btn.className = 'chat-act-col hidden';
-      btn.setAttribute('aria-label', 'خيارات السكرتير الخاص');
+      btn.setAttribute('aria-label', 'خيارات المساعد');
       btn.onclick = function(e){ secTogglePlusMenu(e); };
       btn.innerHTML = '<span class="m-icon-btn">' + (typeof ic === 'function' ? ic('plus') : '+') + '</span><span class="act-lbl">خيارات</span>';
       if(emojiBtn && emojiBtn.nextSibling){
@@ -163,7 +164,7 @@
     av.classList.add('sq');
     av.src = SEC_AVATAR;
     $('chat-title').classList.remove('hidden');
-    $('chat-title').textContent = 'السكرتير الخاص';
+    $('chat-title').textContent = 'المساعد';
     $('grpAddBtn').classList.add('hidden');
     $('grpLinkBtn').classList.add('hidden');
     $('callAudioBtn').classList.add('hidden');
@@ -386,6 +387,67 @@
     };
   }
 
+  /* ---------- Smart Secretary via Gemini (reminders + support/FAQ) ---------- */
+  function secBuildReminderFrom(r){
+    if(!r) return null;
+    var dateStr = String(r.date || '').trim();
+    var timeStr = String(r.time || '09:00').trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+    if(!/^\d{2}:\d{2}$/.test(timeStr)) timeStr = '09:00';
+    var isDaily = !!r.daily;
+    var note = String(r.note || '').trim() || 'تذكير مجدول';
+    var times = computeFirstTriggerTs(dateStr, timeStr, isDaily);
+    if(isNaN(times.endAt) || times.endAt <= Date.now()) return null;
+    return {
+      id: 'rem_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+      note: note, dateStr: dateStr, timeStr: timeStr, daily: isDaily,
+      triggerAt: times.triggerAt, endAt: times.endAt, done: false
+    };
+  }
+
+  async function secCallAI(text){
+    try{
+      if(typeof db === 'undefined' || !db || !db.functions) return null;
+      var now = new Date();
+      var pad = function(n){ return String(n).padStart(2,'0'); };
+      var nowLocal = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate())
+        + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+      var lang = (typeof getAppLang === 'function') ? getAppLang() : 'ar';
+      var res = await db.functions.invoke('secretary-ai', { body: { text: text, now: nowLocal, lang: lang } });
+      if(!res || res.error) return null;
+      var d = res.data;
+      if(!d || !d.ok) return null;
+      return d;
+    }catch(e){ return null; }
+  }
+
+  // Understand a natural-language line typed in the Secretary chat. Best-effort:
+  // if Gemini is unavailable, the line simply stays saved as a plain note, so
+  // the Secretary never breaks.
+  async function secSmartHandle(text, chatId){
+    var sent = await sendTextMessage(text, chatId);
+    var d = await secCallAI(text);
+    if(!d) return; // fallback: text is kept as a saved note, nothing more
+    if(d.kind === 'reminder'){
+      var rem = secBuildReminderFrom(d.reminder);
+      if(rem){
+        var list = loadReminders();
+        list.push(rem);
+        saveReminders(list);
+        if(sent) setTimeout(function(){
+          sendSecretaryReply(chatId, 'تمام ✓ تم ضبط المُذكّر لتاريخ ' + fmtDateAr(rem.dateStr) + ' الساعة ' + rem.timeStr + (rem.daily ? ' (يومياً)' : '') + '.');
+        }, 350);
+        return;
+      }
+    }
+    if(d.kind === 'answer' && d.answer){
+      var ans = String(d.answer).trim();
+      if(ans && sent) setTimeout(function(){ sendSecretaryReply(chatId, ans); }, 350);
+      return;
+    }
+    // kind === 'none' or an unusable result: leave the saved note as-is.
+  }
+
   /* ---------- Alarm sound ("طيط طيط طيط") & checker ---------- */
   var secAlarmTimer = null;
   var secAlarmVib = null;
@@ -436,7 +498,7 @@
     showModal('secAlarmPopup');
     try{
       if('Notification' in window && Notification.permission === 'granted'){
-        new Notification('⏰ تنبيه السكرتير الخاص', { body: rem.note, tag: rem.id, requireInteraction: true });
+        new Notification('⏰ تنبيه المساعد', { body: rem.note, tag: rem.id, requireInteraction: true });
       }
     }catch(e){}
     if(me && !isGuestMode){
@@ -504,6 +566,11 @@
         });
         return true;
       }
+      // Smart assistant: understand a natural-language line (reminders + support/FAQ)
+      // via Gemini. Best-effort — if Gemini is unavailable it just stays a saved note,
+      // so the assistant never breaks and works offline for the simple cases above.
+      secSmartHandle(trimmed, chatId);
+      return true;
     }
     if(typeof _prevSendHook === 'function') return _prevSendHook(text, chatId);
     return false;
@@ -521,8 +588,8 @@
           return {
             id: sid,
             chatId: sid,
-            name: 'السكرتير الخاص',
-            chipName: 'السكرتير',
+            name: 'المساعد',
+            chipName: 'المساعد',
             subtitle: 'حفظ الرسائل والمُذكّر',
             avatar: SEC_AVATAR,
             meta: chatMeta[sid],
