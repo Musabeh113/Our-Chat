@@ -180,6 +180,28 @@
     '.bb-combo i{width:8px;height:8px;border-radius:50%;background:#f97316;display:inline-block}',
     '.bb-combo i.off{background:var(--line)}',
     '.bb-extra{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}',
+    '.bb-rank{display:flex;align-items:center;gap:8px;justify-content:center;font-size:calc(12.5px*var(--fs));color:var(--sub);margin:2px 0 4px}',
+    '.bb-rank b{color:var(--ink)}',
+    '.bb-meter{flex:0 0 90px;height:7px;border-radius:99px;background:var(--surface-2);overflow:hidden}',
+    '.bb-meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#f59e0b);transition:width .5s}',
+    '.bb-over{background:var(--surface-2);border-radius:18px;padding:14px 12px;margin:10px 0 4px;animation:bbOverIn .35s ease-out}',
+    '@keyframes bbOverIn{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}',
+    '.bb-over-score{font-size:calc(38px*var(--fs));font-weight:900;line-height:1.1}',
+    '.bb-over-msg{font-weight:700;margin:6px 0 8px}',
+    '.bb-over-msg.rec{color:var(--ok)}',
+    '.bb-over .bb-meter{flex:none;width:100%;height:10px;margin:6px 0}',
+    '.bb-over-small{font-size:calc(12.5px*var(--fs));color:var(--sub);margin:4px 0}',
+    '.bb-over .m-btn.lg{margin-top:8px;font-size:calc(17px*var(--fs))}',
+    '.bb-skins{display:flex;gap:6px;flex-wrap:wrap}',
+    '.bb-skin{border:2px solid transparent;background:var(--surface);border-radius:12px;padding:6px 10px;font-weight:700;font-size:calc(13px*var(--fs))}',
+    '.bb-skin.on{border-color:var(--accent)}',
+    '.bb-skin.lock{opacity:.55}',
+    '#bbPlayModal.skin-candy .bb-c0{background:linear-gradient(145deg,#ffb3c7,#ff7aa2)}#bbPlayModal.skin-candy .bb-c1{background:linear-gradient(145deg,#b3d4ff,#7aa8ff)}#bbPlayModal.skin-candy .bb-c2{background:linear-gradient(145deg,#b8f5c9,#6fdc95)}#bbPlayModal.skin-candy .bb-c3{background:linear-gradient(145deg,#fff1a8,#ffd25e)}#bbPlayModal.skin-candy .bb-c4{background:linear-gradient(145deg,#e2c6ff,#bf8cff)}#bbPlayModal.skin-candy .bb-c5{background:linear-gradient(145deg,#b5f3f6,#68dbe3)}#bbPlayModal.skin-candy .bb-c6{background:linear-gradient(145deg,#ffd2b0,#ffa76b)}',
+    '#bbPlayModal.skin-gems .bb-c0,#bbPlayModal.skin-gems .bb-c1,#bbPlayModal.skin-gems .bb-c2,#bbPlayModal.skin-gems .bb-c3,#bbPlayModal.skin-gems .bb-c4,#bbPlayModal.skin-gems .bb-c5,#bbPlayModal.skin-gems .bb-c6{box-shadow:inset 3px 3px 0 rgba(255,255,255,.55),inset -3px -3px 0 rgba(0,0,0,.25)}',
+    '#bbPlayModal.skin-gems .bb-c0{background:linear-gradient(135deg,#ff8a8a 0%,#e0115f 50%,#7a0026 100%)}#bbPlayModal.skin-gems .bb-c1{background:linear-gradient(135deg,#8ab4ff 0%,#0f52ba 50%,#06204f 100%)}#bbPlayModal.skin-gems .bb-c2{background:linear-gradient(135deg,#8affc1 0%,#009b4d 50%,#003d1f 100%)}#bbPlayModal.skin-gems .bb-c3{background:linear-gradient(135deg,#fff3a0 0%,#e8a800 50%,#7a4d00 100%)}#bbPlayModal.skin-gems .bb-c4{background:linear-gradient(135deg,#e0a8ff 0%,#9966cc 50%,#3d1466 100%)}#bbPlayModal.skin-gems .bb-c5{background:linear-gradient(135deg,#a8fff6 0%,#0fa3b1 50%,#04444a 100%)}#bbPlayModal.skin-gems .bb-c6{background:linear-gradient(135deg,#ffc8a0 0%,#e2582c 50%,#6b1e05 100%)}',
+    '#bbPlayModal.skin-neon .bb-c0{background:#111;box-shadow:inset 0 0 0 2px #ff2d75,0 0 8px #ff2d75}#bbPlayModal.skin-neon .bb-c1{background:#111;box-shadow:inset 0 0 0 2px #2d9bff,0 0 8px #2d9bff}#bbPlayModal.skin-neon .bb-c2{background:#111;box-shadow:inset 0 0 0 2px #39ff88,0 0 8px #39ff88}#bbPlayModal.skin-neon .bb-c3{background:#111;box-shadow:inset 0 0 0 2px #ffe63d,0 0 8px #ffe63d}#bbPlayModal.skin-neon .bb-c4{background:#111;box-shadow:inset 0 0 0 2px #c04dff,0 0 8px #c04dff}#bbPlayModal.skin-neon .bb-c5{background:#111;box-shadow:inset 0 0 0 2px #2dfff1,0 0 8px #2dfff1}#bbPlayModal.skin-neon .bb-c6{background:#111;box-shadow:inset 0 0 0 2px #ff8a2d,0 0 8px #ff8a2d}',
+    '#bbPlayModal.skin-gold .bb-c0,#bbPlayModal.skin-gold .bb-c1,#bbPlayModal.skin-gold .bb-c2,#bbPlayModal.skin-gold .bb-c3,#bbPlayModal.skin-gold .bb-c4,#bbPlayModal.skin-gold .bb-c5,#bbPlayModal.skin-gold .bb-c6{box-shadow:inset 2px 2px 0 rgba(255,255,255,.6),inset -2px -2px 0 rgba(90,50,0,.35)}',
+    '#bbPlayModal.skin-gold .bb-c0,#bbPlayModal.skin-gold .bb-c3,#bbPlayModal.skin-gold .bb-c6{background:linear-gradient(145deg,#fff2b3,#d4a017 55%,#8a6100)}#bbPlayModal.skin-gold .bb-c1,#bbPlayModal.skin-gold .bb-c4{background:linear-gradient(145deg,#f5f5f5,#b8b8b8 55%,#6e6e6e)}#bbPlayModal.skin-gold .bb-c2,#bbPlayModal.skin-gold .bb-c5{background:linear-gradient(145deg,#ffd9b3,#c07a3a 55%,#6b3a10)}',
     '.bb-chip{border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:700;font-size:calc(13px*var(--fs))}',
     '.bb-chip.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}',
     '.bb-stats{margin-top:10px;text-align:start;background:var(--surface-2);border-radius:14px;padding:10px 12px}',
@@ -415,9 +437,11 @@
     + '    <div class="modal-hdr"><h3 id="bbTitle">بلوك بلاست 🧱</h3><button type="button" class="m-icon-btn x-btn" onclick="exitBlockBlastGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
     + '    <div class="bb-bar"><span>النقاط: <span id="bbScore" class="bb-score-val">٠</span></span><span id="bbTimerWrap" class="bb-timer-pill hidden">⏱️ <span id="bbTimer">٠٢:٠٠</span></span><span id="bbBestWrap">الأعلى: <span id="bbBest" class="bb-best-val">٠</span> 🏆</span></div>'
     + '    <div id="bbVsBar" class="gm-players-bar hidden"></div>'
+    + '    <div id="bbRankLine" class="bb-rank hidden"></div>'
     + '    <div id="bbStatus" class="xo-status">اسحب قطعة للوحة أو اضغط لتضعها</div>'
     + '    <div id="bbComboMeter" class="bb-combo hidden"></div>'
     + '    <div class="bb-board-wrap"><div id="bbBoard" class="bb-board"></div><div id="bbPop" class="bb-pop"></div></div>'
+    + '    <div id="bbOverCard" class="bb-over hidden"></div>'
     + '    <div id="bbTray" class="bb-tray"></div>'
     + '    <div class="btn-pair" style="margin-top:8px">'
     + '      <button type="button" class="m-btn tonal sm" id="btnRestartBb" onclick="restartBlockBlastGame()">إعادة اللعب</button>'
@@ -3536,7 +3560,7 @@ function playBbBlastSound(lines, combo){
 /* ---------- Block Blast extras: combo chain, rare pieces, daily board, stats ---------- */
 var BB_COMBO_LIFE = 3;               /* moves you get to clear again before the combo ends */
 var bbDaily = false, bbRand = Math.random;
-var bbComboLife = 0, bbRescueUsed = false, bbRoundCounted = false;
+var bbComboLife = 0, bbRescueUsed = false, bbRoundCounted = false, bbRoundPrevBest = 0;
 var BB_RAINBOW_SHAPES = [
   [[0,0]], [[0,0],[0,1]], [[0,0],[1,0]], [[0,0],[0,1],[0,2]], [[0,0],[1,0],[2,0]],
   [[0,0],[0,1],[1,0],[1,1]], [[0,0],[1,0],[1,1]], [[0,0],[0,1],[0,2],[0,3]]
@@ -3645,7 +3669,7 @@ function bbGetStats(){
   var k = bbStatsKey(), st = null;
   if(k){ try{ st = JSON.parse(lsGet(k) || 'null'); }catch(e){} }
   st = st && typeof st === 'object' ? st : {};
-  ['rounds','maxCombo','lines','specials','days','challengeWins'].forEach(function(f){ st[f] = Math.max(0, parseInt(st[f], 10) || 0); });
+  ['rounds','maxCombo','lines','specials','days','challengeWins','xp'].forEach(function(f){ st[f] = Math.max(0, parseInt(st[f], 10) || 0); });
   if(!st.lastDay) st.lastDay = '';
   if(!st.today || st.today.day !== bbDayKey()) st.today = { day: bbDayKey(), rounds: 0, maxCombo: 0, beat: 0, dailyBest: 0 };
   return st;
@@ -3721,7 +3745,7 @@ function renderBbStats(){
     + cell(st.days, 'يوم لعبت فيه')
     + cell(st.rounds, 'جولة')
     + cell(st.today.dailyBest || 0, 'أفضل نتيجة في تحدي اليوم')
-    + '</div><h4>🎯 مهام اليوم</h4>';
+    + '</div>' + bbRankStatsHTML() + '<h4>🎯 مهام اليوم</h4>';
   h += bbDailyMissions().map(function(m){
     var done = m.cur >= m.target, got = !!claimed[m.id];
     var right = got ? '<span class="st ok">استلمت ✓</span>'
@@ -3920,6 +3944,7 @@ function bbFinishTwoMinChallenge(){
     : (iWon ? ('انتهى الوقت! مبروك فزت بالمركز الأول (' + arDigits(bbScore) + ' نقطة) 🎉') : ('انتهى الوقت! فاز ' + (winnerObj ? winnerObj.name : 'الخصم') + ' (' + arDigits(bestVal) + ' نقطة)'));
   if($('bbStatus')) $('bbStatus').textContent = msg;
   bbSaveChallengeToServer();
+  bbAddXp(bbScore);
   if(iWon && bbMode === 'friend') recordStoreGameWin('blockblast', true, gmOpponentFrom(bbPlayers));
   if(iWon && bbMode === 'friend') bbNoteChallengeWin();
   renderBlockBlastUI();
@@ -3962,6 +3987,10 @@ function bbResetMatch(){
   bbOver = false;
   bbWinCounted = false;
   bbHoverAnchor = null;
+  bbRoundPrevBest = bbDaily ? bbGetDailyBest() : getBlockBlastBestScore();
+  if($('bbOverCard')) $('bbOverCard').classList.add('hidden');
+  bbRenderRankLine();
+  bbApplySkin();
   if(bbDaily) bbSetupDailyBoard();
   bbRefillTray();
   if($('bbStatus')){
@@ -4374,7 +4403,9 @@ function bbCommitPlace(slotIdx, r0, c0){
       bbOver = true;
       var dayBestBefore = bbDaily ? bbGetDailyBest() : 0;
       bbNoteGameOver();
+      var rankUp = bbAddXp(bbScore);
       bbSaveScoreToServer();
+      bbShowOverCard(rankUp);
       if($('bbStatus')){
         $('bbStatus').textContent = bbDaily
           ? ('انتهى تحدي اليوم! نتيجتك ' + arDigits(bbScore) + (bbScore > dayBestBefore ? ' (أفضل نتيجة لك اليوم 🎉)' : (' وأفضل نتيجة لك اليوم ' + arDigits(dayBestBefore))))
@@ -4747,7 +4778,7 @@ function mcCanUseServer(){
 /* Block Blast solo / daily game over: keep your best of the day on the server for the board */
 function bbSaveScoreToServer(){
   if(!mcCanUseServer() || bbMode === 'friend' || !(bbScore > 0)) return;
-  try{ db.rpc('submit_bb_score', { p_kind: bbDaily ? 'daily' : 'solo', p_score: bbScore }).then(function(){}, function(){}); }catch(e){}
+  try{ db.rpc('submit_bb_score', { p_kind: bbDaily ? 'daily' : 'solo', p_score: bbScore }).then(function(){ bbShowFriendsPlace(); }, function(){}); }catch(e){}
 }
 /* End of a 2-minute friend challenge: each phone saves its own score */
 function bbSaveChallengeToServer(){
@@ -4892,4 +4923,140 @@ async function mcRenderBb(){
     h += '<div class="mc-meta" style="text-align:center">«…» يعني اللاعب ما حفظ نتيجته (ممكن ما عنده آخر تحديث).</div>';
   }
   box.innerHTML = h;
+}
+
+/* ---------- Block Blast: ranks, «قربت من رقمك» and block looks ---------- */
+var BB_RANKS = [
+  { name: 'مبتدئ', ic: '🌱', xp: 0 },
+  { name: 'هاوي', ic: '🎯', xp: 2000 },
+  { name: 'ماهر', ic: '⚡', xp: 6000, skin: 'candy' },
+  { name: 'محترف', ic: '🔥', xp: 15000, skin: 'gems' },
+  { name: 'خبير', ic: '💎', xp: 35000 },
+  { name: 'بطل', ic: '🏆', xp: 70000, skin: 'neon' },
+  { name: 'أسطورة', ic: '👑', xp: 150000, skin: 'gold' }
+];
+var BB_SKINS = [
+  { id: 'classic', name: '🧱 الأصلي', rank: 0 },
+  { id: 'candy', name: '🍬 حلاوة', rank: 2 },
+  { id: 'gems', name: '💎 جواهر', rank: 3 },
+  { id: 'neon', name: '🌌 نيون', rank: 5 },
+  { id: 'gold', name: '👑 ذهبي', rank: 6 }
+];
+function bbGetXp(){
+  var st = bbGetStats();
+  /* first time: start players who already played from their best score, so nobody starts from zero */
+  if(!st.xpSeeded){ st.xp = Math.max(st.xp || 0, getBlockBlastBestScore()); st.xpSeeded = 1; bbSaveStats(st); }
+  return st.xp || 0;
+}
+function bbRankInfo(xp){
+  var i = 0;
+  while(i + 1 < BB_RANKS.length && xp >= BB_RANKS[i + 1].xp) i++;
+  var cur = BB_RANKS[i], next = BB_RANKS[i + 1] || null;
+  var pct = next ? Math.max(0, Math.min(100, Math.round((xp - cur.xp) * 100 / (next.xp - cur.xp)))) : 100;
+  return { idx: i, cur: cur, next: next, left: next ? (next.xp - xp) : 0, pct: pct };
+}
+/* Add the round's points to your rank. Returns the new rank if you just went up, else null. */
+function bbAddXp(points){
+  points = Math.max(0, Math.min(200000, parseInt(points, 10) || 0));
+  if(!points || isGuestMode || !bbStatsKey()) return null;
+  var before = bbRankInfo(bbGetXp());
+  var st = bbGetStats(); st.xp = (st.xp || 0) + points; bbSaveStats(st);
+  var after = bbRankInfo(st.xp);
+  bbRenderRankLine();
+  if(after.idx > before.idx){
+    var sk = after.cur.skin ? BB_SKINS.find(function(x){ return x.id === after.cur.skin; }) : null;
+    if(typeof toast === 'function') toast('🎖️ رتبة جديدة: ' + after.cur.ic + ' ' + after.cur.name + (sk ? ' وفتحت شكل القطع «' + sk.name + '»' : ''), 'ok');
+    return after;
+  }
+  return null;
+}
+function bbRankMeterHTML(r){
+  return '<span class="bb-meter"><i style="width:' + r.pct + '%"></i></span>';
+}
+function bbRenderRankLine(){
+  var el = $('bbRankLine'); if(!el) return;
+  if(isGuestMode || !bbStatsKey()){ el.classList.add('hidden'); return; }
+  var r = bbRankInfo(bbGetXp());
+  el.innerHTML = '<span>' + r.cur.ic + ' <b>' + esc(r.cur.name) + '</b></span>' + bbRankMeterHTML(r)
+    + '<span>' + (r.next ? ('باقي ' + arDigits(r.left) + ' لـ«' + esc(r.next.name) + '»') : 'أعلى رتبة 👑') + '</span>';
+  el.classList.remove('hidden');
+}
+function bbShowOverCard(rankUp){
+  var el = $('bbOverCard'); if(!el) return;
+  var prev = bbRoundPrevBest || 0, sc = bbScore, msg, cls = '';
+  if(prev <= 0) msg = 'أول نتيجة لك! الجولة الجاية حاول تكسرها 💪';
+  else if(sc > prev){ msg = '🎉 رقم قياسي جديد! كسرت رقمك (' + arDigits(prev) + ')'; cls = ' rec'; }
+  else if(sc === prev) msg = 'تعادلت مع رقمك القياسي! نقطة وحدة زيادة وتكسره 🔥';
+  else if(sc >= prev * 0.7) msg = 'قربت وايد! باقي ' + arDigits(prev - sc + 1) + ' نقطة وتكسر رقمك (' + arDigits(prev) + ') 🔥';
+  else msg = 'رقمك القياسي ' + arDigits(prev) + '. الجولة الجاية أحسن 💪';
+  var pct = prev > 0 ? Math.min(100, Math.round(sc * 100 / prev)) : 100;
+  var r = bbRankInfo(bbGetXp());
+  var h = '<div class="bb-over-small">' + (bbDaily ? 'نتيجتك في تحدي اليوم' : 'نتيجتك') + '</div>'
+    + '<div class="bb-over-score">' + arDigits(sc) + '</div>'
+    + '<div class="bb-over-msg' + cls + '">' + msg + '</div>'
+    + (prev > 0 && sc <= prev ? '<span class="bb-meter"><i style="width:' + pct + '%"></i></span>' : '')
+    + '<div class="bb-over-small">' + (rankUp ? '🎖️ وصلت رتبة ' : 'رتبتك ') + r.cur.ic + ' ' + esc(r.cur.name)
+    + (r.next ? ' · باقي ' + arDigits(r.left) + ' نقطة لـ«' + esc(r.next.name) + '»' : '') + '</div>'
+    + '<div class="bb-over-small" id="bbOverFriends"></div>'
+    + '<button type="button" class="m-btn success lg full" onclick="restartBlockBlastGame()">🔁 جولة ثانية</button>'
+    + (mcCanUseServer() ? '<button type="button" class="m-btn ghost sm full" onclick="bbOpenBoardFromGame()">🏆 ترتيبك بين أصحابك</button>' : '');
+  el.innerHTML = h;
+  el.classList.remove('hidden');
+  try{ el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
+}
+function bbOpenBoardFromGame(){
+  mcBbKind = bbDaily ? 'daily' : 'solo'; mcBbPeriod = 'day';
+  exitBlockBlastGame();
+  openMyChallenges('bb');
+}
+/* After the score is saved, tell the player where they stand today among friends */
+function bbShowFriendsPlace(){
+  if(!mcCanUseServer()) return;
+  var kind = bbDaily ? 'daily' : 'solo';
+  try{
+    db.rpc('get_bb_leaderboard', { p_kind: kind, p_period: 'day' }).then(function(r){
+      var el = $('bbOverFriends'); if(!el || !r || r.error || !Array.isArray(r.data)) return;
+      var list = r.data, i = list.findIndex(function(x){ return x.is_me; });
+      if(i < 0 || list.length < 2){ el.textContent = ''; return; }
+      if(i === 0) el.textContent = '🥇 أنت الأول اليوم بين أصحابك!';
+      else el.textContent = 'ترتيبك اليوم بين أصحابك: ' + arDigits(i + 1) + ' من ' + arDigits(list.length) + ' · تحتاج ' + arDigits(list[i - 1].score - list[i].score + 1) + ' نقطة وتعدّي ' + mcName(list[i - 1].code);
+    }, function(){});
+  }catch(e){}
+}
+function bbSkinKey(){ var u = _stUser(); return u ? ('ourchat_bb_skin_' + u) : ''; }
+function bbCurrentSkin(){
+  var k = bbSkinKey(), id = k ? (lsGet(k) || 'classic') : 'classic';
+  var sk = BB_SKINS.find(function(x){ return x.id === id; });
+  if(!sk || bbRankInfo(bbGetXp()).idx < sk.rank) return 'classic';
+  return id;
+}
+function bbApplySkin(){
+  var m = $('bbPlayModal'); if(!m) return;
+  var cur = bbCurrentSkin();
+  BB_SKINS.forEach(function(x){ m.classList.toggle('skin-' + x.id, x.id === cur && cur !== 'classic'); });
+}
+function bbSetSkin(id){
+  var sk = BB_SKINS.find(function(x){ return x.id === id; }); if(!sk) return;
+  var r = bbRankInfo(bbGetXp());
+  if(r.idx < sk.rank){
+    if(typeof toast === 'function') toast('«' + sk.name + '» ينفتح لما توصل رتبة ' + BB_RANKS[sk.rank].ic + ' ' + BB_RANKS[sk.rank].name, 'info');
+    return;
+  }
+  var k = bbSkinKey(); if(k) lsSet(k, id);
+  bbApplySkin();
+  renderBbStats();
+}
+function bbRankStatsHTML(){
+  if(isGuestMode || !bbStatsKey()) return '';
+  var r = bbRankInfo(bbGetXp()), cur = bbCurrentSkin();
+  var h = '<h4>🎖️ رتبتك: ' + r.cur.ic + ' ' + esc(r.cur.name) + '</h4>'
+    + '<div class="bb-rank" style="justify-content:flex-start">' + bbRankMeterHTML(r) + '<span>'
+    + (r.next ? ('باقي ' + arDigits(r.left) + ' نقطة لـ«' + esc(r.next.name) + '». كل نقطة تجيبها تنحسب') : 'وصلت أعلى رتبة 👑') + '</span></div>'
+    + '<h4>🎨 شكل القطع</h4><div class="bb-skins">';
+  h += BB_SKINS.map(function(sk){
+    var locked = r.idx < sk.rank;
+    return '<button type="button" class="bb-skin' + (sk.id === cur ? ' on' : '') + (locked ? ' lock' : '') + '" onclick="bbSetSkin(\'' + sk.id + '\')">'
+      + (locked ? '🔒 ' : '') + esc(sk.name) + (locked ? ' <small>(' + esc(BB_RANKS[sk.rank].name) + ')</small>' : '') + '</button>';
+  }).join('');
+  return h + '</div>';
 }
