@@ -628,18 +628,26 @@ function vpRender(pl,frac,playing,elapsed){
   if(tm)tm.textContent=(playing||frac>0)?arDigits(fmtDur(elapsed||0)):(dur?arDigits(fmtDur(dur)):'رسالة صوتية');
 }
 function vpStop(){
+  vpWant++;
   if(vpAudio){try{vpAudio.pause()}catch(e){}}
   if(vpCur)vpRender(vpCur,0,false,0);
   vpAudio=null;vpCur=null;
 }
+var vpWant=0;
 function vpToggle(btn){
   var pl=btn.closest('.vplayer');if(!pl)return;
   if(!pl.dataset.src&&pl.dataset.e2m){
     // A locked voice note: open it on this phone first, then play.
     if(pl.dataset.opening)return;pl.dataset.opening='1';
-    e2mRowUrl(pl.dataset.e2m).then(function(u){delete pl.dataset.opening;pl.dataset.src=u;vpToggle(btn)},function(){delete pl.dataset.opening;toast('لم نستطع فتح الرسالة الصوتية الآن. حاول مرة أخرى.','err')});
+    vpStop();var tok=++vpWant;
+    e2mRowUrl(pl.dataset.e2m).then(function(u){
+      delete pl.dataset.opening;pl.dataset.src=u;
+      // Play only if nothing else was started meanwhile and the chat is still open.
+      if(tok===vpWant&&pl.isConnected)vpToggle(btn);
+    },function(){delete pl.dataset.opening;if(tok===vpWant&&pl.isConnected)toast('لم نستطع فتح الرسالة الصوتية الآن. حاول مرة أخرى.','err')});
     return;
   }
+  vpWant++;
   if(vpCur===pl&&vpAudio){if(vpAudio.paused)vpAudio.play().catch(function(){vpFail(pl)});else vpAudio.pause();return}
   vpStop();
   var a=new Audio();vpAudio=a;vpCur=pl;a.preload='auto';a.src=pl.dataset.src;
@@ -844,7 +852,7 @@ async function sendOneFile(file,chatId){
   if(!file||!chatId||!me)return;
   var isImg=/^image\//.test(file.type)||/\.(png|jpe?g|gif|webp|bmp|heic|heif)$/i.test(file.name||'');
   var isVid=/^video\//.test(file.type)||/\.(mp4|webm|mov|m4v|ogv|3gp|mkv)$/i.test(file.name||'');
-  if(!isImg&&file.size>50*1024*1024){toast('الملف كبير جداً. الحد الأقصى ٥٠ ميجابايت.','err');return}
+  if(!isImg&&file.size>50*1024*1024-16){toast('الملف كبير جداً. الحد الأقصى ٥٠ ميجابايت.','err');return}
   var mType=isImg?'image':(isVid?'video':'file');
   var tmpId=newTmpId(),localUrl=(isImg||isVid)?URL.createObjectURL(file):'';
   var txtVal=(isImg||isVid)?'':(file.name||'ملف');

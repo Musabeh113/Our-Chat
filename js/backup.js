@@ -127,7 +127,7 @@ async function doDriveBackup(btn){
     await getDriveToken();
     var rows=await collectBackupMessages();
     // A phone without the encryption key would save blanks over a good copy: stop instead.
-    if(rows.some(function(m){return m._e2eFail})){var le=new Error('e2e_locked');le.e2eLocked=true;throw le}
+    if(rows.some(function(m){return m._e2eFail||m._mkFail})){var le=new Error('e2e_locked');le.e2eLocked=true;throw le}
     // The copy in Drive is readable (not locked). Say so once, before the first copy with locked chats.
     var hasE2E=rows.some(function(m){return m._e2e});
     if(hasE2E&&!lsGet('ourchat_e2e_drive_ok_'+me.user)){
