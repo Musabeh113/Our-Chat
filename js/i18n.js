@@ -182,7 +182,7 @@ var i18nPageLang=(typeof UI_LANG!=='undefined')?UI_LANG:'ar',i18nReloadTimer=nul
 function i18nBusy(){
   var ov=document.getElementById('callOverlay'),gi=document.getElementById('grpInviteModal');
   return !!((typeof pc!=='undefined'&&pc)||(typeof inCall!=='undefined'&&inCall)||(typeof activeCallRoomId!=='undefined'&&activeCallRoomId)
-    ||(typeof inRoomCall!=='undefined'&&inRoomCall)||window._roomJoining||(ov&&ov.classList.contains('on'))||(gi&&gi.classList.contains('on')));
+    ||(typeof inRoomCall!=='undefined'&&inRoomCall)||window._roomJoining||window._callAccepting||(ov&&ov.classList.contains('on'))||(gi&&gi.classList.contains('on')));
 }
 function i18nReloadSoon(){
   if(i18nReloadTimer)return;

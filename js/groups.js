@@ -202,12 +202,14 @@ function acceptGrpInvite(){
   pendingInviteGrpId=null;
   hideModal('grpInviteModal');
   if(gid){
+    /* An accepted call counts as busy until the join starts, so a language change waits */
+    if(kind==='call')window._callAccepting=true;
     loadGroups().then(function(){
       return loadNames();
     }).then(function(){
       refreshAllViews();openGroup(gid);
       if(kind==='call'&&!inRoomCall)joinRoomCall();
-    });
+    }).finally(function(){if(kind==='call')window._callAccepting=false});
   }
 }
 function closeGrpInvite(){
