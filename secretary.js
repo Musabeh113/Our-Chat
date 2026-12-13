@@ -424,10 +424,53 @@
   // Understand a natural-language line typed in the Secretary chat. Best-effort:
   // if Gemini is unavailable, the line simply stays saved as a plain note, so
   // the Secretary never breaks.
+  // Loose match of a reminder's note against keywords the user gave.
+  function secRemMatches(r, match){
+    var m = normDigits(String(match || '')).replace(/\s+/g, '');
+    if(!m) return false;
+    var note = normDigits(String(r.note || '')).replace(/\s+/g, '');
+    return note.indexOf(m) !== -1 || m.indexOf(note) !== -1;
+  }
+
+  // Cancel/stop/delete an existing reminder from a natural-language request.
+  function secHandleCancel(cancel, chatId, sent){
+    cancel = cancel || {};
+    var say = function(msg){ if(sent) setTimeout(function(){ sendSecretaryReply(chatId, msg); }, 350); };
+    var all = loadReminders();
+    var active = all.filter(function(r){ return !r.done; });
+    if(!active.length){ say('لا توجد تذكيرات نشطة لإلغائها.'); return; }
+    if(cancel.all){
+      saveReminders(all.filter(function(r){ return r.done; }));
+      try{ renderRemindersList(); }catch(e){}
+      say('تم ✓ ألغيت كل التذكيرات (' + active.length + ').');
+      return;
+    }
+    var match = String(cancel.match || '').trim();
+    var matches = match ? active.filter(function(r){ return secRemMatches(r, match); })
+                        : (active.length === 1 ? active.slice() : []);
+    if(matches.length === 1){
+      var tgt = matches[0];
+      saveReminders(all.filter(function(r){ return r.id !== tgt.id; }));
+      try{ renderRemindersList(); }catch(e){}
+      say('تم ✓ ألغيت تذكير «' + tgt.note + '» (' + fmtDateAr(tgt.dateStr) + ' الساعة ' + tgt.timeStr + ').');
+      return;
+    }
+    var lines = active.slice().sort(function(a,b){ return a.triggerAt - b.triggerAt; })
+      .map(function(r, i){ return (i + 1) + '. ' + r.note + ' — ' + fmtDateAr(r.dateStr) + ' الساعة ' + r.timeStr; })
+      .join('\n');
+    var head = match ? 'لم أجد تذكيراً مطابقاً تماماً. تذكيراتك النشطة:'
+                     : 'لديك أكثر من تذكير. أيّها تريد إلغاءه؟';
+    say(head + '\n' + lines + '\nاكتب مثلاً: «ألغِ تذكير الاجتماع»، أو «ألغِ كل التذكيرات».');
+  }
+
   async function secSmartHandle(text, chatId){
     var sent = await sendTextMessage(text, chatId);
     var d = await secCallAI(text);
     if(!d) return; // fallback: text is kept as a saved note, nothing more
+    if(d.kind === 'cancel'){
+      secHandleCancel(d.cancel, chatId, sent);
+      return;
+    }
     if(d.kind === 'reminder'){
       var rem = secBuildReminderFrom(d.reminder);
       if(rem){

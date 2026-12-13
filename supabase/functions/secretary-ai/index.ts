@@ -29,7 +29,13 @@ const CORS = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY") || "";
-const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-2.0-flash";
+// One or more model ids to try in order (comma-separated via the GEMINI_MODEL
+// secret). Google retires model names over time; trying a short list means a
+// retired primary model falls back to the next instead of breaking the assistant.
+// gemini-3.5-flash-lite barely "thinks" and answers in ~1-3s; gemini-3.8-flash
+// thinks at medium by default and takes 15-20s, so it is only a fallback.
+const GEMINI_MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.8-flash")
+  .split(",").map((s) => s.trim()).filter(Boolean);
 
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -58,6 +64,7 @@ const APP_FACTS = `
 - الألعاب والاجتماعيات: إنجازات، ثيمات وإطارات "شكلك"، نسخ احتياطي إلى Google Drive، تحدّيات ولوحة متصدّرين، شطرنج، لعبة Block Blast، قائمة "جاهزون للعب الآن"، تنبيهات الصلاة (تُضاف من المتجر داخل التطبيق).
 - اللغات: العربية والإنجليزية والأمهرية.
 - السكرتير الخاص: يحفظ الملاحظات ويضبط المُذكّرات على هذا الجهاز وينبّه في وقتها.
+- إلغاء مُذكّر: افتح قائمة التذكيرات ("عرض التذكيرات") واحذف ما تريد، أو اكتب للمساعد مثل «ألغِ تذكير الاجتماع» أو «ألغِ كل التذكيرات».
 `.trim();
 
 function buildPrompt(text: string, nowLocal: string, lang: string): string {
@@ -66,12 +73,13 @@ function buildPrompt(text: string, nowLocal: string, lang: string): string {
 The user's current local date-time is: ${nowLocal} (ISO, user's own timezone; use it to resolve relative dates like "tomorrow", "in two hours", "next Friday").
 
 Decide what the user's message is and reply with STRICT JSON only, matching this shape:
-{"kind":"reminder"|"answer"|"none","reminder":{"note":string,"date":"YYYY-MM-DD","time":"HH:MM","daily":boolean}|null,"answer":string|null}
+{"kind":"reminder"|"answer"|"cancel"|"none","reminder":{"note":string,"date":"YYYY-MM-DD","time":"HH:MM","daily":boolean}|null,"answer":string|null,"cancel":{"all":boolean,"match":string}|null}
 
 Rules:
-- kind="reminder" when the user is asking to be reminded / to schedule something. Fill reminder: "note" is the thing to remember (short, no date/time words), "date" absolute YYYY-MM-DD, "time" 24h HH:MM (default "09:00" if none given), "daily" true only if they want it every day. The date/time MUST be in the future relative to the current local date-time. reminder=null and answer=null.
-- kind="answer" when the user is asking a question about HOW TO USE this app, its features, or needs technical support. Put a short, friendly, correct answer in "answer", written in ${langName}. Answer ONLY from the facts below; if the facts don't cover it, say briefly (in ${langName}) that you're not sure and suggest where in the app to look. Never invent features, prices, or settings. reminder=null.
-- kind="none" for anything else (a plain note, chit-chat, something to just save). answer=null, reminder=null.
+- kind="reminder" when the user is asking to be reminded / to schedule something NEW. Do NOT use "reminder" when the user is asking to cancel, stop, delete or remove an existing reminder. Fill reminder: "note" is the thing to remember (short, no date/time words), "date" absolute YYYY-MM-DD, "time" 24h HH:MM (default "09:00" if none given), "daily" true only if they want it every day. The date/time MUST be in the future relative to the current local date-time. cancel=null, answer=null.
+- kind="cancel" when the user asks to cancel / stop / delete / remove an existing reminder (e.g. "ألغِ التذكير", "احذف تذكير الاجتماع", "أوقف كل التذكيرات", "لا تذكرني بكذا", "cancel the meeting reminder"). Fill cancel: "all" true ONLY if they clearly mean every reminder; "match" = a few keywords naming which reminder (its subject/note), or "" if they didn't specify which. reminder=null, answer=null.
+- kind="answer" when the user is asking a question about HOW TO USE this app, its features, or needs technical support. Put a short, friendly, correct answer in "answer", written in ${langName}. Answer ONLY from the facts below; if the facts don't cover it, say briefly (in ${langName}) that you're not sure and suggest where in the app to look. Never invent features, prices, or settings. reminder=null, cancel=null.
+- kind="none" for anything else (a plain note, chit-chat, something to just save). answer=null, reminder=null, cancel=null.
 - Output JSON only. No markdown, no code fences, no extra text.
 
 App facts:
@@ -82,9 +90,10 @@ ${JSON.stringify(text)}`;
 }
 
 type AIOut = {
-  kind: "reminder" | "answer" | "none";
+  kind: "reminder" | "answer" | "cancel" | "none";
   reminder: { note: string; date: string; time: string; daily: boolean } | null;
   answer: string | null;
+  cancel: { all: boolean; match: string } | null;
 };
 
 function extractJson(s: string): AIOut | null {
@@ -97,7 +106,7 @@ function extractJson(s: string): AIOut | null {
   if (a < 0 || b < a) return null;
   try {
     const o = JSON.parse(t.slice(a, b + 1));
-    const kind = o.kind === "reminder" || o.kind === "answer" ? o.kind : "none";
+    const kind = (o.kind === "reminder" || o.kind === "answer" || o.kind === "cancel") ? o.kind : "none";
     let reminder = null;
     if (kind === "reminder" && o.reminder && typeof o.reminder === "object") {
       const r = o.reminder;
@@ -108,8 +117,13 @@ function extractJson(s: string): AIOut | null {
         daily: !!r.daily,
       };
     }
+    let cancel = null;
+    if (kind === "cancel") {
+      const c = (o.cancel && typeof o.cancel === "object") ? o.cancel : {};
+      cancel = { all: !!c.all, match: String(c.match ?? "").slice(0, 100) };
+    }
     const answer = kind === "answer" && o.answer != null ? String(o.answer).slice(0, 1500) : null;
-    return { kind, reminder, answer };
+    return { kind, reminder, answer, cancel };
   } catch {
     return null;
   }
@@ -141,33 +155,48 @@ Deno.serve(async (req) => {
   if (!who?.user) return reply({ ok: false, error: "not_signed_in" }, 401);
   if (throttled(who.user.id)) return reply({ ok: false, error: "too_many" }, 429);
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
   const payload = {
     contents: [{ role: "user", parts: [{ text: buildPrompt(text, nowLocal, lang) }] }],
     generationConfig: { temperature: 0.2, maxOutputTokens: 700, responseMimeType: "application/json" },
   };
 
-  let gres: Response;
-  try {
-    const ctrl = new AbortController();
-    const to = setTimeout(() => ctrl.abort(), 12_000);
-    gres = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal: ctrl.signal,
-    });
-    clearTimeout(to);
-  } catch {
-    return reply({ ok: false, error: "upstream" });
-  }
-  if (!gres.ok) return reply({ ok: false, error: "upstream", status: gres.status });
-
+  // Try each configured model in order; a retired/unavailable model (404) or a
+  // transient error falls through to the next one.
   let gjson: any = null;
-  try { gjson = await gres.json(); } catch { return reply({ ok: false, error: "parse" }); }
+  let lastStatus = 0;
+  for (const model of GEMINI_MODELS) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    let gres: Response;
+    try {
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 12_000);
+      gres = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: ctrl.signal,
+      });
+      clearTimeout(to);
+    } catch (e) {
+      console.error("secai: fetch threw", model, String(e));
+      continue;
+    }
+    if (!gres.ok) {
+      lastStatus = gres.status;
+      let errBody = "";
+      try { errBody = (await gres.text()).slice(0, 200); } catch { /* ignore */ }
+      console.error("secai: model failed", model, gres.status, errBody);
+      continue;
+    }
+    try { gjson = await gres.json(); } catch { console.error("secai: json parse fail", model); continue; }
+    break;
+  }
+
+  if (!gjson) return reply({ ok: false, error: "upstream", status: lastStatus });
+
   const outText = gjson?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text ?? "").join("") ?? "";
   const parsed = extractJson(outText);
   if (!parsed) return reply({ ok: false, error: "parse" });
 
-  return reply({ ok: true, kind: parsed.kind, reminder: parsed.reminder, answer: parsed.answer });
+  return reply({ ok: true, kind: parsed.kind, reminder: parsed.reminder, answer: parsed.answer, cancel: parsed.cancel });
 });
