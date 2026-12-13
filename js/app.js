@@ -833,8 +833,23 @@ async function saveMyFrame(style,silent){
     return false;
   }
 }
-function toggleMyProfile(show){
+/* تبويبات «حسابي»: الشكل، كودي، الخيارات، الحساب */
+var MP_TABS=['look','code','settings','account'];
+function mpTab(name,keepScroll){
+  var box=$('myProfileModal');if(!box)return;
+  var lookTab=box.querySelector('.mp-tab[data-tab="look"]');
+  if(lookTab)lookTab.classList.toggle('hidden',!me||isGuestMode);
+  if(MP_TABS.indexOf(name)<0||(name==='look'&&(!me||isGuestMode)))name=(me&&!isGuestMode)?'look':'code';
+  box.querySelectorAll('.mp-tab').forEach(function(b){var on=b.getAttribute('data-tab')===name;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false')});
+  box.querySelectorAll('.mp-pane').forEach(function(p){p.classList.toggle('hidden',p.getAttribute('data-pane')!==name)});
+  lsSet('mp_tab',name);
+  if(name==='code'&&typeof renderMyQrArt==='function')renderMyQrArt();
+  if(!keepScroll){var card=box.querySelector('.modal-card'),tabs=box.querySelector('.mp-tabs');
+    if(card&&tabs&&card.scrollTop>tabs.offsetTop)card.scrollTop=tabs.offsetTop}
+}
+function toggleMyProfile(show,tab){
   if(show){
+    mpTab(tab||lsGet('mp_tab')||'look',true);
     refreshMyAvatarUI();
     $('mp-name').textContent=me?(me.name||me.user):'';
     $('mycode').textContent=me?me.code:'';
