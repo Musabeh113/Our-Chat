@@ -549,11 +549,13 @@ function cleanPeerCallCh(){peerChReady=false;peerSigQueue=[];if(peerCallCh){db.r
    Queued signals leave together, in order, one request at a time. */
 var sigOut=[],sigFlushTimer=null,sigSending=false;
 /* Game players who are not friends (from «جاهز للعب») get game signals in their game-only inbox */
-function sigInboxFor(targetCode){
+function sigInboxFor(targetCode,payload){
+  var t=payload&&typeof payload.type==='string'?payload.type:'';
+  if(!/^(game_|sl_|uno_|chess_|mem_|bb_)/.test(t))return 'inbox_call_';
   return (typeof rpName==='function'&&rpName(targetCode)&&!rpIsFriend(targetCode))?'inbox_play_':'inbox_call_';
 }
 function postSig(targetCode,payload){
-  sigOut.push({topic:sigInboxFor(targetCode)+targetCode,event:'signal',payload:payload,private:true});
+  sigOut.push({topic:sigInboxFor(targetCode,payload)+targetCode,event:'signal',payload:payload,private:true});
   if(!sigFlushTimer&&!sigSending)sigFlushTimer=setTimeout(flushSigs,20);
 }
 async function flushSigs(){

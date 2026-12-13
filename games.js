@@ -930,10 +930,14 @@ function rpLevel(w){
   if(w >= 5) return 'متوسط ⭐';
   return 'مبتدئ 🌱';
 }
+/* Each read gets a number; a switch on/off makes older reads stale, so a slow read never undoes it */
+var rpMineGen = 0;
 async function rpLoadMine(){
   if(!db || !me || isGuestMode) return;
+  var gen = ++rpMineGen;
   try{
     var r = await db.rpc('my_play_ready');
+    if(gen !== rpMineGen || rpBusy) return;
     if(r && !r.error){
       var x = (r.data || [])[0];
       rpMine = x ? {until: Date.parse(x.until) || 0, game: x.game || ''} : {until: 0, game: ''};
@@ -960,8 +964,9 @@ async function rpRefresh(){
   clearInterval(rpTick);
   rpTick = setInterval(function(){
     var st = $('gmStepFriends');
-    if(!st || st.classList.contains('hidden') || !$('gamesModal') || $('gamesModal').classList.contains('hidden')){ clearInterval(rpTick); rpTick = null; return; }
-    rpLoadList().then(function(){ rpRender(true); });
+    var gm = $('gamesModal');
+    if(!st || st.classList.contains('hidden') || !gm || gm.classList.contains('hidden') || !gm.classList.contains('on')){ clearInterval(rpTick); rpTick = null; return; }
+    Promise.all([rpLoadMine(), rpLoadList()]).then(function(){ rpRender(true); });
   }, 30000);
 }
 function rpGameFits(g){
@@ -1014,7 +1019,7 @@ function rpRender(ok){
 }
 async function rpSetReady(min){
   if(rpBusy || !db || !me) return;
-  rpBusy = true;
+  rpBusy = true; rpMineGen++;
   try{
     var g = selectedGameType || 'xo';
     var r = await db.rpc('set_play_ready', {p_game: min ? g : 'any', p_minutes: min | 0});
@@ -1039,10 +1044,14 @@ function rpOnPlaySig(d){
   if(!d || typeof d.type !== 'string' || !d.fromCode || !me || d.fromCode === me.code) return;
   if(!/^(game_|sl_|uno_|chess_|mem_|bb_)/.test(d.type)) return;
   if(typeof isBlocked === 'function' && isBlocked(d.fromCode)) return;
+  /* Friends always write to the call inbox, so a "friend" here is someone using a friend's code: drop it */
+  if(rpIsFriend(d.fromCode)) return;
   if(d.type === 'game_invite'){
     /* only while you show yourself as ready, and never a "challenge" link invite */
     if(!rpIsReady() || d.challenge) return;
-    if(!rpIsFriend(d.fromCode)) rpNames[d.fromCode] = String(d.fromName || '').slice(0, 40);
+    /* the name the server gave in the ready list wins over the name in the signal */
+    var known = rpList.find(function(x){ return x.code === d.fromCode; });
+    rpNames[d.fromCode] = String((known && known.name) || d.fromName || '').slice(0, 40);
   }else if(!rpIsFriend(d.fromCode) && !rpName(d.fromCode)){
     return;
   }
