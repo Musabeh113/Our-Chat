@@ -80,7 +80,9 @@ async function collectBackupMessages(){
     while(true){
       var r=await db.from('messages').select('id,chat_id,from_user,text,msg_type,attachment_url,created_at,reactions').in('chat_id',part).order('id',{ascending:true}).range(from,from+999);
       if(r.error)throw r.error;
-      var rows=r.data||[];all=all.concat(rows);
+      var rows=r.data||[];
+      if(typeof E2E!=='undefined')await E2E.openRows(rows);
+      all=all.concat(rows);
       if(rows.length<1000)break;from+=1000;
     }
   }

@@ -175,6 +175,7 @@
     restoreDraft();
     loadMsgs();
     listenMsgs();
+    if(typeof renderE2EChatUi === 'function'){ renderE2EChatUi(); E2E.recheck(); }
     focusComposerIfDesktop();
   };
 
@@ -204,14 +205,16 @@
   async function sendSecretaryReply(chatId, replyText){
     if(!chatId || !replyText) return;
     try{
+      var sealed = (typeof E2E !== 'undefined') ? await E2E.sealOrPlain(chatId, 'السكرتير الخاص', 'text', replyText) : replyText;
       var ins = await db.from('messages').insert({
         chat_id: chatId,
         from_user: 'السكرتير الخاص',
-        text: replyText,
+        text: sealed,
         delivered: true,
         msg_type: 'text'
       }).select().single();
       if(ins && ins.data){
+        if(typeof E2E !== 'undefined') E2E.adopt(ins.data, replyText);
         if(activeChat === chatId && !msgEl(ins.data.id)) appendMsg(ins.data, true);
         setChatMeta(chatId, ins.data);
         renderChatSidebarSoon();

@@ -137,6 +137,7 @@ async function openChat(code){
   listenMsgs();
   if(typeof onChatOpenedTimer==='function')onChatOpenedTimer();
   if(typeof onChatOpenedSafety==='function')onChatOpenedSafety();
+  if(typeof renderE2EChatUi==='function'){renderE2EChatUi();E2E.recheck()}
   focusComposerIfDesktop();
   try{
     var r=await db.from('accounts').select(ACC_COLS).eq('code',code).maybeSingle();
@@ -157,6 +158,7 @@ function openGroup(id){
   leaveCurrentChatState();
   activeChat=chatId;activeIsGroup=true;activeGrpId=g?g.id:id;activeFCode=null;
   resetChatHeaderToNormal();
+  if(typeof renderE2EChatUi==='function')renderE2EChatUi();
   showChatPane();
   showChatFirstHintIfNeeded();
   var isCallRoom=!!(g&&isCallCode(g.code));
@@ -307,6 +309,7 @@ async function loadMsgs(opts){
   markChatAsRead(curChat);
   var r;
   try{r=await db.from('messages').select('*').eq('chat_id',curChat).order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
+  if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
   if(curChat!==activeChat||seq!==loadSeq)return;
   if(r.error){
     if(!opts.soft)$('msgs').innerHTML='<div class="msgs-err">تعذر علينا نجيب الرسائل.<br><button type="button" class="m-btn tonal sm" style="margin-top:10px" onclick="loadMsgs()">إعادة المحاولة</button></div>';
@@ -329,6 +332,7 @@ async function loadOlderMsgs(btn){
   setBusy(btn,true,'لحظة…');
   var r;
   try{r=await db.from('messages').select('*').eq('chat_id',curChat).lt('created_at',oldestLoadedTs).order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
+  if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
   setBusy(btn,false);
   if(curChat!==activeChat)return;
   if(r.error){toast('تعذر علينا نجيب الرسائل الأقدم.','err');return}
@@ -375,6 +379,7 @@ function renderMsgs(rows,unreadCount,soft){
   var keepRows={};keep.forEach(function(k){if(msgRows[k.dataset.id])keepRows[k.dataset.id]=msgRows[k.dataset.id]});
   msgRows=keepRows;
   var html='';
+  if(!hasOlderMsgs&&typeof e2eNoteHTML==='function')html+=e2eNoteHTML(activeChat);
   if(hasOlderMsgs)html+='<div class="older-wrap"><button type="button" class="m-btn tonal sm" onclick="loadOlderMsgs(this)">عرض الرسائل الأقدم</button></div>';
   var unreadIdx=-1;
   if(unreadCount>0){
@@ -467,10 +472,12 @@ function msgHTML(x,cont,isNew){
     body=sender+'<button type="button" class="story-quote" onclick="openStoryQuote(this)" data-src="'+esc(url)+'" aria-label="الحالة اللي انرد عليها">'
       +(url?'<img src="'+esc(url)+'" alt="" loading="lazy" onerror="this.closest(\'.story-quote\').classList.add(\'gone\')">':'')
       +'<span class="sq-txt"><b>'+esc(mine?('رد على حالة '+owner):'رد على حالتك')+'</b><small class="sq-gone">الحالة انتهت</small></span></button>'
-      +'<span class="txt">'+linkifyText(String(x.text||''))+'</span><span class="meta-sp"></span>'+meta;
+      +(x._e2eFail?'<span class="e2e-fail">🔒 رسالة مشفرة ما تنفتح على هذا الجهاز</span>':'<span class="txt">'+linkifyText(String(x.text||''))+'</span>')+'<span class="meta-sp"></span>'+meta;
   }else if(t==='voice'&&url){
     bcls+=' voice-bub';
     body=sender+voicePlayerHTML(x)+meta;
+  }else if(x._e2eFail){
+    body=sender+'<span class="e2e-fail">🔒 رسالة مشفرة ما تنفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
   }else{
     var txt=String(x.text||'');
     if(isEmojiOnly(txt)){bcls+=' emoji-only';body=sender+'<span class="emo">'+esc(txt)+'</span>'+meta}
@@ -632,8 +639,8 @@ function listenMsgs(){
   if(msgSub){db.removeChannel(msgSub);msgSub=null}
   var chatId=activeChat;if(!chatId)return;
   msgSub=db.channel('msgs_'+chatId,{config:{broadcast:{self:false}}})
-    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){if(activeChat===chatId)onMsgInsert(p.new)})
-    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){if(activeChat===chatId)onMsgUpdate(p.new)})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgInsert(row)})})
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgUpdate(row)})})
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){if(activeChat===chatId&&p.old&&p.old.id!=null&&msgRows[p.old.id])removeMsgEl(p.old.id)})
     .on('broadcast',{event:'typing'},function(p){if(activeChat===chatId)onTypingSignal(p.payload)})
     .subscribe();
@@ -757,13 +764,14 @@ async function sendTextMessage(v,chatId,storyUrl){
   if(chatId===activeChat)appendMsg(row,true);
   if(navigator.onLine===false){markFailed(tmpId,false);return}
   pingPresence();
-  var ins;
-  var insRow={chat_id:chatId,from_user:me.user,text:v,delivered:false,msg_type:mType};
+  var ins,sealed;
+  try{sealed=await E2E.seal(chatId,me.user,mType,v)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,true);if(e&&e.e2eLocked)e2eLockedToast()}return}
+  var insRow={chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType};
   if(storyUrl)insRow.attachment_url=storyUrl;
   try{ins=await db.from('messages').insert(insRow).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins);return}
-  resolvePending(tmpId,ins.data);
+  resolvePending(tmpId,E2E.adopt(ins.data,v));
 }
 // The server refuses messages to someone who isn't your friend (anymore), and very long ones
 function sendBlockNote(r){
@@ -816,11 +824,12 @@ async function sendOneFile(file,chatId){
   if(up.error){markFailed(tmpId);return}
   var url=db.storage.from('chat-media').getPublicUrl(path).data.publicUrl;
   pendingPayloads[tmpId].url=url;
-  var ins;
-  try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:txtVal,delivered:false,msg_type:mType,attachment_url:url}).select().single()}catch(e){ins={error:e}}
+  var ins,sealed;
+  try{sealed=await E2E.seal(chatId,me.user,mType,txtVal)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,true);if(e&&e.e2eLocked)e2eLockedToast()}return}
+  try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType,attachment_url:url}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(ins.error||!ins.data){markFailed(tmpId);return}
-  resolvePending(tmpId,ins.data);
+  resolvePending(tmpId,E2E.adopt(ins.data,txtVal));
 }
 
 /* ---------- Voice notes: tap once to record, then send or cancel ---------- */

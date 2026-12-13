@@ -1,8 +1,8 @@
 /* Our chat Service Worker — Network-First for App Shell + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-13-v42';
+var CACHE_NAME = 'ourchat-shell-2026-12-13-v43';
 /* قائمة الكتم: البرنامج يكتبها هنا عشان نطلع تنبيه المحادثة المكتومة بدون صوت */
 var PREFS_CACHE = 'ourchat-prefs';
-var CORE_ASSETS = ['./', './index.html', './manifest.json', './secretary.js', './theme.js', './games.js', './css/app.css', './js/core.js', './js/app.js', './js/chat.js', './js/timer.js', './js/family.js', './js/groups.js', './js/calls.js', './js/i18n.js', './js/stories.js', './js/backup.js', './js/speed.js', './js/wallpaper.js', './js/qrart.js', './js/vendor/qrcode.js', './js/chess-engine.js', './js/prayer.js', './js/block.js', './icons/icon-192.png'];
+var CORE_ASSETS = ['./', './index.html', './manifest.json', './secretary.js', './theme.js', './games.js', './css/app.css', './js/core.js', './js/app.js', './js/chat.js', './js/timer.js', './js/family.js', './js/groups.js', './js/calls.js', './js/i18n.js', './js/stories.js', './js/backup.js', './js/speed.js', './js/wallpaper.js', './js/qrart.js', './js/vendor/qrcode.js', './js/chess-engine.js', './js/prayer.js', './js/block.js', './js/e2e.js', './icons/icon-192.png'];
 
 self.addEventListener('install', function(event) {
   self.skipWaiting();
