@@ -162,7 +162,7 @@ function openGroup(id){
   var isCallRoom=!!(g&&isCallCode(g.code));
   var av=$('chat-av');av.onerror=null;av.classList.remove('hidden');av.classList.add('sq');av.src=groupAvatar(g);
   $('chat-title').classList.remove('hidden');
-  $('chat-title').textContent=isCallRoom?'مكالمة برابط':(g?g.name:'مجموعة عائلية');
+  $('chat-title').textContent=isCallRoom?'مكالمة برابط':(g?g.name:'مجموعة');
   $('callAudioBtn').classList.add('hidden');$('callVideoBtn').classList.add('hidden');
   var isMyGroup=!!(me&&g&&g.owner===me.user&&!isGuestMode);
   var alreadyInThisCall=(inRoomCall&&sameId(activeCallRoomId,id));
@@ -206,7 +206,7 @@ async function closeChat(fromPop){
     $('app').classList.remove('on');
     $('gwSpinner').classList.add('hidden');
     $('gwTitle').textContent=isCallCode(guestGrpCode)?'طلعت من المكالمة':'طلعت من المجموعة';
-    $('gwSub').textContent='تقدر تسكّر الصفحة الآن. وإذا تريد تكلم عائلتك أي وقت، سوّ لك حساب في Our chat.';
+    $('gwSub').textContent='تقدر تسكّر الصفحة الآن. وإذا تبي تكلم أصحابك أي وقت، سوّ لك حساب في Our chat.';
     showGuestSignupBtn();
     $('guestWaitScreen').classList.add('on');
     return;
@@ -249,7 +249,7 @@ function updateActiveChatStatus(){
       var names=(g.members||[]).map(function(u){return {me:!!(me&&u===me.user),n:namesByUser[u]||u}});
       /* Member names stay as written when the screen is in English; only 'أنت' and the count are translated. */
       el.innerHTML=names.slice(0,4).map(function(x){return x.me?'<span>أنت</span>':'<span class="noi18n">'+esc(x.n)+'</span>'}).join(UI_LANG==='en'?', ':'، ')+(names.length>4?'<span> و'+arDigits(names.length-4)+' غيرهم</span>':'');
-    }else el.textContent='مجموعة عائلية';
+    }else el.textContent='مجموعة';
     el.className='status-pill';
     return;
   }

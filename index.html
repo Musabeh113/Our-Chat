@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161c24" media="(prefers-color-scheme: dark)">
-<meta name="description" content="Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائلة">
+<meta name="description" content="Our chat: سوالف ومكالمات وألعاب مع أصحابك وأهلك">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Our chat">
 <meta property="og:title" content="Our chat: رسائل ومكالمات لك ولأهلك">
@@ -48,7 +48,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&text=%D8%AF%D8%B1%D8%AF%D8%B4%D8%AA%D9%86%D8%A7&display=swap">
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v36">
+<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v37">
 </head>
 <body>
 <script>
@@ -92,7 +92,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="welcome-hero">
       <div class="star-mark" aria-hidden="true"><i></i><i></i><b><span></span><span></span><span></span></b></div>
       <h1 class="wordmark" style="font-size:calc(36px*var(--fs));margin:0 0 6px">Our chat</h1>
-      <p>جميع أفراد العائلة في مكان واحد: رسائل نصية وصوتية ومكالمات صوتية ومرئية.</p>
+      <p>أصحابك وأهلك في مكان واحد: رسائل وصوت ومكالمات فيديو، وألعاب تتحدّون فيها بعض.</p>
     </div>
     <div class="g-wrap hidden">
       <button type="button" class="m-btn lg full g-btn" onclick="signInWithGoogle(this)"><svg class="g-logo" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>المتابعة باستخدام Google</span></button>
@@ -306,7 +306,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 
     <div class="mp-pane" data-pane="code" role="tabpanel">
       <section class="prof-sec">
-        <div class="sec-h">كودك العائلي: أرسله لعائلتك لكي يضيفونك</div>
+        <div class="sec-h">كودك: أرسله لأصحابك لكي يضيفونك</div>
         <div class="qr-card qr-art">
           <div class="qr-art-frame"><canvas id="myQrCanvas" class="hidden" role="img" aria-label="مربع QR لكودك" onclick="qrArtNextPalette()"></canvas></div>
           <div class="qr-style-row">
@@ -398,7 +398,7 @@ window.addEventListener('beforeinstallprompt',function(e){
       <section class="prof-sec">
         <details class="edit-box" open>
           <summary>تعديل اسمي وإيميلي وكلمة المرور</summary>
-          <label for="i-name">اسمك اللي يراه عائلتك</label>
+          <label for="i-name">اسمك اللي يشوفه أصحابك</label>
           <div class="inline-field"><input id="i-name" maxlength="30"><button type="button" class="m-btn sm" onclick="saveName(this)">حفظ</button></div>
           <div class="msg" id="m-name"></div>
           <label for="i-email">الإيميل (لاسترجاع كلمة المرور)</label>
@@ -422,7 +422,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 
 <div id="addFriendModal"  class="modal-backdrop" onclick="if(event.target===this)closeAddFriendModal()">
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="إضافة شخص">
-    <div class="modal-hdr"><h3>إضافة شخص من عائلتك</h3><button type="button" class="m-icon-btn x-btn" onclick="closeAddFriendModal()" aria-label="إغلاق"><i data-ic="close"></i></button></div>
+    <div class="modal-hdr"><h3>إضافة صاحب</h3><button type="button" class="m-icon-btn x-btn" onclick="closeAddFriendModal()" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div class="qr-tabs" role="tablist">
       <button type="button" class="qr-tab-btn" id="af-tab-near" onclick="switchAddFriendMode('near')">👋 جنبي</button>
       <button type="button" class="qr-tab-btn active" id="af-tab-code" onclick="switchAddFriendMode('code')">بالكود</button>
@@ -476,7 +476,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <form id="cg-mode-perm" onsubmit="event.preventDefault();createGroup(document.getElementById('btnCreateGrp'))">
       <label for="i-gname">اسم المجموعة</label>
       <input id="i-gname" maxlength="40" placeholder="مثال: جمعة جهات الاتصال">
-      <div class="field-hint">بعد ما تنشئها، تقدر تضيف فيها عائلتك بضغطة.</div>
+      <div class="field-hint">بعد ما تنشئها، تقدر تضيف فيها أصحابك بضغطة.</div>
       <button type="submit" class="m-btn lg full" id="btnCreateGrp"><i data-ic="plus"></i><span>إنشاء المجموعة</span></button>
     </form>
     <form id="cg-mode-temp" class="hidden" onsubmit="event.preventDefault();createTempGroup(document.getElementById('btnCreateTemp'))">
@@ -751,7 +751,7 @@ window.addEventListener('beforeinstallprompt',function(e){
         <div class="tg-sb-hdr" style="padding:0 2px 12px"><h1 class="view-title">جهات الاتصال</h1></div>
         <div id="myCodeCard" class="code-card">
           <div class="cc-top">
-            <div><div class="cc-title" id="ccTitle">كودك العائلي</div><div class="cc-sub" id="ccSub">أرسله لعائلتك لكي يضيفونك</div></div>
+            <div><div class="cc-title" id="ccTitle">كودك</div><div class="cc-sub" id="ccSub">أرسله لأصحابك لكي يضيفونك</div></div>
             <span class="code-pill-big" id="tabMyCodeDisplay">FAM-XXXXX</span>
           </div>
           <div class="cc-acts">
@@ -765,7 +765,7 @@ window.addEventListener('beforeinstallprompt',function(e){
           <button type="button" class="action-tile" onclick="openAddFriendModal('near')"><span class="at-ic">👋</span><span><span class="at-title" style="display:block">أضف اللي جنبي</span></span></button>
         </div>
         <input id="srchFriends" class="search-box" type="search" placeholder="ابحث بالاسم" oninput="renderFriends()" aria-label="بحث في جهات الاتصال">
-        <div class="sec-title" id="friendsCountLbl">عائلتك المضافين</div>
+        <div class="sec-title" id="friendsCountLbl">أصحابك</div>
         <div id="friendsList" class="friends-list"></div>
       </div>
     </section>
@@ -775,7 +775,7 @@ window.addEventListener('beforeinstallprompt',function(e){
       <div class="page-inner">
         <div class="tg-sb-hdr" style="padding:0 2px 12px"><h1 class="view-title">المجموعات</h1></div>
         <div class="action-row">
-          <button type="button" class="action-tile" onclick="openCreateGrpModal('perm')"><span class="at-ic"><i data-ic="people"></i></span><span><span class="at-title" style="display:block">مجموعة عائلية</span><span class="at-sub" style="display:block">دائمة، تجمع جهات الاتصال كلهم</span></span></button>
+          <button type="button" class="action-tile" onclick="openCreateGrpModal('perm')"><span class="at-ic"><i data-ic="people"></i></span><span><span class="at-title" style="display:block">مجموعة دائمة</span><span class="at-sub" style="display:block">للشلة أو للأهل، تبقى دايماً</span></span></button>
           <button type="button" class="action-tile warm" onclick="openCreateGrpModal('temp')"><span class="at-ic"><i data-ic="timer"></i></span><span><span class="at-title" style="display:block">مجموعة مؤقتة</span><span class="at-sub" style="display:block">تنحذف بنفسها بعد وقت تختاره</span></span></button>
         </div>
         <input id="srchRooms" class="search-box" type="search" placeholder="ابحث عن مجموعة" oninput="renderRooms()" aria-label="بحث في المجموعات">
@@ -789,26 +789,27 @@ window.addEventListener('beforeinstallprompt',function(e){
     <button type="button" class="nav-tab active" id="tab-chats" onclick="switchTab('chats')"><span class="nt-ic"><i data-ic="chat"></i></span><span>المحادثات</span><span id="navChatsBadge" class="unread-badge hidden">0</span></button>
     <button type="button" class="nav-tab" id="tab-friends" onclick="switchTab('friends')"><span class="nt-ic"><i data-ic="people"></i></span><span>جهات الاتصال</span></button>
     <button type="button" class="nav-tab" id="tab-rooms" onclick="switchTab('rooms')"><span class="nt-ic"><i data-ic="forum"></i></span><span>المجموعات</span></button>
+    <button type="button" class="nav-tab games-tab" id="tab-games" onclick="openGamesFromNav()"><span class="nt-ic"><i data-ic="games"></i></span><span>الألعاب</span></button>
   </nav>
 
   <div id="grpSelfPip" class="pip-self-box"><video id="grpLocalVid" autoplay playsinline muted></video><span class="pip-self-lbl">أنت</span></div>
   <div id="emojiPanel" class="emoji-panel hidden" role="dialog" aria-label="الوجوه"></div>
 </div>
-<script src="./js/core.js?v=2026-12-13-v36"></script>
-<script src="./js/app.js?v=2026-12-13-v36"></script>
-<script src="./js/chat.js?v=2026-12-13-v36"></script>
-<script src="./js/timer.js?v=2026-12-13-v36"></script>
-<script src="./js/family.js?v=2026-12-13-v36"></script>
-<script src="./js/groups.js?v=2026-12-13-v36"></script>
-<script src="./js/calls.js?v=2026-12-13-v36"></script>
-<script src="./js/i18n.js?v=2026-12-13-v36"></script>
-<script src="./js/stories.js?v=2026-12-13-v36"></script>
-<script src="./js/backup.js?v=2026-12-13-v36"></script>
-<script src="./js/speed.js?v=2026-12-13-v36"></script>
-<script src="./js/wallpaper.js?v=2026-12-13-v36"></script>
-<script src="./js/qrart.js?v=2026-12-13-v36"></script>
-<script src="./js/prayer.js?v=2026-12-13-v36"></script>
-<script src="./js/block.js?v=2026-12-13-v36"></script>
+<script src="./js/core.js?v=2026-12-13-v37"></script>
+<script src="./js/app.js?v=2026-12-13-v37"></script>
+<script src="./js/chat.js?v=2026-12-13-v37"></script>
+<script src="./js/timer.js?v=2026-12-13-v37"></script>
+<script src="./js/family.js?v=2026-12-13-v37"></script>
+<script src="./js/groups.js?v=2026-12-13-v37"></script>
+<script src="./js/calls.js?v=2026-12-13-v37"></script>
+<script src="./js/i18n.js?v=2026-12-13-v37"></script>
+<script src="./js/stories.js?v=2026-12-13-v37"></script>
+<script src="./js/backup.js?v=2026-12-13-v37"></script>
+<script src="./js/speed.js?v=2026-12-13-v37"></script>
+<script src="./js/wallpaper.js?v=2026-12-13-v37"></script>
+<script src="./js/qrart.js?v=2026-12-13-v37"></script>
+<script src="./js/prayer.js?v=2026-12-13-v37"></script>
+<script src="./js/block.js?v=2026-12-13-v37"></script>
 <script>
 initDB();
 loadScript(['./secretary.js?v='+APP_BUILD_VER]);

@@ -513,6 +513,7 @@
             id: sid,
             chatId: sid,
             name: 'السكرتير الخاص',
+            chipName: 'السكرتير',
             subtitle: 'حفظ الرسائل والمُذكّر',
             avatar: SEC_AVATAR,
             meta: chatMeta[sid],
