@@ -123,18 +123,23 @@ function _newestShownTs(chatId){
 async function clearChatHistory(){
   if(!activeChat||!me||isGuestMode)return;
   var chatId=activeChat;
-  if(!_newestShownTs(chatId)){toast('لا توجد رسائل لمسحها.','ok');return}
+  /* الرسائل المحلية (مثل ردود السكرتير التي لم تُحفظ) تُزال بإعادة التحميل؛ الرسائل التي تُرسل الآن أو فشلت تبقى ليعيد إرسالها */
+  var localOnly=activeChat===chatId&&typeof msgRows==='object'&&Object.keys(msgRows).some(function(k){return !/^\d+$/.test(k)&&!(typeof pendingPayloads==='object'&&pendingPayloads[k])});
+  if(!_newestShownTs(chatId)&&!localOnly){toast('لا توجد رسائل لمسحها.','ok');return}
   var ok=await uiConfirm('تمسح هذه المحادثة؟','ستختفي الرسائل من هذا الجهاز عندك فقط، وتبقى عند الطرف الآخر وفي أجهزتك الأخرى. لا يمكن إرجاعها هنا.','امسحها',true,'trash');
   if(!ok||!me||chatId!==activeChat)return;
-  var ts=_newestShownTs(chatId);if(!ts)return;
-  /* لا نرجع وقت المسح إلى الوراء أبدًا */
-  var prevTs=chatClearedAt(chatId);if(prevTs&&new Date(prevTs).getTime()>=new Date(ts).getTime())ts=prevTs;
-  var m=getClears();m[chatId]=ts;
-  try{localStorage.setItem(_clrKey(),JSON.stringify(m))}catch(e){}
-  if(chatClearedAt(chatId)!==ts){toast('تعذر مسح المحادثة. قد تكون مساحة التخزين ممتلئة.','err');return}
+  var ts=_newestShownTs(chatId);
+  if(ts){
+    /* لا نرجع وقت المسح إلى الوراء أبدًا */
+    var prevTs=chatClearedAt(chatId);if(prevTs&&new Date(prevTs).getTime()>=new Date(ts).getTime())ts=prevTs;
+    var m=getClears();m[chatId]=ts;
+    try{localStorage.setItem(_clrKey(),JSON.stringify(m))}catch(e){}
+    if(chatClearedAt(chatId)!==ts){toast('تعذر مسح المحادثة. قد تكون مساحة التخزين ممتلئة.','err');return}
+  }
   if(typeof chatMeta==='object')delete chatMeta[chatId];
   if(typeof unreadByChat==='object'&&unreadByChat[chatId]){delete unreadByChat[chatId];if(typeof updateNavUnreadBadge==='function')updateNavUnreadBadge()}
-  if(typeof loadMsgs==='function')await loadMsgs();
+  /* إعادة تحميل هادئة: تبقي الرسائل التي تُرسل الآن أو فشلت، مع زر إعادة الإرسال */
+  if(typeof loadMsgs==='function')await loadMsgs({soft:true});
   if(typeof renderChatSidebarSoon==='function')renderChatSidebarSoon();
   toast('مُسحت المحادثة من هذا الجهاز.','ok');
 }
