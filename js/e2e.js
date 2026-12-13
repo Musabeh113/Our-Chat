@@ -193,18 +193,37 @@ var E2E=(function(){
   function bytesOf(blob){return blob.arrayBuffer?blob.arrayBuffer():new Response(blob).arrayBuffer()}
   // Returns null when the chat isn't locked (friend has no key yet): then the file goes as before.
   async function sealMedia(chatId,from,type,blob){
-    if(!peerOf(chatId)||!S||!blob)return null;
+    if(!S||!blob)return null;
+    var group=/^group_/.test(String(chatId||''));
+    if(!group&&!peerOf(chatId))return null;
     var key=await S.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
     var raw=new Uint8Array(await S.exportKey('raw',key)),iv=rnd(12);
     var mk={v:1,k:b64u(raw),iv:b64u(iv),m:safeMime(blob.type,type)};
-    var sealed=await seal(chatId,from,mkType(type),JSON.stringify(mk));
-    if(!isLocked(sealed))return null;
+    var frag;
+    if(group){
+      // Groups aren't key-exchanged between members yet, so the per-file key rides in the link unsealed.
+      // Storage still holds only scrambled bytes: the public URL no longer exposes the raw file.
+      frag='u1.'+b64u(ENC.encode(JSON.stringify(mk)));
+    }else{
+      frag=await seal(chatId,from,mkType(type),JSON.stringify(mk));
+      if(!isLocked(frag))return null;
+    }
     var ct=await S.encrypt({name:'AES-GCM',iv:iv,additionalData:MEDIA_AAD},key,await bytesOf(blob));
-    return {blob:new Blob([ct],{type:'application/octet-stream'}),frag:sealed,mk:{k:mk.k,iv:mk.iv,m:mk.m}};
+    return {blob:new Blob([ct],{type:'application/octet-stream'}),frag:frag,mk:{k:mk.k,iv:mk.iv,m:mk.m}};
   }
   async function openMedia(m){
     var s=splitUrl(m.attachment_url);
-    if(!s.frag||!isLocked(s.frag))return;
+    if(!s.frag)return;
+    if(s.frag.indexOf('u1.')===0){
+      m._mBase=s.base;
+      try{
+        var g=JSON.parse(DEC.decode(unb64u(s.frag.slice(3))));
+        if(!g||typeof g.k!=='string'||typeof g.iv!=='string')throw 0;
+        m._mk={k:g.k,iv:g.iv,m:safeMime(g.m,m.msg_type)};m._mkFail=false;
+      }catch(e){m._mk=null;m._mkFail=true}
+      return;
+    }
+    if(!isLocked(s.frag))return;
     m._mBase=s.base;
     var ck=m.chat_id+'|'+m.from_user+'|'+(m.msg_type||'')+'|'+s.frag;
     if(mkCache[ck]){m._mk=mkCache[ck];m._mkFail=false;return}
