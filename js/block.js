@@ -1,6 +1,8 @@
 /* Our chat: كتم وحظر.
    الكتم: على هذا الجوال بس. المحادثة المكتومة ما تطلع لها نغمة ولا تنبيه،
-   والرسائل توصل عادي وتبان في القائمة.
+   ولا يرن اتصالها (يطلع بهدوء وتقدر ترد)، والرسائل توصل عادي وتبان في القائمة.
+   نحفظ نسخة من قائمة الكتم في ذاكرة المتصفح (Cache) عشان عامل الخلفية sw.js
+   يقراها ويطلع تنبيه الاتصال بدون صوت لو البرنامج مسكر.
    الحظر: على السيرفر (جدول blocks). المحظور ما يقدر يراسلك ولا يتصل فيك ولا
    يشوف حالتك، وأنت بعد ما تراسله لين تلغي الحظر. رسائل المجموعات تبقى مثل
    ما هي، بس هو ما يقدر يرن عليك ولا يوصلك تنبيه دعوة منه حتى في مجموعة. */
@@ -9,7 +11,18 @@ var myBlocked={},_blkOwner=null,_blkGen=0;
 function _blkSync(){var o=me&&me.code||null;if(o!==_blkOwner){_blkOwner=o;myBlocked={};_blkGen++}}
 function _muteKey(){return 'ourchat_mutes_'+(me&&me.user||'')}
 function getMutes(){try{return JSON.parse(lsGet(_muteKey())||'{}')||{}}catch(e){return {}}}
-function saveMutes(m){lsSet(_muteKey(),JSON.stringify(m||{}))}
+function saveMutes(m){lsSet(_muteKey(),JSON.stringify(m||{}));syncMutesToSw()}
+var MUTE_PREFS_CACHE='ourchat-prefs',MUTE_PREFS_URL='./__prefs/mutes';
+function syncMutesToSw(){
+  try{
+    if(!('caches' in window)||!me||!me.code)return;
+    var body=JSON.stringify({code:me.code,mutes:getMutes()});
+    caches.open(MUTE_PREFS_CACHE).then(function(c){return c.put(MUTE_PREFS_URL,new Response(body,{headers:{'Content-Type':'application/json'}}))}).catch(function(){});
+  }catch(e){}
+}
+/* اتصال من صديق محادثته مكتومة، أو من مجموعة مكتومة */
+function callFromMuted(code){return !!(code&&me&&me.code&&chatMuted(cid(me.code,code)))}
+function groupMuted(gid){return gid!=null&&gid!==''&&chatMuted('group_'+gid)}
 function chatMuted(chatId){
   if(!chatId)return false;
   var m=getMutes(),u=m[chatId];
@@ -67,6 +80,7 @@ function renderMuteUi(){
 /* ---------- الحظر ---------- */
 async function loadBlocks(){
   _blkSync();
+  syncMutesToSw();
   if(!me||isGuestMode||!db)return;
   var owner=_blkOwner,gen=_blkGen;
   var r;try{r=await db.from('blocks').select('blocked_code')}catch(e){return}
