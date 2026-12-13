@@ -543,8 +543,7 @@ async function openE2EInfo(ev){
   var p=E2E.peerOf(activeChat),num=null;
   if(p&&p.code)num=await E2E.safetyNumber(p.code);
   var html='<p style="margin:0 0 8px">🔒 تُقفل الرسائل والصور والفيديو والرسائل الصوتية والملفات على هاتفك قبل أن تُرسل، ولا تُفتح إلا على هاتف من ترسل إليه. يحفظها الخادم مقفلة، فلا يستطيع أحد فتحها، حتى صاحب التطبيق.</p>'
-    +(p&&p.code?'<p style="margin:0 0 8px">وإذا أردت التأكد أن المفتاح هو فعلًا مفتاح صديقك ولا أحد بينكما، قارنا رقم الأمان في الأسفل وأنتما بجانب بعضكما.</p>':'')
-    +'<p style="margin:0 0 8px">الصور والملفات التي أُرسلت قبل هذا التحديث تبقى بدون تشفير.</p>';
+    +(p&&p.code?'<p style="margin:0 0 8px">وإذا أردت التأكد أن المفتاح هو فعلًا مفتاح صديقك ولا أحد بينكما، قارنا رقم الأمان في الأسفل وأنتما بجانب بعضكما.</p>':'');
   if(num)html+='<p style="margin:0 0 4px">رقم الأمان بينكما:</p><div class="e2e-num noi18n" dir="ltr">'+esc(num)+'</div>'
     +'<p class="field-hint" style="margin:4px 0 0">إذا أردت التأكد، قارن هذا الرقم مع صديقك وأنتما بجانب بعضكما. إذا كان الرقم نفسه، فلا أحد بينكما.</p>';
   var ok=await uiDialog({title:'المحادثة مشفرة',html:html,okText:'إعدادات التشفير',cancelText:'تمام',icon:'lock'});
