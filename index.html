@@ -686,6 +686,22 @@ window.addEventListener('beforeinstallprompt',function(e){
   </div>
 </div>
 
+<div id="pollModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('pollModal')">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pollTitle">
+    <div class="modal-ic" style="font-size:calc(28px*var(--fs))">📊</div>
+    <h2 id="pollTitle" style="margin:4px 0 12px;font-size:calc(20px*var(--fs));text-align:center">تصويت جديد</h2>
+    <label for="pollQ" class="field-hint">السؤال</label>
+    <input id="pollQ" maxlength="200" placeholder="مثال: أين نلتقي يوم الجمعة؟" oninput="pollCheck()" autocomplete="off">
+    <div class="field-hint" style="margin-top:12px">الأجوبة</div>
+    <div id="pollOpts" class="poll-opts"></div>
+    <button type="button" id="pollAddBtn" class="m-btn ghost" style="width:100%;margin-top:6px" onclick="var i=pollAddOpt();if(i)i.focus()">➕ <span>إضافة جواب</span></button>
+    <label class="poll-multi"><input type="checkbox" id="pollMulti"> <span>السماح باختيار أكثر من جواب</span></label>
+    <p id="pollNote" class="field-hint" style="color:var(--danger,#c62828);min-height:1em;margin:4px 2px"></p>
+    <button type="button" id="pollSendBtn" class="m-btn lg" style="width:100%" onclick="sendPoll()" disabled>إرسال التصويت</button>
+    <button type="button" class="m-btn ghost lg" style="width:100%;margin-top:8px" onclick="hideModal('pollModal')">إلغاء</button>
+  </div>
+</div>
+
 <div id="muteModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('muteModal')">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="muteTitle">
     <div class="modal-ic" style="font-size:calc(28px*var(--fs))">🔕</div>
@@ -896,6 +912,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/block.js?v=2026-12-13-v46"></script>
 <script src="./js/e2e.js?v=2026-12-13-v46"></script>
 <script src="./js/security.js?v=2026-12-13-v46"></script>
+<script src="./js/poll.js?v=2026-12-13-v46"></script>
 <script>
 initDB();
 loadScript(['./secretary.js?v='+APP_BUILD_VER]);

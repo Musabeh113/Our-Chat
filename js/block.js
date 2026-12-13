@@ -89,6 +89,7 @@ function openChatMenu(){
   var tb=$('timerBtn');
   if(tb&&tb.dataset.ok){var ts=(typeof chatTimerSec==='object'&&chatTimerSec[chatId])||0;opt('⏳','الرسائل المختفية',ts?('تختفي بعد '+timerLabel(ts)):'مطفية','openTimerPicker()')}
   if(typeof E2E==='object'&&E2E.mode&&E2E.mode(chatId)==='e2e')opt('🔒','التشفير ورقم الأمان','الرسائل هنا مشفرة','openE2EInfo()');
+  if(activeIsGroup&&!(typeof activeIsCallRoom==='function'&&activeIsCallRoom())&&typeof openPollCreator==='function')opt('📊','تصويت جديد','سؤال وأجوبة، وكل عضو يختار','openPollCreator()');
   opt('🧹','مسح المحادثة','من هذا الجهاز عندك فقط','clearChatHistory()');
   var ga=$('grpAddBtn');
   if(activeIsGroup&&ga&&!ga.classList.contains('hidden'))opt('👥','أعضاء المجموعة','','openGrpMembersModal()');
