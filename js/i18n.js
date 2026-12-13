@@ -178,15 +178,17 @@ function applyAppLanguage(lang, silent){
 }
 /* The page language is what the page was drawn with. A new choice reloads the page,
    but never while a call is ringing, being set up or running: it waits for the call to end. */
-var i18nPageLang=(typeof UI_LANG!=='undefined')?UI_LANG:'ar',i18nReloadTimer=null;
+var i18nPageLang=(typeof UI_LANG!=='undefined')?UI_LANG:'ar',i18nReloadTimer=null,i18nTouched=false;
 function i18nBusy(){
-  var ov=document.getElementById('callOverlay');
-  return !!((typeof pc!=='undefined'&&pc)||(typeof activeCallRoomId!=='undefined'&&activeCallRoomId)||(ov&&ov.classList.contains('on')));
+  var ov=document.getElementById('callOverlay'),gi=document.getElementById('grpInviteModal');
+  return !!((typeof pc!=='undefined'&&pc)||(typeof inCall!=='undefined'&&inCall)||(typeof activeCallRoomId!=='undefined'&&activeCallRoomId)
+    ||(typeof inRoomCall!=='undefined'&&inRoomCall)||window._roomJoining||(ov&&ov.classList.contains('on'))||(gi&&gi.classList.contains('on')));
 }
 function i18nReloadSoon(){
   if(i18nReloadTimer)return;
   i18nReloadTimer=setTimeout(function tick(){
-    if(getAppLang()===i18nPageLang){i18nReloadTimer=null;return}
+    /* Same language as the page: nothing to redraw, unless English text was already put on an Arabic or Amharic page */
+    if(getAppLang()===i18nPageLang&&!i18nTouched){i18nReloadTimer=null;return}
     if(i18nBusy()){i18nReloadTimer=setTimeout(tick,2000);return}
     location.reload();
   },700);
@@ -350,7 +352,7 @@ function i18nFlush(){
 function i18nPush(n){i18nQueue.push(n);if(!i18nTimer)i18nTimer=setTimeout(i18nFlush,0)}
 function i18nStartEnglish(){
   if(i18nOn||typeof APP_EN_DICT==='undefined'||!document.body)return;
-  i18nOn=true;
+  i18nOn=true;if(i18nPageLang!=='en')i18nTouched=true;
   var tt=i18nText(document.title);if(tt)document.title=tt;
   i18nNode(document.body);
   if(!window.MutationObserver)return;

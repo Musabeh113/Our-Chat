@@ -114,7 +114,7 @@
 {s} تحدّاك في {s}	{1} challenged you in {2t}
 {s} بدأ مكالمة جماعية	{1} started a group call
 💬 رد على الحالة: {s}	💬 Reply to the status: {1}
-أنت: {s}	You: {1}
+أنت: {s}	You: {1t}
 {n} أشخاص في المجموعة	{1} people in the group
 عائلتك المضافين ({n})	Your added family ({1})
 آخر ظهور قبل {n} دقائق	Last seen {1} min ago

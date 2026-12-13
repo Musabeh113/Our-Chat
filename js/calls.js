@@ -28,9 +28,11 @@ async function joinRoomCall(fromUserTap){
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});if(!g)return;
   refreshDynamicIceServers();
   var btn=$('grpJoinCallBtn');setBusy(btn,true,'لحظة…');
+  window._roomJoining=true;
   try{
     roomLocalStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
   }catch(e){
+    window._roomJoining=false;
     setBusy(btn,false);
     /* If opened automatically from a link without a user tap, show a 1-tap button inside the stage instead of failing silently */
     if(!fromUserTap&&isCallCode(g.code)){
@@ -43,6 +45,7 @@ async function joinRoomCall(fromUserTap){
     }
     mediaErrorHelp(e,'mic');return;
   }
+  window._roomJoining=false;
   setBusy(btn,false);
   roomNeedsTapToJoin=false;
   roomMinimizedToPip=false;
