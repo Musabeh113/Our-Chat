@@ -137,20 +137,22 @@ async function clearChatHistory(){
     ok=await uiDialog({title:'تمسح هذه المحادثة؟',text:'اختر: من هذا الجهاز عندك فقط، أو من عندك وعند الطرف الآخر. لا يمكن إرجاعها.',
       okText:'امسحها من جهازي فقط',altText:'امسحها عند الطرفين',cancelText:'لا، رجوع',danger:true,icon:'trash'});
   }else if(isSaved){
-    ok=await uiDialog({title:'تحذف رسائل محادثة المساعد؟',text:'اختر: إخفاؤها من هذا الجهاز فقط، أو حذفها نهائيًا من كل أجهزتك. لا يمكن إرجاعها.',
-      okText:'من هذا الجهاز فقط',altText:'احذفها نهائيًا',cancelText:'لا، رجوع',danger:true,icon:'trash'});
+    if(_newestShownTs(chatId)){
+      ok=await uiDialog({title:'تحذف رسائل محادثة المساعد؟',text:'اختر: إخفاؤها من هذا الجهاز فقط، أو حذفها نهائيًا من كل أجهزتك. لا يمكن إرجاعها.',
+        okText:'من هذا الجهاز فقط',altText:'احذفها نهائيًا',cancelText:'لا، رجوع',danger:true,icon:'trash'});
+    }else{
+      /* لا رسائل محمّلة لإخفائها محليًا، فالخيار الوحيد المعقول هو الحذف النهائي من كل الأجهزة */
+      ok=(await uiConfirm('تحذف رسائل محادثة المساعد نهائيًا؟','تُحذف كل رسائل هذه المحادثة من كل أجهزتك. لا يمكن إرجاعها.','احذفها نهائيًا',true,'trash'))?'alt':false;
+    }
   }else{
     ok=await uiConfirm('تمسح هذه المحادثة؟','ستختفي الرسائل من هذا الجهاز عندك فقط، وتبقى عند الطرف الآخر وفي أجهزتك الأخرى. لا يمكن إرجاعها هنا.','امسحها',true,'trash');
   }
   if(!ok||!me||chatId!==activeChat)return;
   var ts=_newestShownTs(chatId);
-  /* محادثة المساعد، المسح من هذا الجهاز فقط مع عدم تحميل رسائل بعد: نثبّت الحدّ عند الآن كي تُكتب العلامة ولا نُبلّغ بنجاح وهمي */
-  if(isSaved&&ok!=='alt'&&!ts)ts=new Date().toISOString();
   if(ok==='alt'){
     if(isSaved){
-      /* حذف نهائي لرسائل محادثة المساعد حتى حدٍّ ثابت (مثل clear_chat_both): تختفي من كل أجهزة المستخدم، ولا تمسح إعادةُ المحاولة ما وصل بعد التأكيد */
-      var cutoff=ts||new Date().toISOString();
-      var rs;try{rs=await db.rpc('clear_saved_chat',{p_chat:chatId,p_before:cutoff})}catch(e){rs={error:e}}
+      /* حذف نهائي لكل رسائل محادثة المساعد من الخادم: تختفي من كل أجهزة المستخدم. حذف "الكل" بلا حدٍّ زمني، فلا تبقى رسالة لم تصل هذا الجهاز بعد، ولا يعتمد على ساعة الجهاز */
+      var rs;try{rs=await db.rpc('clear_saved_chat',{p_chat:chatId})}catch(e){rs={error:e}}
       if(!rs||rs.error){toast('تعذر حذف الرسائل. تحقق من الاتصال وحاول مرة أخرى.','err');return}
       if(chatId!==activeChat)return;
     }else{
