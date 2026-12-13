@@ -244,3 +244,5 @@
 أُضيف {s} عندك 🎉	{1} is now in your list 🎉
 أُضيف {s} عندك 🎉 ابدأ بالسلام	{1} is now in your list 🎉 Say hello
 
+تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.	Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back.
+{s} مسح المحادثة عند الطرفين	{1} cleared the chat for both of you

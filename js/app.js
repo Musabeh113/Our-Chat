@@ -329,8 +329,9 @@ function previewOf(m,isGroup,html){
   else if(t==='story_reply')s=L('💬 رد على الحالة: ')+U(txt);
   else if(t==='call'){var info=callInfo(m);s=L((info.video?'🎥 ':'📞 ')+info.short)}
   else if(t==='timer')s=L('⏳ '+timerLogText(m));
+  else if(t==='clear')s=L('🧹 '+clearLogText(m));
   else s=U(txt);
-  if(t!=='call'&&t!=='timer'){
+  if(t!=='call'&&t!=='timer'&&t!=='clear'){
     if(me&&m.from_user===me.user)s=L('أنت: ')+s;
     else if(isGroup)s=U(namesByUser[m.from_user]||m.from_user)+L(': ')+s;
   }
@@ -799,6 +800,7 @@ function onGlobalMsgInsert(m){
       setChatMeta(m.chat_id,m);
       if(m.from_user===me.user){renderChatSidebarSoon();return}
       if(activeChat===m.chat_id&&document.visibilityState==='visible'){markChatAsRead(m.chat_id);renderChatSidebarSoon();return}
+      if(m.msg_type==='clear')unreadByChat[m.chat_id]=0;
       unreadByChat[m.chat_id]=(unreadByChat[m.chat_id]||0)+1;
       updateNavUnreadBadge();
       renderChatSidebarSoon();

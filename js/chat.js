@@ -363,6 +363,7 @@ function isCont(prev,x){
   if(!prev||!x)return false;
   if((prev.msg_type||'text')==='call'||(x.msg_type||'text')==='call')return false;
   if(prev.msg_type==='timer'||x.msg_type==='timer')return false;
+  if(prev.msg_type==='clear'||x.msg_type==='clear')return false;
   if(prev.from_user!==x.from_user||dayKeyOf(prev)!==dayKeyOf(x))return false;
   return Math.abs(new Date(x.created_at).getTime()-new Date(prev.created_at).getTime())<5*60*1000;
 }
@@ -455,6 +456,7 @@ function msgHTML(x,cont,isNew){
   var mine=!!(me&&x.from_user===me.user),t=x.msg_type||'text';
   if(t==='call')return callLogHTML(x);
   if(t==='timer')return timerLogHTML(x);
+  if(t==='clear')return clearLogHTML(x);
   var sender='';
   if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(namesByUser[x.from_user]||x.from_user)+'</div>';
   var meta='<span class="meta"><span class="mt">'+esc(fmtTime(x.created_at))+'</span>'+(mine?tickHTML(x):'')+'</span>';
@@ -661,6 +663,7 @@ function findPendingMatch(row){
 function onMsgInsert(row){
   if(!row||!row.id)return;
   if(row.msg_type==='timer')onTimerMsg(row);
+  if(row.msg_type==='clear')onClearMsg(row);
   if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id||activeChat,row))return;
   if(msgEl(row.id))return;
   if(me&&row.from_user===me.user){

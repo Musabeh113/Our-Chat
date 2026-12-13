@@ -385,13 +385,14 @@ function uiDialog(o){
     if(o.html)b.innerHTML=o.html;else b.textContent=o.text||'';
     b.classList.toggle('hidden',!o.html&&!o.text);
     var ok=$('dlgOk');ok.textContent=o.okText||'تمام';ok.className='m-btn lg'+(o.danger?' danger':'');
+    var al=$('dlgAlt');if(al){al.classList.toggle('hidden',!o.altText);al.textContent=o.altText||'';if(al.parentNode)al.parentNode.classList.toggle('btn-stack',!!o.altText)}
     var c=$('dlgCancel');
     if(o.cancelText===false)c.classList.add('hidden');else{c.classList.remove('hidden');c.textContent=o.cancelText||'إلغاء'}
     showModal('dialogModal');
     setTimeout(function(){try{ok.focus({preventScroll:true})}catch(e){}},90);
   });
 }
-function dlgAnswer(v){var r=dlgResolve;dlgResolve=null;hideModal('dialogModal');if(r)r(!!v)}
+function dlgAnswer(v){var r=dlgResolve;dlgResolve=null;hideModal('dialogModal');if(r)r(v==='alt'?'alt':!!v)}
 modalHooks.dialogModal=function(){if(dlgResolve){var r=dlgResolve;dlgResolve=null;r(false)}};
 function uiConfirm(title,text,okText,danger,icon){return uiDialog({title:title,text:text,okText:okText||'نعم',cancelText:'لا، رجوع',danger:!!danger,icon:icon||(danger?'trash':'help')})}
 function uiAlert(title,text,icon){return uiDialog({title:title,text:text,okText:'تمام',cancelText:false,icon:icon||'info'})}
@@ -515,7 +516,7 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
    Boot
    ========================================================= */
 var APP_BUILD_VER='2026-12-13-v41';
-var APP_BUILD_AT='2026-12-13T18:11:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_AT='2026-12-13T18:15:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){

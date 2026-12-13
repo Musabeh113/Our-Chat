@@ -126,9 +126,27 @@ async function clearChatHistory(){
   /* الرسائل المحلية (مثل ردود السكرتير التي لم تُحفظ) تُزال بإعادة التحميل؛ الرسائل التي تُرسل الآن أو فشلت تبقى ليعيد إرسالها */
   var localOnly=activeChat===chatId&&typeof msgRows==='object'&&Object.keys(msgRows).some(function(k){return !/^\d+$/.test(k)&&!(typeof pendingPayloads==='object'&&pendingPayloads[k])});
   if(!_newestShownTs(chatId)&&!localOnly){toast('لا توجد رسائل لمسحها.','ok');return}
-  var ok=await uiConfirm('تمسح هذه المحادثة؟','ستختفي الرسائل من هذا الجهاز عندك فقط، وتبقى عند الطرف الآخر وفي أجهزتك الأخرى. لا يمكن إرجاعها هنا.','امسحها',true,'trash');
+  /* المحادثة الخاصة: يختار بين جهازه فقط أو الطرفين. المجموعات والرسائل المحفوظة: جهازه فقط */
+  var isPriv=!activeIsGroup&&chatId.indexOf('group_')!==0&&chatId.indexOf('saved_')!==0;
+  var canBoth=isPriv&&!!_newestShownTs(chatId);
+  var ok;
+  if(canBoth){
+    ok=await uiDialog({title:'تمسح هذه المحادثة؟',text:'اختر: من هذا الجهاز عندك فقط، أو من عندك وعند الطرف الآخر. لا يمكن إرجاعها.',
+      okText:'امسحها من جهازي فقط',altText:'امسحها عند الطرفين',cancelText:'لا، رجوع',danger:true,icon:'trash'});
+  }else{
+    ok=await uiConfirm('تمسح هذه المحادثة؟','ستختفي الرسائل من هذا الجهاز عندك فقط، وتبقى عند الطرف الآخر وفي أجهزتك الأخرى. لا يمكن إرجاعها هنا.','امسحها',true,'trash');
+  }
   if(!ok||!me||chatId!==activeChat)return;
   var ts=_newestShownTs(chatId);
+  if(ok==='alt'){
+    if(!ts)return;
+    var nm=(activeFCode&&namesByCode[activeFCode])||'الطرف الآخر';
+    var sure=await uiConfirm('تمسحها عند الطرفين؟','تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند '+nm+' وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.','امسحها عند الطرفين',true,'trash');
+    if(!sure||!me||chatId!==activeChat)return;
+    var rr;try{rr=await db.rpc('clear_chat_both',{p_chat:chatId,p_before:ts})}catch(e){rr={error:e}}
+    if(!rr||rr.error){toast('تعذر مسح المحادثة عند الطرفين. تحقق من الاتصال وحاول مرة أخرى.','err');return}
+    if(chatId!==activeChat)return;
+  }
   if(ts){
     /* لا نرجع وقت المسح إلى الوراء أبدًا */
     var prevTs=chatClearedAt(chatId);if(prevTs&&new Date(prevTs).getTime()>=new Date(ts).getTime())ts=prevTs;
@@ -147,7 +165,30 @@ async function clearChatHistory(){
   }
   if(typeof loadMsgs==='function')await loadMsgs({soft:true});
   if(typeof renderChatSidebarSoon==='function')renderChatSidebarSoon();
-  toast('مُسحت المحادثة من هذا الجهاز.','ok');
+  toast(ok==='alt'?'مُسحت المحادثة عندك وعند الطرف الآخر.':'مُسحت المحادثة من هذا الجهاز.','ok');
+}
+/* سطر يظهر للطرفين عندما يمسح أحدهما المحادثة عند الطرفين */
+function clearLogText(x){
+  var mine=!!(me&&x&&x.from_user===me.user);
+  return mine?'مسحتَ المحادثة عند الطرفين':((namesByUser[x.from_user]||x.from_user||'')+' مسح المحادثة عند الطرفين');
+}
+function clearLogHTML(x){
+  return '<div class="call-log clear-log" data-id="'+esc(x.id)+'" data-type="clear"><span class="cl-ic">'+ic('trash','svg-ic-sm')+'</span>'
+    +'<span class="cl-txt"><span>'+esc(clearLogText(x))+'</span><small>'+esc(fmtTime(x.created_at))+'</small></span></div>';
+}
+/* عند وصول سطر المسح: نزيل من الشاشة كل رسائل الخادم الأقدم منه (احتياطًا إن تأخرت إشارات الحذف) */
+function onClearMsg(row){
+  if(!row||row.msg_type!=='clear'||activeChat!==row.chat_id)return;
+  var t=new Date(row.created_at).getTime();if(!isFinite(t))return;
+  var box=$('msgs');
+  Object.keys(msgRows).forEach(function(id){
+    if(!/^\d+$/.test(id)||String(id)===String(row.id))return;
+    var r=msgRows[id];if(!r||!(new Date(r.created_at).getTime()<=t))return;
+    removeMsgEl(id);
+  });
+  if(box)Array.prototype.forEach.call(box.querySelectorAll('.day-sep,.unread-sep'),function(el){
+    var n=el.nextElementSibling;if(!n||n.classList.contains('day-sep')||n.classList.contains('unread-sep'))el.remove();
+  });
 }
 
 /* ---------- الحظر ---------- */
