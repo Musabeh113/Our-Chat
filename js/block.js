@@ -139,6 +139,12 @@ async function clearChatHistory(){
   if(typeof chatMeta==='object')delete chatMeta[chatId];
   if(typeof unreadByChat==='object'&&unreadByChat[chatId]){delete unreadByChat[chatId];if(typeof updateNavUnreadBadge==='function')updateNavUnreadBadge()}
   /* إعادة تحميل هادئة: تبقي الرسائل التي تُرسل الآن أو فشلت، مع زر إعادة الإرسال */
+  /* نزيل الرسائل من الشاشة فورًا (حتى لو تعذر جلب الرسائل من الخادم)، ونبقي المعلقة والفاشلة */
+  var box=$('msgs');
+  if(box&&activeChat===chatId){
+    Array.prototype.forEach.call(box.querySelectorAll('.mwrap:not([data-pending]):not([data-failed]),.day-sep,.unread-sep'),function(el){if(el.dataset&&el.dataset.id&&typeof msgRows==='object')delete msgRows[el.dataset.id];el.remove()});
+    if(typeof recomputeLastRow==='function')recomputeLastRow();
+  }
   if(typeof loadMsgs==='function')await loadMsgs({soft:true});
   if(typeof renderChatSidebarSoon==='function')renderChatSidebarSoon();
   toast('مُسحت المحادثة من هذا الجهاز.','ok');
