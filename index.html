@@ -48,7 +48,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&text=%D8%AF%D8%B1%D8%AF%D8%B4%D8%AA%D9%86%D8%A7&display=swap">
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v38">
+<link rel="stylesheet" href="./css/app.css?v=2026-12-13-v39">
 </head>
 <body>
 <script>
@@ -578,7 +578,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 
 <div id="helpModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('helpModal')">
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="المساعدة">
-    <div class="modal-hdr"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3>المساعدة</h3><span style="font-size:calc(12.5px*var(--fs));font-weight:600;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:10px" id="helpUpdated">آخر تحديث</span></div><button type="button" class="m-icon-btn x-btn" onclick="hideModal('helpModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
+    <div class="modal-hdr"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3>المساعدة</h3><span style="font-size:calc(12.5px*var(--fs));font-weight:600;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:10px" id="helpUpdated">إصدار</span></div><button type="button" class="m-icon-btn x-btn" onclick="hideModal('helpModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div class="help-list">
       <details><summary>كيف أضيف شخصاً إلى قائمة اتصالاتي؟</summary><p>كل شخص عنده كود عائلي مثل FAM-AB12C. اطلب كود قريبك واكتبه في (إضافة شخص)، أو أرسل له كودك عبر واتساب وهو يضيفك. بعدها تلقونه عندكم الاثنين.</p></details>
       <details><summary>كيف أبدأ مكالمة صوتية أو مرئية؟</summary><p>افتح دردشة الشخص واضغط زر السماعة الخضراء للصوت، أو زر الكاميرا للفيديو. وفي المجموعات اضغط (اتصال) وبعدها (رنّ على الكل).</p></details>
@@ -612,6 +612,14 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div id="timerOpts" class="timer-opts"></div>
     <p id="timerNote" class="timer-note"></p>
     <button type="button" class="m-btn ghost lg" style="width:100%" onclick="hideModal('timerModal')">رجوع</button>
+  </div>
+</div>
+
+<div id="chatMenuModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('chatMenuModal')">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="chatMenuTitle">
+    <h2 id="chatMenuTitle" style="margin:4px 0 12px;font-size:calc(20px*var(--fs));text-align:center">خيارات المحادثة</h2>
+    <div id="chatMenuOpts" class="timer-opts"></div>
+    <button type="button" class="m-btn ghost lg" style="width:100%;margin-top:12px" onclick="hideModal('chatMenuModal')">رجوع</button>
   </div>
 </div>
 
@@ -676,7 +684,7 @@ window.addEventListener('beforeinstallprompt',function(e){
             <button type="button" class="m-icon-btn plain" onclick="onChatBack()" aria-label="رجوع" title="رجوع"><i data-ic="back"></i></button>
             <div class="chat-peer" onclick="onChatPeerClick()" role="button" tabindex="0">
               <div id="chat-av-wrap" class="chat-av-wrap"><img id="chat-av" alt=""></div>
-              <div class="chat-peer-txt"><div class="ct-line"><h2 id="chat-title"></h2><span id="e2eLock" class="e2e-lock hidden" role="button" tabindex="0" onclick="openE2EInfo(event)" title="مشفرة من طرف لطرف" aria-label="مشفرة من طرف لطرف">🔒 مشفرة</span></div><span id="chat-status" class="status-pill"></span></div>
+              <div class="chat-peer-txt"><div class="ct-line"><h2 id="chat-title"></h2><span id="muteBtn" class="hdr-state hidden" role="button" tabindex="0" onclick="event.stopPropagation();openMutePicker()" title="المحادثة مكتومة" aria-label="المحادثة مكتومة">🔕</span><span id="timerBtn" class="hdr-state hidden" role="button" tabindex="0" onclick="event.stopPropagation();openTimerPicker()" title="الرسائل المختفية" aria-label="الرسائل المختفية">⏳</span></div><div class="st-line"><span id="e2eLock" class="e2e-lock hidden" role="button" tabindex="0" onclick="openE2EInfo(event)" title="مشفرة من طرف لطرف" aria-label="مشفرة من طرف لطرف">🔒 مشفرة</span><span id="chat-status" class="status-pill"></span></div></div>
             </div>
             <div class="chat-hdr-acts">
               <button type="button" class="m-icon-btn success hidden" id="callAudioBtn" onclick="startCall(false)" aria-label="اتصال صوت" title="اتصال صوت"><i data-ic="phone"></i></button>
@@ -685,10 +693,9 @@ window.addEventListener('beforeinstallprompt',function(e){
               <button type="button" class="m-icon-btn danger hidden" id="grpLeaveCallBtn" onclick="leaveRoomCall()" aria-label="الخروج من المكالمة" title="الخروج من المكالمة"><i data-ic="hangup"></i></button>
               <button type="button" class="m-btn tonal hdr-btn compact hidden" id="grpLinkBtn" onclick="copyCurrentGrpLink()" aria-label="رابط المكالمة" title="رابط المكالمة"><i data-ic="link" data-c="svg-ic-sm"></i><span>الرابط</span></button>
               <button type="button" class="m-btn danger hdr-btn hidden" id="grpEndAdminBtn" onclick="endAndDeleteRoomNow()"><span>إنهاء</span></button>
-              <button type="button" class="m-icon-btn mute-btn hidden" id="muteBtn" onclick="openMutePicker()" aria-label="كتم المحادثة" title="كتم المحادثة">🔔</button>
-              <button type="button" class="m-icon-btn timer-btn hidden" id="timerBtn" onclick="openTimerPicker()" aria-label="الرسائل المختفية" title="الرسائل المختفية"><i data-ic="clock"></i></button>
-              <button type="button" class="m-btn tonal hdr-btn compact hidden" id="grpAddBtn" onclick="openGrpMembersModal()" aria-label="أعضاء المجموعة" title="أعضاء المجموعة"><i data-ic="people" data-c="svg-ic-sm"></i><span>الأعضاء</span></button>
+              <button type="button" class="m-icon-btn plain hidden" id="chatMoreBtn" onclick="openChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة"><i data-ic="more"></i></button>
             </div>
+            <button type="button" class="hidden" id="grpAddBtn" style="display:none" onclick="openGrpMembersModal()" aria-hidden="true" tabindex="-1">الأعضاء</button>
           </div>
 
           <div id="chatFirstHintBar" class="chat-banner hint hidden">
@@ -809,22 +816,22 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div id="grpSelfPip" class="pip-self-box"><video id="grpLocalVid" autoplay playsinline muted></video><span class="pip-self-lbl">أنت</span></div>
   <div id="emojiPanel" class="emoji-panel hidden" role="dialog" aria-label="الوجوه"></div>
 </div>
-<script src="./js/core.js?v=2026-12-13-v38"></script>
-<script src="./js/app.js?v=2026-12-13-v38"></script>
-<script src="./js/chat.js?v=2026-12-13-v38"></script>
-<script src="./js/timer.js?v=2026-12-13-v38"></script>
-<script src="./js/family.js?v=2026-12-13-v38"></script>
-<script src="./js/groups.js?v=2026-12-13-v38"></script>
-<script src="./js/calls.js?v=2026-12-13-v38"></script>
-<script src="./js/i18n.js?v=2026-12-13-v38"></script>
-<script src="./js/stories.js?v=2026-12-13-v38"></script>
-<script src="./js/backup.js?v=2026-12-13-v38"></script>
-<script src="./js/speed.js?v=2026-12-13-v38"></script>
-<script src="./js/wallpaper.js?v=2026-12-13-v38"></script>
-<script src="./js/qrart.js?v=2026-12-13-v38"></script>
-<script src="./js/prayer.js?v=2026-12-13-v38"></script>
-<script src="./js/block.js?v=2026-12-13-v38"></script>
-<script src="./js/e2e.js?v=2026-12-13-v38"></script>
+<script src="./js/core.js?v=2026-12-13-v39"></script>
+<script src="./js/app.js?v=2026-12-13-v39"></script>
+<script src="./js/chat.js?v=2026-12-13-v39"></script>
+<script src="./js/timer.js?v=2026-12-13-v39"></script>
+<script src="./js/family.js?v=2026-12-13-v39"></script>
+<script src="./js/groups.js?v=2026-12-13-v39"></script>
+<script src="./js/calls.js?v=2026-12-13-v39"></script>
+<script src="./js/i18n.js?v=2026-12-13-v39"></script>
+<script src="./js/stories.js?v=2026-12-13-v39"></script>
+<script src="./js/backup.js?v=2026-12-13-v39"></script>
+<script src="./js/speed.js?v=2026-12-13-v39"></script>
+<script src="./js/wallpaper.js?v=2026-12-13-v39"></script>
+<script src="./js/qrart.js?v=2026-12-13-v39"></script>
+<script src="./js/prayer.js?v=2026-12-13-v39"></script>
+<script src="./js/block.js?v=2026-12-13-v39"></script>
+<script src="./js/e2e.js?v=2026-12-13-v39"></script>
 <script>
 initDB();
 loadScript(['./secretary.js?v='+APP_BUILD_VER]);

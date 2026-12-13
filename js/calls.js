@@ -423,7 +423,7 @@ function updateMiniCallBar(){
 
   if(!show1to1&&!showRoom){
     pip.classList.remove('on');
-    var v0=$('fcpVideo');if(v0){v0.srcObject=null;v0.classList.remove('on')}
+    var v0=$('fcpVideo');if(v0){v0.srcObject=null;v0.classList.remove('on','screen')}
     return;
   }
 
@@ -450,11 +450,11 @@ function updateMiniCallBar(){
     var hasRemoteVid=!!(rv&&rv.srcObject&&rv.classList.contains('on'));
     var hasLocalVid=!!(localStream&&localStream.getVideoTracks().length>0&&!camOff);
     if(hasRemoteVid){
-      fVid.classList.remove('self-mir');
+      fVid.classList.remove('self-mir');fVid.classList.toggle('screen',rv.classList.contains('screen'));
       if(fVid.srcObject!==rv.srcObject)fVid.srcObject=rv.srcObject;
       fVid.classList.add('on');fVid.play().catch(function(){});
     }else if(hasLocalVid){
-      fVid.classList.add('self-mir');
+      fVid.classList.add('self-mir');fVid.classList.toggle('screen',!!screenSharing);
       if(fVid.srcObject!==localStream)fVid.srcObject=localStream;
       fVid.classList.add('on');fVid.play().catch(function(){});
     }else{
@@ -661,6 +661,7 @@ async function startCall(withVideo){
 function setupLocalVideoPreview(){
   var lv=$('localVideo');
   makeElementDraggable(lv);
+  if(screenSharing&&screenTrack){lv.srcObject=new MediaStream([screenTrack]);lv.classList.add('on','screen');return}
   if(localStream&&localStream.getVideoTracks().length>0&&!camOff){lv.srcObject=localStream;lv.classList.add('on')}
   else{lv.srcObject=null;lv.classList.remove('on')}
 }
@@ -679,6 +680,7 @@ function makePc(){
     if(st==='connected'||st==='completed'){
       if(!callConnected&&inCall){
         callConnected=true;callAccepted=true;callStartTs=Date.now();
+        if(canShareScreen())renderActiveCallControls();
         clearTimeout(callNoAnswerTimer);
         stopRingtone();
         $('callOverlay').classList.remove('ringing');
@@ -760,7 +762,7 @@ async function handleSig(data){
     if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(new RTCIceCandidate(data.candidate))}catch(e){}}
     else{if(!window._pendIce)window._pendIce=[];window._pendIce.push(data.candidate)}
   }else if(data.type==='cam_state'){
-    var rv=$('remoteVideo');if(rv&&rv.srcObject)rv.classList.toggle('on',!!data.camOn);
+    var rv=$('remoteVideo');if(rv){if(rv.srcObject)rv.classList.toggle('on',!!data.camOn);rv.classList.toggle('screen',!!data.screen)}
   }else if(data.type==='hangup'){
     if(activeCallPeerCode&&data.fromCode&&data.fromCode!==activeCallPeerCode)return;
     if(inCall&&!callIsOutgoing&&!callAccepted){
@@ -818,6 +820,7 @@ function toggleMic(){
 }
 async function toggleCam(){
   if(!localStream)return;
+  if(screenSharing){toast('وقّف مشاركة الشاشة أول.','err');return}
   var vTracks=localStream.getVideoTracks();
   if(vTracks.length===0){
     try{
@@ -851,13 +854,62 @@ async function switchCallCamera(){
     camOff=false;setupLocalVideoPreview();renderActiveCallControls();
   }catch(e){toast('تعذر علينا نقلب الكاميرا.','err')}
 }
+/* Screen sharing in a one-to-one call. Browsers allow it on computers only (phones can watch it,
+   not send it). The screen goes out on the call's video line, so the other side needs nothing new. */
+var screenSharing=false,screenTrack=null,screenPrevTrack=null,screenSender=null;
+function canShareScreen(){
+  var md=navigator.mediaDevices;
+  if(!md||typeof md.getDisplayMedia!=='function')return false;
+  return !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'');
+}
+async function toggleScreenShare(){
+  if(screenSharing){await stopScreenShare();return}
+  if(!pc||!localStream||!callConnected){toast('ابدأ المكالمة أول، وبعدها شارك الشاشة.','err');return}
+  if(!canShareScreen()){toast('مشاركة الشاشة تشتغل من الكمبيوتر بس. من الجوال تقدر تشوفها إذا صاحبك شاركها.','err');return}
+  var ds,callPc=pc,callPeer=activeCallPeerCode;
+  try{ds=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false})}
+  catch(e){if(e&&e.name!=='NotAllowedError'&&e.name!=='AbortError')toast('تعذر علينا نشارك الشاشة.','err');return}
+  var st=ds.getVideoTracks()[0];if(!st)return;
+  if(!pc||!inCall||pc!==callPc||activeCallPeerCode!==callPeer){st.stop();return}
+  try{st.contentHint='detail'}catch(e){}
+  var sender=pc.getSenders().find(function(x){return x.track&&x.track.kind==='video'});
+  try{
+    if(sender){screenPrevTrack=sender.track;await sender.replaceTrack(st);screenSender=sender}
+    else{
+      screenPrevTrack=null;
+      screenSender=pc.addTrack(st,localStream);
+      var offer=await pc.createOffer();await pc.setLocalDescription(offer);
+      sendSigTo(activeCallPeerCode,{type:'offer_renego',sdp:offer});
+    }
+  }catch(e){st.stop();screenSender=null;toast('تعذر علينا نشارك الشاشة.','err');return}
+  screenTrack=st;screenSharing=true;
+  st.onended=function(){if(screenSharing&&screenTrack===st)stopScreenShare()};
+  var lv=$('localVideo');lv.srcObject=new MediaStream([st]);lv.classList.add('on','screen');
+  sendSigTo(activeCallPeerCode,{type:'cam_state',camOn:true,screen:true});
+  renderActiveCallControls();
+  toast('صاحبك يشوف شاشتك الحين.','ok');
+}
+async function stopScreenShare(silent){
+  if(!screenSharing&&!screenTrack)return;
+  var st=screenTrack,sender=screenSender,prev=screenPrevTrack;
+  screenSharing=false;screenTrack=null;screenSender=null;screenPrevTrack=null;
+  if(st){st.onended=null;try{st.stop()}catch(e){}}
+  if(pc&&sender){try{await sender.replaceTrack(prev&&prev.readyState==='live'?prev:null)}catch(e){}}
+  var lv=$('localVideo');if(lv)lv.classList.remove('screen');
+  if(silent)return;
+  setupLocalVideoPreview();
+  var camLive=!!(localStream&&localStream.getVideoTracks().length&&!camOff);
+  if(activeCallPeerCode)sendSigTo(activeCallPeerCode,{type:'cam_state',camOn:camLive,screen:false});
+  renderActiveCallControls();
+}
 function ctrlBtnHTML(cls,onclick,icon,label){
   return '<div class="ctrl-wrap"><button type="button" class="ctrl-btn '+cls+'" onclick="'+onclick+'" aria-label="'+label+'">'+icon+'</button><span class="ctrl-lbl">'+label+'</span></div>';
 }
 function renderActiveCallControls(){
   var html=ctrlBtnHTML(micMuted?'off':'','toggleMic()',micMuted?SVG_MIC_OFF:SVG_MIC,micMuted?'المايك مقفل':'كتم المايك');
   html+=ctrlBtnHTML(camOff?'off':'','toggleCam()',camOff?SVG_CAM_OFF:SVG_CAM,camOff?'شغّل الكاميرا':'الكاميرا');
-  if(isVideoCall&&!camOff)html+=ctrlBtnHTML('','switchCallCamera()',ic('flip'),'اقلب');
+  if(isVideoCall&&!camOff&&!screenSharing)html+=ctrlBtnHTML('','switchCallCamera()',ic('flip'),'اقلب');
+  if(canShareScreen()&&callConnected)html+=ctrlBtnHTML(screenSharing?'on':'','toggleScreenShare()',ic('screen'),screenSharing?'وقّف المشاركة':'شارك الشاشة');
   html+=ctrlBtnHTML('','minimizeOneToOneCall()',ic('chat'),'فتح الدردشة');
   html+=ctrlBtnHTML('hang','endCall()',SVG_HANGUP,'إنهاء');
   $('callActs').innerHTML=html;
@@ -884,11 +936,12 @@ function endCall(silent){
   window._pendOffer=null;window._pendIce=[];
   cleanPeerCallCh();
   activeCallPeerCode=null;
+  if(screenSharing||screenTrack)stopScreenShare(true);
   if(localStream){localStream.getTracks().forEach(function(t){t.stop()});localStream=null}
   if(pc){try{pc.close()}catch(e){}pc=null}
   $('remoteAudio').srcObject=null;
-  var rv=$('remoteVideo');rv.srcObject=null;rv.classList.remove('on');
-  var lv=$('localVideo');lv.srcObject=null;lv.classList.remove('on');
+  var rv=$('remoteVideo');rv.srcObject=null;rv.classList.remove('on','screen');
+  var lv=$('localVideo');lv.srcObject=null;lv.classList.remove('on','screen');
   callMinimizedToPip=false;updateMiniCallBar();
   var ov=$('callOverlay');ov.classList.remove('on','ringing','minimized');
   if(wasConnected){toast('انتهت المكالمة ('+arDigits(fmtDur(dur))+')','ok',{icon:'phone'});if(soundOn())tone(392,0,0.18,0.06)}
