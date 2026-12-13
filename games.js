@@ -225,7 +225,26 @@
     '.mem-card:active{transform:scale(.95)}',
     '.mem-card.open{background:var(--surface);color:var(--ink);border-color:var(--accent);transform:rotateY(0deg)}',
     '.mem-card.matched{background:var(--ok-soft);color:var(--ok);border-color:var(--ok);cursor:default;opacity:.92}',
-    '.mem-card .mem-q{font-size:calc(20px*var(--fs));opacity:.85;font-weight:800}'
+    '.mem-card .mem-q{font-size:calc(20px*var(--fs));opacity:.85;font-weight:800}',
+    '.mc-open{margin-bottom:10px}',
+    '.mc-tabs{justify-content:center;margin:2px auto 10px}',
+    '.mc-body{max-height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}',
+    '.mc-sub{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}',
+    '.mc-sub .seg button{padding:5px 10px;min-height:30px;font-size:calc(13px*var(--fs))}',
+    '.mc-h{font-weight:800;margin:6px 2px 0;font-size:calc(15px*var(--fs))}',
+    '.mc-row{display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:14px;padding:8px 10px}',
+    '.mc-row.me{outline:2px solid var(--accent)}',
+    '.mc-rank{width:26px;text-align:center;font-weight:800;flex:0 0 auto}',
+    '.mc-av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:var(--surface)}',
+    '.mc-main{flex:1;min-width:0}',
+    '.mc-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.mc-meta{color:var(--sub);font-size:calc(12.5px*var(--fs))}',
+    '.mc-score{font-weight:800;font-size:calc(16px*var(--fs));flex:0 0 auto}',
+    '.mc-vs{display:flex;gap:6px;align-items:center;font-weight:800;flex:0 0 auto}',
+    '.mc-vs .w{color:var(--ok)} .mc-vs .l{color:var(--err)}',
+    '.mc-tag{font-size:calc(12px*var(--fs));padding:2px 8px;border-radius:999px;font-weight:700;flex:0 0 auto}',
+    '.mc-tag.w{background:var(--ok-soft);color:var(--ok)} .mc-tag.l{background:var(--surface);color:var(--sub)}',
+    '.mc-empty{text-align:center;color:var(--sub);padding:14px 6px;line-height:1.7}'
   ].join('\n');
 
   var styleEl = document.createElement('style');
@@ -238,6 +257,7 @@
     + '  <div class="modal-card" role="dialog" aria-modal="true" aria-label="المتجر">'
     + '    <div class="modal-hdr"><h3>المتجر</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'gamesModal\')" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
     + '    <div id="gmStepStore">'
+    + '      <button type="button" class="m-btn tonal full mc-open" onclick="openMyChallenges()">🏆 تحدياتي وترتيبك بين أصحابك</button>'
     + '      <div id="storeGamesSection">'
     + '        <div class="field-hint">اضغط على أي لعبة لبدء اللعب مباشرة:</div>'
     + '        <div id="storeGamesList" class="store-list"></div>'
@@ -273,6 +293,14 @@
     + '      <button type="button" class="m-btn lg full hidden" id="btnStartMultiFriendGame" onclick="confirmMultiFriendInvite()">بدء وإرسال الدعوات</button>'
     + '      <button type="button" class="m-btn success full" onclick="shareGameChallenge()">صاحبك مو هنا؟ أرسل له رابط تحدي 🔗</button>'
     + '      <button type="button" class="m-btn ghost full" onclick="showGamesStep(\'modes\')">رجوع</button>'
+    + '    </div>'
+    + '    <div id="gmStepMine" class="hidden">'
+    + '      <div class="seg mc-tabs" id="mcTabs">'
+    + '        <button type="button" data-tab="friends" class="on" onclick="mcSetTab(\'friends\')">ضد أصحابي</button>'
+    + '        <button type="button" data-tab="bb" onclick="mcSetTab(\'bb\')">بلوك بلاست 🧱</button>'
+    + '      </div>'
+    + '      <div id="mcBody" class="mc-body"></div>'
+    + '      <button type="button" class="m-btn ghost full" onclick="showGamesStep(\'store\')">رجوع إلى المتجر</button>'
     + '    </div>'
     + '    <div id="gmStepRinging" class="hidden center-txt">'
     + '      <div class="modal-ic ring"><i data-ic="bell"></i></div>'
@@ -620,6 +648,7 @@ function showGamesStep(step){
   $('gmStepBotLevel').classList.toggle('hidden', step !== 'bot');
   $('gmStepFriends').classList.toggle('hidden', step !== 'friends');
   $('gmStepRinging').classList.toggle('hidden', step !== 'ringing');
+  if($('gmStepMine')) $('gmStepMine').classList.toggle('hidden', step !== 'mine');
 }
 
 function selectGameOption(gType){
@@ -3890,6 +3919,7 @@ function bbFinishTwoMinChallenge(){
     ? ('انتهى الوقت! تعادل بـ ' + arDigits(bestVal) + ' نقطة 🤝')
     : (iWon ? ('انتهى الوقت! مبروك فزت بالمركز الأول (' + arDigits(bbScore) + ' نقطة) 🎉') : ('انتهى الوقت! فاز ' + (winnerObj ? winnerObj.name : 'الخصم') + ' (' + arDigits(bestVal) + ' نقطة)'));
   if($('bbStatus')) $('bbStatus').textContent = msg;
+  bbSaveChallengeToServer();
   if(iWon && bbMode === 'friend') recordStoreGameWin('blockblast', true, gmOpponentFrom(bbPlayers));
   if(iWon && bbMode === 'friend') bbNoteChallengeWin();
   renderBlockBlastUI();
@@ -4344,6 +4374,7 @@ function bbCommitPlace(slotIdx, r0, c0){
       bbOver = true;
       var dayBestBefore = bbDaily ? bbGetDailyBest() : 0;
       bbNoteGameOver();
+      bbSaveScoreToServer();
       if($('bbStatus')){
         $('bbStatus').textContent = bbDaily
           ? ('انتهى تحدي اليوم! نتيجتك ' + arDigits(bbScore) + (bbScore > dayBestBefore ? ' (أفضل نتيجة لك اليوم 🎉)' : (' وأفضل نتيجة لك اليوم ' + arDigits(dayBestBefore))))
@@ -4705,4 +4736,160 @@ function exitMemoryGame(){
   cleanupMemChannel();
   memOver = true;
   hideModal('memoryPlayModal');
+}
+
+/* ---------- «تحدياتي»: your results against friends in every game + Block Blast board ---------- */
+var mcTab = 'friends', mcBbKind = 'solo', mcBbPeriod = 'day', mcLoadSeq = 0;
+
+function mcCanUseServer(){
+  return !!(me && !isGuestMode && typeof db !== 'undefined' && db && db.rpc);
+}
+/* Block Blast solo / daily game over: keep your best of the day on the server for the board */
+function bbSaveScoreToServer(){
+  if(!mcCanUseServer() || bbMode === 'friend' || !(bbScore > 0)) return;
+  try{ db.rpc('submit_bb_score', { p_kind: bbDaily ? 'daily' : 'solo', p_score: bbScore }).then(function(){}, function(){}); }catch(e){}
+}
+/* End of a 2-minute friend challenge: each phone saves its own score */
+function bbSaveChallengeToServer(){
+  if(!mcCanUseServer() || bbMode !== 'friend' || !bbSessionId) return;
+  var roster = (bbPlayers || []).filter(function(p){ return p && !p.isBot && p.code; })
+    .slice(0, 4).map(function(p){ return { code: p.code, name: String(p.name || '').slice(0, 40) }; });
+  if(roster.length < 2) return;
+  try{ db.rpc('record_bb_challenge', { p_session: bbSessionId, p_roster: roster, p_score: bbScore }).then(function(){}, function(){}); }catch(e){}
+}
+
+function openMyChallenges(tab){
+  if(!$('gamesModal')) return;
+  if(!$('gamesModal').classList.contains('on')){ renderStoreGamesList(); showModal('gamesModal'); }
+  showGamesStep('mine');
+  mcSetTab(tab || mcTab);
+}
+function mcSetTab(tab){
+  mcTab = (tab === 'bb') ? 'bb' : 'friends';
+  document.querySelectorAll('#mcTabs button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === mcTab); });
+  if(mcTab === 'bb') mcRenderBb(); else mcRenderFriends();
+}
+function mcName(code, fallback){
+  if(me && code === me.code) return 'أنت';
+  return (typeof namesByCode !== 'undefined' && namesByCode[code]) || fallback || 'صديق';
+}
+function mcAvatar(code){
+  var u = '';
+  try{ u = (typeof getAvatar === 'function') ? getAvatar(code) : ''; }catch(e){}
+  return '<img class="mc-av" src="' + esc(u || '') + '" alt="">';
+}
+function mcAgo(ts){
+  var t = new Date(ts).getTime(); if(!t) return '';
+  var m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if(m < 2) return 'الحين';
+  if(m < 60) return 'قبل ' + arDigits(m) + ' دقيقة';
+  var h = Math.round(m / 60);
+  if(h < 24) return h === 1 ? 'قبل ساعة' : (h === 2 ? 'قبل ساعتين' : 'قبل ' + arDigits(h) + ' ساعات');
+  var d = Math.round(h / 24);
+  return d === 1 ? 'أمس' : (d === 2 ? 'قبل يومين' : 'قبل ' + arDigits(d) + ' أيام');
+}
+function mcGameLabel(id){
+  var info = (typeof GAME_WIN_INFO !== 'undefined') ? GAME_WIN_INFO[id] : null;
+  return info ? (info[0] + ' ' + info[1]) : gameTitleById(id);
+}
+function mcMsg(txt){ return '<div class="mc-empty">' + txt + '</div>'; }
+function mcSignedOutMsg(){ return mcMsg('سجّل دخولك بحسابك عشان تنحفظ نتايجك مع أصحابك 🏆'); }
+
+async function mcRenderFriends(){
+  var box = $('mcBody'); if(!box) return;
+  if(!mcCanUseServer()){ box.innerHTML = mcSignedOutMsg(); return; }
+  var seq = ++mcLoadSeq;
+  box.innerHTML = mcMsg('لحظة…');
+  var r1, r2;
+  try{
+    var res = await Promise.all([db.rpc('get_my_rivals'), db.rpc('get_my_matches', { p_limit: 30 })]);
+    r1 = res[0]; r2 = res[1];
+  }catch(e){ r1 = { error: e }; }
+  if(seq !== mcLoadSeq || mcTab !== 'friends') return;
+  if(!r1 || r1.error || !r2 || r2.error){ box.innerHTML = mcMsg('ما قدرت أجيب النتايج الحين. جرّب بعد شوي.'); return; }
+  var rivals = r1.data || [], matches = r2.data || [];
+  if(!rivals.length){
+    box.innerHTML = mcMsg('ما لعبت مع أصحابك للحين.<br>اختر لعبة واضغط «اللعب مع الأصدقاء»، وكل فوز وخسارة بتنحفظ هني 🎮');
+    return;
+  }
+  var h = '<div class="mc-h">🤜🤛 النتيجة مع كل صاحب</div>';
+  h += rivals.map(function(x){
+    var nm = mcName(x.other_code);
+    var lead = x.my_wins > x.their_wins ? 'النتيجة لصالحك 💪' : (x.my_wins < x.their_wins ? ('النتيجة لصالح ' + esc(nm)) : 'تعادل');
+    return '<div class="mc-row">' + mcAvatar(x.other_code)
+      + '<div class="mc-main"><div class="mc-name">' + esc(nm) + '</div><div class="mc-meta">' + lead + ' · آخر لعبة ' + esc(mcAgo(x.last_at)) + '</div></div>'
+      + '<div class="mc-vs"><span class="w">' + arDigits(x.my_wins) + '</span><span>-</span><span class="l">' + arDigits(x.their_wins) + '</span></div>'
+      + '</div>';
+  }).join('');
+  if(matches.length){
+    h += '<div class="mc-h">🕘 آخر المباريات</div>';
+    h += matches.slice(0, 15).map(function(m){
+      return '<div class="mc-row">' + mcAvatar(m.other_code)
+        + '<div class="mc-main"><div class="mc-name">' + esc(mcGameLabel(m.game)) + ' ضد ' + esc(mcName(m.other_code)) + '</div><div class="mc-meta">' + esc(mcAgo(m.at)) + '</div></div>'
+        + (m.won ? '<span class="mc-tag w">فزت</span>' : '<span class="mc-tag l">خسرت</span>')
+        + '</div>';
+    }).join('');
+  }
+  box.innerHTML = h;
+}
+
+function mcSetBb(kind, period){
+  if(kind) mcBbKind = kind;
+  if(period) mcBbPeriod = period;
+  mcRenderBb();
+}
+async function mcRenderBb(){
+  var box = $('mcBody'); if(!box) return;
+  if(!mcCanUseServer()){ box.innerHTML = mcSignedOutMsg(); return; }
+  var seq = ++mcLoadSeq;
+  var segBtn = function(fn, val, cur, label){
+    return '<button type="button" class="' + (val === cur ? 'on' : '') + '" onclick="' + fn + '">' + label + '</button>';
+  };
+  var head = '<div class="mc-sub">'
+    + '<div class="seg">' + segBtn("mcSetBb('solo')", 'solo', mcBbKind, 'اللعب الفردي') + segBtn("mcSetBb('daily')", 'daily', mcBbKind, 'تحدي اليوم') + '</div>'
+    + '<div class="seg">' + segBtn("mcSetBb(null,'day')", 'day', mcBbPeriod, 'اليوم') + segBtn("mcSetBb(null,'week')", 'week', mcBbPeriod, 'هالأسبوع') + '</div>'
+    + '</div>';
+  box.innerHTML = head + mcMsg('لحظة…');
+  var r1, r2;
+  try{
+    var res = await Promise.all([
+      db.rpc('get_bb_leaderboard', { p_kind: mcBbKind, p_period: mcBbPeriod }),
+      db.rpc('get_my_bb_challenges', { p_limit: 10 })
+    ]);
+    r1 = res[0]; r2 = res[1];
+  }catch(e){ r1 = { error: e }; }
+  if(seq !== mcLoadSeq || mcTab !== 'bb') return;
+  if(!r1 || r1.error || !r2 || r2.error){ box.innerHTML = head + mcMsg('ما قدرت أجيب الترتيب الحين. جرّب بعد شوي.'); return; }
+  var board = r1.data || [], chs = r2.data || [];
+  var medal = ['🥇', '🥈', '🥉'];
+  var h = head + '<div class="mc-h">🏆 ترتيبك بين أصحابك ' + (mcBbPeriod === 'week' ? 'هالأسبوع' : 'اليوم') + '</div>';
+  if(!board.length){
+    h += mcMsg('محد لعب ' + (mcBbKind === 'daily' ? 'تحدي اليوم' : 'بلوك بلاست') + (mcBbPeriod === 'week' ? ' هالأسبوع' : ' اليوم') + ' للحين. كن أول من يلعب 🧱');
+  }else{
+    h += board.map(function(x, i){
+      return '<div class="mc-row' + (x.is_me ? ' me' : '') + '"><span class="mc-rank">' + (medal[i] || arDigits(i + 1)) + '</span>' + mcAvatar(x.code)
+        + '<div class="mc-main"><div class="mc-name">' + esc(mcName(x.code)) + '</div></div>'
+        + '<span class="mc-score">' + arDigits(x.score) + '</span></div>';
+    }).join('');
+    if(board.length === 1 && board[0].is_me) h += mcMsg('ادعُ أصحابك يلعبون ويطلعون في الترتيب معك 💪');
+  }
+  if(chs.length){
+    h += '<div class="mc-h">⏱️ آخر تحدياتك (دقيقتين)</div>';
+    h += chs.map(function(c){
+      var scores = c.scores || {}, roster = Array.isArray(c.roster) ? c.roster : [];
+      var rows = roster.map(function(p){ return { code: p.code, name: p.name, sc: scores[p.code] }; });
+      rows.sort(function(a, b){ return (b.sc == null ? -1 : b.sc) - (a.sc == null ? -1 : a.sc); });
+      var top = rows.length && rows[0].sc != null ? rows[0].sc : null;
+      var tie = top != null && rows.filter(function(r){ return r.sc === top; }).length > 1;
+      var myWin = !tie && me && rows.length && rows[0].code === me.code;
+      var line = rows.map(function(r){
+        return esc(mcName(r.code, r.name)) + ' ' + (r.sc == null ? '…' : arDigits(r.sc));
+      }).join(' · ');
+      return '<div class="mc-row"><div class="mc-main"><div class="mc-name">' + line + '</div><div class="mc-meta">' + esc(mcAgo(c.at)) + '</div></div>'
+        + (tie ? '<span class="mc-tag l">تعادل</span>' : (myWin ? '<span class="mc-tag w">فزت</span>' : '<span class="mc-tag l">خسرت</span>'))
+        + '</div>';
+    }).join('');
+    h += '<div class="mc-meta" style="text-align:center">«…» يعني اللاعب ما حفظ نتيجته (ممكن ما عنده آخر تحديث).</div>';
+  }
+  box.innerHTML = h;
 }
