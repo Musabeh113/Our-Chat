@@ -1108,3 +1108,12 @@ html.app-locked body{overflow:hidden}
 .tfa-ic{font-size:44px;text-align:center;margin:4px 0 2px}
 #pg-tfa .look-hint{margin:6px 2px}
 .look-hint.warn{color:var(--danger,#d33);font-weight:600}
+/* Locked photos and videos while they open on this phone */
+.e2m-wait .img-open img{display:block;width:min(240px,62vw);height:180px;object-fit:cover;background:var(--surface-2,rgba(127,127,127,.15));border-radius:14px}
+.e2m-wait .img-open{position:relative}
+.e2m-wait .img-open::after{content:'🔒';position:absolute;inset:0;display:grid;place-items:center;font-size:28px;opacity:.55;animation:e2mPulse 1.4s ease-in-out infinite}
+.e2m-bad .img-open::after{content:'🔒 ↻';animation:none;opacity:.8}
+@keyframes e2mPulse{50%{opacity:.25}}
+.e2m-video{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:min(260px,64vw);height:160px;border:0;border-radius:14px;background:#111;color:#fff;font:inherit;font-size:calc(13px*var(--fs));cursor:pointer}
+.e2m-video svg{width:34px;height:34px}
+.e2m-video.busy{opacity:.6;cursor:progress}
