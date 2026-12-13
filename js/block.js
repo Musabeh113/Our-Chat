@@ -89,6 +89,7 @@ function openChatMenu(){
   var tb=$('timerBtn');
   if(tb&&tb.dataset.ok){var ts=(typeof chatTimerSec==='object'&&chatTimerSec[chatId])||0;opt('⏳','الرسائل المختفية',ts?('تختفي بعد '+timerLabel(ts)):'مطفية','openTimerPicker()')}
   if(typeof E2E==='object'&&E2E.mode&&E2E.mode(chatId)==='e2e')opt('🔒','التشفير ورقم الأمان','الرسائل هنا مشفرة','openE2EInfo()');
+  opt('🧹','مسح المحادثة','من هذا الجهاز عندك فقط','clearChatHistory()');
   var ga=$('grpAddBtn');
   if(activeIsGroup&&ga&&!ga.classList.contains('hidden'))opt('👥','أعضاء المجموعة','','openGrpMembersModal()');
   else if(!activeIsGroup&&activeFCode)opt('👤','الملف الشخصي','والحظر من هنا','openFriendModal('+jsq(activeFCode)+')');
@@ -96,6 +97,41 @@ function openChatMenu(){
   $('chatMenuOpts').innerHTML=opts.join('');
   showModal('chatMenuModal');
   setTimeout(function(){var b=document.querySelector('#chatMenuOpts button');if(b)try{b.focus({preventScroll:true})}catch(e){}},90);
+}
+
+/* ---------- مسح المحادثة: عندك فقط، في هذا الجهاز ----------
+   نحفظ وقت آخر رسالة ظاهرة لحظة المسح، ونخفي كل ما قبله أو يساويه.
+   نأخذ الوقت من الخادم (وقت الرسالة) لا من ساعة الجهاز، حتى لا تختفي رسالة
+   جديدة لو كانت ساعة الجهاز متقدمة. الرسائل تبقى عند الطرف الآخر. */
+function _clrKey(){return 'ourchat_clears_'+(me&&me.user||'')}
+function getClears(){try{var o=JSON.parse(lsGet(_clrKey())||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+function chatClearedAt(chatId){if(!chatId)return null;var v=getClears()[chatId];return typeof v==='string'&&v&&!isNaN(new Date(v).getTime())?v:null}
+function isClearedRow(chatId,row){
+  if(!row||!row.created_at)return false;
+  var c=chatClearedAt(chatId||row.chat_id);if(!c)return false;
+  var t=new Date(row.created_at).getTime();
+  return !isNaN(t)&&t<=new Date(c).getTime();
+}
+function _newestShownTs(chatId){
+  var best=null,bt=-1;
+  function see(r){if(!r||!r.created_at||String(r.id).indexOf('tmp_')===0)return;var t=new Date(r.created_at).getTime();if(!isNaN(t)&&t>bt){bt=t;best=r.created_at}}
+  if(activeChat===chatId&&typeof msgRows==='object')Object.keys(msgRows).forEach(function(k){see(msgRows[k])});
+  if(typeof chatMeta==='object')see(chatMeta[chatId]);
+  return best;
+}
+async function clearChatHistory(){
+  if(!activeChat||!me||isGuestMode)return;
+  var chatId=activeChat;
+  if(!_newestShownTs(chatId)){toast('لا توجد رسائل لمسحها.','ok');return}
+  var ok=await uiConfirm('تمسح هذه المحادثة؟','ستختفي الرسائل من هذا الجهاز عندك فقط، وتبقى عند الطرف الآخر وفي أجهزتك الأخرى. لا يمكن إرجاعها هنا.','امسحها',true,'trash');
+  if(!ok||!me||chatId!==activeChat)return;
+  var ts=_newestShownTs(chatId);if(!ts)return;
+  var m=getClears();m[chatId]=ts;lsSet(_clrKey(),JSON.stringify(m));
+  if(typeof chatMeta==='object')delete chatMeta[chatId];
+  if(typeof unreadByChat==='object'&&unreadByChat[chatId]){delete unreadByChat[chatId];if(typeof updateNavUnreadBadge==='function')updateNavUnreadBadge()}
+  if(typeof loadMsgs==='function')await loadMsgs();
+  if(typeof renderChatSidebarSoon==='function')renderChatSidebarSoon();
+  toast('مُسحت المحادثة من هذا الجهاز.','ok');
 }
 
 /* ---------- الحظر ---------- */

@@ -308,7 +308,8 @@ async function loadMsgs(opts){
   if(!opts.soft){$('msgs').innerHTML='<div class="msgs-loading"><i></i><i></i><i></i><i></i></div>';msgRows={};lastRow=null}
   markChatAsRead(curChat);
   var r;
-  try{r=await db.from('messages').select('*').eq('chat_id',curChat).order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
+  var ca=typeof chatClearedAt==='function'?chatClearedAt(curChat):null;
+  try{var q=db.from('messages').select('*').eq('chat_id',curChat);if(ca)q=q.gt('created_at',ca);r=await q.order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
   if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
   if(curChat!==activeChat||seq!==loadSeq)return;
   if(r.error){
@@ -331,7 +332,8 @@ async function loadOlderMsgs(btn){
   var curChat=activeChat;
   setBusy(btn,true,'لحظة…');
   var r;
-  try{r=await db.from('messages').select('*').eq('chat_id',curChat).lt('created_at',oldestLoadedTs).order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
+  var ca=typeof chatClearedAt==='function'?chatClearedAt(curChat):null;
+  try{var q=db.from('messages').select('*').eq('chat_id',curChat).lt('created_at',oldestLoadedTs);if(ca)q=q.gt('created_at',ca);r=await q.order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
   if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
   setBusy(btn,false);
   if(curChat!==activeChat)return;

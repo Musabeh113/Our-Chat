@@ -267,6 +267,7 @@ function markChatAsRead(chatId){
 }
 function setChatMeta(chatId,row){
   if(!chatId||!row||String(row.id).indexOf('tmp_')===0)return;
+  if(typeof isClearedRow==='function'&&isClearedRow(chatId,row))return;
   var cur=chatMeta[chatId];
   if(!cur||new Date(row.created_at).getTime()>=new Date(cur.created_at).getTime())chatMeta[chatId]=row;
 }
@@ -280,6 +281,7 @@ async function loadChatMeta(){
       if(r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
       if(r.data){
         r.data.forEach(function(m){
+          if(typeof isClearedRow==='function'&&isClearedRow(m.chat_id,m))return;
           setChatMeta(m.chat_id,m);
           if(m.from_user!==me.user&&isUnreadMsg(m))unread[m.chat_id]=(unread[m.chat_id]||0)+1;
         });
