@@ -205,7 +205,9 @@
   async function sendSecretaryReply(chatId, replyText){
     if(!chatId || !replyText) return;
     try{
-      var sealed = (typeof E2E !== 'undefined') ? await E2E.sealOrPlain(chatId, 'السكرتير الخاص', 'text', replyText) : replyText;
+      // Locked like any saved message. If this phone can't lock it (no key yet), nothing goes
+      // to the server; the reply only shows here.
+      var sealed = (typeof E2E !== 'undefined') ? await E2E.seal(chatId, 'السكرتير الخاص', 'text', replyText) : replyText;
       var ins = await db.from('messages').insert({
         chat_id: chatId,
         from_user: 'السكرتير الخاص',
@@ -313,8 +315,9 @@
 
     var sid = savedMessagesChatId();
     var userMsg = '⏰ المُذكّر: ' + note + '\nالتاريخ: ' + fmtDateAr(dateStr) + ' — الساعة: ' + timeStr + (isDaily ? ' (تذكير يومي)' : '');
-    await sendTextMessage(userMsg, sid);
-    setTimeout(function(){
+    var sent = await sendTextMessage(userMsg, sid);
+    // The reminder itself is kept on this phone either way; confirm in the chat once the note is saved.
+    if(sent) setTimeout(function(){
       sendSecretaryReply(sid, 'تمام ✓ تم ضبط المُذكّر بنجاح، وسأنبهك في الوقت المحدد.');
     }, 350);
   };
@@ -478,10 +481,11 @@
         var list = loadReminders();
         list.push(parsedRem);
         saveReminders(list);
-        sendTextMessage(trimmed, chatId);
-        setTimeout(function(){
-          sendSecretaryReply(chatId, 'تمام ✓ تم ضبط المُذكّر لتاريخ ' + fmtDateAr(parsedRem.dateStr) + ' الساعة ' + parsedRem.timeStr + '.');
-        }, 350);
+        sendTextMessage(trimmed, chatId).then(function(sent){
+          if(sent) setTimeout(function(){
+            sendSecretaryReply(chatId, 'تمام ✓ تم ضبط المُذكّر لتاريخ ' + fmtDateAr(parsedRem.dateStr) + ' الساعة ' + parsedRem.timeStr + '.');
+          }, 350);
+        });
         return true;
       }
       var hasSavePrefix = /^احفظ لي هذه الرسالة\s*:?\s*/.test(trimmed);
@@ -492,10 +496,12 @@
           toast('اكتب الرسالة التي تريد حفظها أولاً.', 'err');
           return true;
         }
-        sendTextMessage(cleanMsg, chatId);
-        setTimeout(function(){
-          sendSecretaryReply(chatId, 'تمام ✓ تم حفظ رسالتك بنجاح.');
-        }, 350);
+        // Say it's saved only once the note really went in.
+        sendTextMessage(cleanMsg, chatId).then(function(sent){
+          if(sent) setTimeout(function(){
+            sendSecretaryReply(chatId, 'تمام ✓ تم حفظ رسالتك بنجاح.');
+          }, 350);
+        });
         return true;
       }
     }

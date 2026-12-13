@@ -17,9 +17,9 @@ var E2E=(function(){
   var V='e2e1',ENC=new TextEncoder(),DEC=new TextDecoder();
   var S=(window.crypto&&window.crypto.subtle)||null;
   var PASS_ITER=600000,LINK_ITER=300000,LINK_MIN=9;
-  var acct=null,ring=null,state='off',serverPub=null,initP=null,lastCheck=0;
+  var acct=null,ring=null,state='off',serverPub=null,initP=null,lastCheck=0,gen=0;
   var pubs={},seen={},peer={},chatKeys={},plain={},chains={};
-  var backup={known:false,has:false,fp:null};
+  var backup={known:false,has:false,fp:null},backupP=null;
   var listeners=[];
 
   /* ---- bytes ---- */
@@ -35,6 +35,12 @@ var E2E=(function(){
   async function idbGet(k){if(memMode())return mem[k]||null;var d=await idb();return new Promise(function(res,rej){var t=d.transaction('ring','readonly').objectStore('ring').get(k);t.onsuccess=function(){res(t.result||null)};t.onerror=function(){rej(t.error)}})}
   async function idbPut(k,v){if(memMode()){mem[k]=v;return}var d=await idb();return new Promise(function(res,rej){var tx=d.transaction('ring','readwrite');tx.objectStore('ring').put(v,k);tx.oncomplete=function(){res()};tx.onerror=function(){rej(tx.error)}})}
   function saveRing(){return idbPut('ring_'+acct,ring).catch(function(){})}
+  // For a recovered key: it must really be kept on this phone before we say it worked.
+  async function saveRingStrict(){
+    try{await idbPut('ring_'+acct,ring);var back=await idbGet('ring_'+acct);if(!back||!back.keys||Object.keys(ring.keys).some(function(f){return !back.keys[f]}))throw 0}
+    catch(e){throw new Error('store_failed')}
+  }
+  function rev(){return b64u(rnd(9))}
   function lsObj(k){try{return JSON.parse(lsGet(k)||'{}')||{}}catch(e){return {}}}
   function savePubs(){lsSet('ourchat_e2e_pubs_'+acct,JSON.stringify(pubs))}
   function saveSeen(){lsSet('ourchat_e2e_seen_'+acct,JSON.stringify(seen))}
@@ -75,7 +81,12 @@ var E2E=(function(){
     var c=peer[code];
     if(c&&!fresh&&Date.now()-c.at<120000)return c;
     var r;try{r=await db.from('accounts').select('code,e2e_pub').eq('code',code).maybeSingle()}catch(e){r={error:e}}
-    if(r.error)return c||null;
+    if(r.error){
+      if(c)return c;
+      // Can't reach the server: fall back to the key we saw last time, never to "no key".
+      var lf=seen[code];if(lf&&pubs[lf])return {pub:pubs[lf],fp:lf,at:0,changed:false};
+      return {err:true};
+    }
     var pub=(r.data&&r.data.e2e_pub)||null,fp=pub?await fpOf(pub):null;
     var was=c;c={pub:pub,fp:fp,at:Date.now(),changed:!!(was&&was.changed&&was.fp===fp)};peer[code]=c;
     if(pub){
@@ -94,17 +105,21 @@ var E2E=(function(){
     return 'plain';
   }
   function lockedErr(){var e=new Error('e2e_locked');e.e2eLocked=true;return e}
+  function retryErr(){var e=new Error('e2e_peer_unknown');e.e2eRetry=true;return e}
 
   /* ---- lock / open one message ---- */
   async function seal(chatId,from,type,text){
     var p=peerOf(chatId);if(!p||!text)return text;
     if(initP)await initP.catch(function(){});
+    // Another phone may have started fresh a while ago; look before locking with an old key.
+    if(state==='ready'&&Date.now()-lastCheck>300000)await recheck().catch(function(){});
     if(state==='unsupported'||state==='off')return text;
     var otherPub,otherFp;
     if(p.self){if(state!=='ready'){if(state==='needs_key')throw lockedErr();return text}otherFp=ring.cur;otherPub=ring.keys[ring.cur].pub}
     else{
       var pe=await ensurePeer(p.code);
-      if(!pe||!pe.pub)return text;
+      if(!pe||pe.err)throw retryErr();
+      if(!pe.pub)return text;
       if(state!=='ready'){if(state==='needs_key')throw lockedErr();return text}
       otherFp=pe.fp;otherPub=pe.pub;
     }
@@ -113,15 +128,19 @@ var E2E=(function(){
     var buf=new Uint8Array(12+ct.length);buf.set(iv);buf.set(ct,12);
     return V+'.'+myFp+'.'+otherFp+'.'+b64u(buf);
   }
-  // Never throws: for app-made messages (the secretary) that can go unlocked if they must.
-  async function sealOrPlain(chatId,from,type,text){try{return await seal(chatId,from,type,text)}catch(e){return text}}
-  function isLocked(t){return typeof t==='string'&&t.indexOf(V+'.')===0}
+  // The whole shape, so an old message that just starts with "e2e1." stays readable.
+  var LOCK_RE=/^e2e1\.[A-Za-z0-9_-]{11}\.[A-Za-z0-9_-]{11}\.[A-Za-z0-9_-]{38,}$/;
+  function isLocked(t){return typeof t==='string'&&LOCK_RE.test(t)}
+  // Words we already opened, kept only for exactly the same locked text in the same place.
+  function cacheHit(m,raw){var c=m.id!=null&&plain[m.id];return c&&c.r===raw&&c.c===m.chat_id&&c.f===m.from_user&&c.t===(m.msg_type||'text')?c.w:undefined}
+  function cachePut(m,raw,w){if(m.id!=null&&String(m.id).indexOf('tmp_')!==0)plain[m.id]={r:raw,c:m.chat_id,f:m.from_user,t:m.msg_type||'text',w:w}}
   async function openRow(m){
     if(!m)return m;
     if(m._e2eFail&&m._e2eRaw){m.text=m._e2eRaw}
     if(!isLocked(m.text))return m;
-    if(m.id!=null&&plain[m.id]!==undefined){m.text=plain[m.id];m._e2e=true;m._e2eFail=false;return m}
-    var raw=m.text,ok=false,txt='';
+    var raw=m.text,hit=cacheHit(m,raw);
+    if(hit!==undefined){m.text=hit;m._e2e=true;m._e2eFail=false;delete m._e2eRaw;return m}
+    var ok=false,txt='';
     try{
       var parts=raw.split('.');if(parts.length!==4)throw 0;
       if(initP)await initP.catch(function(){});
@@ -136,32 +155,37 @@ var E2E=(function(){
       txt=DEC.decode(pt);ok=true;
     }catch(e){}
     m._e2e=true;
-    if(ok){m.text=txt;m._e2eFail=false;delete m._e2eRaw;if(m.id!=null&&String(m.id).indexOf('tmp_')!==0)plain[m.id]=txt}
+    if(ok){m.text=txt;m._e2eFail=false;delete m._e2eRaw;cachePut(m,raw,txt)}
     else{m._e2eRaw=raw;m.text='';m._e2eFail=true}
     return m;
   }
   function openRows(rows){return Promise.all((rows||[]).map(openRow))}
-  // Keeps realtime messages in order while each one is opened.
-  function after(key,row,cb){
-    var c=(chains[key]||Promise.resolve()).then(function(){return openRow(row)}).then(function(){try{cb(row)}catch(e){console.error(e)}},function(){});
+  // Keeps realtime events (new, changed, deleted) in order while each message is opened.
+  function queue(key,fn){
+    var c=(chains[key]||Promise.resolve()).then(function(){try{return fn()}catch(e){console.error(e)}}).catch(function(e){console.error(e)});
     chains[key]=c;return c;
   }
+  function after(key,row,cb){return queue(key,function(){return openRow(row).then(function(){cb(row)})})}
   // After our own insert: the server hands back the locked text; show the words we typed.
-  function adopt(row,words){if(row&&isLocked(row.text)){row.text=words;row._e2e=true;if(row.id!=null)plain[row.id]=words}return row}
+  function adopt(row,words){if(row&&isLocked(row.text)){cachePut(row,row.text,words);row.text=words;row._e2e=true}return row}
 
   /* ---- start, per account ---- */
-  function reset(){acct=null;ring=null;state='off';serverPub=null;initP=null;pubs={};seen={};peer={};chatKeys={};plain={};chains={};backup={known:false,has:false,fp:null};lastCheck=0}
+  function reset(){gen++;acct=null;ring=null;state='off';serverPub=null;initP=null;pubs={};seen={};peer={};chatKeys={};plain={};chains={};backup={known:false,has:false,fp:null};backupP=null;lastCheck=0}
+  // Each async step checks it still belongs to the same signed-in account.
+  function stale(g){return g!==gen}
   function init(){
     if(!me||isGuestMode){if(acct)reset();return Promise.resolve()}
     if(acct===me.user&&initP)return initP;
     var keepRing=(acct===me.user)?ring:null;
     reset();acct=me.user;ring=keepRing;
+    var g=gen;
     var p=(async function(){
       if(!S||!(window.indexedDB||window.__E2E_MEM)||!window.TextEncoder){state='unsupported';return}
       pubs=lsObj('ourchat_e2e_pubs_'+acct);seen=lsObj('ourchat_e2e_seen_'+acct);
-      if(!ring){try{ring=await idbGet('ring_'+acct)}catch(e){ring=null}}
+      if(!ring){var got=null;try{got=await idbGet('ring_'+acct)}catch(e){got=null}if(stale(g))return;ring=got}
       if(!ring)ring={cur:null,keys:{},bk:null};
       var r;try{r=await db.from('accounts').select('e2e_pub').eq('code',me.code).maybeSingle()}catch(e){r={error:e}}
+      if(stale(g))return;
       if(r.error){
         // Offline: use the key already on this phone. Otherwise try again later.
         if(ring.cur&&ring.keys[ring.cur]){state='ready';lastCheck=0}else{state='off';initP=null}
@@ -169,42 +193,50 @@ var E2E=(function(){
       }
       serverPub=(r.data&&r.data.e2e_pub)||null;
       if(serverPub){
-        var sfp=await fpOf(serverPub);
-        if(!pubs[sfp]){pubs[sfp]=serverPub;savePubs()}
-        if(ring.keys[sfp]){ring.cur=sfp;state='ready';await saveRing()}
-        else{state='needs_key';loadBackupInfo()}
+        await useServerPub(g);if(stale(g))return;
       }else{
         if(!ring.cur||!ring.keys[ring.cur]){
-          var kp=await newKeyPair();ring.keys[kp.fp]={pub:kp.pub,priv:kp.priv};ring.cur=kp.fp;
+          var kp=await newKeyPair();if(stale(g))return;
+          ring.keys[kp.fp]={pub:kp.pub,priv:kp.priv};ring.cur=kp.fp;
           // Only publish a key this phone can keep (private mode may refuse storage).
-          try{await idbPut('ring_'+acct,ring);var back=await idbGet('ring_'+acct);if(!back||!back.keys[kp.fp])throw 0}catch(e){ring={cur:null,keys:{},bk:null};state='unsupported';return}
+          try{await idbPut('ring_'+acct,ring);var back=await idbGet('ring_'+acct);if(!back||!back.keys[kp.fp])throw 0}catch(e){if(stale(g))return;ring={cur:null,keys:{},bk:null};state='unsupported';return}
+          if(stale(g))return;
         }
-        var u;try{u=await db.rpc('set_e2e_pub',{p_pub:ring.keys[ring.cur].pub})}catch(e){u={error:e}}
-        if(u.error){state='off';initP=null;return}
-        serverPub=ring.keys[ring.cur].pub;state='ready';
-        if(!pubs[ring.cur]){pubs[ring.cur]=serverPub;savePubs()}
+        // Publish only if the account still has no key. If another phone got there first,
+        // its key wins and this phone asks to be linked.
+        var u;try{u=await db.rpc('init_e2e_pub',{p_pub:ring.keys[ring.cur].pub})}catch(e){u={error:e}}
+        if(stale(g))return;
+        if(u.error||!u.data){state='off';initP=null;return}
+        serverPub=u.data;
+        await useServerPub(g);if(stale(g))return;
       }
       lastCheck=Date.now();
-    })().catch(function(e){console.warn('e2e init',e);state=(ring&&ring.cur)?'ready':'off';if(state==='off')initP=null});
+    })().catch(function(e){if(stale(g))return;console.warn('e2e init',e);state=(ring&&ring.cur&&serverPub===(ring.keys[ring.cur]||{}).pub)?'ready':'off';if(state==='off')initP=null});
     initP=p;
-    p.then(changed);
+    p.then(function(){if(!stale(g))changed()});
     return p;
   }
+  // The account's published key decides: ready if this phone holds it, otherwise locked.
+  async function useServerPub(g){
+    var sfp=await fpOf(serverPub);if(stale(g))return;
+    if(!pubs[sfp]){pubs[sfp]=serverPub;savePubs()}
+    if(ring.keys[sfp]){ring.cur=sfp;state='ready';await saveRing()}
+    else{state='needs_key';loadBackupInfo()}
+  }
   // Another phone may have started fresh since; look again now and then.
-  async function recheck(){
+  async function recheck(force){
     if(!me||isGuestMode)return;
     if(!initP){await init();return}
     await initP;
-    if(Date.now()-lastCheck<60000||state==='unsupported')return;
-    lastCheck=Date.now();
+    if((!force&&Date.now()-lastCheck<60000)||state==='unsupported')return;
+    var g=gen;lastCheck=Date.now();
     var r;try{r=await db.from('accounts').select('e2e_pub').eq('code',me.code).maybeSingle()}catch(e){return}
-    if(r.error)return;
+    if(r.error||stale(g))return;
     var pub=(r.data&&r.data.e2e_pub)||null;
     if(!pub||pub===serverPub)return;
-    serverPub=pub;var fp=await fpOf(pub);
-    if(!pubs[fp]){pubs[fp]=pub;savePubs()}
-    var was=state;
-    if(ring.keys[fp]){ring.cur=fp;state='ready';await saveRing()}else{state='needs_key';loadBackupInfo()}
+    serverPub=pub;var was=state;
+    await useServerPub(g);if(stale(g))return;
+    chatKeys={};
     if(was!==state)changed();
   }
   function onChange(fn){listeners.push(fn)}
@@ -215,18 +247,18 @@ var E2E=(function(){
     var base=await S.importKey('raw',ENC.encode(secret),'PBKDF2',false,['deriveKey']);
     return S.deriveKey({name:'PBKDF2',salt:salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
   }
-  async function packBox(kind,key,salt,iter){
+  async function packBox(kind,key,salt,iter,r){
     var keys=[];
     for(var fp in ring.keys){var j=await S.exportKey('jwk',ring.keys[fp].priv);keys.push({fp:fp,pub:ring.keys[fp].pub,jwk:{kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d}})}
     var iv=rnd(12),body=ENC.encode(JSON.stringify({v:1,cur:ring.cur,keys:keys,pubs:pubs}));
     var ct=new Uint8Array(await S.encrypt({name:'AES-GCM',iv:iv,additionalData:ENC.encode('ourchat-keybox|'+kind)},key,body));
     var buf=new Uint8Array(12+ct.length);buf.set(iv);buf.set(ct,12);
-    return JSON.stringify({v:1,salt:b64u(salt),iter:iter,cf:ring.cur,ct:b64u(buf)});
+    return JSON.stringify({v:1,r:r,salt:b64u(salt),iter:iter,cf:ring.cur,ct:b64u(buf)});
   }
   async function openBox(str,kind,secret){
     var b=JSON.parse(str),salt=unb64u(b.salt),key=await boxKey(secret,salt,b.iter),buf=unb64u(b.ct);
     var pt=await S.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:ENC.encode('ourchat-keybox|'+kind)},key,buf.slice(12));
-    return {data:JSON.parse(DEC.decode(pt)),key:key,salt:salt,iter:b.iter};
+    return {data:JSON.parse(DEC.decode(pt)),key:key,salt:salt,iter:b.iter,rev:b.r||null};
   }
   async function absorb(data){
     var n=0;
@@ -240,47 +272,68 @@ var E2E=(function(){
     savePubs();
     return n;
   }
-  async function settle(){
-    var fp=serverPub?await fpOf(serverPub):null;
-    if(fp&&ring.keys[fp]){ring.cur=fp;state='ready'}
-    else if(!fp&&ring.cur){state='ready'}
-    else state='needs_key';
-    await saveRing();chatKeys={};changed();
+  // Only says it worked once the key is really kept on this phone.
+  async function settle(g){
+    if(stale(g))throw new Error('stale');
+    var fp=serverPub?await fpOf(serverPub):null,was=state,cur=ring.cur;
+    var next=(fp&&ring.keys[fp])?'ready':((!fp&&ring.cur)?'ready':'needs_key');
+    if(fp&&ring.keys[fp])ring.cur=fp;
+    try{await saveRingStrict()}catch(e){ring.cur=cur;state=was;throw e}
+    if(stale(g))throw new Error('stale');
+    state=next;chatKeys={};changed();
     return state==='ready';
   }
-  async function loadBackupInfo(){
-    var r;try{r=await db.from('e2e_keybox').select('box').eq('kind','backup').maybeSingle()}catch(e){r={error:e}}
-    if(r.error){backup.known=false;return backup}
-    backup.known=true;backup.has=!!(r.data&&r.data.box);backup.fp=null;
-    if(backup.has){try{backup.fp=JSON.parse(r.data.box).cf||null}catch(e){}}
-    changed();
-    return backup;
+  function loadBackupInfo(){
+    if(backupP)return backupP;
+    var g=gen;
+    backupP=(async function(){
+      var r;try{r=await db.from('e2e_keybox').select('box').eq('kind','backup').maybeSingle()}catch(e){r={error:e}}
+      if(stale(g))return backup;
+      if(r.error)return backup;
+      var nb={known:true,has:!!(r.data&&r.data.box),fp:null};
+      if(nb.has){try{nb.fp=JSON.parse(r.data.box).cf||null}catch(e){}}
+      var diff=nb.known!==backup.known||nb.has!==backup.has||nb.fp!==backup.fp;
+      backup=nb;if(diff)changed();
+      return backup;
+    })();
+    backupP.then(function(){if(!stale(g))backupP=null},function(){if(!stale(g))backupP=null});
+    return backupP;
   }
-  async function putBox(kind,box,exp){
-    return db.from('e2e_keybox').upsert({auth_id:me.auth_id,kind:kind,box:box,expires_at:exp||null},{onConflict:'auth_id,kind'});
+  // Through the server function: replaces a run-out link too, and with "expect" only
+  // overwrites the backup if it is still the one this phone saved.
+  async function putBox(kind,box,exp,expect){
+    return db.rpc('put_e2e_box',{p_kind:kind,p_box:box,p_expires:exp||null,p_expect:expect||null});
   }
   async function saveBackup(pass){
     if(state!=='ready')throw new Error('not_ready');
-    var salt=rnd(16),key=await boxKey(pass,salt,PASS_ITER),box=await packBox('backup',key,salt,PASS_ITER);
+    var r0=rev(),salt=rnd(16),key=await boxKey(pass,salt,PASS_ITER),box=await packBox('backup',key,salt,PASS_ITER,r0);
     var r=await putBox('backup',box);if(r.error)throw r.error;
-    ring.bk={key:key,salt:salt,iter:PASS_ITER};await saveRing();
+    ring.bk={key:key,salt:salt,iter:PASS_ITER,rev:r0};await saveRing();
     backup={known:true,has:true,fp:ring.cur};changed();
   }
-  // When a new key is made on a phone that knows the backup password, keep the backup current.
+  // When a new key is made on a phone that knows the backup password, keep the backup current,
+  // but never over a newer backup saved from another phone.
   async function refreshBackup(){
-    if(!ring||!ring.bk||!backup.has)return;
-    try{var box=await packBox('backup',ring.bk.key,ring.bk.salt,ring.bk.iter);var r=await putBox('backup',box);if(!r.error){backup.fp=ring.cur;changed()}}catch(e){}
+    if(!ring||!ring.bk||!ring.bk.rev||!backup.has)return;
+    try{
+      var r1=rev(),box=await packBox('backup',ring.bk.key,ring.bk.salt,ring.bk.iter,r1);
+      var r=await putBox('backup',box,null,ring.bk.rev);
+      if(!r.error&&r.data===true){ring.bk.rev=r1;await saveRing();backup.fp=ring.cur;changed()}
+      else if(!r.error){ring.bk=null;await saveRing()}
+    }catch(e){}
   }
   async function removeBackup(){
     var r=await db.from('e2e_keybox').delete().eq('kind','backup');if(r.error)throw r.error;
     ring.bk=null;await saveRing();backup={known:true,has:false,fp:null};changed();
   }
   async function restoreBackup(pass){
+    var g=gen;
     var r=await db.from('e2e_keybox').select('box').eq('kind','backup').maybeSingle();
     if(r.error)throw r.error;if(!r.data)throw new Error('no_backup');
     var o;try{o=await openBox(r.data.box,'backup',pass)}catch(e){throw new Error('bad_secret')}
-    await absorb(o.data);ring.bk={key:o.key,salt:o.salt,iter:o.iter};
-    return settle();
+    if(stale(g))throw new Error('stale');
+    await absorb(o.data);ring.bk={key:o.key,salt:o.salt,iter:o.iter,rev:o.rev};
+    return settle(g);
   }
   var LINK_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   function newLinkCode(){var b=rnd(10),s='';for(var i=0;i<10;i++)s+=LINK_ABC[b[i]%31];return s.slice(0,5)+'-'+s.slice(5)}
@@ -288,24 +341,30 @@ var E2E=(function(){
   async function makeLink(){
     if(state!=='ready')throw new Error('not_ready');
     var code=newLinkCode(),salt=rnd(16),key=await boxKey(cleanLink(code),salt,LINK_ITER);
-    var box=await packBox('link',key,salt,LINK_ITER),exp=new Date(Date.now()+LINK_MIN*60000).toISOString();
+    var box=await packBox('link',key,salt,LINK_ITER,rev()),exp=new Date(Date.now()+LINK_MIN*60000).toISOString();
     var r=await putBox('link',box,exp);if(r.error)throw r.error;
     return {code:code,until:Date.now()+LINK_MIN*60000};
   }
   async function useLink(code){
+    var g=gen;
     var r=await db.from('e2e_keybox').select('box').eq('kind','link').maybeSingle();
     if(r.error)throw r.error;if(!r.data)throw new Error('no_link');
     var o;try{o=await openBox(r.data.box,'link',cleanLink(code))}catch(e){throw new Error('bad_secret')}
+    if(stale(g))throw new Error('stale');
     await absorb(o.data);
-    try{await db.from('e2e_keybox').delete().eq('kind','link')}catch(e){}
-    return settle();
+    // Keep the key on this phone first; if that fails the code still works for another try.
+    var done=await settle(g);
+    // Then remove exactly this code (not a newer one the other phone may have made since).
+    if(o.rev)try{await db.rpc('drop_e2e_link',{p_rev:o.rev})}catch(e){}
+    return done;
   }
   async function startFresh(){
     if(!S)throw new Error('unsupported');
-    var kp=await newKeyPair();
+    var g=gen;
+    var kp=await newKeyPair();if(stale(g))throw new Error('stale');
     ring.keys[kp.fp]={pub:kp.pub,priv:kp.priv};
-    await idbPut('ring_'+acct,ring);
-    var u=await db.rpc('set_e2e_pub',{p_pub:kp.pub});if(u.error)throw u.error;
+    await idbPut('ring_'+acct,ring);if(stale(g))throw new Error('stale');
+    var u=await db.rpc('set_e2e_pub',{p_pub:kp.pub});if(u.error)throw u.error;if(stale(g))throw new Error('stale');
     ring.cur=kp.fp;serverPub=kp.pub;pubs[kp.fp]=kp.pub;savePubs();
     state='ready';await saveRing();chatKeys={};
     await refreshBackup();changed();
@@ -323,7 +382,7 @@ var E2E=(function(){
 
   return {init:init,recheck:recheck,reset:reset,onChange:onChange,
     state:function(){return state},mode:mode,peerOf:peerOf,ensurePeer:ensurePeer,
-    seal:seal,sealOrPlain:sealOrPlain,openRow:openRow,openRows:openRows,after:after,adopt:adopt,isLocked:isLocked,
+    seal:seal,openRow:openRow,openRows:openRows,after:after,queue:queue,adopt:adopt,isLocked:isLocked,
     backupInfo:function(){return backup},loadBackupInfo:loadBackupInfo,saveBackup:saveBackup,removeBackup:removeBackup,restoreBackup:restoreBackup,
     makeLink:makeLink,useLink:useLink,startFresh:startFresh,safetyNumber:safetyNumber,
     peerChanged:function(code){var c=peer[code];return !!(c&&c.changed)},
@@ -370,6 +429,7 @@ async function openE2EInfo(ev){
   var p=E2E.peerOf(activeChat),num=null;
   if(p&&p.code)num=await E2E.safetyNumber(p.code);
   var html='<p style="margin:0 0 8px">🔒 الرسائل المكتوبة تنقفل على جوالك قبل لا تطلع، وما تنفتح إلا على جوال اللي ترسل له. السيرفر يحفظها مقفولة، فما أحد يقدر يقراها، حتى صاحب التطبيق.</p>'
+    +(p&&p.code?'<p style="margin:0 0 8px">ولو تبي تتأكد إن المفتاح فعلاً مفتاح صاحبك وما أحد بينكم، قارنوا رقم الأمان تحت وانتم جنب بعض.</p>':'')
     +'<p style="margin:0 0 8px">الصور والفيديو والرسائل الصوتية ما زالت بدون تشفير، وتشفيرها جاي.</p>';
   if(num)html+='<p style="margin:0 0 4px">رقم الأمان بينكم:</p><div class="e2e-num noi18n" dir="ltr">'+esc(num)+'</div>'
     +'<p class="field-hint" style="margin:4px 0 0">لو تبي تتأكد، قارن هذا الرقم مع صاحبك وانتم جنب بعض. إذا نفس الرقم، ما أحد بينكم.</p>';
@@ -380,8 +440,9 @@ function e2eMaybeOfferBackup(){
   if(!me||E2E.state()!=='ready')return;
   var k='ourchat_e2e_offered_'+me.user;if(lsGet(k))return;
   E2E.loadBackupInfo().then(function(b){
-    if(!b.known||b.has||lsGet(k))return;
+    if(!b.known||lsGet(k))return;
     lsSet(k,'1');
+    if(b.has)return;
     setTimeout(async function(){
       if(document.querySelector('.modal-backdrop.on'))return;
       var ok=await uiDialog({title:'محادثاتك صارت مشفرة 🔒',
@@ -439,7 +500,7 @@ async function e2eAskRestore(){
   if(!v)return e2eAskRestore();
   toast('لحظة، نفتح مفتاحك…');
   try{var done=await E2E.restoreBackup(v);e2eAfterUnlock(done)}
-  catch(e){if(e&&e.message==='bad_secret'){toast('كلمة السر غلط.','err');return e2eAskRestore()}toast('ما قدرنا نفتحه الحين. جرب بعد شوي.','err')}
+  catch(e){if(e&&e.message==='bad_secret'){toast('كلمة السر غلط.','err');return e2eAskRestore()}if(e&&e.message==='store_failed'){toast('ما قدرنا نحفظ المفتاح على هذا الجهاز. إذا كنت في التصفح الخفي اطلع منه، وجرب مرة ثانية.','err');return}toast('ما قدرنا نفتحه الحين. جرب بعد شوي.','err')}
 }
 async function e2eAskLink(){
   var ok=await uiDialog({title:'رمز الربط',html:'<p style="margin:0 0 8px">في جهازك الثاني: حسابي ← الخيارات ← «ربط جهاز ثاني»، وبيطلع لك رمز.</p><label for="e2eLC">اكتب الرمز</label><input id="e2eLC" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="XXXXX-XXXXX">',okText:'افتح',cancelText:'رجوع',icon:'lock'});
@@ -450,6 +511,7 @@ async function e2eAskLink(){
   try{var done=await E2E.useLink(v);e2eAfterUnlock(done)}
   catch(e){
     if(e&&e.message==='bad_secret'){toast('الرمز غلط.','err');return e2eAskLink()}
+    if(e&&e.message==='store_failed'){toast('ما قدرنا نحفظ المفتاح على هذا الجهاز. إذا كنت في التصفح الخفي اطلع منه، وجرب مرة ثانية.','err');return}
     if(e&&e.message==='no_link'){toast('ما لقينا رمز شغال. اطلب رمز جديد من جهازك الثاني.','err');return}
     toast('ما قدرنا نفتحه الحين. جرب بعد شوي.','err');
   }

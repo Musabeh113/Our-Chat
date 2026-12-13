@@ -641,7 +641,7 @@ function listenMsgs(){
   msgSub=db.channel('msgs_'+chatId,{config:{broadcast:{self:false}}})
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgInsert(row)})})
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgUpdate(row)})})
-    .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){if(activeChat===chatId&&p.old&&p.old.id!=null&&msgRows[p.old.id])removeMsgEl(p.old.id)})
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){E2E.queue('c'+chatId,function(){if(activeChat===chatId&&p.old&&p.old.id!=null&&msgRows[p.old.id])removeMsgEl(p.old.id)})})
     .on('broadcast',{event:'typing'},function(p){if(activeChat===chatId)onTypingSignal(p.payload)})
     .subscribe();
 }
@@ -756,22 +756,23 @@ function send(){
 }
 async function sendTextMessage(v,chatId,storyUrl){
   chatId=chatId||activeChat;
-  if(!v||!chatId||!me)return;
+  if(!v||!chatId||!me)return false;
   var tmpId=newTmpId(),mType=storyUrl?'story_reply':'text';
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:v,msg_type:mType,delivered:false,created_at:new Date().toISOString(),_pending:true};
   if(storyUrl)row.attachment_url=storyUrl;
   pendingPayloads[tmpId]={kind:'text',text:v,chat:chatId,storyUrl:storyUrl||''};
   if(chatId===activeChat)appendMsg(row,true);
-  if(navigator.onLine===false){markFailed(tmpId,false);return}
+  if(navigator.onLine===false){markFailed(tmpId,false);return false}
   pingPresence();
   var ins,sealed;
-  try{sealed=await E2E.seal(chatId,me.user,mType,v)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,true);if(e&&e.e2eLocked)e2eLockedToast()}return}
+  try{sealed=await E2E.seal(chatId,me.user,mType,v)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return false}
   var insRow={chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType};
   if(storyUrl)insRow.attachment_url=storyUrl;
   try{ins=await db.from('messages').insert(insRow).select().single()}catch(e){ins={error:e}}
-  if(!pendingPayloads[tmpId])return;
-  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins);return}
+  if(!pendingPayloads[tmpId])return false;
+  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins);return false}
   resolvePending(tmpId,E2E.adopt(ins.data,v));
+  return true;
 }
 // The server refuses messages to someone who isn't your friend (anymore), and very long ones
 function sendBlockNote(r){
@@ -815,6 +816,10 @@ async function sendOneFile(file,chatId){
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:txtVal,msg_type:mType,attachment_url:localUrl||'#',created_at:new Date().toISOString(),_pending:true};
   pendingPayloads[tmpId]={kind:'file',file:file,chat:chatId,localUrl:localUrl};
   if(chatId===activeChat)appendMsg(row,true);
+  // Lock the file name first, so a phone without the key doesn't upload a file it can't send.
+  var sealed;
+  try{sealed=await E2E.seal(chatId,me.user,mType,txtVal)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return}
+  if(!pendingPayloads[tmpId])return;
   var upFile=isImg?await compressImage(file):file;
   var ext=(upFile.type==='image/jpeg')?'jpg':((String(file.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin');
   var path=chatId+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
@@ -824,8 +829,7 @@ async function sendOneFile(file,chatId){
   if(up.error){markFailed(tmpId);return}
   var url=db.storage.from('chat-media').getPublicUrl(path).data.publicUrl;
   pendingPayloads[tmpId].url=url;
-  var ins,sealed;
-  try{sealed=await E2E.seal(chatId,me.user,mType,txtVal)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,true);if(e&&e.e2eLocked)e2eLockedToast()}return}
+  var ins;
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType,attachment_url:url}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(ins.error||!ins.data){markFailed(tmpId);return}

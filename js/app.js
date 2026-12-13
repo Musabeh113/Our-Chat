@@ -13,6 +13,8 @@ async function enter(){
   me=r.data;myFriends=me.friends||[];
   try{var pv=await db.from('account_private').select('email').eq('auth_id',sess.user.id).maybeSingle();me.email=(pv.data&&pv.data.email)||''}catch(e){}
   lsSet('last_user',me.user);
+  // Start the encryption key now, so the first chat list can already open locked messages.
+  if(typeof E2E!=='undefined')E2E.init();
   ensureReadBaseline();
   rememberAccount(me);
   if(me.avatar_url)avatarsByCode[me.code]=me.avatar_url;
@@ -715,6 +717,8 @@ function setupNetworkWatch(){
 }
 async function resyncAfterGap(){
   if(!me||!db)return;
+  // A key may have changed on another phone while this one was away.
+  if(!isGuestMode&&typeof E2E!=='undefined')await E2E.recheck(true).catch(function(){});
   retryFailedSends();
   if(activeChat)loadMsgs({soft:true});
   if(isGuestMode)return;

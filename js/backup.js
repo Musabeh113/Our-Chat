@@ -122,6 +122,15 @@ async function doDriveBackup(btn){
   try{
     await getDriveToken();
     var rows=await collectBackupMessages();
+    // A phone without the encryption key would save blanks over a good copy: stop instead.
+    if(rows.some(function(m){return m._e2eFail})){var le=new Error('e2e_locked');le.e2eLocked=true;throw le}
+    // The copy in Drive is readable (not locked). Say so once, before the first copy with locked chats.
+    var hasE2E=rows.some(function(m){return m._e2e});
+    if(hasE2E&&!lsGet('ourchat_e2e_drive_ok_'+me.user)){
+      var go=await uiConfirm('نسخة درايف مو مشفرة','رسائلك المشفرة بتنحفظ في درايف مفتوحة، يعني أي أحد يدخل حساب جوجل حقك يقدر يقراها. تكمل؟','احفظها',false,'lock');
+      if(!go)return;
+      lsSet('ourchat_e2e_drive_ok_'+me.user,'1');
+    }
     var f=buildBackupFiles(rows);
     var folder=await driveFindOrCreateFolder();
     var base='محادثاتي '+me.code;
@@ -132,7 +141,8 @@ async function doDriveBackup(btn){
     toast('انحفظت نسخة من رسايلك ('+arDigits(f.count)+') في جوجل درايف ✓','ok',{action:'افتح درايف',onAction:function(){window.open('https://drive.google.com/drive/folders/'+encodeURIComponent(folder),'_blank','noopener')}});
   }catch(e){
     var m=String(e&&e.message||'');
-    if(/popup_closed|access_denied|not_granted/.test(m))toast('ما انحفظت النسخة لأنك ما سمحت لدرايف','err');
+    if(e&&e.e2eLocked)toast('ما حفظنا النسخة، لأن فيه رسائل مشفرة مقفولة على هذا الجهاز وبتنحفظ فاضية. افتحها أول وجرّب مرة ثانية.','err',{action:'افتحها',onAction:openE2ESetup});
+    else if(/popup_closed|access_denied|not_granted/.test(m))toast('ما انحفظت النسخة لأنك ما سمحت لدرايف','err');
     else if(/popup_failed|popup/.test(m))toast('المتصفح منع نافذة جوجل، اضغط الزر مرة ثانية','err');
     else if(e&&e.status===403)toast('جوجل درايف مو مفعّل للتطبيق بعد، جرّب بعدين','err');
     else toast('ما قدرت أحفظ النسخة، تأكد من النت وجرّب مرة ثانية','err');
