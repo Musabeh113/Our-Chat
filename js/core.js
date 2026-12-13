@@ -964,6 +964,7 @@ async function doResetPassword(btn){
     var targetU=res.username||resetTargetUser;resetTargetUser='';resetVerifiedCode='';
     var si=await signInWithAuthEmail(res.email,p1);
     toast('تم تغيير كلمة المرور ✓','ok');
+    if(res.tfa_cleared)toast('أُلغيت كلمة المرور الإضافية وخرجت أجهزتك الأخرى. تستطيع تفعيلها من جديد من «🔐 الأمان».','ok',{ms:7000});
     if(!si.ok){showAuth();pg('login');$('i-lu').value=targetU;return}
     lsDel('fu');
     enter();

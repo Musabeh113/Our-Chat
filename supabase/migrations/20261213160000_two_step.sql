@@ -226,3 +226,19 @@ grant execute on function public.tfa_status(), public.tfa_verify(text), public.t
   public.tfa_reset_request(), public.tfa_reset_cancel(), public.tfa_reset_finish() to authenticated;
 -- tfa_ok و tfa_uid تُستعملان داخل شروط الجداول، فيجب أن يقدر الجميع على تشغيلهما
 grant execute on function public.tfa_ok(), public.tfa_uid(), public._jwt_sid() to anon, authenticated;
+
+-- استرجاع كلمة المرور بالإيميل (من دالة الخادم فقط): يلغي كلمة المرور الإضافية ويُخرج كل الأجهزة،
+-- حتى لا يستطيع من عرف كلمة المرور الأولى أن يقفل صاحب الحساب خارج حسابه.
+create or replace function public.tfa_admin_email_reset(p_uid uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare had boolean;
+begin
+  if p_uid is null then return false; end if;
+  delete from public.account_tfa where auth_id = p_uid;
+  had := found;
+  delete from public.tfa_sessions where auth_id = p_uid;
+  delete from auth.sessions where user_id = p_uid;
+  return had;
+end $$;
+revoke all on function public.tfa_admin_email_reset(uuid) from public, anon, authenticated;
+grant execute on function public.tfa_admin_email_reset(uuid) to service_role;

@@ -437,16 +437,21 @@ async function resetConfirm(b: Body): Promise<Response> {
   const acc = await accountRow(username);
   if (!acc) return fail("not_found");
   let email: string;
+  let tfaCleared = false;
   if (acc.auth_id) {
     const upd = await admin.auth.admin.updateUserById(acc.auth_id, { password });
     if (upd.error || !upd.data.user) throw upd.error || new Error("update_failed");
     email = upd.data.user.email!;
     await admin.from("account_private").update({ fail_count: 0, fail_at: null }).eq("user", username);
+    // The email code proves the owner: drop the extra password and sign out every device.
+    const tr = await admin.rpc("tfa_admin_email_reset", { p_uid: acc.auth_id });
+    if (tr.error) console.error("tfa_admin_email_reset", tr.error.message);
+    else tfaCleared = tr.data === true;
   } else {
     email = await linkLegacyAccount(username, password);
   }
   await admin.from("reset_codes").delete().eq("username", username);
-  return ok({ email, username });
+  return ok({ email, username, tfa_cleared: tfaCleared });
 }
 
 Deno.serve(async (req) => {
