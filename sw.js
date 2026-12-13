@@ -1,12 +1,15 @@
 /* Our chat Service Worker — Network-First for App Shell + Push Notifications */
 var CACHE_NAME = 'ourchat-shell-2026-12-13-v37';
-var CORE_ASSETS = ['./', './index.html', './manifest.json', './secretary.js', './theme.js', './games.js', './css/app.css', './js/core.js', './js/app.js', './js/chat.js', './js/timer.js', './js/family.js', './js/groups.js', './js/calls.js', './js/i18n.js', './js/i18n-en.js', './js/stories.js', './js/backup.js', './js/speed.js', './js/wallpaper.js', './js/qrart.js', './js/vendor/qrcode.js', './js/chess-engine.js', './js/prayer.js', './icons/icon-192.png'];
+var CORE_ASSETS = ['./', './index.html', './manifest.json', './secretary.js', './theme.js', './games.js', './css/app.css', './js/core.js', './js/app.js', './js/chat.js', './js/timer.js', './js/family.js', './js/groups.js', './js/calls.js', './js/i18n.js', './js/stories.js', './js/backup.js', './js/speed.js', './js/wallpaper.js', './js/qrart.js', './js/vendor/qrcode.js', './js/chess-engine.js', './js/prayer.js', './icons/icon-192.png'];
 
 self.addEventListener('install', function(event) {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(function(cache) {
-      return cache.addAll(CORE_ASSETS).catch(function() {});
+      /* The English file is stored on its own, so if it fails the rest of the app still works offline */
+      return cache.addAll(CORE_ASSETS).catch(function() {}).then(function() {
+        return cache.add('./js/i18n-en.js').catch(function() {});
+      });
     })
   );
 });

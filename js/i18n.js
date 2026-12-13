@@ -171,11 +171,25 @@ function applyAppLanguage(lang, silent){
     toast(t.langChanged, 'ok');
   }
   /* Every screen is drawn again in the new language. Not in the middle of a call. */
-  if(!silent && code!==UI_LANG){
-    var inCall=(typeof pc!=='undefined'&&pc)||(typeof activeCallRoomId!=='undefined'&&activeCallRoomId);
-    if(!inCall)setTimeout(function(){location.reload()},700);
-    else UI_LANG=code;
+  if(!silent){
+    if(i18nBusy())UI_LANG=code;
+    i18nReloadSoon();
   }
+}
+/* The page language is what the page was drawn with. A new choice reloads the page,
+   but never while a call is ringing, being set up or running: it waits for the call to end. */
+var i18nPageLang=(typeof UI_LANG!=='undefined')?UI_LANG:'ar',i18nReloadTimer=null;
+function i18nBusy(){
+  var ov=document.getElementById('callOverlay');
+  return !!((typeof pc!=='undefined'&&pc)||(typeof activeCallRoomId!=='undefined'&&activeCallRoomId)||(ov&&ov.classList.contains('on')));
+}
+function i18nReloadSoon(){
+  if(i18nReloadTimer)return;
+  i18nReloadTimer=setTimeout(function tick(){
+    if(getAppLang()===i18nPageLang){i18nReloadTimer=null;return}
+    if(i18nBusy()){i18nReloadTimer=setTimeout(tick,2000);return}
+    location.reload();
+  },700);
 }
 function i18nLoadEnglish(){
   if(i18nOn)return;

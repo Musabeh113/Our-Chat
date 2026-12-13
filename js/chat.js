@@ -244,7 +244,8 @@ function updateActiveChatStatus(){
     if(g&&isCallCode(g.code))el.textContent=inRoomCall?'المكالمة شغالة':'اضغط (اتصال) لكي تدخل';
     else if(g){
       var names=(g.members||[]).map(function(u){return (me&&u===me.user)?'أنت':(namesByUser[u]||u)});
-      el.textContent=names.slice(0,4).join('، ')+(names.length>4?' و'+arDigits(names.length-4)+' غيرهم':'');
+      /* Member names stay as written when the screen is in English; only 'أنت' and the count are translated. */
+      el.innerHTML=names.slice(0,4).map(function(n){return n==='أنت'?'<span>أنت</span>':'<span class="noi18n">'+esc(n)+'</span>'}).join(UI_LANG==='en'?', ':'، ')+(names.length>4?'<span> و'+arDigits(names.length-4)+' غيرهم</span>':'');
     }else el.textContent='مجموعة عائلية';
     el.className='status-pill';
     return;
