@@ -28,9 +28,10 @@ async function refreshDynamicIceServers(){
   try{
     var res=await db.functions.invoke('turn',{body:{}});
     var list=res&&res.data&&res.data.iceServers;
-    // Keep only entries the browser can use; a bad entry would make
+    // Keep only entries the browser can use; a bad or empty URL would make
     // RTCPeerConnection reject the whole list, so drop it and keep our fallback.
-    var good=Array.isArray(list)?list.filter(function(s){var u=s&&s.urls;return (typeof u==='string'&&u)||(Array.isArray(u)&&u.length)}):[];
+    var okUrl=function(x){return typeof x==='string'&&/^(stuns?|turns?):/i.test(x)};
+    var good=Array.isArray(list)?list.filter(function(s){var u=s&&s.urls;return typeof u==='string'?okUrl(u):(Array.isArray(u)&&u.length>0&&u.every(okUrl))}):[];
     if(good.length)ICE_SERVERS=good.concat(ICE_SERVERS);
     else _iceRefreshed=false;
   }catch(e){_iceRefreshed=false}
@@ -518,8 +519,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-14-v56';
-var APP_BUILD_AT='2026-12-14T15:23:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-14-v57';
+var APP_BUILD_AT='2026-12-14T15:30:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
