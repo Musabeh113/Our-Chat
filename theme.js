@@ -335,6 +335,7 @@ var STORE_FRIEND_EMOJIS = ['👑','🔥','⭐','❤️','💎','😎','🦁','�
    ========================================================= */
 var APP_LOOKS = [
   { id: 'default',   label: 'الأصلي',        price: 0,  bar: '' },
+  { id: 'basic',     label: 'بسيط ◽',       price: 0,  bar: '#f4f5f7' },
   { id: 'night',     label: 'ليلي 🌙',       price: 0,  bar: '#141b2d' },
   { id: 'sunset',    label: 'غروب البحر 🌅', price: 20, bar: '#ffffff' },
   { id: 'garden',    label: 'حديقة 🌿',      price: 20, bar: '#ffffff' },
