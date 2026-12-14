@@ -560,6 +560,7 @@ function setUserStars(val){
   val = Math.max(0, Math.floor(val || 0));
   lsSet('ourchat_stars_' + u, String(val));
   refreshStarsUI();
+  walletPersist();
 }
 function addUserStars(delta){
   setUserStars(getUserStars() + delta);
@@ -584,6 +585,7 @@ function recordStorePurchaseCount(){
   var u = _stUser(); if(!u || isGuestMode) return;
   lsSet('ourchat_purchases_' + u, String(getShopPurchasesCount() + 1));
   refreshStarsUI();
+  walletPersist();
 }
 function recordStoreGameWin(gameId, isFriendMatch, opponentCode){
   if(!isFriendMatch) return;
@@ -630,6 +632,7 @@ function markFrameUnlocked(frameId){
   var map = getUnlockedFramesMap();
   map[frameId] = true;
   lsSet('ourchat_unlocked_frames_' + u, JSON.stringify(map));
+  walletPersist();
 }
 
 function getClaimedMissionsMap(){
@@ -644,6 +647,87 @@ function markMissionClaimed(key){
   var map = getClaimedMissionsMap();
   map[key] = true;
   lsSet('ourchat_missions_' + u, JSON.stringify(map));
+  walletPersist();
+}
+
+/* =========================================================
+   محفظة النقاط على الخادم (المرحلة الأولى)
+   نحفظ رصيد النجوم والإطارات المملوكة والمهام المُستلَمة وعدّاد
+   المشتريات على الخادم حتى لا تضيع عند مسح ذاكرة المتصفّح، وتتزامن
+   بين أجهزة المستخدم. (الإنفاق داخل البرنامج فقط، بلا سحب نقدي.)
+   ========================================================= */
+var _walletLoaded  = false;   // يصير true بعد أول تحميل من الخادم
+var _walletPersistT = null;   // مؤقّت الحفظ المؤجّل
+
+function _walletCanSync(){
+  return (typeof me !== 'undefined' && me && me.user)
+      && !(typeof isGuestMode !== 'undefined' && isGuestMode)
+      && (typeof db !== 'undefined' && db && db.rpc);
+}
+
+function _walletSnapshot(){
+  return {
+    stars: getUserStars(),
+    data: {
+      frames:    getUnlockedFramesMap(),
+      missions:  getClaimedMissionsMap(),
+      purchases: getShopPurchasesCount()
+    }
+  };
+}
+
+// يرفع اللقطة الحالية إلى الخادم فورًا
+function _walletPush(){
+  if(!_walletCanSync()) return;
+  var snap = _walletSnapshot();
+  try{
+    db.rpc('wallet_put', { p_stars: snap.stars, p_data: snap.data }).then(function(){}, function(){});
+  }catch(e){}
+}
+
+// يُستدعى مرّة واحدة بعد تسجيل الدخول: يحمّل من الخادم ويدمج ثم يرفع الدمج
+function walletInit(){
+  if(!_walletCanSync()) return;
+  var u = me.user;
+  try{
+    db.rpc('wallet_get').then(function(r){
+      if(!r || r.error || !r.data){ _walletLoaded = true; return; }
+      var srv = r.data || {};
+      var sd  = (srv.data && typeof srv.data === 'object') ? srv.data : {};
+      // النجوم: نأخذ الأكبر حتى لا نُنقص رصيد جهاز فيه رصيد أعلى
+      var localStars = getUserStars();
+      var srvStars   = parseInt(srv.stars, 10); if(isNaN(srvStars) || srvStars < 0) srvStars = 0;
+      var merged = Math.max(localStars, srvStars);
+      if(merged !== localStars) lsSet('ourchat_stars_' + u, String(merged));
+      // الإطارات المملوكة: اتحاد
+      var fr = getUnlockedFramesMap();
+      if(sd.frames && typeof sd.frames === 'object'){
+        Object.keys(sd.frames).forEach(function(k){ if(sd.frames[k]) fr[k] = true; });
+      }
+      lsSet('ourchat_unlocked_frames_' + u, JSON.stringify(fr));
+      // المهام المُستلَمة: اتحاد
+      var ms = getClaimedMissionsMap();
+      if(sd.missions && typeof sd.missions === 'object'){
+        Object.keys(sd.missions).forEach(function(k){ if(sd.missions[k]) ms[k] = true; });
+      }
+      lsSet('ourchat_missions_' + u, JSON.stringify(ms));
+      // عدّاد المشتريات: الأكبر
+      var locP = getShopPurchasesCount();
+      var srvP = parseInt(sd.purchases, 10); if(isNaN(srvP) || srvP < 0) srvP = 0;
+      if(srvP > locP) lsSet('ourchat_purchases_' + u, String(srvP));
+
+      _walletLoaded = true;
+      if(typeof refreshStarsUI === 'function') refreshStarsUI();
+      _walletPush();
+    }, function(){ _walletLoaded = true; });
+  }catch(e){ _walletLoaded = true; }
+}
+
+// حفظ مؤجّل يُستدعى من كل مواضع تعديل الرصيد/الإطارات/المهام
+function walletPersist(){
+  if(!_walletLoaded || !_walletCanSync()) return;
+  if(_walletPersistT) clearTimeout(_walletPersistT);
+  _walletPersistT = setTimeout(function(){ _walletPersistT = null; _walletPush(); }, 500);
 }
 
 var storeShowCompletedMissions = false;

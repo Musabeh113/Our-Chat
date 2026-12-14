@@ -19,6 +19,7 @@ async function enter(){
   if(typeof E2E!=='undefined')E2E.init();
   ensureReadBaseline();
   rememberAccount(me);
+  if(typeof walletInit==='function')walletInit();
   if(me.avatar_url)avatarsByCode[me.code]=me.avatar_url;
   $('auth').style.display='none';
   $('app').classList.add('on');
