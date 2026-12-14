@@ -55,12 +55,20 @@ async function joinRoomCall(fromUserTap){
   if(window._roomJoining)return;
   if(inCall){toast('لديك مكالمة جارية، أنهِها أولًا.','err');return}
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});if(!g)return;
+  var requestRoomId=activeGrpId;
   refreshDynamicIceServers();
   var btn=$('grpJoinCallBtn');setBusy(btn,true,'لحظة…');
   window._roomJoining=true;
   try{
-    roomLocalStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-    roomLocalStream=boostRoomMic(roomLocalStream);
+    var rawStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    /* The user may have opened another chat while the mic prompt was up; if so,
+       drop this stream so we don't bind the call state to the wrong room. */
+    if(!sameId(activeGrpId,requestRoomId)){
+      rawStream.getTracks().forEach(function(t){t.stop()});
+      window._roomJoining=false;setBusy(btn,false);
+      return;
+    }
+    roomLocalStream=boostRoomMic(rawStream);
   }catch(e){
     window._roomJoining=false;
     setBusy(btn,false);
