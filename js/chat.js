@@ -238,7 +238,15 @@ async function onChatBack(){
 }
 function onChatPeerClick(){
   if(isSavedChat(activeChat))return;
-  if(activeIsGroup){if(!isGuestMode&&activeGrpId)openGrpMembersModal()}
+  if(activeIsGroup){
+    var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
+    if(g&&isCallCode(g.code)){
+      if(inRoomCall&&sameId(activeCallRoomId,activeGrpId))returnToActiveRoomCall();
+      else joinRoomCall(true);
+      return;
+    }
+    if(!isGuestMode&&activeGrpId)openGrpMembersModal();
+  }
   else if(activeFCode)openFriendModal(activeFCode);
 }
 function updateActiveChatStatus(){

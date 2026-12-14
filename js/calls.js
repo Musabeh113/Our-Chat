@@ -3,6 +3,34 @@
    ========================================================= */
 var roomPendingIce={},pinnedPeerId=null,callChatHidden=false,activeCallRoomId=null,roomRangAt=0,roomNeedsTapToJoin=false,roomMinimizedToPip=false;
 var roomAudioCtx=null,roomAnalyser=null,roomMeterAnim=null;
+var micBoostCtx=null,micBoostRawStream=null;
+/* Some phone mics capture the voice quietly even with auto-gain, so others hear
+   the guest faintly. Route the mic through a modest gain + a limiter (to avoid
+   clipping) and send that instead. Fully guarded: on any error, or if WebAudio
+   is missing, we keep the original stream untouched. */
+function boostRoomMic(stream){
+  var ctx=null;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC||!stream||!stream.getAudioTracks().length)return stream;
+    ctx=new AC();
+    if(ctx.state==='suspended'){try{ctx.resume()}catch(e){}}
+    var src=ctx.createMediaStreamSource(stream);
+    var gain=ctx.createGain();gain.gain.value=1.6;
+    var comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-12;comp.knee.value=18;comp.ratio.value=12;comp.attack.value=0.003;comp.release.value=0.25;
+    var dest=ctx.createMediaStreamDestination();
+    src.connect(gain);gain.connect(comp);comp.connect(dest);
+    var outTrack=dest.stream.getAudioTracks()[0];
+    if(!outTrack){try{ctx.close()}catch(e){}return stream;}
+    micBoostCtx=ctx;micBoostRawStream=stream;
+    return dest.stream;
+  }catch(e){if(ctx){try{ctx.close()}catch(e2){}}return stream;}
+}
+function stopMicBoost(){
+  if(micBoostRawStream){try{micBoostRawStream.getTracks().forEach(function(t){t.stop()})}catch(e){}micBoostRawStream=null}
+  if(micBoostCtx){try{micBoostCtx.close()}catch(e){}micBoostCtx=null}
+}
 function getRoomSelfId(){
   if(!roomSelfPeerId)roomSelfPeerId=(me?me.user:'u')+'_'+Math.random().toString(36).slice(2,7);
   return roomSelfPeerId;
@@ -12,6 +40,7 @@ function getRoomUserKey(){
   return me&&me.user?('acc_'+me.user):getRoomSelfId();
 }
 function unlockAllRoomMedia(){
+  if(micBoostCtx&&micBoostCtx.state==='suspended'){try{micBoostCtx.resume()}catch(e){}}
   document.querySelectorAll('#grpVideosGrid audio').forEach(function(el){el.muted=false;el.volume=1.0;el.play().catch(function(){})});
   document.querySelectorAll('#grpVideosGrid video').forEach(function(el){el.muted=true;el.play().catch(function(){})});
   if(roomNeedsTapToJoin&&activeIsGroup&&activeGrpId&&!inRoomCall){
@@ -27,11 +56,20 @@ async function joinRoomCall(fromUserTap){
   if(window._roomJoining)return;
   if(inCall){toast('لديك مكالمة جارية، أنهِها أولًا.','err');return}
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});if(!g)return;
+  var requestRoomId=activeGrpId;
   refreshDynamicIceServers();
   var btn=$('grpJoinCallBtn');setBusy(btn,true,'لحظة…');
   window._roomJoining=true;
   try{
-    roomLocalStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    var rawStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    /* The user may have opened another chat while the mic prompt was up; if so,
+       drop this stream so we don't bind the call state to the wrong room. */
+    if(!sameId(activeGrpId,requestRoomId)){
+      rawStream.getTracks().forEach(function(t){t.stop()});
+      window._roomJoining=false;setBusy(btn,false);
+      return;
+    }
+    roomLocalStream=boostRoomMic(rawStream);
   }catch(e){
     window._roomJoining=false;
     setBusy(btn,false);
@@ -210,6 +248,24 @@ function dropRoomPeer(remoteId){
   delete roomPendingIce[remoteId];
   if(window._roomPeerUserKeys)delete window._roomPeerUserKeys[remoteId];
   removeRemoteRoomTile(remoteId);
+  maybeGuestCallEnded();
+}
+/* A guest in a call link who loses every peer (dropped connection or the other
+   side left) would otherwise stay stuck "inside" a dead call, so the (اتصال)
+   button never comes back. Re-check after a short delay (to ride over a peer
+   reconnecting), and if truly empty, leave the call so the join button returns. */
+function maybeGuestCallEnded(){
+  if(!(isGuestMode&&inRoomCall))return;
+  if(window._guestEndChk)clearTimeout(window._guestEndChk);
+  window._guestEndChk=setTimeout(function(){
+    window._guestEndChk=null;
+    if(!(isGuestMode&&inRoomCall)||Object.keys(roomPcs).length)return;
+    var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
+    if(g&&isCallCode(g.code)){
+      leaveRoomCall();
+      toast('انقطعت المكالمة. اضغط (اتصال) للعودة متى شئت.','',{icon:'phone'});
+    }
+  },1500);
 }
 async function flushRoomIce(remoteId){
   var p=roomPcs[remoteId],q=roomPendingIce[remoteId];
@@ -392,6 +448,7 @@ function updateRoomCallButtons(){
 }
 function leaveRoomCall(keepStageHidden){
   var wasIn=inRoomCall;
+  if(window._guestEndChk){clearTimeout(window._guestEndChk);window._guestEndChk=null}
   stopRoomVoiceMeter();
   pinnedPeerId=null;callChatHidden=false;roomMinimizedToPip=false;roomNeedsTapToJoin=false;
   $('msgsScroll').classList.remove('hidden');$('chatbar').classList.remove('hidden');
@@ -405,6 +462,7 @@ function leaveRoomCall(keepStageHidden){
   Object.keys(roomPcs).forEach(function(k){try{roomPcs[k].close()}catch(e){}});
   roomPcs={};roomPendingIce={};window._roomPeerUserKeys={};
   if(roomLocalStream){roomLocalStream.getTracks().forEach(function(t){t.stop()});roomLocalStream=null}
+  stopMicBoost();
   inRoomCall=false;activeCallRoomId=null;roomMicMuted=false;roomCamOn=false;
   updateMiniCallBar();
   $('grpVideosGrid').innerHTML='';
