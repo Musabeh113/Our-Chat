@@ -9,10 +9,11 @@ var micBoostCtx=null,micBoostRawStream=null;
    clipping) and send that instead. Fully guarded: on any error, or if WebAudio
    is missing, we keep the original stream untouched. */
 function boostRoomMic(stream){
+  var ctx=null;
   try{
     var AC=window.AudioContext||window.webkitAudioContext;
     if(!AC||!stream||!stream.getAudioTracks().length)return stream;
-    var ctx=new AC();
+    ctx=new AC();
     if(ctx.state==='suspended'){try{ctx.resume()}catch(e){}}
     var src=ctx.createMediaStreamSource(stream);
     var gain=ctx.createGain();gain.gain.value=1.6;
@@ -24,7 +25,7 @@ function boostRoomMic(stream){
     if(!outTrack){try{ctx.close()}catch(e){}return stream;}
     micBoostCtx=ctx;micBoostRawStream=stream;
     return dest.stream;
-  }catch(e){return stream;}
+  }catch(e){if(ctx){try{ctx.close()}catch(e2){}}return stream;}
 }
 function stopMicBoost(){
   if(micBoostRawStream){try{micBoostRawStream.getTracks().forEach(function(t){t.stop()})}catch(e){}micBoostRawStream=null}
