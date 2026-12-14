@@ -461,7 +461,7 @@ function openWhatsApp(text){
 }
 function shareText(title,text,url){
   if(navigator.share){
-    var data={title:title,text:text};if(url)data.url=url;
+    var data={title:title,text:text};if(url&&text.indexOf(url)<0)data.url=url;
     navigator.share(data).catch(function(){});
   }else{copyText(text+(url&&text.indexOf(url)<0?'\n'+url:''),'نسخنا الرسالة، الصقها أينما تريد ✓')}
 }
@@ -519,8 +519,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-14-v57';
-var APP_BUILD_AT='2026-12-14T15:30:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-14-v58';
+var APP_BUILD_AT='2026-12-14T17:42:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
