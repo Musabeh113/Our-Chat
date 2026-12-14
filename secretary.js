@@ -176,6 +176,7 @@
     restoreDraft();
     loadMsgs();
     listenMsgs();
+    if(typeof onChatOpenedSafety === 'function') onChatOpenedSafety();
     if(typeof renderE2EChatUi === 'function'){ renderE2EChatUi(); E2E.recheck(); }
     focusComposerIfDesktop();
   };

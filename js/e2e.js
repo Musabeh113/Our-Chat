@@ -633,7 +633,11 @@ async function e2eAskFresh(){
   var ok=await uiConfirm('تبدأ من جديد؟','لن تُفتح الرسائل المشفرة القديمة على هذا الجهاز. وإذا كان حسابك مفتوحًا على جهاز آخر، فسيحتاج إلى الربط من جديد لكي يقرأ الرسائل الجديدة.','ابدأ من جديد',true,'lock');
   if(!ok)return openE2ESetup();
   try{await E2E.startFresh();toast('أصبح لديك مفتاح جديد، ورسائلك الجديدة مشفرة ✓','ok');e2eRefreshViews()}
-  catch(e){toast('لم نستطع الآن. حاول بعد قليل.','err')}
+  catch(e){toast('لم نستطع الآن. حاول بعد قليل.','err');return}
+  var save=await uiDialog({title:'احفظ مفتاحك الجديد 🔑',
+    text:'حتى لا تفقد رسائلك مرة أخرى إذا مسحت المتصفح أو غيّرت هاتفك، احفظ المفتاح الجديد بكلمة سر الآن.',
+    okText:'احفظه بكلمة سر',cancelText:'لاحقًا',icon:'lock'});
+  if(save)e2eAskBackupPass();
 }
 function e2eAfterUnlock(done){
   if(done)toast('فُتحت رسائلك المشفرة ✓','ok');
