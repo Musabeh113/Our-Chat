@@ -506,6 +506,7 @@ function enterAsGuest(g,gName){
   clearTimeout(guestWaitSlowTimer);
   $('guestWaitScreen').classList.remove('on');
   document.documentElement.classList.remove('is-join');
+  hideSplash();
   $('auth').style.display='none';
   $('app').classList.add('on');
   $('mainNav').classList.add('hidden');
