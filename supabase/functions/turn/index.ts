@@ -40,9 +40,39 @@ const TTL = 86400;
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
+// Bound each provider call so a hung connection can't eat the time the next
+// provider needs. A transport failure (DNS, reset, timeout) returns null
+// instead of throwing, so the caller can still try the fallback provider.
+const FETCH_TIMEOUT_MS = 5000;
+async function fetchOrNull(url: string, init?: RequestInit): Promise<Response | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...(init || {}), signal: ctrl.signal });
+  } catch (_e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Keep only entries a browser can actually use for RTCPeerConnection: each one
+// must carry a non-empty "urls" (string or array). A non-empty-but-unusable
+// response otherwise counts as success, skips the fallback, and can make the
+// whole ICE config throw in the browser.
+function validIce(list: unknown): unknown[] | null {
+  if (!Array.isArray(list)) return null;
+  const good = list.filter((s) => {
+    if (!s || typeof s !== "object") return false;
+    const u = (s as { urls?: unknown }).urls;
+    return (typeof u === "string" && u.length > 0) || (Array.isArray(u) && u.length > 0);
+  });
+  return good.length > 0 ? good : null;
+}
+
 // Cloudflare Realtime: ask for short-lived ICE servers tied to our TURN key.
 async function cloudflareIce(): Promise<unknown[] | null> {
-  const res = await fetch(
+  const res = await fetchOrNull(
     `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(CF_TURN_KEY_ID)}/credentials/generate-ice-servers`,
     {
       method: "POST",
@@ -50,23 +80,23 @@ async function cloudflareIce(): Promise<unknown[] | null> {
       body: JSON.stringify({ ttl: TTL }),
     },
   );
-  if (!res.ok) return null;
+  if (!res || !res.ok) return null;
   const data = await res.json().catch(() => null);
   if (!data) return null;
   // The endpoint returns { iceServers: {...} } or { iceServers: [...] }.
   let ice = data.iceServers;
   if (ice && !Array.isArray(ice)) ice = [ice];
-  return Array.isArray(ice) && ice.length > 0 ? ice : null;
+  return validIce(ice);
 }
 
 // Metered: fetch its ready-made list of ICE servers.
 async function meteredIce(): Promise<unknown[] | null> {
-  const res = await fetch(
+  const res = await fetchOrNull(
     `https://${METERED_DOMAIN}/api/v1/turn/credentials?apiKey=${encodeURIComponent(METERED_API_KEY)}`,
   );
-  if (!res.ok) return null;
+  if (!res || !res.ok) return null;
   const list = await res.json().catch(() => null);
-  return Array.isArray(list) && list.length > 0 ? list : null;
+  return validIce(list);
 }
 
 Deno.serve(async (req) => {
