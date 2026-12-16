@@ -64,7 +64,7 @@
     '#unoFelt[data-color="blue"]{--uc:#2f6fe4;--ucg:rgba(47,111,228,.38)}',
     '#unoFelt[data-color="green"]{--uc:#1f9d57;--ucg:rgba(31,157,87,.36)}',
     '#unoFelt[data-color="yellow"]{--uc:#f2b632;--ucg:rgba(242,182,50,.34)}',
-    'html[dir="rtl"] #unoFelt .uno-seat,html[dir="rtl"] #unoFelt .uno-status,html[dir="rtl"] #unoFelt .uno-log,html[dir="rtl"] #unoFelt .uno-wild-pick{direction:rtl}',
+    'html[dir="rtl"] #unoFelt .uno-seat,html[dir="rtl"] #unoFelt .uno-status,html[dir="rtl"] #unoFelt .uno-log,html[dir="rtl"] #unoFelt .uno-wild-pick,html[dir="rtl"] #unoFelt .uno-win-banner{direction:rtl}',
     '.uno-seat{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;font-size:calc(11.5px*var(--fs));font-weight:700}',
     '.uno-seat.seat-t{grid-area:t}.uno-seat.seat-l{grid-area:l;align-self:center}.uno-seat.seat-r{grid-area:r;align-self:center}',
     '.uno-seat .us-av{position:relative;display:inline-flex}',
@@ -128,6 +128,14 @@
     '@keyframes unoLand{from{transform:translateY(-46px) scale(1.25) rotate(-14deg);opacity:.2}to{transform:rotate(var(--r,0deg));opacity:1}}',
     '.uno-wild-pick{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,11,35,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);font-weight:800;font-size:calc(15px*var(--fs))}',
     '.uno-wild-pick.hidden{display:none}',
+    '.uno-win-banner{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 40%,rgba(12,14,46,.80),rgba(8,9,30,.93));-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:unoWinIn .45s ease-out}',
+    '.uno-win-banner.hidden{display:none}',
+    '.uno-win-banner .uwb-emoji{font-size:calc(54px*var(--fs));line-height:1;animation:unoWinPop .6s ease-out}',
+    '.uno-win-banner .uwb-ttl{font-size:calc(23px*var(--fs));font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.55)}',
+    '.uno-win-banner .uwb-sub{font-size:calc(13.5px*var(--fs));font-weight:700;color:rgba(230,234,255,.85);max-width:88%;line-height:1.5}',
+    '.uno-win-banner.win .uwb-ttl{color:#ffd35c;text-shadow:0 0 22px rgba(242,182,50,.7)}',
+    '@keyframes unoWinIn{from{opacity:0}to{opacity:1}}',
+    '@keyframes unoWinPop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}',
     '.uno-picker{display:grid;grid-template-columns:repeat(4,auto);gap:12px}',
     '.uno-pick-btn{width:58px;height:58px;border-radius:50% 50% 50% 16%;border:3px solid #fff;color:#fff;font-family:inherit;font-weight:800;font-size:calc(11.5px*var(--fs));cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .12s}',
     '.uno-pick-btn:active{transform:scale(.92)}',
@@ -444,6 +452,7 @@
     + '          <button type="button" class="uno-pick-btn yellow" onclick="unoPickWildColor(\'yellow\')">أصفر</button>'
     + '        </div>'
     + '      </div>'
+    + '      <div id="unoWinBanner" class="uno-win-banner hidden" role="status" aria-live="assertive"></div>'
     + '    </div>'
     + '    <div class="uno-hand-lbl"><span>أوراقك</span><span id="unoMyCount"></span></div>'
     + '    <div id="unoHand" class="uno-hand"></div>'
@@ -2566,6 +2575,27 @@ function renderUnoUI(){
   }
   st.classList.toggle('mine', isMyTurn || (unoOver && unoHands[unoMyIdx] && unoHands[unoMyIdx].length === 0 && unoDiscard.length > 0));
 
+  /* A clear winner banner in the middle of the table, so no one restarts before both players see the result */
+  var banner = $('unoWinBanner');
+  if(banner){
+    if(unoOver && unoDiscard.length > 0){
+      var wIdx = unoHands.findIndex(function(h){ return h && h.length === 0; });
+      var iWon = (wIdx === unoMyIdx);
+      var emoji = iWon ? '🎉' : '🃏';
+      var ttl = iWon ? 'فزت!' : 'انتهت اللعبة';
+      var sub = iWon
+        ? 'أنهيتَ كل أوراقك وفزتَ في أونو'
+        : (wIdx >= 0 ? ('فاز ' + (unoPlayers[wIdx] ? unoPName(unoPlayers[wIdx]) : 'الخصم') + ' في أونو') : 'انتهت اللعبة');
+      banner.className = 'uno-win-banner' + (iWon ? ' win' : '');
+      banner.innerHTML = '<div class="uwb-emoji">' + emoji + '</div>'
+        + '<div class="uwb-ttl">' + esc(ttl) + '</div>'
+        + '<div class="uwb-sub">' + esc(sub) + '</div>';
+    }else{
+      banner.className = 'uno-win-banner hidden';
+      banner.innerHTML = '';
+    }
+  }
+
   /* Last moves, newest at the bottom */
   var logEl = $('unoLog');
   if(logEl){
@@ -2687,7 +2717,7 @@ function unoCommitPlay(playerIdx, cardIdx, chosenColor){
   if(unoMode === 'friend') unoSendStateToFriend(sndCount);
   if(!unoOver && unoMode === 'bot' && unoPlayers[unoTurn] && unoPlayers[unoTurn].isBot){
     if(unoBotTimer) clearTimeout(unoBotTimer);
-    unoBotTimer = setTimeout(function(){ unoBotTimer = null; unoBotPlayStep(unoTurn); }, 650);
+    unoBotTimer = setTimeout(function(){ unoBotTimer = null; unoBotPlayStep(unoTurn); }, unoBotThinkMs());
   }
 }
 
@@ -2705,7 +2735,7 @@ function onUnoDrawClick(){
   if(unoMode === 'friend') unoSendStateToFriend(1);
   if(!unoOver && unoMode === 'bot' && unoPlayers[unoTurn] && unoPlayers[unoTurn].isBot){
     if(unoBotTimer) clearTimeout(unoBotTimer);
-    unoBotTimer = setTimeout(function(){ unoBotTimer = null; unoBotPlayStep(unoTurn); }, 650);
+    unoBotTimer = setTimeout(function(){ unoBotTimer = null; unoBotPlayStep(unoTurn); }, unoBotThinkMs());
   }
 }
 
@@ -2716,6 +2746,9 @@ function unoPickBestBotColor(hand){
   UNO_COLORS.forEach(function(col){ if(counts[col] > max){ max = counts[col]; best = col; } });
   return best;
 }
+
+/* The bot pauses 3–4s before its turn, so it feels like a real player thinking */
+function unoBotThinkMs(){ return 3000 + Math.floor(Math.random() * 1200); }
 
 function unoBotPlayStep(botIdx){
   if(unoOver || unoMode !== 'bot' || unoTurn !== botIdx) return;
@@ -2732,7 +2765,7 @@ function unoBotPlayStep(botIdx){
     renderUnoUI();
     if(!unoOver && unoPlayers[unoTurn] && unoPlayers[unoTurn].isBot){
       if(unoBotTimer) clearTimeout(unoBotTimer);
-      unoBotTimer = setTimeout(function(){ unoBotTimer = null; unoBotPlayStep(unoTurn); }, 650);
+      unoBotTimer = setTimeout(function(){ unoBotTimer = null; unoBotPlayStep(unoTurn); }, unoBotThinkMs());
     }
     return;
   }
