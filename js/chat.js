@@ -914,6 +914,15 @@ function saveLiveStore(chatId,msgId,until){try{localStorage.setItem(LIVE_STORE_K
 function clearLiveStore(){try{localStorage.removeItem(LIVE_STORE_KEY)}catch(e){}}
 function readLiveStore(){try{var s=JSON.parse(localStorage.getItem(LIVE_STORE_KEY)||'null');return (s&&s.chatId&&s.msgId)?s:null}catch(e){return null}}
 function isMyActiveShare(id){id=String(id);if(liveShare&&String(liveShare.msgId)===id)return true;var s=readLiveStore();return !!(s&&String(s.msgId)===id&&Number(s.until)>Date.now())}
+/* A share that was truly ended (stop/llend/expiry) is remembered across reloads too, so its
+   card never comes back to life: liveEnded lives only in memory, but until is saved in the
+   message, so after a reload an un-expired-but-stopped card would otherwise look live again. */
+var LIVE_ENDED_KEY='ourchat.liveended.v1';
+function loadEndedStore(){try{var o=JSON.parse(localStorage.getItem(LIVE_ENDED_KEY)||'{}');return (o&&typeof o==='object'&&!Array.isArray(o))?o:{}}catch(e){return {}}}
+function pruneEnded(o){var now=Date.now();Object.keys(o).forEach(function(k){var u=Number(o[k])||0;if(u>0&&u<now-600000)delete o[k]});var keys=Object.keys(o);if(keys.length>60)keys.slice(0,keys.length-60).forEach(function(k){delete o[k]});return o}
+function recordEndedPersist(id,until){if(id==null)return;try{var o=loadEndedStore();o[String(id)]=Number(until)||0;pruneEnded(o);localStorage.setItem(LIVE_ENDED_KEY,JSON.stringify(o))}catch(e){}}
+function seedEndedFromStore(){try{var o=loadEndedStore();Object.keys(o).forEach(function(k){liveEnded[k]=1})}catch(e){}}
+seedEndedFromStore();
 async function startLiveShare(mins){
   var chatId=activeChat;if(!chatId||!me)return;
   if(!navigator.geolocation){toast('جهازك لا يدعم تحديد الموقع','err');return}
@@ -1027,6 +1036,7 @@ async function endStoredShareNow(s){
 function resumeLiveShareFromStore(){
   if(!me||!db||!navigator.geolocation)return;
   var s=readLiveStore();if(!s)return;
+  if(liveEnded[String(s.msgId)]){clearLiveStore();return}             // it was stopped/ended — never bring it back
   if(liveShare&&String(liveShare.msgId)===String(s.msgId))return;     // already live
   if(Date.now()>=Number(s.until)){endStoredShareNow(s);return}        // expired while the app was closed
   navigator.geolocation.getCurrentPosition(function(pos){
@@ -1082,9 +1092,13 @@ function updateLiveCard(id,lat,lng){
   if(lat!=null&&lng!=null){var a=card.querySelector('.loc-face');if(a)a.href='https://www.google.com/maps?q='+lat+','+lng}
 }
 function markLiveEnded(id,sticky){
-  if(id!=null&&sticky!==false)liveEnded[String(id)]=1; // sticky end (stop/llend/expiry) can't be revived; stale end can
-  var el=id!=null?msgEl(id):null;if(!el)return;
-  var card=el.querySelector('.loc-card.live');if(!card||card.classList.contains('ended'))return;
+  var el=id!=null?msgEl(id):null;
+  var card=el&&el.querySelector('.loc-card.live');
+  if(id!=null&&sticky!==false){ // sticky end (stop/llend/expiry) can't be revived, even after a reload; stale end can
+    liveEnded[String(id)]=1;
+    recordEndedPersist(id,(card&&Number(card.dataset.until))||(Date.now()+3600000));
+  }
+  if(!card||card.classList.contains('ended'))return;
   card.classList.add('ended');
   var dot=card.querySelector('.llv-dot');if(dot)dot.remove();
   var b=card.querySelector('.loc-tx b');if(b)b.textContent='انتهت المشاركة الحيّة';
