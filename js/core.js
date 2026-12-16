@@ -521,8 +521,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-16-v68';
-var APP_BUILD_AT='2026-12-16T13:08:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-16-v69';
+var APP_BUILD_AT='2026-12-16T13:25:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
@@ -547,12 +547,14 @@ async function forceClearAppCachesAndReload(){
 }
 if('serviceWorker' in navigator){
   var _swReloading=false;
+  var swReg=null;
   navigator.serviceWorker.addEventListener('controllerchange',function(){
     if(_swReloading)return;
     _swReloading=true;
     location.reload();
   });
   navigator.serviceWorker.register('./sw.js?v='+APP_BUILD_VER).then(function(reg){
+    swReg=reg;
     try{reg.update()}catch(e){}
     if(reg.waiting)try{reg.waiting.postMessage({type:'SKIP_WAITING'})}catch(e){}
     reg.addEventListener('updatefound',function(){
@@ -577,7 +579,7 @@ if('serviceWorker' in navigator){
     }catch(e){}
   };
   clearTrayNotifs();
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')clearTrayNotifs()});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){clearTrayNotifs();if(swReg)try{swReg.update()}catch(e){}}});
 }
 (function(){
   try{

@@ -903,7 +903,9 @@ function parseLoc(t){try{var o=JSON.parse(t);if(o&&typeof o.lat==='number'&&type
 var liveShare=null;   // sender: {chatId,until,msgId,ch,watchId,timer,lastSent}
 var liveViewer=null;  // receiver: {chatId,ch}
 var liveSweepTimer=null;
-var liveEnded=Object.create(null); // msgIds known ended this session (no DB flag; tables are locked)
+var liveEnded=Object.create(null); // msgIds known truly ended this session (stop/llend/expiry) — sticky
+var LIVE_HB_MS=8000;     // sender re-sends its last position this often, so a still sender keeps "pinging"
+var LIVE_STALE_MS=22000; // receiver ends a live card after this long with no position packet (then revives on a fresh one)
 function liveTopic(chatId){return 'llv_'+chatId}
 async function startLiveShare(mins){
   var chatId=activeChat;if(!chatId||!me)return;
@@ -937,18 +939,22 @@ function beginLiveShare(chatId,msgId,until,lat0,lng0){
   if(liveViewer&&liveViewer.chatId===chatId)stopLiveViewer(); // avoid a duplicate topic on our own client
   var ch=db.channel(liveTopic(chatId),{config:{broadcast:{self:false}}});
   try{ch.subscribe()}catch(e){}
-  liveShare={chatId:chatId,until:until,msgId:String(msgId),ch:ch,watchId:null,timer:null,lastSent:0};
+  liveShare={chatId:chatId,until:until,msgId:String(msgId),ch:ch,watchId:null,timer:null,hb:null,lastSent:0,lat:lat0,lng:lng0};
   liveSend(lat0,lng0,true);
   updateLiveCard(msgId,lat0,lng0);
   liveShare.watchId=navigator.geolocation.watchPosition(function(pos){
     var lat=rnd5(pos.coords.latitude),lng=rnd5(pos.coords.longitude);
     liveSend(lat,lng,false);updateLiveCard(msgId,lat,lng);
   },function(e){},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  // heartbeat: keep pinging the last position even while standing still, so the other
+  // side can tell "still live" from "stopped/lost" and end the card on its own.
+  liveShare.hb=setInterval(function(){if(liveShare)liveSend(liveShare.lat,liveShare.lng,true)},LIVE_HB_MS);
   liveShare.timer=setTimeout(function(){stopLiveShare()},Math.max(1000,until-Date.now()));
   startLiveSweep();
 }
 async function liveSend(lat,lng,force){
   if(!liveShare||!liveShare.ch||!me)return;
+  liveShare.lat=lat;liveShare.lng=lng;
   var now=Date.now();if(!force&&now-liveShare.lastSent<6000)return;liveShare.lastSent=now;
   var payload=JSON.stringify({lat:lat,lng:lng,ts:now});
   var body;try{body=await E2E.seal(liveShare.chatId,me.user,'liveloc',payload)}catch(e){body=null}
@@ -958,6 +964,7 @@ async function liveSend(lat,lng,force){
 function stopLiveShareQuiet(){
   if(!liveShare)return;var ls=liveShare;liveShare=null;
   if(ls.watchId!=null)try{navigator.geolocation.clearWatch(ls.watchId)}catch(e){}
+  if(ls.hb)clearInterval(ls.hb);
   if(ls.timer)clearTimeout(ls.timer);
   if(ls.ch)try{db.removeChannel(ls.ch)}catch(e){}
   return ls;
@@ -965,6 +972,7 @@ function stopLiveShareQuiet(){
 async function stopLiveShare(){
   if(!liveShare)return;var ls=liveShare;liveShare=null;
   if(ls.watchId!=null)try{navigator.geolocation.clearWatch(ls.watchId)}catch(e){}
+  if(ls.hb)clearInterval(ls.hb);
   if(ls.timer)clearTimeout(ls.timer);
   markLiveEnded(ls.msgId);
   toast('أوقفت مشاركة موقعك','');
@@ -997,7 +1005,15 @@ async function onLivePacket(chatId,pl){
   var txt;
   try{txt=E2E.isLocked(pl.b)?await E2E.openSealed(chatId,pl.from,'liveloc',pl.b):pl.b}catch(e){return}
   var o=parseLoc(txt);if(!o)return;
+  // A fresh packet revives a card that was ended only by a stale timeout (never one truly stopped).
+  if(!liveEnded[String(pl.id)]){
+    var el0=pl.id!=null?msgEl(pl.id):null,c0=el0&&el0.querySelector('.loc-card.live.ended'),u0=c0?Number(c0.dataset.until)||0:0;
+    if(c0&&u0&&Date.now()<u0)c0.outerHTML=liveLocHTML(pl.id,o.lat,o.lng,u0,false);
+  }
   updateLiveCard(pl.id,o.lat,o.lng);
+  var el=pl.id!=null?msgEl(pl.id):null,card=el&&el.querySelector('.loc-card.live');
+  if(card)card.dataset.seen=String(Date.now());
+  startLiveSweep();
 }
 /* ----- the live card in the bubble ----- */
 function liveLocHTML(id,lat,lng,until,mine){
@@ -1006,7 +1022,7 @@ function liveLocHTML(id,lat,lng,until,mine){
   var sharing=!!(mine&&liveShare&&String(liveShare.msgId)===String(id)&&!ended);
   var title=ended?'انتهت المشاركة الحيّة':'مشاركة حيّة';
   var sub=ended?'افتح آخر موقع':(mine?'تشارك موقعك الآن':'يتحدّث لحظيًا');
-  return '<div class="loc-card live'+(ended?' ended':'')+'" data-llv="'+esc(String(id))+'" data-until="'+(until||0)+'">'
+  return '<div class="loc-card live'+(ended?' ended':'')+'" data-llv="'+esc(String(id))+'" data-until="'+(until||0)+'" data-seen="'+Date.now()+'">'
     +'<a class="loc-face" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+ic('pin','loc-pin')
     +'<span class="loc-tx"><b>'+(ended?'':'<span class="llv-dot"></span>')+esc(title)+'</b><small class="loc-open">'+esc(sub)+'</small></span></a>'
     +(sharing?'<button type="button" class="llv-stop" onclick="stopLiveShare()">إيقاف</button>':'')+'</div>';
@@ -1016,8 +1032,8 @@ function updateLiveCard(id,lat,lng){
   var card=el.querySelector('.loc-card.live');if(!card||card.classList.contains('ended'))return;
   if(lat!=null&&lng!=null){var a=card.querySelector('.loc-face');if(a)a.href='https://www.google.com/maps?q='+lat+','+lng}
 }
-function markLiveEnded(id){
-  if(id!=null)liveEnded[String(id)]=1;
+function markLiveEnded(id,sticky){
+  if(id!=null&&sticky!==false)liveEnded[String(id)]=1; // sticky end (stop/llend/expiry) can't be revived; stale end can
   var el=id!=null?msgEl(id):null;if(!el)return;
   var card=el.querySelector('.loc-card.live');if(!card||card.classList.contains('ended'))return;
   card.classList.add('ended');
@@ -1030,9 +1046,16 @@ function startLiveSweep(){
   if(liveSweepTimer)return;
   liveSweepTimer=setInterval(function(){
     var now=Date.now(),cards=document.querySelectorAll('.loc-card.live:not(.ended)'),any=false;
-    for(var i=0;i<cards.length;i++){var u=Number(cards[i].dataset.until)||0;if(u&&now>=u){var w=cards[i].closest('.mwrap');markLiveEnded(w&&w.dataset.id)}else any=true}
+    for(var i=0;i<cards.length;i++){
+      var c=cards[i],w=c.closest('.mwrap'),id=w&&w.dataset.id;
+      var mineActive=liveShare&&String(liveShare.msgId)===String(id); // our own active share updates its own card
+      var u=Number(c.dataset.until)||0;
+      if(u&&now>=u){markLiveEnded(id);continue}                       // time's up: a real end
+      if(!mineActive){var seen=Number(c.dataset.seen)||0;if(seen&&now-seen>LIVE_STALE_MS){markLiveEnded(id,false);continue}} // no packets: stale end (revivable)
+      any=true;
+    }
     if(!any&&!liveShare){clearInterval(liveSweepTimer);liveSweepTimer=null}
-  },15000);
+  },5000);
 }
 async function sendLocationMessage(lat,lng,chatId){
   chatId=chatId||activeChat;
