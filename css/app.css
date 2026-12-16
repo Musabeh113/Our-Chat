@@ -1215,3 +1215,21 @@ html.app-locked body{overflow:hidden}
 .game-pick-btn{padding:14px 10px;border-radius:16px;border:1.5px solid var(--line,rgba(128,128,128,.25));background:var(--surface-2,rgba(128,128,128,.08));color:var(--ink);font-family:inherit;font-weight:800;font-size:calc(15px*var(--fs));cursor:pointer;transition:transform .12s,background .15s}
 .game-pick-btn:active{transform:scale(.96)}
 .game-pick-btn:hover{background:var(--surface-1,rgba(128,128,128,.14))}
+/* قائمة التحقق — a checklist inside a chat bubble; ticks are per-device */
+.cl-bub{min-width:min(240px,66vw)}
+.cl-card{display:flex;flex-direction:column;gap:7px;padding:2px 0 2px}
+.cl-ttl{display:flex;align-items:center;gap:7px;font-weight:700;font-size:calc(16px*var(--fs));line-height:1.35;overflow-wrap:anywhere}
+.cl-ttl [data-c]{flex:none;opacity:.85}
+.cl-items{display:flex;flex-direction:column;gap:6px}
+.cl-item{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:inherit;font:inherit;text-align:start;cursor:pointer}
+.cl-item.on{border-color:var(--accent)}
+.cl-box{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;color:var(--sub)}
+.cl-item.on .cl-box{color:var(--accent)}
+.cl-it-tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.cl-item.on .cl-it-tx{text-decoration:line-through;opacity:.62}
+.cl-prog{font-size:calc(12.5px*var(--fs));color:var(--sub);font-weight:600;text-align:end}
+.me .cl-item{background:color-mix(in srgb,var(--bub-me-ink) 8%,transparent);border-color:color-mix(in srgb,var(--bub-me-ink) 28%,transparent);color:var(--bub-me-ink)}
+.me .cl-item.on{border-color:var(--bub-me-ink)}
+.me .cl-box{color:color-mix(in srgb,var(--bub-me-ink) 55%,transparent)}
+.me .cl-item.on .cl-box{color:var(--bub-me-ink)}
+.me .cl-prog{color:var(--bub-me-sub)}
