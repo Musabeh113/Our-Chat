@@ -907,6 +907,13 @@ var liveEnded=Object.create(null); // msgIds known truly ended this session (sto
 var LIVE_HB_MS=8000;     // sender re-sends its last position this often, so a still sender keeps "pinging"
 var LIVE_STALE_MS=22000; // receiver ends a live card after this long with no position packet (then revives on a fresh one)
 function liveTopic(chatId){return 'llv_'+chatId}
+/* We remember an active share (its id + end time) so the sender can still stop it,
+   or resume it, after leaving the chat or reloading — the in-memory state is gone then. */
+var LIVE_STORE_KEY='ourchat.liveshare.v1';
+function saveLiveStore(chatId,msgId,until){try{localStorage.setItem(LIVE_STORE_KEY,JSON.stringify({chatId:chatId,msgId:String(msgId),until:Number(until)||0}))}catch(e){}}
+function clearLiveStore(){try{localStorage.removeItem(LIVE_STORE_KEY)}catch(e){}}
+function readLiveStore(){try{var s=JSON.parse(localStorage.getItem(LIVE_STORE_KEY)||'null');return (s&&s.chatId&&s.msgId)?s:null}catch(e){return null}}
+function isMyActiveShare(id){id=String(id);if(liveShare&&String(liveShare.msgId)===id)return true;var s=readLiveStore();return !!(s&&String(s.msgId)===id&&Number(s.until)>Date.now())}
 async function startLiveShare(mins){
   var chatId=activeChat;if(!chatId||!me)return;
   if(!navigator.geolocation){toast('جهازك لا يدعم تحديد الموقع','err');return}
@@ -940,6 +947,7 @@ function beginLiveShare(chatId,msgId,until,lat0,lng0){
   var ch=db.channel(liveTopic(chatId),{config:{broadcast:{self:false}}});
   try{ch.subscribe()}catch(e){}
   liveShare={chatId:chatId,until:until,msgId:String(msgId),ch:ch,watchId:null,timer:null,hb:null,lastSent:0,lat:lat0,lng:lng0};
+  saveLiveStore(chatId,msgId,until);
   liveSend(lat0,lng0,true);
   updateLiveCard(msgId,lat0,lng0);
   liveShare.watchId=navigator.geolocation.watchPosition(function(pos){
@@ -962,6 +970,7 @@ async function liveSend(lat,lng,force){
   try{liveShare.ch.send({type:'broadcast',event:'llp',payload:{id:liveShare.msgId,from:me.user,b:body}})}catch(e){}
 }
 function stopLiveShareQuiet(){
+  clearLiveStore();
   if(!liveShare)return;var ls=liveShare;liveShare=null;
   if(ls.watchId!=null)try{navigator.geolocation.clearWatch(ls.watchId)}catch(e){}
   if(ls.hb)clearInterval(ls.hb);
@@ -975,6 +984,7 @@ async function stopLiveShare(){
   if(ls.hb)clearInterval(ls.hb);
   if(ls.timer)clearTimeout(ls.timer);
   markLiveEnded(ls.msgId);
+  clearLiveStore();
   toast('أوقفت مشاركة موقعك','');
   // Flush the "ended" signal to the other side BEFORE tearing down the channel;
   // removing the channel first aborts the push, so their card would stay "live".
@@ -985,6 +995,45 @@ async function stopLiveShare(){
     try{db.removeChannel(ls.ch)}catch(e){}
   }
   if(activeChat===ls.chatId)startLiveViewer(ls.chatId);
+}
+/* Stop my own share from its card. Works whether or not the in-memory share
+   survived (after a reload it hasn't): then we end the stored share directly. */
+function stopMyShare(id){
+  id=String(id);
+  if(liveShare&&String(liveShare.msgId)===id){stopLiveShare();return}
+  var s=readLiveStore();
+  var chatId=(s&&String(s.msgId)===id&&s.chatId)||activeChat;
+  toast('أوقفت مشاركة موقعك','');
+  endStoredShareNow({chatId:chatId,msgId:id,until:(s&&s.until)||0});
+}
+async function endStoredShareNow(s){
+  if(!s||!s.msgId)return;
+  clearLiveStore();
+  markLiveEnded(s.msgId); // sticky: can't be revived, and updates the card if it's on screen
+  if(!s.chatId||!db||!me)return;
+  try{
+    var ch=db.channel(liveTopic(s.chatId),{config:{broadcast:{self:false}}});
+    try{ch.subscribe()}catch(e){}
+    var end={type:'broadcast',event:'llend',payload:{id:String(s.msgId),from:me.user}};
+    setTimeout(async function(){ // let the socket connect before pushing, else the end is dropped
+      try{await ch.send(end)}catch(e){}
+      try{await ch.send(end)}catch(e){}
+      try{db.removeChannel(ch)}catch(e){}
+    },900);
+  }catch(e){}
+}
+/* On boot: a share we left running keeps its promise — resume broadcasting (which also
+   brings the «إيقاف» button back on the card). If we can't get a location, end it cleanly. */
+function resumeLiveShareFromStore(){
+  if(!me||!db||!navigator.geolocation)return;
+  var s=readLiveStore();if(!s)return;
+  if(liveShare&&String(liveShare.msgId)===String(s.msgId))return;     // already live
+  if(Date.now()>=Number(s.until)){endStoredShareNow(s);return}        // expired while the app was closed
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var s2=readLiveStore();if(!s2||String(s2.msgId)!==String(s.msgId))return; // stopped meanwhile
+    if(Date.now()>=Number(s2.until)){endStoredShareNow(s2);return}
+    beginLiveShare(s2.chatId,String(s2.msgId),Number(s2.until),rnd5(pos.coords.latitude),rnd5(pos.coords.longitude));
+  },function(err){ endStoredShareNow(s); },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
 /* ----- receiver side ----- */
 function startLiveViewer(chatId){
@@ -1019,13 +1068,13 @@ async function onLivePacket(chatId,pl){
 function liveLocHTML(id,lat,lng,until,mine){
   var ended=!(until&&Date.now()<until)||!!liveEnded[String(id)];
   var href='https://www.google.com/maps?q='+lat+','+lng;
-  var sharing=!!(mine&&liveShare&&String(liveShare.msgId)===String(id)&&!ended);
+  var sharing=!!(mine&&isMyActiveShare(id)&&!ended);
   var title=ended?'انتهت المشاركة الحيّة':'مشاركة حيّة';
   var sub=ended?'افتح آخر موقع':(mine?'تشارك موقعك الآن':'يتحدّث لحظيًا');
   return '<div class="loc-card live'+(ended?' ended':'')+'" data-llv="'+esc(String(id))+'" data-until="'+(until||0)+'" data-seen="'+Date.now()+'">'
     +'<a class="loc-face" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+ic('pin','loc-pin')
     +'<span class="loc-tx"><b>'+(ended?'':'<span class="llv-dot"></span>')+esc(title)+'</b><small class="loc-open">'+esc(sub)+'</small></span></a>'
-    +(sharing?'<button type="button" class="llv-stop" onclick="stopLiveShare()">إيقاف</button>':'')+'</div>';
+    +(sharing?'<button type="button" class="llv-stop" onclick="stopMyShare(\''+String(id)+'\')">إيقاف</button>':'')+'</div>';
 }
 function updateLiveCard(id,lat,lng){
   var el=id!=null?msgEl(id):null;if(!el)return;
