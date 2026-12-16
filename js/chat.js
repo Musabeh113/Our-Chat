@@ -861,16 +861,40 @@ function jumpToMsg(id){
   var b=el.querySelector('.bub');if(b){b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')}
 }
 
-/* ---------- Attach menu (file / location) ---------- */
+/* ---------- «ملفاتي» menu (file / location / game / poll / screen) ---------- */
 function openAttachMenu(e){
   if(e&&e.stopPropagation)e.stopPropagation();
   var m=$('attachMenu');if(!m)return;
+  /* Show each item only where it works: a poll needs a group, screen-share a one-to-one call,
+     and sharing a game needs a real (non-guest) account. */
+  var grp=!!activeIsGroup, guest=!!isGuestMode;
+  var amG=$('amGame');if(amG)amG.style.display=guest?'none':'';
+  var amP=$('amPoll');if(amP)amP.style.display=(grp&&!guest)?'':'none';
+  var amS=$('amScreen');if(amS)amS.style.display=grp?'none':'';
   m.classList.remove('hidden');
   var b=$('attachBtn').getBoundingClientRect(),mw=m.offsetWidth||220,mh=m.offsetHeight||110;
   m.style.left=Math.max(8,Math.min(b.left,window.innerWidth-mw-8))+'px';
   m.style.top=Math.max(8,b.top-mh-8)+'px';
 }
 function closeAttachMenu(){var m=$('attachMenu');if(m)m.classList.add('hidden')}
+/* Share a game from inside a chat: pick a game, and the invite goes straight to the chat partner. */
+function shareGameFromChat(){
+  if(isGuestMode){toast('سجّل دخولك أولًا لمشاركة لعبة','err');return}
+  if(activeIsGroup||!activeFCode){if(typeof openGamesModal==='function')openGamesModal();return}
+  if(typeof CHALLENGE_GAMES!=='object'||typeof inviteFriendToGame!=='function'){if(typeof openGamesModal==='function')openGamesModal();return}
+  window._shareGameFC=activeFCode;
+  var h='<div class="game-pick-grid">'+Object.keys(CHALLENGE_GAMES).map(function(id){
+    return '<button type="button" class="game-pick-btn" onclick="pickShareGame('+jsq(id)+')">'+esc(CHALLENGE_GAMES[id])+'</button>';
+  }).join('')+'</div>';
+  uiDialog({title:'أيّ لعبة تشارك؟',html:h,okText:'إغلاق',cancelText:false,icon:'games'});
+}
+function pickShareGame(id){
+  var fc=window._shareGameFC;window._shareGameFC=null;
+  if(typeof hideModal==='function')hideModal('dialogModal');
+  if(!fc||!CHALLENGE_GAMES[id])return;
+  selectedGameType=id;
+  inviteFriendToGame(fc,{challenge:true});
+}
 
 /* ---------- Share location: one-time pin, or a time-limited live stream ---------- */
 function rnd5(n){return Math.round(n*1e5)/1e5}
