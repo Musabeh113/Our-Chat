@@ -38,6 +38,7 @@ async function enter(){
     setupGlobalCallCh();
     setupTempRoomsListeners();
     startTempGroupsMonitor();
+    setTimeout(function(){if(typeof resumeLiveShareFromStore==='function')resumeLiveShareFromStore()},1500);
     await handleStartupParams();
     Promise.all([loadNicknames(),loadChatMeta()]).then(function(){
       applyAllNicknameOverlays();refreshMyAvatarUI();refreshAllViews();startGlobalUnreadSub();if(typeof loadStories==='function')loadStories();
@@ -61,6 +62,7 @@ async function enter(){
   setupGlobalCallCh();
   setupTempRoomsListeners();
   startTempGroupsMonitor();
+  setTimeout(function(){if(typeof resumeLiveShareFromStore==='function')resumeLiveShareFromStore()},1500);
   var fromInvite=handleStartupParams();
   if(isNewUser){
     isNewUser=false;
@@ -212,9 +214,14 @@ async function loadNames(){
   if(codes.length){
     try{
       var r=await db.from('accounts').select(ACC_COLS).in('code',codes);
-      var found={};
-      (r.data||[]).forEach(function(a){found[a.code]=1;rememberAccount(a)});
-      codes.forEach(function(c){if(!found[c]&&!namesByCode[c])namesByCode[c]='صديق'});
+      if(r&&!r.error){
+        var found={};
+        (r.data||[]).forEach(function(a){found[a.code]=1;delete deletedCodes[a.code];rememberAccount(a)});
+        // The lookup succeeded: any friend code that came back with no row no longer has an account.
+        codes.forEach(function(c){if(found[c])return;deletedCodes[c]=1;namesByCode[c]='حساب محذوف';});
+      }else{
+        codes.forEach(function(c){if(!namesByCode[c])namesByCode[c]='صديق'});
+      }
     }catch(e){}
   }
   var users=[];
@@ -1173,7 +1180,7 @@ async function signOutNow(deleted,localOnly){
   if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}
   if(uiStatusTimer){clearInterval(uiStatusTimer);uiStatusTimer=null}
   cleanGlobalCallCh();cleanPeerCallCh();
-  me=null;myFriends=[];myGroups=[];namesByCode={};namesByUser={};realNamesByCode={};realNamesByUser={};nicknamesByCode={};friendEmojisByCode={};framesByCode={};userByCode={};codeByUser={};lastSeenByCode={};onlineCodes={};applyFrameToEl($('top-my-av-btn'),null);
+  me=null;myFriends=[];myGroups=[];namesByCode={};namesByUser={};realNamesByCode={};realNamesByUser={};nicknamesByCode={};friendEmojisByCode={};framesByCode={};userByCode={};codeByUser={};lastSeenByCode={};onlineCodes={};deletedCodes={};if(typeof stopLiveShareQuiet==='function')stopLiveShareQuiet();if(typeof clearLiveStore==='function')clearLiveStore();applyFrameToEl($('top-my-av-btn'),null);
   chatMeta={};unreadByChat={};updateNavUnreadBadge();
   $('tgChatList').innerHTML='';
   showAuth();

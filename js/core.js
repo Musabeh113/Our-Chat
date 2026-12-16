@@ -107,7 +107,7 @@ var SVG_PHONE=ic('phone'),SVG_HANGUP=ic('hangup'),SVG_MIC=ic('mic'),SVG_MIC_OFF=
 
 /* ---------- State ---------- */
 var currentAccessToken=null;
-var db,me,myFriends=[],myGroups=[],namesByCode={},namesByUser={},realNamesByCode={},realNamesByUser={},nicknamesByCode={},friendEmojisByCode={},framesByCode={},userByCode={},codeByUser={},lastSeenByCode={},onlineCodes={},avatarsByCode={};
+var db,me,myFriends=[],myGroups=[],namesByCode={},namesByUser={},realNamesByCode={},realNamesByUser={},nicknamesByCode={},friendEmojisByCode={},framesByCode={},userByCode={},codeByUser={},lastSeenByCode={},onlineCodes={},avatarsByCode={},deletedCodes={};
 var currentTab='chats',activeChat=null,activeIsGroup=false,activeIsAssistant=false,activeGrpId=null,activeFCode=null,selectedProfileCode=null,pendingInviteGrpId=null,pendingInviteKind='invite';
 var subs=[],msgSub=null,globalMsgSub=null,unreadByChat={},chatMeta={},presenceCh=null,presenceTimer=null,uiStatusTimer=null,ctxMsg=null;
 var mediaRec=null,audioChunks=[],isRec=false,recStarting=false,recStream=null,recTimer=null,recStartTs=0,recSendOnStop=false,recMime='',recChat=null;
@@ -521,8 +521,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-16-v69';
-var APP_BUILD_AT='2026-12-16T13:25:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-16-v70';
+var APP_BUILD_AT='2026-12-16T13:40:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
