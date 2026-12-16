@@ -73,6 +73,8 @@ function leaveCurrentChatState(){
   newBelowCount=0;$('jumpBtn').classList.add('hidden');
   if(msgSub){db.removeChannel(msgSub);msgSub=null}
   clearStoryReply();
+  if(typeof clearReply==='function')clearReply();
+  if(typeof closeAttachMenu==='function')closeAttachMenu();
 }
 /* Replying to a friend's story: a small picture of the story sits above the box until you send */
 var pendingStoryReply=null;
@@ -509,12 +511,25 @@ function msgHTML(x,cont,isNew){
   }else if(t==='poll'&&typeof pollOf==='function'&&pollOf(x)){
     bcls+=' poll-bub';
     body=pollBodyHTML(x,sender,meta);
+  }else if(t==='location'){
+    var lo=parseLoc(x.text);
+    if(lo){
+      var mapsUrl='https://www.google.com/maps?q='+lo.lat+','+lo.lng;
+      bcls+=' loc-bub';
+      body=sender+'<a class="loc-card" href="'+esc(mapsUrl)+'" target="_blank" rel="noopener noreferrer">'+ic('pin','loc-pin')+'<span class="loc-tx"><b>موقع</b><small class="loc-open">افتح في الخرائط</small></span></a><span class="meta-sp"></span>'+meta;
+    }else{
+      body=sender+'<span class="e2e-fail">🔒 موقع مشفر لا يُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
+    }
   }else if(x._e2eFail){
     body=sender+'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
   }else{
     var txt=String(x.text||'');
     if(isEmojiOnly(txt)){bcls+=' emoji-only';body=sender+'<span class="emo">'+esc(txt)+'</span>'+meta}
     else body=sender+'<span class="txt">'+linkifyText(txt)+'</span><span class="meta-sp"></span>'+meta;
+  }
+  if(x.reply_to){
+    var rq='<button type="button" class="reply-quote" onclick="jumpToMsg('+jsq(String(x.reply_to))+')">'+ic('reply','svg-ic-xs')+'<span class="rq-snip noi18n">'+esc(x.reply_snip||'رسالة')+'</span></button>';
+    body=body.replace(sender,sender+rq);
   }
   var canDel=mine||(activeIsGroup&&isOwner());
   var attrs=' data-id="'+esc(x.id)+'" data-type="'+esc(t)+'"'+(canDel?' data-del="1"':'')+(x._pending?' data-pending="1"':'')+(x._failed?' data-failed="1"':'');
@@ -795,13 +810,97 @@ function retrySend(tmpId){
   delete pendingPayloads[tmpId];
   var el=msgEl(tmpId);if(el)el.remove();
   delete msgRows[tmpId];recomputeLastRow();
-  if(p.kind==='text')sendTextMessage(p.text,p.chat,p.storyUrl);
-  else if(p.kind==='file')sendOneFile(p.file,p.chat);
+  if(p.kind==='text')sendTextMessage(p.text,p.chat,p.storyUrl,p.reply);
+  else if(p.kind==='file')sendOneFile(p.file,p.chat,p.reply);
   else if(p.kind==='voice')uploadVoice(p.blob,p.dur,p.chat,p.mime);
+  else if(p.kind==='loc'){var o=parseLoc(p.text);if(o)sendLocationMessage(o.lat,o.lng,p.chat)}
 }
 function retryFailedSends(){
   Object.keys(pendingPayloads).forEach(function(k){var p=pendingPayloads[k];if(p.failed&&p.chat===activeChat)retrySend(k)});
 }
+/* ---------- Reply to a message (the reference rides inside the sealed text) ---------- */
+var pendingReply=null; // {to, snip, chat, who}
+function wrapReplyText(to,snip,body){
+  return '␞'+String(to)+'␟'+String(snip||'').replace(/[␞␟\r\n]+/g,' ').slice(0,80)+'␟'+String(body==null?'':body);
+}
+function replySnipOf(row){
+  var t=row&&row.msg_type;
+  if(t==='image')return '📷 صورة';
+  if(t==='video')return '🎬 فيديو';
+  if(t==='voice')return '🎤 رسالة صوتية';
+  if(t==='file')return '📄 '+String(row.text||'ملف');
+  if(t==='location')return '📍 موقع';
+  if(t==='poll')return '📊 تصويت';
+  return String((row&&row.text)||'').replace(/\s+/g,' ').trim().slice(0,80);
+}
+function startReply(id){
+  var row=msgRows[id];
+  if(!row||row._pending||row._failed||isNaN(Number(id)))return;
+  var who=(me&&row.from_user===me.user)?'نفسك':(namesByUser[row.from_user]||(activeIsGroup?row.from_user:'صديقك'));
+  pendingReply={to:String(row.id),snip:replySnipOf(row),chat:activeChat,who:who};
+  var bar=$('replyBar');
+  if(bar){var w=$('replyBarWho'),s=$('replyBarSnip');if(w)w.textContent='رد على '+who;if(s)s.textContent=pendingReply.snip;bar.classList.remove('hidden')}
+  var el=$('i-msg');if(el)el.focus();
+}
+function clearReply(){pendingReply=null;var bar=$('replyBar');if(bar)bar.classList.add('hidden')}
+function takeReply(chatId){
+  if(!pendingReply)return null;
+  var r=(pendingReply.chat===chatId&&/^[0-9]+$/.test(String(pendingReply.to)))?pendingReply:null;
+  clearReply();return r;
+}
+function ctxReply(){$('ctxMenu').classList.add('hidden');var w=ctxMsg;ctxMsg=null;if(w)startReply(w.dataset.id)}
+function jumpToMsg(id){
+  var el=msgEl(id);
+  if(!el){toast('الرسالة الأصلية غير ظاهرة الآن','');return}
+  try{el.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){el.scrollIntoView()}
+  var b=el.querySelector('.bub');if(b){b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')}
+}
+
+/* ---------- Attach menu (file / location) ---------- */
+function openAttachMenu(e){
+  if(e&&e.stopPropagation)e.stopPropagation();
+  var m=$('attachMenu');if(!m)return;
+  m.classList.remove('hidden');
+  var b=$('attachBtn').getBoundingClientRect(),mw=m.offsetWidth||220,mh=m.offsetHeight||110;
+  m.style.left=Math.max(8,Math.min(b.left,window.innerWidth-mw-8))+'px';
+  m.style.top=Math.max(8,b.top-mh-8)+'px';
+}
+function closeAttachMenu(){var m=$('attachMenu');if(m)m.classList.add('hidden')}
+
+/* ---------- Share current location (one-time pin, opt-in each time) ---------- */
+function shareLocation(){
+  if(!activeChat)return;
+  if(!navigator.geolocation){toast('جهازك لا يدعم تحديد الموقع','err');return}
+  uiConfirm('مشاركة موقعك؟','سيُرسل موقعك الحالي مرة واحدة في هذه المحادثة فقط، وسيكون مشفّرًا مثل بقية رسائلك.','شارك الموقع',false,'pin').then(function(ok){
+    if(!ok)return;
+    toast('أحدّد موقعك…','');
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var lat=Math.round(pos.coords.latitude*1e5)/1e5,lng=Math.round(pos.coords.longitude*1e5)/1e5;
+      sendLocationMessage(lat,lng);
+    },function(err){
+      toast(err&&err.code===1?'رفضت مشاركة الموقع':'تعذّر تحديد موقعك، حاول مرة أخرى','err');
+    },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  });
+}
+function parseLoc(t){try{var o=JSON.parse(t);if(o&&typeof o.lat==='number'&&typeof o.lng==='number')return o}catch(e){}return null}
+async function sendLocationMessage(lat,lng,chatId){
+  chatId=chatId||activeChat;
+  if(!chatId||!me||typeof lat!=='number'||typeof lng!=='number')return;
+  var tmpId=newTmpId(),payload=JSON.stringify({lat:lat,lng:lng});
+  var row={id:tmpId,chat_id:chatId,from_user:me.user,text:payload,msg_type:'location',delivered:false,created_at:new Date().toISOString(),_pending:true};
+  pendingPayloads[tmpId]={kind:'loc',text:payload,chat:chatId};
+  if(chatId===activeChat)appendMsg(row,true);
+  if(navigator.onLine===false){markFailed(tmpId,false);return}
+  pingPresence();
+  var sealed;
+  try{sealed=await E2E.seal(chatId,me.user,'location',payload)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return}
+  var ins;
+  try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'location'}).select().single()}catch(e){ins={error:e}}
+  if(!pendingPayloads[tmpId])return;
+  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins);return}
+  resolvePending(tmpId,E2E.adopt(ins.data,payload));
+}
+
 function send(){
   var el=$('i-msg'),v=el.value.trim();
   if(!v||!activeChat)return;
@@ -809,27 +908,30 @@ function send(){
   lastTypingSent=0;
   if(typeof window.onBeforeSendText==='function'&&window.onBeforeSendText(v,activeChat)===true)return;
   var sr=pendingStoryReply;
-  if(sr&&me&&activeChat===cid(me.code,sr.code)){clearStoryReply();sendTextMessage(v,null,sr.url);return}
-  sendTextMessage(v);
+  if(sr&&me&&activeChat===cid(me.code,sr.code)){clearStoryReply();clearReply();sendTextMessage(v,null,sr.url);return}
+  sendTextMessage(v,null,null,takeReply(activeChat));
 }
-async function sendTextMessage(v,chatId,storyUrl){
+async function sendTextMessage(v,chatId,storyUrl,replyInfo){
   chatId=chatId||activeChat;
   if(!v||!chatId||!me)return false;
   var tmpId=newTmpId(),mType=storyUrl?'story_reply':'text';
+  var rep=(!storyUrl&&replyInfo&&replyInfo.to)?replyInfo:null;
+  var plain=rep?wrapReplyText(rep.to,rep.snip,v):v;
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:v,msg_type:mType,delivered:false,created_at:new Date().toISOString(),_pending:true};
   if(storyUrl)row.attachment_url=storyUrl;
-  pendingPayloads[tmpId]={kind:'text',text:v,chat:chatId,storyUrl:storyUrl||''};
+  if(rep){row.reply_to=String(rep.to);row.reply_snip=rep.snip}
+  pendingPayloads[tmpId]={kind:'text',text:v,chat:chatId,storyUrl:storyUrl||'',reply:rep};
   if(chatId===activeChat)appendMsg(row,true);
   if(navigator.onLine===false){markFailed(tmpId,false);return false}
   pingPresence();
   var ins,sealed;
-  try{sealed=await E2E.seal(chatId,me.user,mType,v)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return false}
+  try{sealed=await E2E.seal(chatId,me.user,mType,plain)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return false}
   var insRow={chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType};
   if(storyUrl)insRow.attachment_url=storyUrl;
   try{ins=await db.from('messages').insert(insRow).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return false;
   if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins);return false}
-  resolvePending(tmpId,E2E.adopt(ins.data,v));
+  resolvePending(tmpId,E2E.adopt(ins.data,plain));
   return true;
 }
 // The server refuses messages to someone who isn't your friend (anymore), and very long ones
@@ -860,9 +962,10 @@ async function compressImage(file,maxSide,quality){
 function sendFile(input){
   if(!input.files||!input.files.length||!activeChat)return;
   var files=Array.prototype.slice.call(input.files,0,10);input.value='';
-  (async function(){for(var i=0;i<files.length;i++)await sendOneFile(files[i])})();
+  var rep=takeReply(activeChat);
+  (async function(){for(var i=0;i<files.length;i++)await sendOneFile(files[i],null,i===0?rep:null)})();
 }
-async function sendOneFile(file,chatId){
+async function sendOneFile(file,chatId,replyInfo){
   chatId=chatId||activeChat;
   if(!file||!chatId||!me)return;
   var isImg=/^image\//.test(file.type)||/\.(png|jpe?g|gif|webp|bmp|heic|heif)$/i.test(file.name||'');
@@ -871,12 +974,15 @@ async function sendOneFile(file,chatId){
   var mType=isImg?'image':(isVid?'video':'file');
   var tmpId=newTmpId(),localUrl=(isImg||isVid)?URL.createObjectURL(file):'';
   var txtVal=(isImg||isVid)?'':(file.name||'ملف');
+  var rep=(replyInfo&&replyInfo.to)?replyInfo:null;
+  var plain=rep?wrapReplyText(rep.to,rep.snip,txtVal):txtVal;
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:txtVal,msg_type:mType,attachment_url:localUrl||'#',created_at:new Date().toISOString(),_pending:true};
-  pendingPayloads[tmpId]={kind:'file',file:file,chat:chatId,localUrl:localUrl};
+  if(rep){row.reply_to=String(rep.to);row.reply_snip=rep.snip}
+  pendingPayloads[tmpId]={kind:'file',file:file,chat:chatId,localUrl:localUrl,reply:rep};
   if(chatId===activeChat)appendMsg(row,true);
   // Lock the file name first, so a phone without the key doesn't upload a file it can't send.
   var sealed;
-  try{sealed=await E2E.seal(chatId,me.user,mType,txtVal)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return}
+  try{sealed=await E2E.seal(chatId,me.user,mType,plain)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return}
   if(!pendingPayloads[tmpId])return;
   var upFile=isImg?await compressImage(file):file;
   // In a locked chat the file itself is locked here; the storage gets scrambled bytes only.
@@ -895,7 +1001,7 @@ async function sendOneFile(file,chatId){
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType,attachment_url:url}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(ins.error||!ins.data){markFailed(tmpId);return}
-  var done=E2E.adopt(ins.data,txtVal);if(lock)E2E.adoptMedia(done,lock.mk,upFile);
+  var done=E2E.adopt(ins.data,plain);if(lock)E2E.adoptMedia(done,lock.mk,upFile);
   resolvePending(tmpId,done);
 }
 
@@ -1040,6 +1146,7 @@ function showCtx(e,wrap){
   if(!wrap||wrap.dataset.pending||wrap.dataset.failed)return;
   ctxMsg=wrap;
   var row=msgRows[wrap.dataset.id]||{},t=wrap.dataset.type||'text',items=[];
+  if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['reply','رد','ctxReply()','']);
   if((t==='text'||t==='image'||t==='story_reply')&&row.text)items.push(['copy','نسخ الكلام','ctxCopy()','']);
   if(t==='image')items.push(['download','حفظ الصورة','ctxSaveFile()','']);
   if(t==='video')items.push(['download','حفظ الفيديو','ctxSaveFile()','']);
@@ -1059,6 +1166,7 @@ function showCtx(e,wrap){
 }
 document.addEventListener('click',function(e){
   var cm=$('ctxMenu');if(cm&&!e.target.closest('#ctxMenu'))cm.classList.add('hidden');
+  var am=$('attachMenu');if(am&&!e.target.closest('#attachMenu')&&!e.target.closest('#attachBtn'))am.classList.add('hidden');
   if(!e.target.closest('#emojiPanel')&&!e.target.closest('#emojiBtn'))hideEmoji();
 });
 function ctxCopy(){
