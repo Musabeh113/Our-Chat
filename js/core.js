@@ -521,8 +521,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-16-v67';
-var APP_BUILD_AT='2026-12-16T12:03:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-16-v68';
+var APP_BUILD_AT='2026-12-16T13:08:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){

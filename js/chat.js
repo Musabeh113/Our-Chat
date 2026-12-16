@@ -874,6 +874,7 @@ function closeAttachMenu(){var m=$('attachMenu');if(m)m.classList.add('hidden')}
 
 /* ---------- Share location: one-time pin, or a time-limited live stream ---------- */
 function rnd5(n){return Math.round(n*1e5)/1e5}
+function geoErrMsg(err){return err&&err.code===1?'لم يُسمح بالوصول إلى موقعك. فعّل إذن الموقع لهذا الموقع من إعدادات المتصفح ثم حاول ثانية':'تعذّر تحديد موقعك، حاول مرة أخرى'}
 function shareLocation(){
   if(!activeChat)return;
   if(!navigator.geolocation){toast('جهازك لا يدعم تحديد الموقع','err');return}
@@ -890,7 +891,7 @@ function shareLocation(){
     navigator.geolocation.getCurrentPosition(function(pos){
       sendLocationMessage(rnd5(pos.coords.latitude),rnd5(pos.coords.longitude));
     },function(err){
-      toast(err&&err.code===1?'رفضت مشاركة الموقع':'تعذّر تحديد موقعك، حاول مرة أخرى','err');
+      toast(geoErrMsg(err),'err');
     },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   });
 }
@@ -902,6 +903,7 @@ function parseLoc(t){try{var o=JSON.parse(t);if(o&&typeof o.lat==='number'&&type
 var liveShare=null;   // sender: {chatId,until,msgId,ch,watchId,timer,lastSent}
 var liveViewer=null;  // receiver: {chatId,ch}
 var liveSweepTimer=null;
+var liveEnded=Object.create(null); // msgIds known ended this session (no DB flag; tables are locked)
 function liveTopic(chatId){return 'llv_'+chatId}
 async function startLiveShare(mins){
   var chatId=activeChat;if(!chatId||!me)return;
@@ -927,7 +929,7 @@ async function startLiveShare(mins){
     beginLiveShare(chatId,String(done.id),until,lat,lng);
     toast('بدأ البثّ الحيّ. تستطيع الإيقاف من البطاقة في أي وقت.','');
   },function(err){
-    toast(err&&err.code===1?'رفضت مشاركة الموقع':'تعذّر تحديد موقعك، حاول مرة أخرى','err');
+    toast(geoErrMsg(err),'err');
   },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
 function beginLiveShare(chatId,msgId,until,lat0,lng0){
@@ -960,12 +962,20 @@ function stopLiveShareQuiet(){
   if(ls.ch)try{db.removeChannel(ls.ch)}catch(e){}
   return ls;
 }
-function stopLiveShare(){
-  if(!liveShare)return;var ls=liveShare;
-  if(ls.ch){try{ls.ch.send({type:'broadcast',event:'llend',payload:{id:ls.msgId,from:me&&me.user}})}catch(e){}}
-  stopLiveShareQuiet();
+async function stopLiveShare(){
+  if(!liveShare)return;var ls=liveShare;liveShare=null;
+  if(ls.watchId!=null)try{navigator.geolocation.clearWatch(ls.watchId)}catch(e){}
+  if(ls.timer)clearTimeout(ls.timer);
   markLiveEnded(ls.msgId);
   toast('أوقفت مشاركة موقعك','');
+  // Flush the "ended" signal to the other side BEFORE tearing down the channel;
+  // removing the channel first aborts the push, so their card would stay "live".
+  if(ls.ch){
+    var end={type:'broadcast',event:'llend',payload:{id:ls.msgId,from:me&&me.user}};
+    try{await ls.ch.send(end)}catch(e){}
+    try{await ls.ch.send(end)}catch(e){}
+    try{db.removeChannel(ls.ch)}catch(e){}
+  }
   if(activeChat===ls.chatId)startLiveViewer(ls.chatId);
 }
 /* ----- receiver side ----- */
@@ -991,7 +1001,7 @@ async function onLivePacket(chatId,pl){
 }
 /* ----- the live card in the bubble ----- */
 function liveLocHTML(id,lat,lng,until,mine){
-  var ended=!(until&&Date.now()<until);
+  var ended=!(until&&Date.now()<until)||!!liveEnded[String(id)];
   var href='https://www.google.com/maps?q='+lat+','+lng;
   var sharing=!!(mine&&liveShare&&String(liveShare.msgId)===String(id)&&!ended);
   var title=ended?'انتهت المشاركة الحيّة':'مشاركة حيّة';
@@ -1007,6 +1017,7 @@ function updateLiveCard(id,lat,lng){
   if(lat!=null&&lng!=null){var a=card.querySelector('.loc-face');if(a)a.href='https://www.google.com/maps?q='+lat+','+lng}
 }
 function markLiveEnded(id){
+  if(id!=null)liveEnded[String(id)]=1;
   var el=id!=null?msgEl(id):null;if(!el)return;
   var card=el.querySelector('.loc-card.live');if(!card||card.classList.contains('ended'))return;
   card.classList.add('ended');
