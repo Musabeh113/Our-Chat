@@ -75,6 +75,7 @@ function leaveCurrentChatState(){
   clearStoryReply();
   if(typeof clearReply==='function')clearReply();
   if(typeof closeAttachMenu==='function')closeAttachMenu();
+  if(typeof stopLiveViewer==='function')stopLiveViewer();
 }
 /* Replying to a friend's story: a small picture of the story sits above the box until you send */
 var pendingStoryReply=null;
@@ -513,7 +514,10 @@ function msgHTML(x,cont,isNew){
     body=pollBodyHTML(x,sender,meta);
   }else if(t==='location'){
     var lo=parseLoc(x.text);
-    if(lo){
+    if(lo&&lo.live){
+      bcls+=' loc-bub';
+      body=sender+liveLocHTML(x.id,lo.lat,lo.lng,lo.until||0,mine)+'<span class="meta-sp"></span>'+meta;
+    }else if(lo){
       var mapsUrl='https://www.google.com/maps?q='+lo.lat+','+lo.lng;
       bcls+=' loc-bub';
       body=sender+'<a class="loc-card" href="'+esc(mapsUrl)+'" target="_blank" rel="noopener noreferrer">'+ic('pin','loc-pin')+'<span class="loc-tx"><b>موقع</b><small class="loc-open">افتح في الخرائط</small></span></a><span class="meta-sp"></span>'+meta;
@@ -709,6 +713,7 @@ function listenMsgs(){
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){E2E.queue('c'+chatId,function(){if(activeChat===chatId&&p.old&&p.old.id!=null&&msgRows[p.old.id])removeMsgEl(p.old.id)})})
     .on('broadcast',{event:'typing'},function(p){if(activeChat===chatId)onTypingSignal(p.payload)})
     .subscribe();
+  startLiveViewer(chatId);
 }
 function findPendingMatch(row){
   var keys=Object.keys(pendingPayloads);
@@ -867,22 +872,157 @@ function openAttachMenu(e){
 }
 function closeAttachMenu(){var m=$('attachMenu');if(m)m.classList.add('hidden')}
 
-/* ---------- Share current location (one-time pin, opt-in each time) ---------- */
+/* ---------- Share location: one-time pin, or a time-limited live stream ---------- */
+function rnd5(n){return Math.round(n*1e5)/1e5}
 function shareLocation(){
   if(!activeChat)return;
   if(!navigator.geolocation){toast('جهازك لا يدعم تحديد الموقع','err');return}
-  uiConfirm('مشاركة موقعك؟','سيُرسل موقعك الحالي مرة واحدة في هذه المحادثة فقط، وسيكون مشفّرًا مثل بقية رسائلك.','شارك الموقع',false,'pin').then(function(ok){
-    if(!ok)return;
+  if(liveShare&&liveShare.chatId===activeChat){toast('أنت تشارك موقعك مباشرةً الآن','');return}
+  uiDialog({title:'مشاركة موقعك',text:'تُرسل موقعك الحالي مرة واحدة، أو بثًّا حيًّا يتحدّث لحظة بلحظة ويمكنك إيقافه متى شئت. كله مشفّر مثل رسائلك.',icon:'pin',okText:'موقعي الآن',altText:'بثّ حيّ',cancelText:'إلغاء'}).then(function(v){
+    if(!v)return;
+    if(v==='alt'){
+      uiDialog({title:'مدّة البثّ الحيّ',text:'لأيّ مدّة يرى صديقك موقعك مباشرةً؟ يمكنك الإيقاف قبل انتهاء المدّة.',icon:'pin',okText:'١٥ دقيقة',altText:'ساعة',cancelText:'رجوع'}).then(function(d){
+        if(!d)return;startLiveShare(d==='alt'?60:15);
+      });
+      return;
+    }
     toast('أحدّد موقعك…','');
     navigator.geolocation.getCurrentPosition(function(pos){
-      var lat=Math.round(pos.coords.latitude*1e5)/1e5,lng=Math.round(pos.coords.longitude*1e5)/1e5;
-      sendLocationMessage(lat,lng);
+      sendLocationMessage(rnd5(pos.coords.latitude),rnd5(pos.coords.longitude));
     },function(err){
       toast(err&&err.code===1?'رفضت مشاركة الموقع':'تعذّر تحديد موقعك، حاول مرة أخرى','err');
     },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   });
 }
 function parseLoc(t){try{var o=JSON.parse(t);if(o&&typeof o.lat==='number'&&typeof o.lng==='number')return o}catch(e){}return null}
+
+/* ----- Live location: the stream rides on a Supabase broadcast channel, so nothing
+   is written to the database per update and no movement trail is ever stored. Only
+   the "started" message is saved; each position is sealed like the chat's content. ----- */
+var liveShare=null;   // sender: {chatId,until,msgId,ch,watchId,timer,lastSent}
+var liveViewer=null;  // receiver: {chatId,ch}
+var liveSweepTimer=null;
+function liveTopic(chatId){return 'llv_'+chatId}
+async function startLiveShare(mins){
+  var chatId=activeChat;if(!chatId||!me)return;
+  if(!navigator.geolocation){toast('جهازك لا يدعم تحديد الموقع','err');return}
+  toast('أبدأ البثّ الحيّ…','');
+  navigator.geolocation.getCurrentPosition(async function(pos){
+    var lat=rnd5(pos.coords.latitude),lng=rnd5(pos.coords.longitude);
+    var until=Date.now()+mins*60000,payload=JSON.stringify({lat:lat,lng:lng,live:1,until:until});
+    var tmpId=newTmpId();
+    var row={id:tmpId,chat_id:chatId,from_user:me.user,text:payload,msg_type:'location',delivered:false,created_at:new Date().toISOString(),_pending:true};
+    pendingPayloads[tmpId]={kind:'loc',text:payload,chat:chatId};
+    if(chatId===activeChat)appendMsg(row,true);
+    if(navigator.onLine===false){markFailed(tmpId,false);return}
+    pingPresence();
+    var sealed;
+    try{sealed=await E2E.seal(chatId,me.user,'location',payload)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return}
+    var ins;
+    try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'location'}).select().single()}catch(e){ins={error:e}}
+    if(!pendingPayloads[tmpId])return;
+    if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins);return}
+    var done=E2E.adopt(ins.data,payload);
+    resolvePending(tmpId,done);
+    beginLiveShare(chatId,String(done.id),until,lat,lng);
+    toast('بدأ البثّ الحيّ. تستطيع الإيقاف من البطاقة في أي وقت.','');
+  },function(err){
+    toast(err&&err.code===1?'رفضت مشاركة الموقع':'تعذّر تحديد موقعك، حاول مرة أخرى','err');
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+function beginLiveShare(chatId,msgId,until,lat0,lng0){
+  stopLiveShareQuiet();
+  if(liveViewer&&liveViewer.chatId===chatId)stopLiveViewer(); // avoid a duplicate topic on our own client
+  var ch=db.channel(liveTopic(chatId),{config:{broadcast:{self:false}}});
+  try{ch.subscribe()}catch(e){}
+  liveShare={chatId:chatId,until:until,msgId:String(msgId),ch:ch,watchId:null,timer:null,lastSent:0};
+  liveSend(lat0,lng0,true);
+  updateLiveCard(msgId,lat0,lng0);
+  liveShare.watchId=navigator.geolocation.watchPosition(function(pos){
+    var lat=rnd5(pos.coords.latitude),lng=rnd5(pos.coords.longitude);
+    liveSend(lat,lng,false);updateLiveCard(msgId,lat,lng);
+  },function(e){},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  liveShare.timer=setTimeout(function(){stopLiveShare()},Math.max(1000,until-Date.now()));
+  startLiveSweep();
+}
+async function liveSend(lat,lng,force){
+  if(!liveShare||!liveShare.ch||!me)return;
+  var now=Date.now();if(!force&&now-liveShare.lastSent<6000)return;liveShare.lastSent=now;
+  var payload=JSON.stringify({lat:lat,lng:lng,ts:now});
+  var body;try{body=await E2E.seal(liveShare.chatId,me.user,'liveloc',payload)}catch(e){body=null}
+  if(body==null)return;
+  try{liveShare.ch.send({type:'broadcast',event:'llp',payload:{id:liveShare.msgId,from:me.user,b:body}})}catch(e){}
+}
+function stopLiveShareQuiet(){
+  if(!liveShare)return;var ls=liveShare;liveShare=null;
+  if(ls.watchId!=null)try{navigator.geolocation.clearWatch(ls.watchId)}catch(e){}
+  if(ls.timer)clearTimeout(ls.timer);
+  if(ls.ch)try{db.removeChannel(ls.ch)}catch(e){}
+  return ls;
+}
+function stopLiveShare(){
+  if(!liveShare)return;var ls=liveShare;
+  if(ls.ch){try{ls.ch.send({type:'broadcast',event:'llend',payload:{id:ls.msgId,from:me&&me.user}})}catch(e){}}
+  stopLiveShareQuiet();
+  markLiveEnded(ls.msgId);
+  toast('أوقفت مشاركة موقعك','');
+  if(activeChat===ls.chatId)startLiveViewer(ls.chatId);
+}
+/* ----- receiver side ----- */
+function startLiveViewer(chatId){
+  if(!chatId)return;
+  if(liveShare&&liveShare.chatId===chatId)return; // we're the sender here; our own card updates directly
+  if(liveViewer&&liveViewer.chatId===chatId)return;
+  stopLiveViewer();
+  var ch=db.channel(liveTopic(chatId),{config:{broadcast:{self:false}}});
+  ch.on('broadcast',{event:'llp'},function(p){onLivePacket(chatId,p.payload)})
+    .on('broadcast',{event:'llend'},function(p){if(p&&p.payload)markLiveEnded(p.payload.id)})
+    .subscribe();
+  liveViewer={chatId:chatId,ch:ch};
+  startLiveSweep();
+}
+function stopLiveViewer(){if(liveViewer){try{db.removeChannel(liveViewer.ch)}catch(e){}liveViewer=null}}
+async function onLivePacket(chatId,pl){
+  if(!pl||!pl.b||(me&&pl.from===me.user))return;
+  var txt;
+  try{txt=E2E.isLocked(pl.b)?await E2E.openSealed(chatId,pl.from,'liveloc',pl.b):pl.b}catch(e){return}
+  var o=parseLoc(txt);if(!o)return;
+  updateLiveCard(pl.id,o.lat,o.lng);
+}
+/* ----- the live card in the bubble ----- */
+function liveLocHTML(id,lat,lng,until,mine){
+  var ended=!(until&&Date.now()<until);
+  var href='https://www.google.com/maps?q='+lat+','+lng;
+  var sharing=!!(mine&&liveShare&&String(liveShare.msgId)===String(id)&&!ended);
+  var title=ended?'انتهت المشاركة الحيّة':'مشاركة حيّة';
+  var sub=ended?'افتح آخر موقع':(mine?'تشارك موقعك الآن':'يتحدّث لحظيًا');
+  return '<div class="loc-card live'+(ended?' ended':'')+'" data-llv="'+esc(String(id))+'" data-until="'+(until||0)+'">'
+    +'<a class="loc-face" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+ic('pin','loc-pin')
+    +'<span class="loc-tx"><b>'+(ended?'':'<span class="llv-dot"></span>')+esc(title)+'</b><small class="loc-open">'+esc(sub)+'</small></span></a>'
+    +(sharing?'<button type="button" class="llv-stop" onclick="stopLiveShare()">إيقاف</button>':'')+'</div>';
+}
+function updateLiveCard(id,lat,lng){
+  var el=id!=null?msgEl(id):null;if(!el)return;
+  var card=el.querySelector('.loc-card.live');if(!card||card.classList.contains('ended'))return;
+  if(lat!=null&&lng!=null){var a=card.querySelector('.loc-face');if(a)a.href='https://www.google.com/maps?q='+lat+','+lng}
+}
+function markLiveEnded(id){
+  var el=id!=null?msgEl(id):null;if(!el)return;
+  var card=el.querySelector('.loc-card.live');if(!card||card.classList.contains('ended'))return;
+  card.classList.add('ended');
+  var dot=card.querySelector('.llv-dot');if(dot)dot.remove();
+  var b=card.querySelector('.loc-tx b');if(b)b.textContent='انتهت المشاركة الحيّة';
+  var s=card.querySelector('.loc-open');if(s)s.textContent='افتح آخر موقع';
+  var st=card.querySelector('.llv-stop');if(st)st.remove();
+}
+function startLiveSweep(){
+  if(liveSweepTimer)return;
+  liveSweepTimer=setInterval(function(){
+    var now=Date.now(),cards=document.querySelectorAll('.loc-card.live:not(.ended)'),any=false;
+    for(var i=0;i<cards.length;i++){var u=Number(cards[i].dataset.until)||0;if(u&&now>=u){var w=cards[i].closest('.mwrap');markLiveEnded(w&&w.dataset.id)}else any=true}
+    if(!any&&!liveShare){clearInterval(liveSweepTimer);liveSweepTimer=null}
+  },15000);
+}
 async function sendLocationMessage(lat,lng,chatId){
   chatId=chatId||activeChat;
   if(!chatId||!me||typeof lat!=='number'||typeof lng!=='number')return;

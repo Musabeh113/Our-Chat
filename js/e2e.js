@@ -506,7 +506,7 @@ var E2E=(function(){
 
   return {init:init,recheck:recheck,reset:reset,onChange:onChange,
     state:function(){return state},mode:mode,peerOf:peerOf,ensurePeer:ensurePeer,
-    seal:seal,openRow:openRow,sealMedia:sealMedia,mediaUrl:mediaUrl,mediaCached:mediaCached,adoptMedia:adoptMedia,splitUrl:splitUrl,openRows:openRows,after:after,queue:queue,adopt:adopt,isLocked:isLocked,
+    seal:seal,openRow:openRow,openSealed:openSealed,sealMedia:sealMedia,mediaUrl:mediaUrl,mediaCached:mediaCached,adoptMedia:adoptMedia,splitUrl:splitUrl,openRows:openRows,after:after,queue:queue,adopt:adopt,isLocked:isLocked,
     backupInfo:function(){return backup},loadBackupInfo:loadBackupInfo,saveBackup:saveBackup,removeBackup:removeBackup,restoreBackup:restoreBackup,
     makeLink:makeLink,useLink:useLink,startFresh:startFresh,safetyNumber:safetyNumber,
     peerChanged:function(code){var c=peer[code];return !!(c&&c.changed)},
