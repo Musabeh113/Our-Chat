@@ -836,10 +836,13 @@ window.addEventListener('beforeinstallprompt',function(e){
           <div id="attachMenu" class="ctx-menu hidden" role="menu">
             <button type="button" class="ctx-item" role="menuitem" onclick="closeAttachMenu();document.getElementById('fi').click()"><i data-ic="attach" data-c="svg-ic-sm"></i><span>صورة أو فيديو أو ملف</span></button>
             <button type="button" class="ctx-item" role="menuitem" onclick="closeAttachMenu();shareLocation()"><i data-ic="pin" data-c="svg-ic-sm"></i><span>مشاركة موقعي</span></button>
+            <button type="button" id="amGame" class="ctx-item" role="menuitem" onclick="closeAttachMenu();shareGameFromChat()"><i data-ic="games" data-c="svg-ic-sm"></i><span>مشاركة لعبة</span></button>
+            <button type="button" id="amPoll" class="ctx-item" role="menuitem" onclick="closeAttachMenu();openPollCreator()"><i data-ic="forum" data-c="svg-ic-sm"></i><span>تصويت جديد</span></button>
+            <button type="button" id="amScreen" class="ctx-item" role="menuitem" onclick="closeAttachMenu();toggleScreenShare()"><i data-ic="screen" data-c="svg-ic-sm"></i><span>مشاركة الشاشة</span></button>
           </div>
           <div class="chatBar" id="chatbar">
-            <button type="button" class="chat-act-col" id="attachBtn" onclick="openAttachMenu(event)" aria-label="إرفاق صورة أو فيديو أو ملف أو موقع">
-              <span class="m-icon-btn"><i data-ic="attach"></i></span><span class="act-lbl">إرفاق</span>
+            <button type="button" class="chat-act-col" id="attachBtn" onclick="openAttachMenu(event)" aria-label="ملفاتي: ملف أو موقع أو لعبة أو تصويت أو مشاركة الشاشة">
+              <span class="m-icon-btn"><i data-ic="attach"></i></span><span class="act-lbl">ملفاتي</span>
             </button>
             <input type="file" id="fi" multiple class="hidden" onchange="sendFile(this)">
             <button type="button" class="chat-act-col" id="emojiBtn" onclick="toggleEmoji(event)" aria-label="الوجوه التعبيرية">

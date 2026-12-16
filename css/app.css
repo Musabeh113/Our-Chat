@@ -1210,3 +1210,8 @@ html.app-locked body{overflow:hidden}
 .me .po-bar{background:color-mix(in srgb,var(--bub-me-ink) 16%,transparent)}
 .me .poll-link{color:var(--bub-me-ink);text-decoration:underline;text-underline-offset:3px}
 .me .poll-link:disabled{color:var(--bub-me-sub);text-decoration:none}
+/* «ملفاتي» → share-a-game picker (shown inside the dialog body) */
+.game-pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 4px}
+.game-pick-btn{padding:14px 10px;border-radius:16px;border:1.5px solid var(--line,rgba(128,128,128,.25));background:var(--surface-2,rgba(128,128,128,.08));color:var(--ink);font-family:inherit;font-weight:800;font-size:calc(15px*var(--fs));cursor:pointer;transition:transform .12s,background .15s}
+.game-pick-btn:active{transform:scale(.96)}
+.game-pick-btn:hover{background:var(--surface-1,rgba(128,128,128,.14))}
