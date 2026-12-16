@@ -334,6 +334,7 @@ function previewOf(m,isGroup,html){
   else if(t==='timer')s=L('⏳ '+timerLogText(m));
   else if(t==='clear')s=L('🧹 '+clearLogText(m));
   else if(t==='poll')s=L('📊 تصويت: ')+U(pollQuestion(m));
+  else if(t==='location')s=L('📍 موقع');
   else s=U(txt);
   if(t!=='call'&&t!=='timer'&&t!=='clear'){
     if(me&&m.from_user===me.user)s=L('أنت: ')+s;

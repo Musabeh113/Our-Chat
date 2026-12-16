@@ -150,17 +150,27 @@ var E2E=(function(){
     var pt=await S.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:aad(chatId,from,type)},k,buf.slice(12));
     return DEC.decode(pt);
   }
+  // A reply rides inside the (already-sealed) text as: ␞<id>␟<snip>␟<body>. Strip it back out
+  // after opening, so the server never sees who replied to whom and no extra column is needed.
+  function unwrapReply(m){
+    var t=m&&m.text;
+    if(typeof t!=='string'||t.charCodeAt(0)!==0x241E)return;
+    var i1=t.indexOf('␟',1);if(i1<0)return;
+    var i2=t.indexOf('␟',i1+1);if(i2<0)return;
+    var rid=t.slice(1,i1);if(!/^[0-9]+$/.test(rid))return;
+    m.reply_to=rid;m.reply_snip=t.slice(i1+1,i2);m.text=t.slice(i2+1);
+  }
   async function openRow(m){
     if(!m)return m;
     await openMedia(m);
     if(m._e2eFail&&m._e2eRaw){m.text=m._e2eRaw}
-    if(!isLocked(m.text))return m;
+    if(!isLocked(m.text)){unwrapReply(m);return m}
     var raw=m.text,hit=cacheHit(m,raw);
-    if(hit!==undefined){m.text=hit;m._e2e=true;m._e2eFail=false;delete m._e2eRaw;return m}
+    if(hit!==undefined){m.text=hit;m._e2e=true;m._e2eFail=false;delete m._e2eRaw;unwrapReply(m);return m}
     var ok=false,txt='';
     try{txt=await openSealed(m.chat_id,m.from_user,m.msg_type,raw);ok=true}catch(e){}
     m._e2e=true;
-    if(ok){m.text=txt;m._e2eFail=false;delete m._e2eRaw;cachePut(m,raw,txt)}
+    if(ok){m.text=txt;m._e2eFail=false;delete m._e2eRaw;cachePut(m,raw,txt);unwrapReply(m)}
     else{m._e2eRaw=raw;m.text='';m._e2eFail=true}
     return m;
   }
@@ -172,7 +182,7 @@ var E2E=(function(){
   }
   function after(key,row,cb){return queue(key,function(){return openRow(row).then(function(){cb(row)})})}
   // After our own insert: the server hands back the locked text; show the words we typed.
-  function adopt(row,words){if(row&&isLocked(row.text)){cachePut(row,row.text,words);row.text=words;row._e2e=true}return row}
+  function adopt(row,words){if(row){if(isLocked(row.text)){cachePut(row,row.text,words);row.text=words;row._e2e=true}else if(words!=null)row.text=words;unwrapReply(row)}return row}
 
   /* ---- photos, videos, voice notes and files ---- */
   // Each file gets its own random AES-256-GCM key and IV. The file is locked here before upload,
