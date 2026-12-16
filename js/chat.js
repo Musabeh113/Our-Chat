@@ -524,6 +524,14 @@ function msgHTML(x,cont,isNew){
     }else{
       body=sender+'<span class="e2e-fail">🔒 موقع مشفر لا يُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
     }
+  }else if(t==='checklist'&&typeof parseChecklist==='function'){
+    var clv=parseChecklist(x.text);
+    if(clv){
+      bcls+=' cl-bub';
+      body=sender+checklistHTML(x.id,clv,mine)+'<span class="meta-sp"></span>'+meta;
+    }else{
+      body=sender+'<span class="e2e-fail">🔒 قائمة مشفرة لا تُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
+    }
   }else if(x._e2eFail){
     body=sender+'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
   }else{
@@ -819,6 +827,7 @@ function retrySend(tmpId){
   else if(p.kind==='file')sendOneFile(p.file,p.chat,p.reply);
   else if(p.kind==='voice')uploadVoice(p.blob,p.dur,p.chat,p.mime);
   else if(p.kind==='loc'){var o=parseLoc(p.text);if(o)sendLocationMessage(o.lat,o.lng,p.chat)}
+  else if(p.kind==='checklist'&&typeof sendChecklistPayload==='function'){var c=parseChecklist(p.text);if(c)sendChecklistPayload(c,p.chat)}
 }
 function retryFailedSends(){
   Object.keys(pendingPayloads).forEach(function(k){var p=pendingPayloads[k];if(p.failed&&p.chat===activeChat)retrySend(k)});
