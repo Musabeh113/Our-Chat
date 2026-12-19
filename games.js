@@ -304,6 +304,15 @@
     '.bb-timer-pill.low{background:var(--err-soft);color:var(--err);animation:recPulse 1s infinite}',
 
     /* Memory Match Game (الذاكرة) */
+    '.nt-grid{display:grid;gap:6px;max-width:360px;margin:10px auto;direction:ltr}',
+    '.nt-tile{aspect-ratio:1/1;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font-size:clamp(18px,5.5vw,26px);font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;font-variant-numeric:tabular-nums;transition:transform .1s,background .15s,color .15s,opacity .2s}',
+    '.nt-tile:active{transform:scale(.93)}',
+    '.nt-tile.done{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);opacity:.55;cursor:default}',
+    '.nt-tile.bad{animation:ntShake .3s}',
+    '@keyframes ntShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}',
+    '.nt-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 2px;font-weight:800;font-size:calc(14px*var(--fs))}',
+    '.nt-bar .nt-timer{color:var(--accent);font-variant-numeric:tabular-nums}',
+    '.nt-levels{display:flex;gap:6px;justify-content:center;margin:4px 0 2px}',
     '.mem-grid{display:grid;gap:8px;max-width:348px;margin:10px auto;direction:ltr}',
     '.mem-card{aspect-ratio:1/1;border:2px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#1a5fd0,#124396);color:#fff;font-size:clamp(24px,7vw,34px);font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;box-shadow:var(--shadow-1);transition:transform .16s,background .16s,border-color .16s}',
     '.mem-card:active{transform:scale(.95)}',
@@ -531,6 +540,24 @@
     + '      <button type="button" class="m-btn ghost sm" onclick="exitMemoryGame()">خروج</button>'
     + '    </div>'
     + '  </div>'
+    + '</div>'
+
+    /* Number Tracking (تتبّع الأرقام) — a Schulte table: tap 1..N in order, positions reshuffle each round */
+    + '<div id="numTrackModal" class="modal-backdrop top">'
+    + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة تتبّع الأرقام">'
+    + '    <div class="modal-hdr"><h3>تتبّع الأرقام 🔢</h3><button type="button" class="m-icon-btn x-btn" onclick="exitNumTrackGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + '    <div class="nt-levels seg" id="ntLevels">'
+    + '      <button type="button" data-n="4" onclick="numTrackSetLevel(4)">سهل ٤×٤</button>'
+    + '      <button type="button" data-n="5" class="on" onclick="numTrackSetLevel(5)">٥×٥</button>'
+    + '      <button type="button" data-n="6" onclick="numTrackSetLevel(6)">صعب ٦×٦</button>'
+    + '    </div>'
+    + '    <div class="nt-bar"><span>⏱️ <span id="ntTimer" class="nt-timer">٠٫٠</span></span><span id="ntStatus">اضغط ١ للبدء</span><span>الأفضل: <span id="ntBest">—</span> 🏆</span></div>'
+    + '    <div id="ntGrid" class="nt-grid"></div>'
+    + '    <div class="btn-pair" style="margin-top:10px">'
+    + '      <button type="button" class="m-btn tonal sm" onclick="restartNumTrackGame()">جولة جديدة</button>'
+    + '      <button type="button" class="m-btn ghost sm" onclick="exitNumTrackGame()">خروج</button>'
+    + '    </div>'
+    + '  </div>'
     + '</div>';
 
   var wrap = document.createElement('div');
@@ -672,7 +699,8 @@ var STORE_GAMES_LIST = [
   { id: 'chess', title: 'الشطرنج (Chess)', subtitle: 'لعبة الشطرنج الكاملة بأصوات الحركة ضد الروبوت أو الأصدقاء' },
   { id: 'sudoku', title: 'سودوكو (Sudoku)', subtitle: 'لعبة الأرقام والذكاء 9×9 بثلاث مستويات صعوبة' },
   { id: 'blockblast', title: 'بلوك بلاست (Block Blast)', subtitle: 'فردي أو تحدي أصدقاء دقيقتين ⏱️ لجمع أعلى نقاط' },
-  { id: 'memory', title: 'الذاكرة (Memory)', subtitle: 'اقلب البطاقات وطابق الأزواج فردياً أو ضد الروبوت أو الأصدقاء' }
+  { id: 'memory', title: 'الذاكرة (Memory)', subtitle: 'اقلب البطاقات وطابق الأزواج فردياً أو ضد الروبوت أو الأصدقاء' },
+  { id: 'numtrack', title: 'تتبّع الأرقام', subtitle: 'اضغط الأرقام بالترتيب بأسرع وقت، وأماكنها تتبدّل كل جولة — لتقوية التركيز والذاكرة' }
 ];
 
 var selectedGameType = 'xo';
@@ -878,6 +906,7 @@ function setBotPlayerCount(cnt){
 
 function confirmStoreSelection(){
   _soloLaunchMode = false;
+  if(selectedGameType === 'numtrack'){ startNumTrackGame(); return; } // solo only — straight to play
   if(selectedGameType === 'sudoku'){
     if($('gmPlayerCountBox')) $('gmPlayerCountBox').classList.add('hidden');
     if($('gmBotLevelHint')) $('gmBotLevelHint').textContent = 'اختر مستوى صعوبة سودوكو:';
@@ -5225,6 +5254,81 @@ function exitMemoryGame(){
   cleanupMemChannel();
   memOver = true;
   hideModal('memoryPlayModal');
+}
+
+/* ===== تتبّع الأرقام (Number Tracking — a Schulte table) =====
+   A grid of 1..N*N in random spots; tap them in order against a timer; the spots
+   reshuffle every round. Solo, on this device only (best time in localStorage). */
+var ntN = 5, ntOrder = [], ntNext = 1, ntStartTs = 0, ntTimerInt = null, ntRunning = false;
+function ntBestKey(n){ return 'ourchat.numtrack.best.' + n; }
+function ntGetBest(n){ var v = parseFloat(localStorage.getItem(ntBestKey(n)) || ''); return (isFinite(v) && v > 0) ? v : 0; }
+function ntSetBest(n, sec){ try{ var b = ntGetBest(n); if(!b || sec < b) localStorage.setItem(ntBestKey(n), String(sec)); }catch(e){} }
+function ntFmt(sec){ return arDigits(Number(sec).toFixed(1)).replace('.', '٫'); }
+function numTrackShuffle(){
+  var m = ntN * ntN, a = [];
+  for(var i = 1; i <= m; i++) a.push(i);
+  for(var j = a.length - 1; j > 0; j--){ var k = Math.floor(Math.random() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; }
+  ntOrder = a;
+}
+function numTrackRender(){
+  var grid = $('ntGrid'); if(!grid) return;
+  grid.style.gridTemplateColumns = 'repeat(' + ntN + ',1fr)';
+  grid.innerHTML = ntOrder.map(function(v, i){
+    var done = v < ntNext;
+    return '<button type="button" class="nt-tile' + (done ? ' done' : '') + '" data-i="' + i + '" onclick="onNumTile(' + i + ')"><span class="noi18n">' + arDigits(v) + '</span></button>';
+  }).join('');
+  var best = ntGetBest(ntN), bEl = $('ntBest');
+  if(bEl) bEl.textContent = best ? (ntFmt(best) + ' ث') : '—';
+  var lv = $('ntLevels');
+  if(lv) [].slice.call(lv.querySelectorAll('button')).forEach(function(b){ b.classList.toggle('on', Number(b.getAttribute('data-n')) === ntN); });
+}
+function ntTick(){ if(!ntRunning) return; var el = $('ntTimer'); if(el) el.textContent = ntFmt((Date.now() - ntStartTs) / 1000); }
+function onNumTile(i){
+  var v = ntOrder[i];
+  var grid = $('ntGrid'), tile = grid && grid.querySelector('.nt-tile[data-i="' + i + '"]');
+  if(v !== ntNext){
+    if(tile){ tile.classList.remove('bad'); void tile.offsetWidth; tile.classList.add('bad'); }
+    if(typeof playXoTapSound === 'function') playXoTapSound('O');
+    return;
+  }
+  if(ntNext === 1){
+    ntStartTs = Date.now(); ntRunning = true;
+    if(ntTimerInt) clearInterval(ntTimerInt);
+    ntTimerInt = setInterval(ntTick, 100);
+    var st = $('ntStatus'); if(st) st.textContent = 'تابع…';
+  }
+  if(tile) tile.classList.add('done');
+  if(typeof playXoTapSound === 'function') playXoTapSound('X');
+  ntNext++;
+  if(ntNext > ntN * ntN){
+    ntRunning = false;
+    if(ntTimerInt){ clearInterval(ntTimerInt); ntTimerInt = null; }
+    var sec = (Date.now() - ntStartTs) / 1000, prevBest = ntGetBest(ntN);
+    ntSetBest(ntN, sec);
+    if(typeof tone === 'function' && soundOn()) tone(880, 0, 0.14, 0.11);
+    var st2 = $('ntStatus'); if(st2) st2.textContent = (!prevBest || sec < prevBest) ? ('رقم قياسي! ' + ntFmt(sec) + ' ث 🎉') : ('أحسنت! ' + ntFmt(sec) + ' ث');
+    var bEl2 = $('ntBest'); if(bEl2) bEl2.textContent = ntFmt(ntGetBest(ntN)) + ' ث';
+    var tEl = $('ntTimer'); if(tEl) tEl.textContent = ntFmt(sec);
+  }
+}
+function numTrackSetLevel(n){ ntN = (n === 4 || n === 6) ? n : 5; restartNumTrackGame(); }
+function restartNumTrackGame(){
+  if(ntTimerInt){ clearInterval(ntTimerInt); ntTimerInt = null; }
+  ntRunning = false; ntNext = 1; ntStartTs = 0;
+  numTrackShuffle();
+  var el = $('ntTimer'); if(el) el.textContent = '٠٫٠';
+  var st = $('ntStatus'); if(st) st.textContent = 'اضغط ١ للبدء';
+  numTrackRender();
+}
+function startNumTrackGame(){
+  if(typeof hideModal === 'function') hideModal('gamesModal');
+  restartNumTrackGame();
+  showModal('numTrackModal');
+}
+function exitNumTrackGame(){
+  if(ntTimerInt){ clearInterval(ntTimerInt); ntTimerInt = null; }
+  ntRunning = false;
+  hideModal('numTrackModal');
 }
 
 /* ---------- «تحدياتي»: your results against friends in every game + Block Blast board ---------- */
