@@ -889,20 +889,15 @@ function closeAttachMenu(){var m=$('attachMenu');if(m)m.classList.add('hidden')}
 /* Share a game from inside a chat: pick a game, and the invite goes straight to the chat partner. */
 function shareGameFromChat(){
   if(isGuestMode){toast('سجّل دخولك أولًا لمشاركة لعبة','err');return}
-  if(activeIsGroup||!activeFCode){if(typeof openGamesModal==='function')openGamesModal();return}
-  if(typeof CHALLENGE_GAMES!=='object'||typeof inviteFriendToGame!=='function'){if(typeof openGamesModal==='function')openGamesModal();return}
-  window._shareGameFC=activeFCode;
-  var h='<div class="game-pick-grid">'+Object.keys(CHALLENGE_GAMES).map(function(id){
-    return '<button type="button" class="game-pick-btn" onclick="pickShareGame('+jsq(id)+')">'+esc(CHALLENGE_GAMES[id])+'</button>';
-  }).join('')+'</div>';
-  uiDialog({title:'أيّ لعبة تشارك؟',html:h,okText:'إغلاق',cancelText:false,icon:'games'});
-}
-function pickShareGame(id){
-  var fc=window._shareGameFC;window._shareGameFC=null;
-  if(typeof hideModal==='function')hideModal('dialogModal');
-  if(!fc||!CHALLENGE_GAMES[id])return;
-  selectedGameType=id;
-  inviteFriendToGame(fc,{challenge:true});
+  // Groups / no friend open the store normally; a 1:1 opens it in "share to this friend" mode.
+  if(activeIsGroup||!activeFCode||typeof openGamesModal!=='function'||typeof CHALLENGE_GAMES!=='object'||typeof inviteFriendToGame!=='function'){
+    if(typeof openGamesModal==='function')openGamesModal();return;
+  }
+  gmShareToFriend=activeFCode;
+  gamesBrowseAll=false;
+  if(typeof renderStoreGamesList==='function')renderStoreGamesList();
+  if(typeof showGamesStep==='function')showGamesStep('store');
+  if(typeof showModal==='function')showModal('gamesModal');
 }
 
 /* ---------- Share location: one-time pin, or a time-limited live stream ---------- */
