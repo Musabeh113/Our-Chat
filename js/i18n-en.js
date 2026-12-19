@@ -1,6 +1,14 @@
 /* English for every screen. Made by tools/i18n/build.js from tools/i18n/*.tsv, so edit those and run it. */
 var APP_TR_LANG="en";
-var APP_TR_DICT={"أو":"or",
+var APP_TR_DICT={"العب مع صديق (نفس الأرقام ⏱️)":"Play a friend (same numbers ⏱️)",
+"جارٍ التهيئة…":"Getting ready…",
+"ابدأ! 🏁":"Go! 🏁",
+"انتهى وقتك ⏱️":"Your time's up ⏱️",
+"فزت! 🎉":"You won! 🎉",
+"فاز صاحبك هذه الجولة":"Your friend won this round",
+"تعادل! 🤝":"Draw! 🤝",
+"غادر صاحبك اللعبة":"Your friend left the game",
+"أو":"or",
 "ثم":"then",
 "رد":"Reply",
 "ضد":"vs",
