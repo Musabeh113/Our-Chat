@@ -2748,7 +2748,7 @@ function unoPickBestBotColor(hand){
 }
 
 /* The bot pauses 3–4s before its turn, so it feels like a real player thinking */
-function unoBotThinkMs(){ return 3000 + Math.floor(Math.random() * 1200); }
+function unoBotThinkMs(){ return 2000 + Math.floor(Math.random() * 1000); }
 
 function unoBotPlayStep(botIdx){
   if(unoOver || unoMode !== 'bot' || unoTurn !== botIdx) return;
@@ -4807,6 +4807,7 @@ var memMode = 'solo', memLevel = 'easy', memSessionId = null, memMyIdx = 0;
 var memPlayers = [], memCards = [], memFlipped = [], memTurn = 0, memScores = [0, 0], memMoves = 0;
 var memLock = false, memOver = false, memStartTs = 0, memTimerInt = null;
 var memBotMemory = {}, memBotTimer = null, memCh = null, memChReady = false, memSeq = 0;
+var memLastPair = null; // in friend mode: the two mismatched cards just closed, so the peer always sees both even if the "both open" packet was lost
 
 function cleanupMemChannel(){
   if(memTimerInt){ clearInterval(memTimerInt); memTimerInt = null; }
@@ -4907,6 +4908,7 @@ function memResetStateOnly(){
   if(memBotTimer){ clearTimeout(memBotTimer); memBotTimer = null; }
   memCards = buildMemoryDeck(memLevel);
   memFlipped = [];
+  memLastPair = null;
   memTurn = 0;
   memScores = [0, 0];
   memMoves = 0;
@@ -4932,6 +4934,7 @@ function memSendStateToFriend(){
       players: memPlayers,
       cards: memCards,
       flipped: memFlipped,
+      lastPair: memLastPair || null,
       turn: memTurn,
       scores: memScores,
       over: memOver
@@ -4951,11 +4954,34 @@ function memApplyRemoteState(st){
   if(inc && inc <= memSeq) return;
   memSeq = inc || (memSeq + 1);
   if(Array.isArray(st.players) && st.players.length) memPlayers = st.players;
+  var lp = st.lastPair;
+  // Did we already have both of the just-closed cards open? (check before we overwrite memCards)
+  var hadBoth = !!(lp && lp.length === 2 && memCards[lp[0]] && memCards[lp[1]] && memCards[lp[0]].open && memCards[lp[1]].open);
   memCards = st.cards || memCards;
   memFlipped = st.flipped || [];
   memTurn = Number(st.turn || 0);
   memScores = st.scores || [0, 0];
   memOver = !!st.over;
+  // The sender closed a mismatched pair. If we never saw both cards (the "both open" packet was
+  // lost in fast play), reveal them here for a beat so this player always sees what was flipped.
+  if(lp && lp.length === 2 && !hadBoth && memCards[lp[0]] && memCards[lp[1]]
+     && !memCards[lp[0]].matched && !memCards[lp[1]].matched
+     && memFlipped.indexOf(lp[0]) < 0 && memFlipped.indexOf(lp[1]) < 0){
+    memCards[lp[0]].open = true;
+    memCards[lp[1]].open = true;
+    memLock = true;
+    renderMemoryUI();
+    (function(a, b, atSeq){
+      setTimeout(function(){
+        if(memSeq !== atSeq) return; // a newer state already arrived; let it win
+        if(memCards[a]) memCards[a].open = false;
+        if(memCards[b]) memCards[b].open = false;
+        memLock = (memFlipped.length >= 2);
+        renderMemoryUI();
+      }, 900);
+    })(lp[0], lp[1], memSeq);
+    return;
+  }
   memLock = (memFlipped.length >= 2);
   renderMemoryUI();
 }
@@ -5049,6 +5075,7 @@ function memFlipCard(idx, playerIdx){
         memCards[i1].open = false;
         memCards[i2].open = false;
         if(memMode !== 'solo') memTurn = (playerIdx === 0) ? 1 : 0;
+        if(memMode === 'friend') memLastPair = [i1, i2];
       }
       memFlipped = [];
       memLock = false;
@@ -5062,7 +5089,7 @@ function memFlipCard(idx, playerIdx){
       }
 
       renderMemoryUI();
-      if(memMode === 'friend') memSendStateToFriend();
+      if(memMode === 'friend'){ memSendStateToFriend(); memLastPair = null; }
       if(!memOver && memMode === 'bot' && memTurn === 1){
         memBotTimer = setTimeout(memBotPlayStep, 650);
       }
