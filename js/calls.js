@@ -178,14 +178,19 @@ function toggleCallChatArea(){
   if(sp)sp.textContent='فتح الدردشة';
   updateMiniCallBar();
 }
-function makeElementDraggable(el){
-  if(!el||el.dataset.dragReady)return;
+// onTap (optional): fired when the element is tapped without dragging and not on a button —
+// used to let a tap on the mini call window bring the call back full-size.
+function makeElementDraggable(el,onTap){
+  if(!el)return;
+  if(onTap)el._onTap=onTap;
+  if(el.dataset.dragReady)return;
   el.dataset.dragReady='1';
-  var startX=0,startY=0,origLeft=0,origTop=0,dragging=false;
+  var startX=0,startY=0,origLeft=0,origTop=0,dragging=false,moved=0,downT=0,fromBtn=false;
   function onDown(e){
-    if(e.target&&e.target.closest&&e.target.closest('button'))return;
+    fromBtn=!!(e.target&&e.target.closest&&e.target.closest('button'));
+    if(fromBtn)return;
     var pt=e.touches?e.touches[0]:e,rect=el.getBoundingClientRect();
-    dragging=true;startX=pt.clientX;startY=pt.clientY;origLeft=rect.left;origTop=rect.top;
+    dragging=true;moved=0;downT=Date.now();startX=pt.clientX;startY=pt.clientY;origLeft=rect.left;origTop=rect.top;
     if(getComputedStyle(el).position==='fixed'){
       el.style.right='auto';el.style.bottom='auto';el.style.left=origLeft+'px';el.style.top=origTop+'px';
     }else{
@@ -197,6 +202,7 @@ function makeElementDraggable(el){
   function onMove(e){
     if(!dragging)return;
     var pt=e.touches?e.touches[0]:e;
+    moved=Math.max(moved,Math.abs(pt.clientX-startX)+Math.abs(pt.clientY-startY));
     var isFixed=(getComputedStyle(el).position==='fixed');
     var parent=isFixed?{clientWidth:window.innerWidth,clientHeight:window.innerHeight}:(el.offsetParent||el.parentElement);
     if(!parent)return;
@@ -204,7 +210,11 @@ function makeElementDraggable(el){
     el.style.left=Math.max(0,Math.min(maxX,origLeft+pt.clientX-startX))+'px';
     el.style.top=Math.max(0,Math.min(maxY,origTop+pt.clientY-startY))+'px';
   }
-  function onUp(){dragging=false}
+  function onUp(){
+    // a quick tap that barely moved, off the buttons = bring the call back
+    if(dragging&&!fromBtn&&moved<8&&(Date.now()-downT)<500&&typeof el._onTap==='function')el._onTap();
+    dragging=false;
+  }
   el.addEventListener('mousedown',onDown);window.addEventListener('mousemove',onMove);window.addEventListener('mouseup',onUp);
   el.addEventListener('touchstart',onDown,{passive:true});window.addEventListener('touchmove',onMove,{passive:true});window.addEventListener('touchend',onUp);
 }
@@ -474,7 +484,7 @@ function leaveRoomCall(keepStageHidden){
 function updateMiniCallBar(){
   var bar=$('miniCallBar');if(bar)bar.classList.add('hidden');
   var pip=$('floatingCallPip');if(!pip)return;
-  makeElementDraggable(pip);
+  makeElementDraggable(pip,function(){ if(inCall||inRoomCall)expandFloatingCall(); });
 
   var show1to1=!!(inCall&&callMinimizedToPip);
   var showRoom=!!(inRoomCall&&activeCallRoomId&&(roomMinimizedToPip||activeChat!==('group_'+activeCallRoomId)));
@@ -489,7 +499,7 @@ function updateMiniCallBar(){
   var fVid=$('fcpVideo'),fAv=$('fcpAv'),fNm=$('fcpName'),fSub=$('fcpSub');
   var mBtn=$('fcpMicBtn'),cBtn=$('fcpCamBtn');
   var exBtn=pip.querySelector('.fcp-btn.expand'),hgBtn=pip.querySelector('.fcp-btn.hang');
-  if(exBtn)exBtn.innerHTML=ic('video','svg-ic-sm');
+  if(exBtn)exBtn.innerHTML=ic('expand');
   if(hgBtn)hgBtn.innerHTML=SVG_HANGUP;
 
   if(show1to1){

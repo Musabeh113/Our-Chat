@@ -746,6 +746,13 @@ details.edit-box[open] summary::after{content:'−'}
   background:rgba(0,0,0,.45);padding:1px 7px;border-radius:8px;
 }
 .fcp-sub{font-size:calc(10.5px*var(--fs));color:#9fd8ff;font-weight:600;z-index:2;font-variant-numeric:tabular-nums}
+.fcp-expand-hint{
+  position:absolute;top:5px;left:50%;transform:translateX(-50%);z-index:4;
+  display:inline-flex;align-items:center;gap:4px;max-width:92%;
+  padding:3px 10px;border:0;border-radius:999px;cursor:pointer;
+  background:#1a5fd0;color:#fff;font-family:inherit;font-weight:700;
+  font-size:calc(10.5px*var(--fs));white-space:nowrap;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+.fcp-expand-hint:active{transform:translateX(-50%) scale(.94)}
 .fcp-bar{
   display:flex;align-items:center;justify-content:space-around;gap:3px;
   padding:6px 5px;background:#14181f;border-top:1px solid rgba(255,255,255,.1);
