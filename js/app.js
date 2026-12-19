@@ -71,19 +71,39 @@ async function enter(){
 }
 function handleStartupParams(){
   var params=new URLSearchParams(location.search);
-  var cf=params.get('call_from'),addCode=params.get('add');
-  if(cf||addCode||params.get('join')){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
+  var cf=params.get('call_from'),addCode=params.get('add'),pi=params.get('pi');
+  if(cf||addCode||pi||params.get('join')){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
   if(pendingJoinCode){var jc=pendingJoinCode;pendingJoinCode=null;handleJoinLinkAsMember(jc);return}
   if(cf){openChat(cf)}
   else if(addCode){
-    var fc=extractFriendCode(addCode),game=challengeGameOf(params);
-    openChatAfterAdd=true;
-    openAddFriendModal('code');
-    $('i-fc').value=fc;
-    Promise.resolve(addFriend()).then(function(){
-      if(game&&me&&fc!==me.code&&myFriends.indexOf(fc)>=0)setTimeout(function(){answerChallenge(fc,game)},1300);
-    });
+    startInviteFlow(extractFriendCode(addCode),challengeGameOf(params));
     return true;
+  }
+  else if(pi){ resolvePlayInvite(pi); return true; }
+}
+/* Add the friend the link points to, then (if it's a game link) offer to play. */
+function startInviteFlow(fc,game){
+  if(!fc)return;
+  openChatAfterAdd=true;
+  openAddFriendModal('code');
+  $('i-fc').value=fc;
+  Promise.resolve(addFriend()).then(function(){
+    if(game&&me&&fc!==me.code&&myFriends.indexOf(fc)>=0)setTimeout(function(){answerChallenge(fc,game)},1300);
+  });
+}
+/* A one-day play link (?pi=token): ask the server who sent it and which game, then run the
+   normal add+play flow. If the token is older than a day (or gone) tell the opener it expired. */
+async function resolvePlayInvite(token){
+  try{
+    if(typeof db==='undefined'||!db||!db.rpc){toast('تعذّر فتح رابط الدعوة، حاول مرة أخرى','err');return}
+    var r=await db.rpc('play_invite_get',{p_token:token});
+    if(r&&r.error)throw r.error;
+    var row=(r&&r.data&&r.data[0])||null;
+    if(!row||!row.from_code){toast('انتهت صلاحية رابط الدعوة، اطلب من صاحبك رابطًا جديدًا','');return}
+    var game=(typeof CHALLENGE_GAMES!=='undefined'&&CHALLENGE_GAMES[row.game])?row.game:'';
+    startInviteFlow(extractFriendCode(row.from_code),game);
+  }catch(e){
+    toast('تعذّر فتح رابط الدعوة، حاول مرة أخرى','err');
   }
 }
 var openChatAfterAdd=false;
