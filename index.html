@@ -397,8 +397,9 @@ window.addEventListener('beforeinstallprompt',function(e){
 
       <section class="prof-sec hidden" id="backupSec">
         <div class="sec-h">☁️ نسخة احتياطية لمحادثاتك</div>
-        <div class="look-hint">تُحفظ نسخة من كل رسائلك في جوجل درايف الخاص بك، في مجلد اسمه «Our chat». للصور والصوت تُحفظ روابطها فقط، ومعها مفتاح فتحها إن كانت مشفرة. النسخة في درايف غير مشفرة، فحافظ على حساب جوجل الخاص بك.</div>
-        <button type="button" class="m-btn tonal full" id="backupBtn" onclick="doDriveBackup(this)"><i data-ic="download" data-c="svg-ic-sm"></i><span>احفظ نسخة في جوجل درايف</span></button>
+        <div class="look-hint">تُحفظ نسخة من كل رسائلك في جوجل درايف الخاص بك، في مجلد اسمه «Our chat». النسخة مشفّرة بكلمة سرّك (نفس كلمة سر حفظ المفتاح)، فلا يقرؤها أحد يدخل حساب جوجل الخاص بك. من ينسَ كلمة السر لا يستطيع فتح النسخة. لفتحها لاحقًا استعملها هنا في «استرجاع نسخة درايف».</div>
+        <button type="button" class="m-btn tonal full" id="backupBtn" onclick="doDriveBackup(this)"><i data-ic="download" data-c="svg-ic-sm"></i><span>احفظ نسخة مشفّرة في جوجل درايف</span></button>
+        <button type="button" class="m-btn ghost full" id="restoreBtn" style="margin-top:8px" onclick="doDriveRestore(this)"><i data-ic="download" data-c="svg-ic-sm"></i><span>استرجاع نسخة درايف</span></button>
         <div class="field-hint" id="backupStatus" style="text-align:center;margin-top:6px"></div>
       </section>
 

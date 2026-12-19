@@ -38,13 +38,13 @@ function getDriveToken(){
     },rej);
   });
 }
-async function driveFetch(url,opts,retried){
+async function driveFetch(url,opts,retried,asText){
   var tok=await getDriveToken();
   opts=opts||{};opts.headers=Object.assign({},opts.headers||{},{Authorization:'Bearer '+tok});
   var r=await fetch(url,opts);
-  if(r.status===401&&!retried){driveToken=null;return driveFetch(url,opts,true)}
+  if(r.status===401&&!retried){driveToken=null;return driveFetch(url,opts,true,asText)}
   if(!r.ok){var t='';try{t=await r.text()}catch(e){}var err=new Error('drive_'+r.status);err.status=r.status;err.body=t;throw err}
-  return r.json();
+  return asText?r.text():r.json();
 }
 function driveQ(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}
 async function driveFindOrCreateFolder(){
@@ -128,28 +128,106 @@ async function doDriveBackup(btn){
     var rows=await collectBackupMessages();
     // A phone without the encryption key would save blanks over a good copy: stop instead.
     if(rows.some(function(m){return m._e2eFail||m._mkFail})){var le=new Error('e2e_locked');le.e2eLocked=true;throw le}
-    // The copy in Drive is readable (not locked). Say so once, before the first copy with locked chats.
-    var hasE2E=rows.some(function(m){return m._e2e});
-    if(hasE2E&&!lsGet('ourchat_e2e_drive_ok_'+me.user)){
-      var go=await uiConfirm('نسخة درايف غير مشفرة','ستُحفظ رسائلك المشفرة في درايف مفتوحة، أي أن أي شخص يدخل حساب جوجل الخاص بك يستطيع قراءتها. هل تكمل؟','احفظها',false,'lock');
-      if(!go)return;
-      lsSet('ourchat_e2e_drive_ok_'+me.user,'1');
-    }
+    // The copy in Drive is now locked with a password; get (or set) the key first.
+    var keyInfo=await getDriveCryptoKey();
+    if(!keyInfo)return; // the person cancelled the password step
     var f=buildBackupFiles(rows);
+    var payload=JSON.stringify({kind:'ourchat-backup',v:1,at:new Date().toISOString(),account:{name:me.name||me.user,code:me.code},txt:f.txt,data:f.json});
+    var enc=await E2E.encWithKey(keyInfo,payload);
     var folder=await driveFindOrCreateFolder();
     var base='محادثاتي '+me.code;
-    await driveSaveFile(folder,base+'.txt','text/plain',f.txt);
-    await driveSaveFile(folder,base+'.json','application/json',f.json);
+    // The .json holds the locked backup; the .txt becomes a short readme so no plaintext is left behind.
+    await driveSaveFile(folder,base+'.json','application/json',enc);
+    await driveSaveFile(folder,base+'.txt','text/plain',DRIVE_README);
     lsSet(driveLastKey(),String(Date.now()));
     refreshBackupUI();
-    toast('حُفظت نسخة من رسائلك ('+arDigits(f.count)+') في جوجل درايف ✓','ok',{action:'افتح درايف',onAction:function(){window.open('https://drive.google.com/drive/folders/'+encodeURIComponent(folder),'_blank','noopener')}});
+    toast('حُفظت نسخة مشفّرة من رسائلك ('+arDigits(f.count)+') في جوجل درايف ✓','ok',{action:'افتح درايف',onAction:function(){window.open('https://drive.google.com/drive/folders/'+encodeURIComponent(folder),'_blank','noopener')}});
   }catch(e){
     var m=String(e&&e.message||'');
     if(e&&e.e2eLocked)toast('لم نحفظ النسخة، لأن هناك رسائل مشفرة مقفلة على هذا الجهاز وستُحفظ فارغة. افتحها أولًا وحاول مرة أخرى.','err',{action:'افتحها',onAction:openE2ESetup});
     else if(/popup_closed|access_denied|not_granted/.test(m))toast('لم تُحفظ النسخة لأنك لم تسمح لدرايف','err');
     else if(/popup_failed|popup/.test(m))toast('المتصفح منع نافذة جوجل، اضغط الزر مرة أخرى','err');
     else if(e&&e.status===403)toast('جوجل درايف غير مفعّل للتطبيق بعد، حاول لاحقًا','err');
+    else if(/unsupported/.test(m))toast('جهازك لا يدعم التشفير، فلم أحفظ النسخة','err');
     else toast('لم أستطع حفظ النسخة، تأكد من الإنترنت وحاول مرة أخرى','err');
+  }finally{
+    driveBusy=false;if(lbl)lbl.textContent=orig;if(btn)btn.disabled=false;
+  }
+}
+
+var DRIVE_README='هذه نسخة احتياطية مشفّرة من Our chat.\nلقراءتها: افتح تطبيق Our chat ← الإعدادات ← «استرجاع نسخة درايف»، واكتب كلمة سرّك.\nمن دون كلمة السر لا يمكن فتح النسخة، ولا نستطيع استرجاعها لك.';
+
+/* The key that locks/opens the Drive backup = the E2EE key-backup password.
+   If a key is already active on this device, reuse it with no prompt. Otherwise ask:
+   enter the existing key-backup password, or set a new one (which also becomes the
+   key backup, so the message key is backed up too). Cached for the session. */
+async function getDriveCryptoKey(){
+  if(window._driveKeyCache)return window._driveKeyCache;
+  if(typeof E2E==='undefined'){toast('التشفير غير متاح الآن','err');return null}
+  var bk=E2E.backupKey&&E2E.backupKey();
+  if(bk){window._driveKeyCache=bk;return bk}
+  var info=E2E.backupInfo&&E2E.backupInfo(),hasBk=!!(info&&info.has);
+  if(hasBk){
+    var ok=await uiDialog({title:'كلمة سر النسخة',html:'<label for="dbP">اكتب كلمة سرّ نسختك (نفس كلمة سر حفظ المفتاح)</label><input id="dbP" type="password" autocomplete="current-password" dir="auto">',okText:'تشفير وحفظ',cancelText:'رجوع',icon:'lock'});
+    if(!ok)return null;
+    var p=($('dbP')&&$('dbP').value||'').trim();
+    if(p.length<8){toast('كلمة السر ٨ حروف أو أكثر','err');return null}
+    var k=await E2E.keyFromPass(p);window._driveKeyCache=k;return k;
+  }
+  var ok2=await uiDialog({title:'اختر كلمة سرّ لنسختك',html:'<p style="margin:0 0 8px">ستُشفَّر نسختك في درايف بهذه الكلمة. من ينسَها لا يستطيع فتح النسخة، ولا نستطيع استرجاعها له.</p><label for="dbN1">كلمة السر (٨ حروف أو أكثر)</label><input id="dbN1" type="password" autocomplete="new-password" dir="auto"><label for="dbN2">اكتبها مرة أخرى</label><input id="dbN2" type="password" autocomplete="new-password" dir="auto">',okText:'حفظ',cancelText:'رجوع',icon:'lock'});
+  if(!ok2)return null;
+  var p1=($('dbN1')&&$('dbN1').value||'').trim(),p2=($('dbN2')&&$('dbN2').value||'').trim();
+  if(p1.length<8){toast('كلمة السر ٨ حروف أو أكثر','err');return null}
+  if(p1!==p2){toast('الكلمتان غير متطابقتين','err');return null}
+  // Make it the key-backup password too, so the message key is backed up (best effort).
+  if(E2E.saveBackup&&E2E.state&&E2E.state()==='ready'){
+    try{await E2E.saveBackup(p1);var bk2=E2E.backupKey&&E2E.backupKey();if(bk2){window._driveKeyCache=bk2;return bk2}}catch(e){}
+  }
+  var k2=await E2E.keyFromPass(p1);window._driveKeyCache=k2;return k2;
+}
+
+function downloadLocalText(name,text){
+  try{var b=new Blob([text],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000);return true;}catch(e){return false}
+}
+
+// Restore = fetch the Drive backup, decrypt it with the password, and hand back the readable transcript.
+async function doDriveRestore(btn){
+  if(driveBusy||!driveBackupAvailable())return;
+  driveBusy=true;
+  var lbl=btn&&btn.querySelector('span'),orig=lbl?lbl.textContent:'';
+  if(lbl)lbl.textContent='جاري الفتح…';if(btn)btn.disabled=true;
+  try{
+    await getDriveToken();
+    var folder=await driveFindOrCreateFolder();
+    var base='محادثاتي '+me.code;
+    var q="name='"+driveQ(base+'.json')+"' and '"+driveQ(folder)+"' in parents and trashed=false";
+    var fl=await driveFetch('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id)&q='+encodeURIComponent(q));
+    if(!fl.files||!fl.files.length){toast('لا توجد نسخة في درايف بعد','');return}
+    var content=await driveFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fl.files[0].id)+'?alt=media',{},false,true);
+    var obj=null;try{obj=JSON.parse(content)}catch(e){}
+    if(obj&&obj.kind==='drivebak'){
+      var ok=await uiDialog({title:'كلمة سر النسخة',html:'<label for="drP">اكتب كلمة سرّ نسختك لفتحها</label><input id="drP" type="password" autocomplete="current-password" dir="auto">',okText:'افتح',cancelText:'رجوع',icon:'lock'});
+      if(!ok)return;
+      var p=($('drP')&&$('drP').value||'').trim();if(!p)return;
+      var inner;try{inner=await E2E.decText(p,content)}catch(e){toast('كلمة السر غير صحيحة، أو الملف تالف','err');return}
+      var data=null;try{data=JSON.parse(inner)}catch(e){}
+      var txt=(data&&data.txt)||inner;
+      downloadLocalText(base+'.txt',txt);
+      toast('فُتحت النسخة وحُفظت على جهازك ✓','ok');
+    }else if(obj&&obj.app==='Our chat'){
+      // Old, unencrypted backup from before this update.
+      downloadLocalText(base+'.json',content);
+      toast('هذه نسخة قديمة غير مشفّرة، حُفظت على جهازك ✓','ok');
+    }else{
+      toast('تعذّر قراءة النسخة','err');
+    }
+  }catch(e){
+    var m=String(e&&e.message||'');
+    if(/popup_closed|access_denied|not_granted/.test(m))toast('لم نفتح النسخة لأنك لم تسمح لدرايف','err');
+    else if(/popup/.test(m))toast('المتصفح منع نافذة جوجل، اضغط الزر مرة أخرى','err');
+    else toast('تعذّر فتح النسخة، تأكد من الإنترنت وحاول مرة أخرى','err');
   }finally{
     driveBusy=false;if(lbl)lbl.textContent=orig;if(btn)btn.disabled=false;
   }
