@@ -8,12 +8,17 @@ var driveToken=null,driveTokenExp=0,driveBusy=false;
 function driveBackupAvailable(){return !!DRIVE_CLIENT_ID&&!!me&&!isGuestMode}
 function driveLastKey(){return 'drive_last_'+(me?me.user:'')}
 function refreshBackupUI(){
-  var sec=$('backupSec');if(!sec)return;
-  if(!driveBackupAvailable()){sec.classList.add('hidden');return}
-  sec.classList.remove('hidden');
-  var last=parseInt(lsGet(driveLastKey())||'0',10),st=$('backupStatus');
-  if(st)st.textContent=last?('آخر نسخة: '+arDigits(new Date(last).toLocaleString(uiLocale(),{dateStyle:'medium',timeStyle:'short'}))):'لم تُنشئ نسخة حتى الآن';
-  loadGis().catch(function(){});
+  var sec=$('backupSec');
+  if(sec){
+    if(!driveBackupAvailable())sec.classList.add('hidden');
+    else{
+      sec.classList.remove('hidden');
+      var last=parseInt(lsGet(driveLastKey())||'0',10),st=$('backupStatus');
+      if(st)st.textContent=last?('آخر نسخة: '+arDigits(new Date(last).toLocaleString(uiLocale(),{dateStyle:'medium',timeStyle:'short'}))):'لم تُنشئ نسخة حتى الآن';
+      loadGis().catch(function(){});
+    }
+  }
+  refreshOneDriveUI();
 }
 function loadGis(){
   return new Promise(function(res,rej){
@@ -230,5 +235,133 @@ async function doDriveRestore(btn){
     else toast('تعذّر فتح النسخة، تأكد من الإنترنت وحاول مرة أخرى','err');
   }finally{
     driveBusy=false;if(lbl)lbl.textContent=orig;if(btn)btn.disabled=false;
+  }
+}
+
+/* ===== نسخة احتياطية مشفّرة على OneDrive =====
+   نفس الغلاف المشفّر وكلمة السر المستعملة لدرايف تماماً (getDriveCryptoKey + E2E).
+   الملف يُحفظ في «مجلد التطبيق» الخاص على OneDrive (صلاحية Files.ReadWrite.AppFolder فقط،
+   فلا يرى التطبيق بقية ملفاتك). يفعّل القسم فقط عند وضع ONEDRIVE_CLIENT_ID (معرّف علني، ليس سرّاً). */
+var ONEDRIVE_CLIENT_ID='';   // ← معرّف تطبيق Microsoft (عام/public client). ضعه هنا لتفعيل نسخة OneDrive.
+var OD_SCOPES=['Files.ReadWrite.AppFolder'];
+var OD_AUTHORITY='https://login.microsoftonline.com/common';
+var odToken=null,odTokenExp=0,odBusy=false,_odMsal=null,_odAccount=null;
+
+function oneDriveAvailable(){return !!ONEDRIVE_CLIENT_ID&&!!me&&!isGuestMode}
+function odLastKey(){return 'od_last_'+(me?me.user:'')}
+function refreshOneDriveUI(){
+  var sec=$('backupSecOd');if(!sec)return;
+  if(!oneDriveAvailable()){sec.classList.add('hidden');return}
+  sec.classList.remove('hidden');
+  var last=parseInt(lsGet(odLastKey())||'0',10),st=$('odBackupStatus');
+  if(st)st.textContent=last?('آخر نسخة: '+arDigits(new Date(last).toLocaleString(uiLocale(),{dateStyle:'medium',timeStyle:'short'}))):'لم تُنشئ نسخة حتى الآن';
+}
+function loadMsal(){
+  return new Promise(function(res,rej){
+    if(window.msal&&msal.PublicClientApplication)return res();
+    loadScript(['https://alcdn.msftauth.net/browser/2.38.3/js/msal-browser.min.js','https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/dist/msal-browser.min.js'],res,function(){rej(new Error('msal_load'))});
+  });
+}
+function odMsal(){
+  if(_odMsal)return Promise.resolve(_odMsal);
+  return loadMsal().then(function(){
+    _odMsal=new msal.PublicClientApplication({
+      auth:{clientId:ONEDRIVE_CLIENT_ID,authority:OD_AUTHORITY,redirectUri:location.origin+location.pathname},
+      cache:{cacheLocation:'localStorage'}
+    });
+    return _odMsal;
+  });
+}
+async function getOdToken(){
+  if(odToken&&Date.now()<odTokenExp-60000)return odToken;
+  var pca=await odMsal();
+  var req={scopes:OD_SCOPES},acct=_odAccount||(pca.getAllAccounts&&pca.getAllAccounts()[0]),r;
+  if(acct){req.account=acct;try{r=await pca.acquireTokenSilent(req)}catch(e){r=await pca.acquireTokenPopup(req)}}
+  else r=await pca.acquireTokenPopup(req);
+  if(!r||!r.accessToken)throw new Error('od_not_granted');
+  _odAccount=r.account;odToken=r.accessToken;
+  odTokenExp=(r.expiresOn&&r.expiresOn.getTime)?r.expiresOn.getTime():(Date.now()+3300000);
+  return odToken;
+}
+async function odFetch(url,opts,retried,asText){
+  var tok=await getOdToken();
+  opts=opts||{};opts.headers=Object.assign({},opts.headers||{},{Authorization:'Bearer '+tok});
+  var r=await fetch(url,opts);
+  if(r.status===401&&!retried){odToken=null;return odFetch(url,opts,true,asText)}
+  if(r.status===404)return null;
+  if(!r.ok){var t='';try{t=await r.text()}catch(e){}var err=new Error('od_'+r.status);err.status=r.status;err.body=t;throw err}
+  return asText?r.text():r.json();
+}
+function odItemUrl(name){
+  return 'https://graph.microsoft.com/v1.0/me/drive/special/approot:/'+encodeURIComponent(name)+':/content';
+}
+async function odSaveFile(name,mime,content){
+  var blob=new Blob([content],{type:mime+';charset=utf-8'});
+  return odFetch(odItemUrl(name),{method:'PUT',headers:{'Content-Type':mime+';charset=utf-8'},body:blob});
+}
+async function doOneDriveBackup(btn){
+  if(odBusy||!oneDriveAvailable())return;
+  odBusy=true;
+  var lbl=btn&&btn.querySelector('span'),orig=lbl?lbl.textContent:'';
+  if(lbl)lbl.textContent='جاري الحفظ…';if(btn)btn.disabled=true;
+  try{
+    await getOdToken();
+    var rows=await collectBackupMessages();
+    if(rows.some(function(m){return m._e2eFail||m._mkFail})){var le=new Error('e2e_locked');le.e2eLocked=true;throw le}
+    var keyInfo=await getDriveCryptoKey();
+    if(!keyInfo)return;
+    var f=buildBackupFiles(rows);
+    var payload=JSON.stringify({kind:'ourchat-backup',v:1,at:new Date().toISOString(),account:{name:me.name||me.user,code:me.code},txt:f.txt,data:f.json});
+    var enc=await E2E.encWithKey(keyInfo,payload);
+    var base='محادثاتي '+me.code;
+    await odSaveFile(base+'.json','application/json',enc);
+    await odSaveFile(base+'.txt','text/plain',DRIVE_README);
+    lsSet(odLastKey(),String(Date.now()));
+    refreshOneDriveUI();
+    toast('حُفظت نسخة مشفّرة من رسائلك ('+arDigits(f.count)+') في OneDrive ✓','ok');
+  }catch(e){
+    var m=String(e&&e.message||'');
+    if(e&&e.e2eLocked)toast('لم نحفظ النسخة، لأن هناك رسائل مشفرة مقفلة على هذا الجهاز وستُحفظ فارغة. افتحها أولًا وحاول مرة أخرى.','err',{action:'افتحها',onAction:openE2ESetup});
+    else if(/user_cancelled|popup_window_error|access_denied|od_not_granted|interaction_in_progress/.test(m))toast('لم تُحفظ النسخة لأنك لم تُكمل تسجيل الدخول في Microsoft','err');
+    else if(/msal_load/.test(m))toast('تعذّر تحميل مكوّن Microsoft، تأكد من الإنترنت وحاول مرة أخرى','err');
+    else if(/unsupported/.test(m))toast('جهازك لا يدعم التشفير، فلم أحفظ النسخة','err');
+    else toast('لم أستطع حفظ النسخة على OneDrive، تأكد من الإنترنت وحاول مرة أخرى','err');
+  }finally{
+    odBusy=false;if(lbl)lbl.textContent=orig;if(btn)btn.disabled=false;
+  }
+}
+async function doOneDriveRestore(btn){
+  if(odBusy||!oneDriveAvailable())return;
+  odBusy=true;
+  var lbl=btn&&btn.querySelector('span'),orig=lbl?lbl.textContent:'';
+  if(lbl)lbl.textContent='جاري الفتح…';if(btn)btn.disabled=true;
+  try{
+    await getOdToken();
+    var base='محادثاتي '+me.code;
+    var content=await odFetch(odItemUrl(base+'.json'),{},false,true);
+    if(content===null){toast('لا توجد نسخة في OneDrive بعد','');return}
+    var obj=null;try{obj=JSON.parse(content)}catch(e){}
+    if(obj&&obj.kind==='drivebak'){
+      var ok=await uiDialog({title:'كلمة سر النسخة',html:'<label for="odrP">اكتب كلمة سرّ نسختك لفتحها</label><input id="odrP" type="password" autocomplete="current-password" dir="auto">',okText:'افتح',cancelText:'رجوع',icon:'lock'});
+      if(!ok)return;
+      var p=($('odrP')&&$('odrP').value||'').trim();if(!p)return;
+      var inner;try{inner=await E2E.decText(p,content)}catch(e){toast('كلمة السر غير صحيحة، أو الملف تالف','err');return}
+      var data=null;try{data=JSON.parse(inner)}catch(e){}
+      var txt=(data&&data.txt)||inner;
+      downloadLocalText(base+'.txt',txt);
+      toast('فُتحت النسخة وحُفظت على جهازك ✓','ok');
+    }else if(obj&&obj.app==='Our chat'){
+      downloadLocalText(base+'.json',content);
+      toast('هذه نسخة قديمة غير مشفّرة، حُفظت على جهازك ✓','ok');
+    }else{
+      toast('تعذّر قراءة النسخة','err');
+    }
+  }catch(e){
+    var m=String(e&&e.message||'');
+    if(/user_cancelled|popup_window_error|access_denied|od_not_granted|interaction_in_progress/.test(m))toast('لم نفتح النسخة لأنك لم تُكمل تسجيل الدخول في Microsoft','err');
+    else if(/msal_load/.test(m))toast('تعذّر تحميل مكوّن Microsoft، تأكد من الإنترنت وحاول مرة أخرى','err');
+    else toast('تعذّر فتح النسخة، تأكد من الإنترنت وحاول مرة أخرى','err');
+  }finally{
+    odBusy=false;if(lbl)lbl.textContent=orig;if(btn)btn.disabled=false;
   }
 }
