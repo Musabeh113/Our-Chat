@@ -508,6 +508,12 @@ var E2E=(function(){
     state:function(){return state},mode:mode,peerOf:peerOf,ensurePeer:ensurePeer,
     seal:seal,openRow:openRow,openSealed:openSealed,sealMedia:sealMedia,mediaUrl:mediaUrl,mediaCached:mediaCached,adoptMedia:adoptMedia,splitUrl:splitUrl,openRows:openRows,after:after,queue:queue,adopt:adopt,isLocked:isLocked,
     backupInfo:function(){return backup},loadBackupInfo:loadBackupInfo,saveBackup:saveBackup,removeBackup:removeBackup,restoreBackup:restoreBackup,
+    // --- password-locked blob helpers (used by the encrypted Drive backup) ---
+    // The derived key already active on this device (set/restored key backup), or null.
+    backupKey:function(){return (ring&&ring.bk&&ring.bk.key)?{key:ring.bk.key,salt:ring.bk.salt,iter:ring.bk.iter}:null},
+    keyFromPass:async function(pass){if(!S)throw new Error('unsupported');var salt=rnd(16),key=await boxKey(pass,salt,PASS_ITER);return {key:key,salt:salt,iter:PASS_ITER}},
+    encWithKey:async function(info,text){if(!S)throw new Error('unsupported');var iv=rnd(12),ct=new Uint8Array(await S.encrypt({name:'AES-GCM',iv:iv,additionalData:ENC.encode('ourchat-drivebak')},info.key,ENC.encode(text)));var out=new Uint8Array(iv.length+ct.length);out.set(iv);out.set(ct,iv.length);return JSON.stringify({v:1,kind:'drivebak',salt:b64u(info.salt),iter:info.iter,ct:b64u(out)})},
+    decText:async function(pass,str){if(!S)throw new Error('unsupported');var b=JSON.parse(str);if(!b||b.kind!=='drivebak')throw new Error('bad_format');var salt=unb64u(b.salt),key=await boxKey(pass,salt,b.iter||PASS_ITER),buf=unb64u(b.ct),pt=await S.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:ENC.encode('ourchat-drivebak')},key,buf.slice(12));return DEC.decode(pt)},
     makeLink:makeLink,useLink:useLink,startFresh:startFresh,safetyNumber:safetyNumber,
     peerChanged:function(code){var c=peer[code];return !!(c&&c.changed)},
     clearPeerChanged:function(code){if(peer[code])peer[code].changed=false},
