@@ -374,6 +374,9 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .chat-banner{flex:0 0 auto;padding:8px 14px;font-size:calc(14px*var(--fs));font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .chat-banner.hint{background:var(--saffron-soft);color:var(--saffron-ink)}
 .chat-banner.temp{background:var(--accent-soft);color:var(--accent)}
+.chat-banner.pinned{background:var(--accent-soft);color:var(--accent);flex-wrap:nowrap}
+.chat-banner.pinned .pb-ic{flex:0 0 auto;display:inline-flex}
+.chat-banner.pinned .pb-txt{flex:1;min-width:0;text-align:start;background:none;border:0;color:var(--ink);font:inherit;font-weight:600;font-size:calc(13.5px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0;cursor:pointer}
 .chat-banner button.txt-btn{background:none;border:0;font-weight:700;color:inherit;font-size:calc(14.5px*var(--fs));padding:4px 6px}
 
 .msgs-scroll{
