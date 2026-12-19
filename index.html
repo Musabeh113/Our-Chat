@@ -849,6 +849,11 @@ window.addEventListener('beforeinstallprompt',function(e){
             <div class="rb-txt"><b id="replyBarWho">رد</b><small id="replyBarSnip" class="noi18n"></small></div>
             <button type="button" class="m-icon-btn" onclick="clearReply()" aria-label="إلغاء الرد"><i data-ic="close" data-c="svg-ic-sm"></i></button>
           </div>
+          <div id="editBar" class="reply-bar hidden">
+            <span class="rb-ic"><i data-ic="edit" data-c="svg-ic-sm"></i></span>
+            <div class="rb-txt"><b>تعديل الرسالة</b><small>عدّل النص ثم أرسِل</small></div>
+            <button type="button" class="m-icon-btn" onclick="cancelEdit()" aria-label="إلغاء التعديل"><i data-ic="close" data-c="svg-ic-sm"></i></button>
+          </div>
           <div id="attachMenu" class="ctx-menu hidden" role="menu">
             <button type="button" class="ctx-item" role="menuitem" onclick="closeAttachMenu();document.getElementById('fi').click()"><i data-ic="attach" data-c="svg-ic-sm"></i><span>صورة أو فيديو أو ملف</span></button>
             <button type="button" class="ctx-item" role="menuitem" onclick="closeAttachMenu();shareLocation()"><i data-ic="pin" data-c="svg-ic-sm"></i><span>مشاركة موقعي</span></button>

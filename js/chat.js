@@ -74,6 +74,7 @@ function leaveCurrentChatState(){
   if(msgSub){db.removeChannel(msgSub);msgSub=null}
   clearStoryReply();
   if(typeof clearReply==='function')clearReply();
+  if(typeof cancelEdit==='function')cancelEdit();
   if(typeof closeAttachMenu==='function')closeAttachMenu();
   if(typeof stopLiveViewer==='function')stopLiveViewer();
 }
@@ -470,7 +471,7 @@ function msgHTML(x,cont,isNew){
   if(t==='clear')return clearLogHTML(x);
   var sender='';
   if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(namesByUser[x.from_user]||x.from_user)+'</div>';
-  var meta='<span class="meta"><span class="mt">'+esc(fmtTime(x.created_at))+'</span>'+(mine?tickHTML(x):'')+'</span>';
+  var meta='<span class="meta">'+(x.edited_at?'<span class="mt mt-ed">معدّلة · </span>':'')+'<span class="mt">'+esc(fmtTime(x.created_at))+'</span>'+(mine?tickHTML(x):'')+'</span>';
   var bcls='bub',body,url=safeUrl(x.attachment_url);
   // A locked photo, video, voice note or file: shown from a copy opened on this phone.
   var isMedia=t==='image'||t==='video'||t==='file'||t==='voice',enc=isMedia&&!!x._mk,eid=esc(x.id);
@@ -866,6 +867,43 @@ function takeReply(chatId){
   clearReply();return r;
 }
 function ctxReply(){$('ctxMenu').classList.add('hidden');var w=ctxMsg;ctxMsg=null;if(w)startReply(w.dataset.id)}
+/* ---- Edit your own text message (goes through the msg_edit RPC; body stays sealed) ---- */
+var editingMsg=null;
+function ctxEdit(){
+  $('ctxMenu').classList.add('hidden');
+  var w=ctxMsg;ctxMsg=null;
+  var row=w&&msgRows[w.dataset.id];
+  if(!row||!me||row.from_user!==me.user)return;
+  editingMsg={id:row.id,chatId:activeChat};
+  clearReply();if(typeof clearStoryReply==='function')clearStoryReply();
+  var el=$('i-msg');if(el){el.value=String(row.text||'');autoGrowComposer();updateMainAct();el.focus();}
+  var bar=$('editBar');if(bar)bar.classList.remove('hidden');
+}
+function cancelEdit(){
+  editingMsg=null;
+  var bar=$('editBar');if(bar)bar.classList.add('hidden');
+  var el=$('i-msg');if(el){el.value='';autoGrowComposer();updateMainAct();}
+}
+async function doEditSend(em,v){
+  var row=msgRows[em.id];
+  if(!row){toast('تعذّر تعديل الرسالة','err');return}
+  if(v===String(row.text||''))return; // unchanged
+  var plain=row.reply_to?wrapReplyText(row.reply_to,row.reply_snip,v):v;
+  var sealed;
+  try{sealed=await E2E.seal(em.chatId,me.user,'text',plain)}catch(e){toast(e&&e.e2eLocked?'الرسائل المشفّرة مقفلة على هذا الجهاز':'تعذّر تعديل الرسالة','err');return}
+  var r;
+  try{r=await db.rpc('msg_edit',{p_id:Number(em.id),p_text:sealed})}catch(e){r={error:e}}
+  if(r&&r.error){
+    var m=String(r.error.message||r.error.code||r.error||'');
+    if(/msg_edit|PGRST202|does not exist|not found|404/i.test(m))toast('تعديل الرسائل غير مفعّل بعد','err');
+    else if(/not_allowed/.test(m))toast('لا يمكنك تعديل هذه الرسالة','err');
+    else toast('تعذّر تعديل الرسالة','err');
+    return;
+  }
+  row.text=v;row.edited_at=(r&&r.data)||new Date().toISOString();
+  var el=msgEl(em.id);if(el)el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);
+  toast('عُدّلت الرسالة ✓','ok');
+}
 function jumpToMsg(id){
   var el=msgEl(id);
   if(!el){toast('الرسالة الأصلية غير ظاهرة الآن','');return}
@@ -1174,6 +1212,7 @@ function send(){
   if(!v||!activeChat)return;
   el.value='';autoGrowComposer();updateMainAct();clearDraft();hideEmoji();dismissChatFirstHint();
   lastTypingSent=0;
+  if(editingMsg){var em=editingMsg;cancelEdit();doEditSend(em,v);return}
   if(typeof window.onBeforeSendText==='function'&&window.onBeforeSendText(v,activeChat)===true)return;
   var sr=pendingStoryReply;
   if(sr&&me&&activeChat===cid(me.code,sr.code)){clearStoryReply();clearReply();sendTextMessage(v,null,sr.url);return}
@@ -1416,6 +1455,7 @@ function showCtx(e,wrap){
   var row=msgRows[wrap.dataset.id]||{},t=wrap.dataset.type||'text',items=[];
   if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['reply','رد','ctxReply()','']);
   if(canForwardRow(row,t))items.push(['send','إعادة توجيه','ctxForward()','']);
+  if(t==='text'&&row.text&&me&&row.from_user===me.user&&!isNaN(Number(wrap.dataset.id)))items.push(['edit','تعديل','ctxEdit()','']);
   if((t==='text'||t==='image'||t==='story_reply')&&row.text)items.push(['copy','نسخ الكلام','ctxCopy()','']);
   if(t==='image')items.push(['download','حفظ الصورة','ctxSaveFile()','']);
   if(t==='video')items.push(['download','حفظ الفيديو','ctxSaveFile()','']);
