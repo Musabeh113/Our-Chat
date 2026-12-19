@@ -522,8 +522,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-19-v77';
-var APP_BUILD_AT='2026-12-19T12:25:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-19-v78';
+var APP_BUILD_AT='2026-12-19T13:29:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
@@ -678,7 +678,7 @@ async function boot(){
   if(oauthErr)toast('لم يكتمل الدخول بحساب Google. حاول مرة أخرى.','err');
 }
 /* Games a challenge link can start (name shown before games.js has loaded) */
-var CHALLENGE_GAMES={xo:'إكس أو',uno:'أونو',snakes:'السلم والثعبان',chess:'الشطرنج',blockblast:'بلوك بلاست',memory:'الذاكرة'};
+var CHALLENGE_GAMES={xo:'إكس أو',uno:'أونو',snakes:'السلم والثعبان',chess:'الشطرنج',blockblast:'بلوك بلاست',memory:'الذاكرة',numtrack:'تتبّع الأرقام'};
 function challengeGameOf(params){var g=String(params.get('play')||'').toLowerCase();return CHALLENGE_GAMES[g]?g:''}
 /* Someone opened a friend's invite link without an account: say who invited them and lead with sign-up */
 var invitedByName='';

@@ -316,6 +316,9 @@
     '.nt-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 2px;font-weight:800;font-size:calc(14px*var(--fs))}',
     '.nt-bar .nt-timer{color:var(--accent);font-variant-numeric:tabular-nums}',
     '.nt-levels{display:flex;gap:6px;justify-content:center;margin:4px 0 2px}',
+    '.nt-levels.nt-locked{opacity:.5;pointer-events:none}',
+    '.nt-opp{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:360px;margin:6px auto 0;padding:6px 12px;border-radius:12px;background:var(--surface-2);font-weight:800;font-size:calc(13.5px*var(--fs))}',
+    '.nt-opp .nt-opp-pr{color:var(--accent);font-variant-numeric:tabular-nums}',
     '.mem-grid{display:grid;gap:8px;max-width:348px;margin:10px auto;direction:ltr}',
     '.mem-card{aspect-ratio:1/1;border:2px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#1a5fd0,#124396);color:#fff;font-size:clamp(24px,7vw,34px);font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;box-shadow:var(--shadow-1);transition:transform .16s,background .16s,border-color .16s}',
     '.mem-card:active{transform:scale(.95)}',
@@ -548,14 +551,15 @@
     /* Number Tracking (تتبّع الأرقام) — a Schulte table: tap 1..N in order, positions reshuffle each round */
     + '<div id="numTrackModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة تتبّع الأرقام">'
-    + '    <div class="modal-hdr"><h3>تتبّع الأرقام 🔢</h3><button type="button" class="m-icon-btn x-btn" onclick="exitNumTrackGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + '    <div class="modal-hdr"><h3 id="ntHdrTitle">تتبّع الأرقام 🔢</h3><button type="button" class="m-icon-btn x-btn" onclick="exitNumTrackGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
     + '    <div class="nt-levels seg" id="ntLevels">'
     + '      <button type="button" data-n="4" onclick="numTrackSetLevel(4)">سهل 4×4</button>'
     + '      <button type="button" data-n="5" class="on" onclick="numTrackSetLevel(5)">5×5</button>'
     + '      <button type="button" data-n="6" onclick="numTrackSetLevel(6)">صعب 6×6</button>'
     + '    </div>'
-    + '    <div class="nt-bar"><span>⏱️ <span id="ntTimer" class="nt-timer noi18n">30</span></span><span id="ntStatus">اضغط 1 للبدء</span><span>الأفضل: <span id="ntBest" class="noi18n">—</span> 🏆</span></div>'
+    + '    <div class="nt-bar"><span>⏱️ <span id="ntTimer" class="nt-timer noi18n">30</span></span><span id="ntStatus">اضغط 1 للبدء</span><span id="ntBestWrap">الأفضل: <span id="ntBest" class="noi18n">—</span> 🏆</span></div>'
     + '    <div class="nt-track"><div id="ntBarFill" class="nt-fill"></div></div>'
+    + '    <div id="ntOpp" class="nt-opp hidden"></div>'
     + '    <div id="ntGrid" class="nt-grid"></div>'
     + '    <div class="btn-pair" style="margin-top:10px">'
     + '      <button type="button" class="m-btn tonal sm" onclick="restartNumTrackGame()">جولة جديدة</button>'
@@ -924,7 +928,6 @@ function setBotPlayerCount(cnt){
 
 function confirmStoreSelection(){
   _soloLaunchMode = false;
-  if(selectedGameType === 'numtrack'){ startNumTrackGame(); return; } // solo only — straight to play
   if(selectedGameType === 'sudoku'){
     if($('gmPlayerCountBox')) $('gmPlayerCountBox').classList.add('hidden');
     if($('gmBotLevelHint')) $('gmBotLevelHint').textContent = 'اختر مستوى صعوبة سودوكو:';
@@ -933,7 +936,7 @@ function confirmStoreSelection(){
   }
   $('gmSelectedGameLbl').textContent = 'البرنامج المختار: ' + gameTitleById(selectedGameType);
 
-  var hasSolo = (selectedGameType === 'snakes' || selectedGameType === 'blockblast' || selectedGameType === 'memory');
+  var hasSolo = (selectedGameType === 'snakes' || selectedGameType === 'blockblast' || selectedGameType === 'memory' || selectedGameType === 'numtrack');
   var soloBtn = $('btnSoloGameMode');
   var botBtn = $('btnBotGameMode');
   var frBtn = $('btnFriendsGameMode');
@@ -943,22 +946,26 @@ function confirmStoreSelection(){
     if(selectedGameType === 'snakes') soloBtn.textContent = 'اللعب الفردي (١ لاعب)';
     else if(selectedGameType === 'blockblast') soloBtn.textContent = 'اللعب الفردي';
     else if(selectedGameType === 'memory') soloBtn.textContent = 'اللعب الفردي (ضد الوقت)';
+    else if(selectedGameType === 'numtrack') soloBtn.textContent = 'اللعب الفردي (ضد الوقت)';
   }
   if(botBtn){
-    botBtn.classList.toggle('hidden', selectedGameType === 'blockblast');
+    botBtn.classList.toggle('hidden', selectedGameType === 'blockblast' || selectedGameType === 'numtrack');
   }
   var chBtn = $('btnChallengeLink');
   if(chBtn) chBtn.classList.toggle('hidden', typeof CHALLENGE_GAMES !== 'undefined' && !CHALLENGE_GAMES[selectedGameType]);
   if(frBtn){
     if(selectedGameType === 'blockblast') frBtn.textContent = 'تحدي الأصدقاء (دقيقتان ⏱️ — أعلى نقاط)';
     else if(selectedGameType === 'uno' || selectedGameType === 'snakes') frBtn.textContent = 'اللعب مع الأصدقاء (٢–٤ لاعبين)';
+    else if(selectedGameType === 'numtrack') frBtn.textContent = 'العب مع صديق (نفس الأرقام ⏱️)';
     else frBtn.textContent = 'اللعب مع الأصدقاء';
   }
   showGamesStep('modes');
 }
 
 function startSoloSelectedGame(){
-  if(selectedGameType === 'snakes'){
+  if(selectedGameType === 'numtrack'){
+    startNumTrackGame();
+  }else if(selectedGameType === 'snakes'){
     startSoloSlGame();
   }else if(selectedGameType === 'blockblast'){
     startBlockBlastGame();
@@ -1274,6 +1281,7 @@ function launchFriendGameByType(gameType, friendCode, sessId, isHost, players){
   else if(gameType === 'chess') startFriendChessGame(friendCode, sessId, isHost);
   else if(gameType === 'blockblast') startFriendBlockBlastGame(sessId, isHost, roster);
   else if(gameType === 'memory') startFriendMemoryGame(friendCode, sessId, isHost, roster);
+  else if(gameType === 'numtrack') startFriendNumTrackGame(friendCode, sessId, isHost, roster);
   else startFriendXoGame(friendCode, sessId, isHost ? 'X' : 'O');
 }
 
@@ -1373,6 +1381,7 @@ if(typeof modalHooks !== 'undefined'){
   modalHooks.sudokuPlayModal = function(){ stopSudokuTimer(); };
   modalHooks.bbPlayModal = function(){ bbCleanupDrag(); cleanupBbChannel(); };
   modalHooks.memoryPlayModal = function(){ cleanupMemChannel(); };
+  modalHooks.numTrackModal = function(){ cleanupNtChannel(); };
 }
 
 /* =========================================================
@@ -1524,6 +1533,13 @@ handleSig = async function(data){
   if(data && data.type === 'mem_ready'){
     if(memMode === 'friend' && memSessionId && data.sessionId === memSessionId && memMyIdx === 0){
       memSendStateToFriend();
+    }
+    return;
+  }
+  /* Number Tracking (تتبّع الأرقام) versus-a-friend signals */
+  if(data && data.type === 'nt_pkt'){
+    if(ntMode === 'friend' && ntSessionId && data.pkt && data.pkt.sessionId === ntSessionId){
+      ntHandlePkt(data.pkt);
     }
     return;
   }
@@ -5276,18 +5292,27 @@ function exitMemoryGame(){
 
 /* ===== تتبّع الأرقام (Number Tracking — a Schulte table) =====
    Colourful grid of 1..N*N in random spots; tap them in order before the countdown
-   runs out; spots reshuffle every round. Western digits. Solo, this device only. */
+   runs out; spots reshuffle every round. Western digits. Solo (this device) or
+   versus a friend on the SAME layout — whoever finishes first wins. */
 var ntN = 5, ntOrder = [], ntNext = 1, ntStartTs = 0, ntTimerInt = null, ntRunning = false;
-var NT_LIMITS = { 4: 20, 5: 30, 6: 45 };   // seconds per level (4x4 easy, 5x5, 6x6 hard)
-function ntLimit(){ return NT_LIMITS[ntN] || 30; }
+var NT_LIMITS = { 4: 16, 5: 25, 6: 33 };   // seconds per level: one tile ≈ one second (4x4=16, 5x5=25; 6x6 kept at 33 per request though it has 36 tiles)
+// --- versus-a-friend state (same layout, race to finish) ---
+var ntMode = 'solo', ntSessionId = null, ntCh = null, ntChReady = false;
+var ntPlayers = [], ntIsHost = false, ntFriendCode = null, ntFriendName = '';
+var ntMyDone = false, ntMyOut = false, ntMyTime = 0, ntMyProg = 0;   // my result this round
+var ntOppProg = 0, ntOppDone = false, ntOppOut = false, ntOppTime = 0; // friend's result
+var ntDecided = false, ntCountInt = null, ntLastHostStart = 0;
+function ntLimit(){ return NT_LIMITS[ntN] || 25; }
+function ntTotal(){ return ntN * ntN; }
 function ntBestKey(n){ return 'ourchat.numtrack.best.' + n; }
 function ntGetBest(n){ var v = parseFloat(localStorage.getItem(ntBestKey(n)) || ''); return (isFinite(v) && v > 0) ? v : 0; }
 function ntSetBest(n, sec){ try{ var b = ntGetBest(n); if(!b || sec < b) localStorage.setItem(ntBestKey(n), String(sec)); }catch(e){} }
 function ntFmt(sec){ return Number(sec).toFixed(1); } // Western digits, one decimal
+function ntStatusText(t){ var st = $('ntStatus'); if(st) st.textContent = t; }
 // Rainbow: warm (1) → cool → pink (last), each tile its own colour.
 function ntColor(v){ var h = Math.round(((v - 1) / Math.max(1, ntN * ntN - 1)) * 320); return 'hsl(' + h + ',68%,50%)'; }
 function numTrackShuffle(){
-  var m = ntN * ntN, a = [];
+  var m = ntTotal(), a = [];
   for(var i = 1; i <= m; i++) a.push(i);
   for(var j = a.length - 1; j > 0; j--){ var k = Math.floor(Math.random() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; }
   ntOrder = a;
@@ -5302,8 +5327,22 @@ function numTrackRender(){
   var best = ntGetBest(ntN), bEl = $('ntBest');
   if(bEl) bEl.textContent = best ? (ntFmt(best) + ' ث') : '—';
   var lv = $('ntLevels');
-  if(lv) [].slice.call(lv.querySelectorAll('button')).forEach(function(b){ b.classList.toggle('on', Number(b.getAttribute('data-n')) === ntN); });
+  if(lv){
+    [].slice.call(lv.querySelectorAll('button')).forEach(function(b){ b.classList.toggle('on', Number(b.getAttribute('data-n')) === ntN); });
+    lv.classList.toggle('nt-locked', ntMode === 'friend'); // level is fixed by host during a match
+  }
+  var bw = $('ntBestWrap'); if(bw) bw.classList.toggle('hidden', ntMode === 'friend');
+  ntRenderOpp();
   ntPaintTimer(ntLimit());
+}
+function ntRenderOpp(){
+  var el = $('ntOpp'); if(!el) return;
+  if(ntMode !== 'friend'){ el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  var nm = ntFriendName || 'صاحبك';
+  var state = ntOppDone ? ('أنهى في ' + ntFmt(ntOppTime) + ' ث ✓')
+    : (ntOppOut ? ('توقّف عند ' + ntOppProg + '/' + ntTotal()) : (ntOppProg + '/' + ntTotal()));
+  el.innerHTML = '<span class="nt-opp-nm noi18n">' + esc(nm) + '</span><span class="nt-opp-pr noi18n">' + esc(state) + '</span>';
 }
 function ntPaintTimer(remain){
   var lim = ntLimit();
@@ -5311,6 +5350,7 @@ function ntPaintTimer(remain){
   var fill = $('ntBarFill');
   if(fill){ fill.style.width = Math.max(0, Math.min(100, (remain / lim) * 100)) + '%'; fill.classList.toggle('low', remain <= lim * 0.25); }
 }
+function ntStopTimer(){ if(ntTimerInt){ clearInterval(ntTimerInt); ntTimerInt = null; } }
 function ntTick(){
   if(!ntRunning) return;
   var remain = ntLimit() - (Date.now() - ntStartTs) / 1000;
@@ -5318,13 +5358,20 @@ function ntTick(){
   ntPaintTimer(remain);
 }
 function numTrackTimeout(){
-  ntRunning = false;
-  if(ntTimerInt){ clearInterval(ntTimerInt); ntTimerInt = null; }
+  ntRunning = false; ntStopTimer();
   if(typeof tone === 'function' && soundOn()) tone(220, 0, 0.18, 0.09);
-  var st = $('ntStatus'); if(st) st.textContent = 'انتهى الوقت! جرّب مرة أخرى ⏱️';
+  if(ntMode === 'friend'){
+    ntMyOut = true; ntMyDone = false; ntMyProg = ntNext - 1;
+    ntSendPkt({ t: 'out', prog: ntMyProg });
+    ntStatusText('انتهى وقتك ⏱️');
+    ntDecideIfDone();
+  }else{
+    ntStatusText('انتهى الوقت! جرّب مرة أخرى ⏱️');
+  }
 }
 function onNumTile(i){
-  if(!ntRunning && ntNext > 1) return; // round already ended (win or timeout)
+  if(ntMode === 'friend'){ if(!ntRunning) return; }       // only during the race
+  else if(!ntRunning && ntNext > 1) return;               // solo round already ended
   var v = ntOrder[i];
   var grid = $('ntGrid'), tile = grid && grid.querySelector('.nt-tile[data-i="' + i + '"]');
   if(v !== ntNext){
@@ -5332,42 +5379,197 @@ function onNumTile(i){
     if(typeof playXoTapSound === 'function') playXoTapSound('O');
     return;
   }
-  if(ntNext === 1){
+  if(ntMode !== 'friend' && ntNext === 1){ // solo: the first correct tap starts the clock
     ntStartTs = Date.now(); ntRunning = true;
-    if(ntTimerInt) clearInterval(ntTimerInt);
-    ntTimerInt = setInterval(ntTick, 100);
-    var st = $('ntStatus'); if(st) st.textContent = 'تابع…';
+    ntStopTimer(); ntTimerInt = setInterval(ntTick, 100);
+    ntStatusText('تابع…');
   }
   if(tile) tile.classList.add('done');
   if(typeof playXoTapSound === 'function') playXoTapSound('X');
   ntNext++;
-  if(ntNext > ntN * ntN){
-    ntRunning = false;
-    if(ntTimerInt){ clearInterval(ntTimerInt); ntTimerInt = null; }
-    var sec = (Date.now() - ntStartTs) / 1000, prevBest = ntGetBest(ntN);
-    ntSetBest(ntN, sec);
+  if(ntMode === 'friend') ntSendPkt({ t: 'prog', prog: ntNext - 1 });
+  if(ntNext > ntTotal()){
+    ntRunning = false; ntStopTimer();
+    var sec = (Date.now() - ntStartTs) / 1000;
     if(typeof tone === 'function' && soundOn()) tone(880, 0, 0.14, 0.11);
-    var st2 = $('ntStatus'); if(st2) st2.textContent = (!prevBest || sec < prevBest) ? ('رقم قياسي! ' + ntFmt(sec) + ' ث 🎉') : ('أحسنت! ' + ntFmt(sec) + ' ث');
-    var bEl2 = $('ntBest'); if(bEl2) bEl2.textContent = ntFmt(ntGetBest(ntN)) + ' ث';
+    if(ntMode === 'friend'){
+      ntMyDone = true; ntMyTime = sec; ntMyProg = ntTotal();
+      ntSendPkt({ t: 'done', time: sec });
+      ntStatusText('أنهيت في ' + ntFmt(sec) + ' ث — بانتظار صاحبك');
+      ntDecideIfDone();
+    }else{
+      var prevBest = ntGetBest(ntN);
+      ntSetBest(ntN, sec);
+      ntStatusText((!prevBest || sec < prevBest) ? ('رقم قياسي! ' + ntFmt(sec) + ' ث 🎉') : ('أحسنت! ' + ntFmt(sec) + ' ث'));
+      var bEl2 = $('ntBest'); if(bEl2) bEl2.textContent = ntFmt(ntGetBest(ntN)) + ' ث';
+    }
   }
 }
-function numTrackSetLevel(n){ ntN = (n === 4 || n === 6) ? n : 5; restartNumTrackGame(); }
+function numTrackSetLevel(n){
+  if(ntMode === 'friend') return;                         // level is host-fixed during a match
+  ntN = (n === 4 || n === 6) ? n : 5; restartNumTrackGame();
+}
 function restartNumTrackGame(){
-  if(ntTimerInt){ clearInterval(ntTimerInt); ntTimerInt = null; }
+  if(ntMode === 'friend'){ requestNtRematch(); return; }
+  ntStopTimer();
   ntRunning = false; ntNext = 1; ntStartTs = 0;
   numTrackShuffle();
-  var st = $('ntStatus'); if(st) st.textContent = 'اضغط 1 للبدء';
+  ntStatusText('اضغط 1 للبدء');
   numTrackRender();
 }
 function startNumTrackGame(){
+  ntMode = 'solo'; ntSessionId = null; ntFriendCode = null;
+  cleanupNtChannel();
   if(typeof hideModal === 'function') hideModal('gamesModal');
+  var h = $('ntHdrTitle'); if(h) h.textContent = 'تتبّع الأرقام 🔢';
   restartNumTrackGame();
   showModal('numTrackModal');
 }
 function exitNumTrackGame(){
-  if(ntTimerInt){ clearInterval(ntTimerInt); ntTimerInt = null; }
+  if(ntMode === 'friend') ntSendPkt({ t: 'exit' });
+  ntStopTimer(); if(ntCountInt){ clearInterval(ntCountInt); ntCountInt = null; }
   ntRunning = false;
+  cleanupNtChannel();
   hideModal('numTrackModal');
+}
+
+/* ---------- تتبّع الأرقام: versus a friend (same layout, race) ---------- */
+function cleanupNtChannel(){
+  if(ntCountInt){ clearInterval(ntCountInt); ntCountInt = null; }
+  ntChReady = false;
+  if(ntCh && typeof db !== 'undefined' && db){ try{ db.removeChannel(ntCh); }catch(e){} }
+  ntCh = null;
+}
+function startFriendNumTrackGame(friendCode, sessId, isHost, roster){
+  ntMode = 'friend';
+  ntSessionId = sessId;
+  ntIsHost = !!isHost;
+  ntFriendCode = friendCode;
+  ntFriendName = namesByCode[friendCode] || rpName(friendCode) || 'صاحبك';
+  ntPlayers = roster || [gmMyPlayerInfo(), gmFriendPlayerInfo(friendCode)];
+  if(!(ntN === 4 || ntN === 6)) ntN = 5;
+  ntResetFriendRound();
+  var h = $('ntHdrTitle'); if(h) h.textContent = 'تتبّع الأرقام مع ' + ntFriendName + ' 🔢';
+  if(typeof hideModal === 'function') hideModal('gamesModal');
+  showModal('numTrackModal');
+  numTrackShuffle();
+  numTrackRender();
+  ntStatusText('جارٍ التهيئة…');
+  setupNtRealtimeChannel(sessId, isHost);
+}
+function ntResetFriendRound(){
+  ntStopTimer(); if(ntCountInt){ clearInterval(ntCountInt); ntCountInt = null; }
+  ntRunning = false; ntNext = 1; ntStartTs = 0;
+  ntMyDone = false; ntMyOut = false; ntMyTime = 0; ntMyProg = 0;
+  ntOppProg = 0; ntOppDone = false; ntOppOut = false; ntOppTime = 0;
+  ntDecided = false;
+}
+function setupNtRealtimeChannel(sessId, isHost){
+  cleanupNtChannel();
+  if(!sessId || typeof db === 'undefined' || !db) return;
+  ntCh = db.channel('game_nt_' + sessId, { config: { broadcast: { self: false } } });
+  ntCh
+    .on('broadcast', { event: 'nt_pkt' }, function(p){ ntHandlePkt(p && p.payload); })
+    .subscribe(function(st){
+      if(st === 'SUBSCRIBED'){
+        ntChReady = true;
+        if(!isHost) ntSendPkt({ t: 'ready' });   // guest tells host it is in; host builds the round
+      }
+    });
+}
+function ntSendPkt(obj){
+  if(ntMode !== 'friend' || !ntSessionId || !obj) return;
+  obj.sessionId = ntSessionId; obj.from = me ? me.code : '';
+  if(ntCh && ntChReady){ try{ ntCh.send({ type: 'broadcast', event: 'nt_pkt', payload: obj }); }catch(e){} }
+  if(ntFriendCode && (!me || ntFriendCode !== me.code)) sendOneOffSig(ntFriendCode, { type: 'nt_pkt', pkt: obj });
+}
+function ntHandlePkt(d){
+  if(!d || ntMode !== 'friend' || !ntSessionId || d.sessionId !== ntSessionId) return;
+  if(me && d.from && d.from === me.code) return; // ignore echoes of my own packets
+  switch(d.t){
+    case 'ready':
+      if(ntIsHost && Date.now() - ntLastHostStart > 4000) ntHostStartRound();
+      break;
+    case 'start':
+      ntN = (d.n === 4 || d.n === 6) ? d.n : 5;
+      if(Array.isArray(d.order) && d.order.length) ntOrder = d.order.slice();
+      ntResetFriendRound();
+      numTrackRender();
+      ntStatusText('استعدّ…');
+      break;
+    case 'go':
+      if(ntCountInt || ntRunning) break; // already starting/racing
+      ntBeginCountdown();
+      break;
+    case 'prog':
+      ntOppProg = Number(d.prog || 0); ntRenderOpp();
+      break;
+    case 'done':
+      ntOppDone = true; ntOppTime = Number(d.time || 0); ntOppProg = ntTotal(); ntRenderOpp(); ntDecideIfDone();
+      break;
+    case 'out':
+      ntOppOut = true; ntOppProg = Number(d.prog || 0); ntRenderOpp(); ntDecideIfDone();
+      break;
+    case 'rematch':
+      if(ntIsHost && Date.now() - ntLastHostStart > 1500) ntHostStartRound();
+      break;
+    case 'exit':
+      ntRunning = false; ntStopTimer(); if(ntCountInt){ clearInterval(ntCountInt); ntCountInt = null; }
+      ntDecided = true;
+      ntStatusText('غادر صاحبك اللعبة');
+      break;
+  }
+}
+function ntHostStartRound(){
+  if(!ntIsHost) return;
+  ntLastHostStart = Date.now();
+  ntResetFriendRound();
+  numTrackShuffle();
+  numTrackRender();
+  ntSendPkt({ t: 'start', order: ntOrder, n: ntN });
+  ntStatusText('استعدّ…');
+  // give the guest a moment to adopt the same grid, then both count down together
+  setTimeout(function(){ ntSendPkt({ t: 'go' }); ntBeginCountdown(); }, 500);
+}
+function ntBeginCountdown(){
+  if(ntCountInt){ clearInterval(ntCountInt); ntCountInt = null; }
+  ntRunning = false; ntNext = 1;
+  numTrackRender();
+  var n = 3;
+  ntStatusText('استعدّ… ' + n);
+  if(typeof tone === 'function' && soundOn()) tone(440, 0, 0.08, 0.06);
+  ntCountInt = setInterval(function(){
+    n--;
+    if(n > 0){ ntStatusText('استعدّ… ' + n); if(typeof tone === 'function' && soundOn()) tone(440, 0, 0.08, 0.06); }
+    else{ clearInterval(ntCountInt); ntCountInt = null; ntBeginRace(); }
+  }, 1000);
+}
+function ntBeginRace(){
+  ntRunning = true; ntNext = 1; ntStartTs = Date.now();
+  ntStopTimer(); ntTimerInt = setInterval(ntTick, 100);
+  ntStatusText('ابدأ! 🏁');
+  if(typeof tone === 'function' && soundOn()) tone(880, 0, 0.12, 0.09);
+  ntPaintTimer(ntLimit());
+}
+function ntDecideIfDone(){
+  if(ntMode !== 'friend' || ntDecided) return;
+  if(!((ntMyDone || ntMyOut) && (ntOppDone || ntOppOut))) return;
+  ntDecided = true;
+  ntRunning = false; ntStopTimer();
+  var res;
+  if(ntMyDone && ntOppDone) res = (ntMyTime < ntOppTime) ? 'win' : (ntMyTime > ntOppTime ? 'lose' : 'draw');
+  else if(ntMyDone) res = 'win';
+  else if(ntOppDone) res = 'lose';
+  else res = (ntMyProg > ntOppProg) ? 'win' : (ntMyProg < ntOppProg ? 'lose' : 'draw');
+  if(res === 'win'){ ntStatusText('فزت! 🎉'); if(typeof tone === 'function' && soundOn()) tone(988, 0, 0.16, 0.12); }
+  else if(res === 'lose') ntStatusText('فاز صاحبك هذه الجولة');
+  else ntStatusText('تعادل! 🤝');
+  ntRenderOpp();
+}
+function requestNtRematch(){
+  if(ntMode !== 'friend') return;
+  if(ntIsHost){ ntHostStartRound(); }
+  else{ ntSendPkt({ t: 'rematch' }); ntStatusText('طلبت جولة جديدة… بانتظار صاحبك'); }
 }
 
 /* ---------- «تحدياتي»: your results against friends in every game + Block Blast board ---------- */
