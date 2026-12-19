@@ -99,7 +99,7 @@
       clRedrawMsg(msgId);
       clBusy[msgId]=true;
       var r;
-      try{r=await db.rpc('cl_set',{p_id:Number(msgId),p_choices:next})}catch(e){r={error:e}}
+      try{r=await db.rpc('cl_set',{p_id:Number(msgId),p_checked:next})}catch(e){r={error:e}}
       clBusy[msgId]=false;
       if(r&&!r.error){
         if(row&&r.data&&typeof r.data==='object')row.cl_ticks=r.data;
