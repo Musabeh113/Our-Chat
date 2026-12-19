@@ -234,6 +234,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <div id="floatingCallPip" class="floating-call-pip" role="region" aria-label="نافذة المكالمة المصغّرة">
   <div class="fcp-stage" id="fcpStage">
     <video id="fcpVideo" autoplay playsinline muted></video>
+    <button type="button" class="fcp-expand-hint" onclick="event.stopPropagation();expandFloatingCall()" aria-label="رجوع للمكالمة">⤢ <span>اضغط للرجوع</span></button>
     <img id="fcpAv" class="fcp-av" alt="">
     <div id="fcpName" class="fcp-name">مكالمة</div>
     <div id="fcpSub" class="fcp-sub">متصل</div>
