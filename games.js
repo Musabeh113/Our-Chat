@@ -24,6 +24,7 @@
     '.store-app-card.selected{border-color:var(--accent);background:var(--accent-softer)}',
     '.store-app-title{font-weight:700;font-size:calc(16px*var(--fs))}',
     '.store-app-sub{font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px}',
+    '.store-empty{text-align:center;color:var(--sub);font-size:calc(14px*var(--fs));padding:18px 8px}',
     '.xo-board-wrap{position:relative;max-width:270px;margin:14px auto}',
     '.xo-board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}',
     '.xo-cell{aspect-ratio:1/1;border:2px solid var(--line);border-radius:16px;background:var(--surface);font-size:calc(34px*var(--fs));font-weight:700;display:flex;align-items:center;justify-content:center;color:var(--ink);transition:background .15s,border-color .15s}',
@@ -342,7 +343,7 @@
     + '    <div id="gmStepStore">'
     + '      <button type="button" class="m-btn tonal full mc-open" onclick="openMyChallenges()">🏆 تحدياتي وترتيبك بين أصحابك</button>'
     + '      <div id="storeGamesSection">'
-    + '        <div class="field-hint">اضغط على أي لعبة لبدء اللعب مباشرة:</div>'
+    + '        <div class="field-hint" id="storeGamesHint">اضغط على أي لعبة لبدء اللعب مباشرة:</div>'
     + '        <div id="storeGamesList" class="store-list"></div>'
     + '      </div>'
     + '    </div>'
@@ -675,6 +676,28 @@ var STORE_GAMES_LIST = [
 ];
 
 var selectedGameType = 'xo';
+/* The games the user added from the store. Kept on this device so the games page
+   stays tidy as the catalogue grows: it shows only added games, and only those can
+   be shared. First run on this version seeds with every current game, so existing
+   users lose nothing; a brand-new game starts not-added until the user adds it. */
+var ADDED_GAMES_KEY = 'ourchat.games.added.v1';
+var addedGames = null, gamesBrowseAll = false, gmShareToFriend = null;
+function loadAddedGames(){
+  if(addedGames) return addedGames;
+  try{ var a = JSON.parse(localStorage.getItem(ADDED_GAMES_KEY) || 'null');
+    if(Array.isArray(a)){ addedGames = a.filter(function(x){ return typeof x === 'string'; }); return addedGames; } }catch(e){}
+  addedGames = STORE_GAMES_LIST.map(function(g){ return g.id; }); // seed: keep every current game
+  saveAddedGames();
+  return addedGames;
+}
+function saveAddedGames(){ try{ localStorage.setItem(ADDED_GAMES_KEY, JSON.stringify(addedGames || [])); }catch(e){} }
+function isGameAdded(id){ return loadAddedGames().indexOf(id) >= 0; }
+function toggleAddedGame(id){
+  var a = loadAddedGames(), at = a.indexOf(id);
+  if(at >= 0) a.splice(at, 1); else a.push(id);
+  saveAddedGames();
+  renderStoreGamesList();
+}
 var gmRingInterval = null;
 var gmRingLeftSec = 60;
 var gmRingingCode = null;
@@ -698,24 +721,70 @@ function gameTitleById(id){
   return g ? g.title : 'إكس أو (X O)';
 }
 
+function gmGameCardInner(item){
+  var thumb = GAME_THUMBS[item.id] || '';
+  return '<div class="store-app-left">'
+    +(thumb ? '<img class="store-game-thumb" src="'+esc(thumb)+'" alt="">' : '')
+    +'<div style="min-width:0">'
+    +'<div class="store-app-title">'+esc(item.title)+'</div>'
+    +'<div class="store-app-sub">'+esc(item.subtitle)+'</div>'
+    +'</div></div>';
+}
 function renderStoreGamesList(){
   var box = $('storeGamesList');
   if(!box) return;
-  if(!STORE_GAMES_LIST.some(function(g){return g.id === selectedGameType}) && STORE_GAMES_LIST.length){
-    selectedGameType = STORE_GAMES_LIST[0].id;
+  var hint = $('storeGamesHint');
+
+  // SHARE MODE: pick one of your added, friend-playable games to invite the current friend now.
+  if(gmShareToFriend){
+    var sgames = STORE_GAMES_LIST.filter(function(g){ return isGameAdded(g.id) && typeof CHALLENGE_GAMES !== 'undefined' && CHALLENGE_GAMES[g.id]; });
+    if(hint) hint.textContent = 'اختر لعبة لمشاركتها مع صاحبك:';
+    if(!sgames.length){
+      box.innerHTML = '<div class="store-empty">لم تُضِف ألعابًا تُلعَب مع صديق بعد. تصفّح المتجر وأضف ما تحب.</div>'
+        +'<button type="button" class="m-btn tonal full" onclick="gmShareToFriend=null;gamesBrowseAll=true;renderStoreGamesList()">تصفّح كل الألعاب</button>';
+      return;
+    }
+    box.innerHTML = sgames.map(function(item){
+      return '<button type="button" class="store-app-card" onclick="shareGamePick('+jsq(item.id)+')">'
+        + gmGameCardInner(item) + '<span class="m-btn sm" style="flex:0 0 auto">إرسال</span></button>';
+    }).join('');
+    return;
   }
-  box.innerHTML = STORE_GAMES_LIST.map(function(item){
-    var thumb = GAME_THUMBS[item.id] || '';
+
+  // BROWSE ALL: add or remove games from your page.
+  if(gamesBrowseAll){
+    if(hint) hint.textContent = 'أضف الألعاب التي تحب لتظهر في صفحتك:';
+    box.innerHTML = '<button type="button" class="m-btn ghost full" onclick="gamesBrowseAll=false;renderStoreGamesList()">‹ رجوع إلى ألعابي</button>'
+      + STORE_GAMES_LIST.map(function(item){
+        var on = isGameAdded(item.id);
+        return '<div class="store-app-card">' + gmGameCardInner(item)
+          + '<button type="button" class="m-btn sm '+(on ? 'tonal' : 'success')+'" style="flex:0 0 auto" onclick="toggleAddedGame('+jsq(item.id)+')">'+(on ? '✓ مضافة' : '➕ أضف')+'</button>'
+          + '</div>';
+      }).join('');
+    return;
+  }
+
+  // MY GAMES (default): only the games you added; tap to play. Plus a way to browse & add more.
+  if(!isGameAdded(selectedGameType) && loadAddedGames().length) selectedGameType = loadAddedGames()[0];
+  else if(!STORE_GAMES_LIST.some(function(g){ return g.id === selectedGameType; }) && STORE_GAMES_LIST.length) selectedGameType = STORE_GAMES_LIST[0].id;
+  if(hint) hint.textContent = 'اضغط على أي لعبة لبدء اللعب مباشرة:';
+  var head = '<button type="button" class="m-btn tonal full" style="margin-bottom:4px" onclick="gamesBrowseAll=true;renderStoreGamesList()">➕ تصفّح كل الألعاب وأضِف</button>';
+  var mine = STORE_GAMES_LIST.filter(function(g){ return isGameAdded(g.id); });
+  if(!mine.length){
+    box.innerHTML = head + '<div class="store-empty">لم تُضِف ألعابًا بعد. اضغط «تصفّح كل الألعاب» وأضف ما تحب.</div>';
+    return;
+  }
+  box.innerHTML = head + mine.map(function(item){
     return '<button type="button" class="store-app-card" onclick="selectGameOption('+jsq(item.id)+')">'
-      +'<div class="store-app-left">'
-      +(thumb ? '<img class="store-game-thumb" src="'+esc(thumb)+'" alt="">' : '')
-      +'<div style="min-width:0">'
-      +'<div class="store-app-title">'+esc(item.title)+'</div>'
-      +'<div class="store-app-sub">'+esc(item.subtitle)+'</div>'
-      +'</div></div>'
-      +'<span class="m-btn sm" style="flex:0 0 auto">لعب</span>'
-      +'</button>';
+      + gmGameCardInner(item) + '<span class="m-btn sm" style="flex:0 0 auto">لعب</span></button>';
   }).join('');
+}
+function shareGamePick(id){
+  var fc = gmShareToFriend; gmShareToFriend = null;
+  if(typeof hideModal === 'function') hideModal('gamesModal');
+  if(!fc || typeof CHALLENGE_GAMES === 'undefined' || !CHALLENGE_GAMES[id]){ if(typeof toast === 'function') toast('هذه اللعبة لا تُشارَك','err'); return; }
+  selectedGameType = id;
+  inviteFriendToGame(fc, { challenge: true });
 }
 
 function openGamesModal(section){
@@ -724,6 +793,7 @@ function openGamesModal(section){
   }
   if(typeof toggleMyProfile === 'function') toggleMyProfile(false);
   if(typeof hideModal === 'function') hideModal('starsThemeModal');
+  gmShareToFriend = null; gamesBrowseAll = false;
   renderStoreGamesList();
   showGamesStep('store');
   showModal('gamesModal');
@@ -2748,7 +2818,7 @@ function unoPickBestBotColor(hand){
 }
 
 /* The bot pauses 3–4s before its turn, so it feels like a real player thinking */
-function unoBotThinkMs(){ return 3000 + Math.floor(Math.random() * 1200); }
+function unoBotThinkMs(){ return 2000 + Math.floor(Math.random() * 1000); }
 
 function unoBotPlayStep(botIdx){
   if(unoOver || unoMode !== 'bot' || unoTurn !== botIdx) return;
@@ -4807,6 +4877,7 @@ var memMode = 'solo', memLevel = 'easy', memSessionId = null, memMyIdx = 0;
 var memPlayers = [], memCards = [], memFlipped = [], memTurn = 0, memScores = [0, 0], memMoves = 0;
 var memLock = false, memOver = false, memStartTs = 0, memTimerInt = null;
 var memBotMemory = {}, memBotTimer = null, memCh = null, memChReady = false, memSeq = 0;
+var memLastPair = null; // in friend mode: the two mismatched cards just closed, so the peer always sees both even if the "both open" packet was lost
 
 function cleanupMemChannel(){
   if(memTimerInt){ clearInterval(memTimerInt); memTimerInt = null; }
@@ -4907,6 +4978,7 @@ function memResetStateOnly(){
   if(memBotTimer){ clearTimeout(memBotTimer); memBotTimer = null; }
   memCards = buildMemoryDeck(memLevel);
   memFlipped = [];
+  memLastPair = null;
   memTurn = 0;
   memScores = [0, 0];
   memMoves = 0;
@@ -4932,6 +5004,7 @@ function memSendStateToFriend(){
       players: memPlayers,
       cards: memCards,
       flipped: memFlipped,
+      lastPair: memLastPair || null,
       turn: memTurn,
       scores: memScores,
       over: memOver
@@ -4951,11 +5024,34 @@ function memApplyRemoteState(st){
   if(inc && inc <= memSeq) return;
   memSeq = inc || (memSeq + 1);
   if(Array.isArray(st.players) && st.players.length) memPlayers = st.players;
+  var lp = st.lastPair;
+  // Did we already have both of the just-closed cards open? (check before we overwrite memCards)
+  var hadBoth = !!(lp && lp.length === 2 && memCards[lp[0]] && memCards[lp[1]] && memCards[lp[0]].open && memCards[lp[1]].open);
   memCards = st.cards || memCards;
   memFlipped = st.flipped || [];
   memTurn = Number(st.turn || 0);
   memScores = st.scores || [0, 0];
   memOver = !!st.over;
+  // The sender closed a mismatched pair. If we never saw both cards (the "both open" packet was
+  // lost in fast play), reveal them here for a beat so this player always sees what was flipped.
+  if(lp && lp.length === 2 && !hadBoth && memCards[lp[0]] && memCards[lp[1]]
+     && !memCards[lp[0]].matched && !memCards[lp[1]].matched
+     && memFlipped.indexOf(lp[0]) < 0 && memFlipped.indexOf(lp[1]) < 0){
+    memCards[lp[0]].open = true;
+    memCards[lp[1]].open = true;
+    memLock = true;
+    renderMemoryUI();
+    (function(a, b, atSeq){
+      setTimeout(function(){
+        if(memSeq !== atSeq) return; // a newer state already arrived; let it win
+        if(memCards[a]) memCards[a].open = false;
+        if(memCards[b]) memCards[b].open = false;
+        memLock = (memFlipped.length >= 2);
+        renderMemoryUI();
+      }, 900);
+    })(lp[0], lp[1], memSeq);
+    return;
+  }
   memLock = (memFlipped.length >= 2);
   renderMemoryUI();
 }
@@ -5049,6 +5145,7 @@ function memFlipCard(idx, playerIdx){
         memCards[i1].open = false;
         memCards[i2].open = false;
         if(memMode !== 'solo') memTurn = (playerIdx === 0) ? 1 : 0;
+        if(memMode === 'friend') memLastPair = [i1, i2];
       }
       memFlipped = [];
       memLock = false;
@@ -5062,7 +5159,7 @@ function memFlipCard(idx, playerIdx){
       }
 
       renderMemoryUI();
-      if(memMode === 'friend') memSendStateToFriend();
+      if(memMode === 'friend'){ memSendStateToFriend(); memLastPair = null; }
       if(!memOver && memMode === 'bot' && memTurn === 1){
         memBotTimer = setTimeout(memBotPlayStep, 650);
       }

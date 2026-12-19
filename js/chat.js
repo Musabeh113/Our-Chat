@@ -889,20 +889,15 @@ function closeAttachMenu(){var m=$('attachMenu');if(m)m.classList.add('hidden')}
 /* Share a game from inside a chat: pick a game, and the invite goes straight to the chat partner. */
 function shareGameFromChat(){
   if(isGuestMode){toast('سجّل دخولك أولًا لمشاركة لعبة','err');return}
-  if(activeIsGroup||!activeFCode){if(typeof openGamesModal==='function')openGamesModal();return}
-  if(typeof CHALLENGE_GAMES!=='object'||typeof inviteFriendToGame!=='function'){if(typeof openGamesModal==='function')openGamesModal();return}
-  window._shareGameFC=activeFCode;
-  var h='<div class="game-pick-grid">'+Object.keys(CHALLENGE_GAMES).map(function(id){
-    return '<button type="button" class="game-pick-btn" onclick="pickShareGame('+jsq(id)+')">'+esc(CHALLENGE_GAMES[id])+'</button>';
-  }).join('')+'</div>';
-  uiDialog({title:'أيّ لعبة تشارك؟',html:h,okText:'إغلاق',cancelText:false,icon:'games'});
-}
-function pickShareGame(id){
-  var fc=window._shareGameFC;window._shareGameFC=null;
-  if(typeof hideModal==='function')hideModal('dialogModal');
-  if(!fc||!CHALLENGE_GAMES[id])return;
-  selectedGameType=id;
-  inviteFriendToGame(fc,{challenge:true});
+  // Groups / no friend open the store normally; a 1:1 opens it in "share to this friend" mode.
+  if(activeIsGroup||!activeFCode||typeof openGamesModal!=='function'||typeof CHALLENGE_GAMES!=='object'||typeof inviteFriendToGame!=='function'){
+    if(typeof openGamesModal==='function')openGamesModal();return;
+  }
+  gmShareToFriend=activeFCode;
+  gamesBrowseAll=false;
+  if(typeof renderStoreGamesList==='function')renderStoreGamesList();
+  if(typeof showGamesStep==='function')showGamesStep('store');
+  if(typeof showModal==='function')showModal('gamesModal');
 }
 
 /* ---------- Share location: one-time pin, or a time-limited live stream ---------- */
@@ -1417,6 +1412,7 @@ function showCtx(e,wrap){
   ctxMsg=wrap;
   var row=msgRows[wrap.dataset.id]||{},t=wrap.dataset.type||'text',items=[];
   if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['reply','رد','ctxReply()','']);
+  if(canForwardRow(row,t))items.push(['send','إعادة توجيه','ctxForward()','']);
   if((t==='text'||t==='image'||t==='story_reply')&&row.text)items.push(['copy','نسخ الكلام','ctxCopy()','']);
   if(t==='image')items.push(['download','حفظ الصورة','ctxSaveFile()','']);
   if(t==='video')items.push(['download','حفظ الفيديو','ctxSaveFile()','']);
@@ -1439,6 +1435,40 @@ document.addEventListener('click',function(e){
   var am=$('attachMenu');if(am&&!e.target.closest('#attachMenu')&&!e.target.closest('#attachBtn'))am.classList.add('hidden');
   if(!e.target.closest('#emojiPanel')&&!e.target.closest('#emojiBtn'))hideEmoji();
 });
+/* ---------- forward (إعادة توجيه) ---------- */
+// Only types we can rebuild from the message's own (already-unsealed) content.
+function canForwardRow(row,t){
+  if(!row||isGuestMode)return false;
+  if((t==='text'||t==='story_reply')&&row.text)return true;
+  if(t==='location'){var lo=parseLoc(row.text);return !!(lo&&!lo.live)}
+  if(t==='checklist'&&typeof parseChecklist==='function')return !!parseChecklist(row.text);
+  return false;
+}
+function ctxForward(){
+  $('ctxMenu').classList.add('hidden');
+  var r=ctxMsg&&msgRows[ctxMsg.dataset.id];ctxMsg=null;
+  if(!r||!me)return;
+  window._fwdRow=r;
+  var rows=[];
+  (myFriends||[]).forEach(function(c){if(!c||isCallCode(c))return;rows.push({id:cid(me.code,c),name:namesByCode[c]||'صديق'})});
+  (myGroups||[]).forEach(function(g){if(!g||isCallCode(g.code))return;rows.push({id:'group_'+g.id,name:g.name||'مجموعة'})});
+  if(!rows.length){window._fwdRow=null;toast('لا توجد محادثات لإعادة التوجيه إليها','');return}
+  var h='<div class="fwd-list">'+rows.map(function(r){
+    return '<button type="button" class="fwd-item" onclick="forwardTo('+jsq(r.id)+','+jsq(r.name)+')"><span class="fwd-nm noi18n">'+esc(r.name)+'</span></button>';
+  }).join('')+'</div>';
+  uiDialog({title:'إعادة التوجيه إلى…',html:h,okText:'إغلاق',cancelText:false,icon:'send'});
+}
+function forwardTo(chatId,name){
+  if(typeof hideModal==='function')hideModal('dialogModal');
+  var row=window._fwdRow;window._fwdRow=null;
+  if(!row||!chatId)return;
+  var t=row.msg_type||'text',ok=false;
+  if((t==='text'||t==='story_reply')&&row.text){sendTextMessage(String(row.text),chatId);ok=true}
+  else if(t==='location'){var lo=parseLoc(row.text);if(lo&&!lo.live){sendLocationMessage(lo.lat,lo.lng,chatId);ok=true}}
+  else if(t==='checklist'&&typeof parseChecklist==='function'){var c=parseChecklist(row.text);if(c&&typeof sendChecklistPayload==='function'){sendChecklistPayload(c,chatId);ok=true}}
+  if(!ok){toast('لا يمكن إعادة توجيه هذا النوع','err');return}
+  toast(chatId===activeChat?'أُعيد التوجيه ✓':('أُعيد التوجيه إلى '+(name||'المحادثة')+' ✓'),'');
+}
 function ctxCopy(){
   $('ctxMenu').classList.add('hidden');
   var r=ctxMsg&&msgRows[ctxMsg.dataset.id];
