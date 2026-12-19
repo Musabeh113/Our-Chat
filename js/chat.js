@@ -74,6 +74,7 @@ function leaveCurrentChatState(){
   if(msgSub){db.removeChannel(msgSub);msgSub=null}
   clearStoryReply();
   if(typeof clearReply==='function')clearReply();
+  pinnedMsgId=null;var _pb=$('pinnedBar');if(_pb)_pb.classList.add('hidden');
   if(typeof cancelEdit==='function')cancelEdit();
   if(typeof closeAttachMenu==='function')closeAttachMenu();
   if(typeof stopLiveViewer==='function')stopLiveViewer();
@@ -139,6 +140,7 @@ async function openChat(code){
   restoreDraft();
   loadMsgs();
   listenMsgs();
+  if(typeof refreshPinnedBar==='function')refreshPinnedBar(activeChat);
   if(typeof onChatOpenedTimer==='function')onChatOpenedTimer();
   if(typeof onChatOpenedSafety==='function')onChatOpenedSafety();
   if(typeof renderE2EChatUi==='function'){renderE2EChatUi();E2E.recheck()}
@@ -193,6 +195,7 @@ function openGroup(id){
   restoreDraft();
   loadMsgs();
   listenMsgs();
+  if(typeof refreshPinnedBar==='function')refreshPinnedBar(activeChat);
   if(typeof onChatOpenedTimer==='function')onChatOpenedTimer();
   if(typeof onChatOpenedSafety==='function')onChatOpenedSafety();
   if(!isCallRoom)focusComposerIfDesktop();
@@ -766,6 +769,7 @@ function onMsgUpdate(row){
   if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id||activeChat,row))return;
   var old=msgRows[row.id];
   msgRows[row.id]=row;
+  if((!!(old&&old.pinned))!==(!!row.pinned))refreshPinnedBar(row.chat_id);
   var el=msgEl(row.id);if(!el)return;
   if((row.msg_type||'text')==='call'){el.outerHTML=callLogHTML(row);return}
   if(old&&row.msg_type==='poll'&&(JSON.stringify(old.poll)!==JSON.stringify(row.poll)||JSON.stringify(old.poll_votes||{})!==JSON.stringify(row.poll_votes||{}))){
@@ -867,6 +871,52 @@ function takeReply(chatId){
   clearReply();return r;
 }
 function ctxReply(){$('ctxMenu').classList.add('hidden');var w=ctxMsg;ctxMsg=null;if(w)startReply(w.dataset.id)}
+/* ---- Pinned message: one per chat, both sides see it in a banner (msg_pin RPC) ---- */
+var pinnedMsgId=null;
+async function ctxPin(){
+  $('ctxMenu').classList.add('hidden');
+  var w=ctxMsg;ctxMsg=null;
+  if(!w)return;
+  var id=w.dataset.id,row=msgRows[id];
+  if(!row||isNaN(Number(id)))return;
+  var on=!row.pinned,chatId=activeChat,r;
+  try{r=await db.rpc('msg_pin',{p_id:Number(id),p_on:on})}catch(e){r={error:e}}
+  if(r&&r.error){
+    var m=String(r.error.message||r.error.code||r.error||'');
+    if(/msg_pin|PGRST202|does not exist|not found|404/i.test(m))toast('التثبيت غير مفعّل بعد','err');
+    else if(/not_allowed/.test(m))toast('لا يمكنك تثبيت هذه الرسالة','err');
+    else toast('تعذّر تثبيت الرسالة','err');
+    return;
+  }
+  Object.keys(msgRows).forEach(function(k){if(msgRows[k]&&msgRows[k].chat_id===chatId)msgRows[k].pinned=false});
+  if(on&&msgRows[id])msgRows[id].pinned=true;
+  refreshPinnedBar(chatId);
+  toast(on?'ثُبّتت الرسالة ✓':'أُلغي التثبيت','ok');
+}
+async function refreshPinnedBar(chatId){
+  chatId=chatId||activeChat;
+  var bar=$('pinnedBar');if(!bar)return;
+  if(!chatId||chatId!==activeChat){bar.classList.add('hidden');pinnedMsgId=null;return}
+  var r;
+  try{r=await db.from('messages').select('id,chat_id,from_user,text,msg_type,attachment_url,created_at,pinned').eq('chat_id',chatId).eq('pinned',true).limit(1)}catch(e){r={error:e}}
+  if(chatId!==activeChat)return;
+  var row=(r&&!r.error&&r.data&&r.data[0])||null;
+  if(!row){bar.classList.add('hidden');pinnedMsgId=null;return}
+  if(typeof E2E!=='undefined'){try{await E2E.openRows([row])}catch(e){}}
+  if(chatId!==activeChat)return;
+  pinnedMsgId=row.id;
+  var tx=$('pinnedBarTxt');if(tx)tx.textContent=replySnipOf(row)||'رسالة مثبّتة';
+  bar.classList.remove('hidden');
+}
+function jumpToPinned(){if(pinnedMsgId)jumpToMsg(pinnedMsgId)}
+async function unpinCurrent(){
+  if(!pinnedMsgId)return;
+  var id=pinnedMsgId,chatId=activeChat,r;
+  try{r=await db.rpc('msg_pin',{p_id:Number(id),p_on:false})}catch(e){r={error:e}}
+  if(r&&r.error){toast('تعذّر إلغاء التثبيت','err');return}
+  if(msgRows[id])msgRows[id].pinned=false;
+  refreshPinnedBar(chatId);
+}
 /* ---- Edit your own text message (goes through the msg_edit RPC; body stays sealed) ---- */
 var editingMsg=null;
 function ctxEdit(){
@@ -1456,6 +1506,7 @@ function showCtx(e,wrap){
   if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['reply','رد','ctxReply()','']);
   if(canForwardRow(row,t))items.push(['send','إعادة توجيه','ctxForward()','']);
   if(t==='text'&&row.text&&me&&row.from_user===me.user&&!isNaN(Number(wrap.dataset.id)))items.push(['edit','تعديل','ctxEdit()','']);
+  if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['pinTop',row.pinned?'إلغاء التثبيت':'تثبيت','ctxPin()','']);
   if((t==='text'||t==='image'||t==='story_reply')&&row.text)items.push(['copy','نسخ الكلام','ctxCopy()','']);
   if(t==='image')items.push(['download','حفظ الصورة','ctxSaveFile()','']);
   if(t==='video')items.push(['download','حفظ الفيديو','ctxSaveFile()','']);

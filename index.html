@@ -801,6 +801,11 @@ window.addEventListener('beforeinstallprompt',function(e){
             <span id="tempCountdownTxt">⏳ مجموعة مؤقتة</span>
             <button type="button" class="m-btn danger sm hidden" id="btnEndTempNow" onclick="deleteTempGroupNow(activeGrpId)">إنهاء وحذف الآن</button>
           </div>
+          <div id="pinnedBar" class="chat-banner pinned hidden">
+            <span class="pb-ic"><i data-ic="pinTop" data-c="svg-ic-sm"></i></span>
+            <button type="button" class="pb-txt" id="pinnedBarTxt" onclick="jumpToPinned()" aria-label="اذهب إلى الرسالة المثبّتة"></button>
+            <button type="button" class="m-icon-btn" onclick="unpinCurrent()" aria-label="إلغاء التثبيت"><i data-ic="close" data-c="svg-ic-sm"></i></button>
+          </div>
 
           <div id="timerBannerBar" class="chat-banner timer hidden" onclick="openTimerPicker()" role="button" tabindex="0">
             <span id="timerBannerTxt">⏳ الرسائل الجديدة هنا تختفي</span>
