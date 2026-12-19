@@ -1285,15 +1285,28 @@ function launchFriendGameByType(gameType, friendCode, sessId, isHost, players){
   else startFriendXoGame(friendCode, sessId, isHost ? 'X' : 'O');
 }
 
-/* A link that adds you and starts this game with whoever opens it */
+/* A link that adds you and starts this game with whoever opens it.
+   Old style (?add=FAM-...&play=...) never expired. New style asks the server for a
+   one-day token (?pi=...), so the link stops working after 24h. Falls back to the old
+   link if the server doesn't have the token RPC yet (pre-migration), so it's always safe. */
 function gameChallengeUrl(gType){
   return shareCodeUrl() + '&play=' + encodeURIComponent(gType || 'xo');
 }
-function shareGameChallenge(){
+async function makePlayInviteUrl(gType){
+  gType = gType || 'xo';
+  try{
+    if(me && !isGuestMode && typeof db !== 'undefined' && db && db.rpc){
+      var r = await db.rpc('play_invite_new', { p_game: gType });
+      if(r && !r.error && r.data) return location.origin + location.pathname + '?pi=' + encodeURIComponent(r.data);
+    }
+  }catch(e){}
+  return gameChallengeUrl(gType); // server without the token RPC yet → old link still works
+}
+async function shareGameChallenge(){
   if(!me || isGuestMode) return;
   var gType = selectedGameType || 'xo';
   if(typeof CHALLENGE_GAMES !== 'undefined' && !CHALLENGE_GAMES[gType]) gType = 'xo';
-  var url = gameChallengeUrl(gType);
+  var url = await makePlayInviteUrl(gType);
   var txt = 'تحديتك في ' + gameTitleById(gType) + ' 🎮 لنرَ من يفوز!\nافتح الرابط وسنلعب مباشرة:\n' + url;
   lsSet('did_share_' + me.user, '1');
   if(navigator.share) shareText('Our chat', txt); else openWhatsApp(txt);
