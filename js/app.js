@@ -557,6 +557,16 @@ function updateFriendCodeCard(){
   $('ccTitle').textContent=none?'ابدأ بمشاركة كودك 👋':'كودك';
   $('ccSub').textContent=none?'أرسله لأصحابك وأهلك عبر واتساب، وعندما يضيفونك ستجدهم هنا.':'أرسله لأصحابك لكي يضيفوك';
 }
+/* Pin chats/groups to the top of your own list (this device only, no DB). */
+function pinKey(kind){return 'ourchat.pins.'+kind+'.'+(me?me.user:'')}
+function loadPins(kind){try{var a=JSON.parse(lsGet(pinKey(kind))||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function isPinned(kind,id){return loadPins(kind).indexOf(String(id))>=0}
+function togglePin(kind,id){
+  id=String(id);var a=loadPins(kind),i=a.indexOf(id);
+  if(i>=0)a.splice(i,1);else a.unshift(id);
+  lsSet(pinKey(kind),JSON.stringify(a));
+  if(kind==='friends')renderFriends();else renderRooms();
+}
 function renderFriends(){
   if(!me||isGuestMode)return;
   updateFriendCodeCard();
@@ -573,17 +583,20 @@ function renderFriends(){
   var list=myFriends.map(function(c){return{code:c,name:namesByCode[c]||'صديق'}})
     .filter(function(it){return !q||it.name.toLowerCase().indexOf(q)>=0});
   list.sort(function(a,b){
+    var pa=isPinned('friends',a.code)?1:0,pb=isPinned('friends',b.code)?1:0;
+    if(pa!==pb)return pb-pa;
     var oa=onlineCodes[a.code]?1:0,ob=onlineCodes[b.code]?1:0;
     if(oa!==ob)return ob-oa;
     return a.name.localeCompare(b.name,'ar');
   });
   if(!list.length){fEl.innerHTML='<div class="list-note">لم نعثر على أحد بهذا الاسم.</div>';return}
   fEl.innerHTML=list.map(function(it){
-    var st=formatPresence(it.code),c=jsq(it.code);
+    var st=formatPresence(it.code),c=jsq(it.code),pinned=isPinned('friends',it.code);
     return '<div class="friend-row" role="button" tabindex="0" onclick="openFriendModal('+c+')">'
       +'<div class="av-wrap'+frameClass(it.code)+storyRing(it.code)+'"'+storyTap(it.code)+'><img src="'+esc(getAvatar(it.code))+'" alt=""'+fallbackAvatarAttr(it.name,it.code,false)+'>'+frameOverlayHTML(it.code)+(st.online?'<span class="av-dot"></span>':'')+'</div>'
-      +'<div class="f-info"><div class="f-name">'+esc(it.name)+'</div><div class="f-status'+(st.online?' online':'')+'">'+esc(st.text)+'</div></div>'
+      +'<div class="f-info"><div class="f-name">'+(pinned?'📌 ':'')+esc(it.name)+'</div><div class="f-status'+(st.online?' online':'')+'">'+esc(st.text)+'</div></div>'
       +'<div class="fr-acts">'
+      +'<button type="button" class="m-icon-btn'+(pinned?' pinned':'')+'" onclick="event.stopPropagation();togglePin(\'friends\','+c+')" aria-label="تثبيت" title="'+(pinned?'إلغاء التثبيت':'تثبيت للأعلى')+'">'+ic('pinTop')+'</button>'
       +'<button type="button" class="m-icon-btn" onclick="event.stopPropagation();openChat('+c+')" aria-label="رسالة لـ'+esc(it.name)+'" title="رسالة">'+ic('chat')+'</button>'
       +'<button type="button" class="m-icon-btn success" onclick="event.stopPropagation();quickCall('+c+',false)" aria-label="اتصال بـ'+esc(it.name)+'" title="اتصال">'+ic('phone')+'</button>'
       +'</div></div>';
@@ -604,19 +617,22 @@ function renderRooms(){
     return;
   }
   groups.sort(function(a,b){
+    var pa=isPinned('groups',a.id)?1:0,pb=isPinned('groups',b.id)?1:0;
+    if(pa!==pb)return pb-pa;
     var ma=chatMeta['group_'+a.id],mb=chatMeta['group_'+b.id];
     return (mb?new Date(mb.created_at).getTime():0)-(ma?new Date(ma.created_at).getTime():0);
   });
   rEl.innerHTML=groups.map(function(g){
-    var gid=jsq(g.id),unread=unreadByChat['group_'+g.id]||0;
+    var gid=jsq(g.id),unread=unreadByChat['group_'+g.id]||0,pinned=isPinned('groups',g.id);
     var temp=g.is_temp?' <span class="temp-badge">⏳ '+esc(formatRemainingTime(g.expires_at))+'</span>':'';
     var right=g.is_temp
       ?'<button type="button" class="m-btn tonal sm" onclick="copyText('+jsq(getTempGroupUrl(g))+',\'تم نسخ رابط المجموعة ✓\')">'+ic('link','svg-ic-sm')+'<span>نسخ الرابط</span></button>'
       :'<button type="button" class="m-btn tonal sm" onclick="openGrpMembersModal('+gid+')">'+ic('personAdd','svg-ic-sm')+'<span>إضافة أهل</span></button>';
     return '<div class="room-card"><div class="room-top" role="button" tabindex="0" onclick="openGroup('+gid+')">'
       +'<img src="'+esc(groupAvatar(g))+'" alt="">'
-      +'<div style="min-width:0;flex:1"><div class="room-name">'+esc(g.name)+temp+'</div><div class="room-sub">'+arDigits((g.members||[]).length)+' أشخاص</div></div>'
-      +(unread?'<span class="unread-badge">'+unread+'</span>':'')+'</div>'
+      +'<div style="min-width:0;flex:1"><div class="room-name">'+(pinned?'📌 ':'')+esc(g.name)+temp+'</div><div class="room-sub">'+arDigits((g.members||[]).length)+' أشخاص</div></div>'
+      +(unread?'<span class="unread-badge">'+unread+'</span>':'')
+      +'<button type="button" class="m-icon-btn'+(pinned?' pinned':'')+'" onclick="event.stopPropagation();togglePin(\'groups\','+gid+')" aria-label="تثبيت" title="'+(pinned?'إلغاء التثبيت':'تثبيت للأعلى')+'">'+ic('pinTop','svg-ic-sm')+'</button></div>'
       +'<div class="room-acts"><button type="button" class="m-btn sm" onclick="openGroup('+gid+')">'+ic('chat','svg-ic-sm')+'<span>فتح الدردشة</span></button>'+right+'</div></div>';
   }).join('');
 }

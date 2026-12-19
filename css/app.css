@@ -86,6 +86,7 @@ h1,h2,h3{font-weight:700;line-height:1.3}
   display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
   transition:background .15s,transform .1s;
 }
+.m-icon-btn.pinned{background:var(--accent);color:#fff}
 .m-icon-btn:active{transform:scale(.94)}
 .m-icon-btn.plain{background:transparent;color:var(--sub)}
 .m-icon-btn.plain:hover{background:var(--surface-2);color:var(--ink)}
