@@ -304,11 +304,14 @@
     '.bb-timer-pill.low{background:var(--err-soft);color:var(--err);animation:recPulse 1s infinite}',
 
     /* Memory Match Game (الذاكرة) */
-    '.nt-grid{display:grid;gap:6px;max-width:360px;margin:10px auto;direction:ltr}',
-    '.nt-tile{aspect-ratio:1/1;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font-size:clamp(18px,5.5vw,26px);font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;font-variant-numeric:tabular-nums;transition:transform .1s,background .15s,color .15s,opacity .2s}',
+    '.nt-grid{display:grid;gap:6px;max-width:360px;margin:8px auto;direction:ltr}',
+    '.nt-tile{aspect-ratio:1/1;border:0;border-radius:12px;color:#fff;font-size:clamp(18px,5.5vw,26px);font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;text-shadow:0 1px 3px rgba(0,0,0,.45);box-shadow:var(--shadow-1);transition:transform .1s,opacity .2s,filter .15s}',
     '.nt-tile:active{transform:scale(.93)}',
-    '.nt-tile.done{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);opacity:.55;cursor:default}',
+    '.nt-tile.done{opacity:.28;filter:grayscale(.5);cursor:default}',
     '.nt-tile.bad{animation:ntShake .3s}',
+    '.nt-track{max-width:360px;height:8px;margin:2px auto 0;border-radius:999px;background:var(--surface-2);overflow:hidden}',
+    '.nt-fill{height:100%;width:100%;border-radius:999px;background:var(--accent);transition:width .25s linear,background .3s}',
+    '.nt-fill.low{background:#e23b3b}',
     '@keyframes ntShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}',
     '.nt-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 2px;font-weight:800;font-size:calc(14px*var(--fs))}',
     '.nt-bar .nt-timer{color:var(--accent);font-variant-numeric:tabular-nums}',
@@ -547,11 +550,12 @@
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة تتبّع الأرقام">'
     + '    <div class="modal-hdr"><h3>تتبّع الأرقام 🔢</h3><button type="button" class="m-icon-btn x-btn" onclick="exitNumTrackGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
     + '    <div class="nt-levels seg" id="ntLevels">'
-    + '      <button type="button" data-n="4" onclick="numTrackSetLevel(4)">سهل ٤×٤</button>'
-    + '      <button type="button" data-n="5" class="on" onclick="numTrackSetLevel(5)">٥×٥</button>'
-    + '      <button type="button" data-n="6" onclick="numTrackSetLevel(6)">صعب ٦×٦</button>'
+    + '      <button type="button" data-n="4" onclick="numTrackSetLevel(4)">سهل 4×4</button>'
+    + '      <button type="button" data-n="5" class="on" onclick="numTrackSetLevel(5)">5×5</button>'
+    + '      <button type="button" data-n="6" onclick="numTrackSetLevel(6)">صعب 6×6</button>'
     + '    </div>'
-    + '    <div class="nt-bar"><span>⏱️ <span id="ntTimer" class="nt-timer">٠٫٠</span></span><span id="ntStatus">اضغط ١ للبدء</span><span>الأفضل: <span id="ntBest">—</span> 🏆</span></div>'
+    + '    <div class="nt-bar"><span>⏱️ <span id="ntTimer" class="nt-timer noi18n">30</span></span><span id="ntStatus">اضغط 1 للبدء</span><span>الأفضل: <span id="ntBest" class="noi18n">—</span> 🏆</span></div>'
+    + '    <div class="nt-track"><div id="ntBarFill" class="nt-fill"></div></div>'
     + '    <div id="ntGrid" class="nt-grid"></div>'
     + '    <div class="btn-pair" style="margin-top:10px">'
     + '      <button type="button" class="m-btn tonal sm" onclick="restartNumTrackGame()">جولة جديدة</button>'
@@ -688,6 +692,20 @@ var GAME_THUMBS = {
     + '<text x="24" y="60" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="900" fill="#ffffff">؟</text>'
     + '<rect x="43" y="42" width="26" height="26" rx="7" fill="#ffffff" stroke="#1b8a3d" stroke-width="2.4"/>'
     + '<circle cx="56" cy="55" r="7" fill="#f59e0b"/>'
+    + '</svg>'
+  ),
+  numtrack: _svgDataUri(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">'
+    + '<rect width="80" height="80" rx="18" fill="#141a24"/>'
+    + '<rect x="11" y="11" width="16" height="16" rx="4" fill="#e23b3b"/><text x="19" y="23" text-anchor="middle" font-family="Arial" font-size="11" font-weight="900" fill="#fff">1</text>'
+    + '<rect x="32" y="11" width="16" height="16" rx="4" fill="#f09b2e"/><text x="40" y="23" text-anchor="middle" font-family="Arial" font-size="11" font-weight="900" fill="#fff">2</text>'
+    + '<rect x="53" y="11" width="16" height="16" rx="4" fill="#f0d63a"/><text x="61" y="23" text-anchor="middle" font-family="Arial" font-size="11" font-weight="900" fill="#3a3a00">3</text>'
+    + '<rect x="11" y="32" width="16" height="16" rx="4" fill="#3bbf5a"/><text x="19" y="44" text-anchor="middle" font-family="Arial" font-size="11" font-weight="900" fill="#fff">4</text>'
+    + '<rect x="32" y="32" width="16" height="16" rx="4" fill="#2aa7c9"/><text x="40" y="44" text-anchor="middle" font-family="Arial" font-size="11" font-weight="900" fill="#fff">5</text>'
+    + '<rect x="53" y="32" width="16" height="16" rx="4" fill="#3b63e2"/><text x="61" y="44" text-anchor="middle" font-family="Arial" font-size="11" font-weight="900" fill="#fff">6</text>'
+    + '<rect x="11" y="53" width="16" height="16" rx="4" fill="#8b5cf6"/><text x="19" y="65" text-anchor="middle" font-family="Arial" font-size="11" font-weight="900" fill="#fff">7</text>'
+    + '<rect x="32" y="53" width="16" height="16" rx="4" fill="#c452c4"/><text x="40" y="65" text-anchor="middle" font-family="Arial" font-size="11" font-weight="900" fill="#fff">8</text>'
+    + '<rect x="53" y="53" width="16" height="16" rx="4" fill="#e23b8b"/><text x="61" y="65" text-anchor="middle" font-family="Arial" font-size="11" font-weight="900" fill="#fff">9</text>'
     + '</svg>'
   )
 };
@@ -5257,13 +5275,17 @@ function exitMemoryGame(){
 }
 
 /* ===== تتبّع الأرقام (Number Tracking — a Schulte table) =====
-   A grid of 1..N*N in random spots; tap them in order against a timer; the spots
-   reshuffle every round. Solo, on this device only (best time in localStorage). */
+   Colourful grid of 1..N*N in random spots; tap them in order before the countdown
+   runs out; spots reshuffle every round. Western digits. Solo, this device only. */
 var ntN = 5, ntOrder = [], ntNext = 1, ntStartTs = 0, ntTimerInt = null, ntRunning = false;
+var NT_LIMITS = { 4: 20, 5: 30, 6: 45 };   // seconds per level (4x4 easy, 5x5, 6x6 hard)
+function ntLimit(){ return NT_LIMITS[ntN] || 30; }
 function ntBestKey(n){ return 'ourchat.numtrack.best.' + n; }
 function ntGetBest(n){ var v = parseFloat(localStorage.getItem(ntBestKey(n)) || ''); return (isFinite(v) && v > 0) ? v : 0; }
 function ntSetBest(n, sec){ try{ var b = ntGetBest(n); if(!b || sec < b) localStorage.setItem(ntBestKey(n), String(sec)); }catch(e){} }
-function ntFmt(sec){ return arDigits(Number(sec).toFixed(1)).replace('.', '٫'); }
+function ntFmt(sec){ return Number(sec).toFixed(1); } // Western digits, one decimal
+// Rainbow: warm (1) → cool → pink (last), each tile its own colour.
+function ntColor(v){ var h = Math.round(((v - 1) / Math.max(1, ntN * ntN - 1)) * 320); return 'hsl(' + h + ',68%,50%)'; }
 function numTrackShuffle(){
   var m = ntN * ntN, a = [];
   for(var i = 1; i <= m; i++) a.push(i);
@@ -5275,15 +5297,34 @@ function numTrackRender(){
   grid.style.gridTemplateColumns = 'repeat(' + ntN + ',1fr)';
   grid.innerHTML = ntOrder.map(function(v, i){
     var done = v < ntNext;
-    return '<button type="button" class="nt-tile' + (done ? ' done' : '') + '" data-i="' + i + '" onclick="onNumTile(' + i + ')"><span class="noi18n">' + arDigits(v) + '</span></button>';
+    return '<button type="button" class="nt-tile' + (done ? ' done' : '') + '" data-i="' + i + '" style="background:' + ntColor(v) + '" onclick="onNumTile(' + i + ')"><span class="noi18n">' + v + '</span></button>';
   }).join('');
   var best = ntGetBest(ntN), bEl = $('ntBest');
   if(bEl) bEl.textContent = best ? (ntFmt(best) + ' ث') : '—';
   var lv = $('ntLevels');
   if(lv) [].slice.call(lv.querySelectorAll('button')).forEach(function(b){ b.classList.toggle('on', Number(b.getAttribute('data-n')) === ntN); });
+  ntPaintTimer(ntLimit());
 }
-function ntTick(){ if(!ntRunning) return; var el = $('ntTimer'); if(el) el.textContent = ntFmt((Date.now() - ntStartTs) / 1000); }
+function ntPaintTimer(remain){
+  var lim = ntLimit();
+  var tEl = $('ntTimer'); if(tEl) tEl.textContent = String(Math.max(0, Math.ceil(remain)));
+  var fill = $('ntBarFill');
+  if(fill){ fill.style.width = Math.max(0, Math.min(100, (remain / lim) * 100)) + '%'; fill.classList.toggle('low', remain <= lim * 0.25); }
+}
+function ntTick(){
+  if(!ntRunning) return;
+  var remain = ntLimit() - (Date.now() - ntStartTs) / 1000;
+  if(remain <= 0){ ntPaintTimer(0); numTrackTimeout(); return; }
+  ntPaintTimer(remain);
+}
+function numTrackTimeout(){
+  ntRunning = false;
+  if(ntTimerInt){ clearInterval(ntTimerInt); ntTimerInt = null; }
+  if(typeof tone === 'function' && soundOn()) tone(220, 0, 0.18, 0.09);
+  var st = $('ntStatus'); if(st) st.textContent = 'انتهى الوقت! جرّب مرة أخرى ⏱️';
+}
 function onNumTile(i){
+  if(!ntRunning && ntNext > 1) return; // round already ended (win or timeout)
   var v = ntOrder[i];
   var grid = $('ntGrid'), tile = grid && grid.querySelector('.nt-tile[data-i="' + i + '"]');
   if(v !== ntNext){
@@ -5308,7 +5349,6 @@ function onNumTile(i){
     if(typeof tone === 'function' && soundOn()) tone(880, 0, 0.14, 0.11);
     var st2 = $('ntStatus'); if(st2) st2.textContent = (!prevBest || sec < prevBest) ? ('رقم قياسي! ' + ntFmt(sec) + ' ث 🎉') : ('أحسنت! ' + ntFmt(sec) + ' ث');
     var bEl2 = $('ntBest'); if(bEl2) bEl2.textContent = ntFmt(ntGetBest(ntN)) + ' ث';
-    var tEl = $('ntTimer'); if(tEl) tEl.textContent = ntFmt(sec);
   }
 }
 function numTrackSetLevel(n){ ntN = (n === 4 || n === 6) ? n : 5; restartNumTrackGame(); }
@@ -5316,8 +5356,7 @@ function restartNumTrackGame(){
   if(ntTimerInt){ clearInterval(ntTimerInt); ntTimerInt = null; }
   ntRunning = false; ntNext = 1; ntStartTs = 0;
   numTrackShuffle();
-  var el = $('ntTimer'); if(el) el.textContent = '٠٫٠';
-  var st = $('ntStatus'); if(st) st.textContent = 'اضغط ١ للبدء';
+  var st = $('ntStatus'); if(st) st.textContent = 'اضغط 1 للبدء';
   numTrackRender();
 }
 function startNumTrackGame(){
