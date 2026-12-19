@@ -1227,6 +1227,8 @@ html.app-locked body{overflow:hidden}
 .cl-item.on .cl-box{color:var(--accent)}
 .cl-it-tx{flex:1;min-width:0;overflow-wrap:anywhere}
 .cl-item.on .cl-it-tx{text-decoration:line-through;opacity:.62}
+.cl-other{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;max-width:45%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:calc(11.5px*var(--fs));font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 8px}
+.me .cl-other{color:var(--bub-me-ink);background:color-mix(in srgb,var(--bub-me-ink) 16%,transparent)}
 .cl-prog{font-size:calc(12.5px*var(--fs));color:var(--sub);font-weight:600;text-align:end}
 .me .cl-item{background:color-mix(in srgb,var(--bub-me-ink) 8%,transparent);border-color:color-mix(in srgb,var(--bub-me-ink) 28%,transparent);color:var(--bub-me-ink)}
 .me .cl-item.on{border-color:var(--bub-me-ink)}

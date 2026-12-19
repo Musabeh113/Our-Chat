@@ -1,12 +1,16 @@
 /* ===== قائمة التحقق (checklist) =====
-   A checklist is just a message: msg_type 'checklist', its content a sealed JSON
-   {t:title, items:[...]} — sealed and unsealed exactly like a location message, so
-   it rides the same E2EE as every other message and needs no new table.
-   Ticking is per-device: each phone remembers which items it checked in localStorage
-   (keyed by the message id), because the client has no UPDATE right on messages. So a
-   tick is a private note-to-self on that device, never shared or stored on the server. */
+   A checklist is a message: msg_type 'checklist', its content a sealed JSON
+   {t:title, items:[...]} — sealed/unsealed exactly like a location message.
+   Ticking is SHARED when the server supports it: each person's ticked indexes are
+   kept on the message in cl_ticks {user id:[indexes]}, changed only through the
+   cl_set RPC, so both sides see what the other ticked (it rides the same realtime
+   path as poll votes). Indexes carry no item text, so the server learns nothing
+   readable. If the cl_set RPC isn't there yet, ticking falls back to this device
+   only (localStorage), so an older/un-migrated server still works. */
 (function(){
   var CL_MAX_ITEMS=20, CL_STORE='ourchat.cl.';
+  var clShareOff=false;   // flips true if the server has no cl_set RPC → local-only
+  var clBusy={};          // msgId → true while our own toggle is in flight
 
   function clKey(id){return CL_STORE+String(id)}
   function clGetChecked(id){
@@ -14,6 +18,22 @@
   }
   function clSetChecked(id,arr){
     try{localStorage.setItem(clKey(id),JSON.stringify(arr.slice(0,CL_MAX_ITEMS)))}catch(e){}
+  }
+
+  // The shared ticks map on a message row, or null if the server/row has none yet.
+  function clSharedMap(row){var v=row&&row.cl_ticks;return (v&&typeof v==='object'&&!Array.isArray(v))?v:null}
+  function clHasShared(row){return !clShareOff && !!clSharedMap(row)}
+  // My ticked indexes: from the shared map when present, else from this device.
+  function clMyChecked(msgId,row){
+    var m=clHasShared(row)?clSharedMap(row):null;
+    if(m){var mine=m[me&&me.user];return Array.isArray(mine)?mine.map(Number):[]}
+    return clGetChecked(msgId);
+  }
+  // Repaint one message fully from its current row (used after a tick or an incoming update).
+  function clRedrawMsg(msgId){
+    if(typeof msgEl!=='function'||typeof msgHTML!=='function')return;
+    var el=msgEl(msgId),row=(typeof msgRows!=='undefined')&&msgRows[msgId];
+    if(el&&row)el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);
   }
 
   /* An incoming checklist's text is already unsealed by the time it reaches render. */
@@ -28,16 +48,36 @@
     return null;
   }
 
-  /* Build the bubble body for one checklist message, honouring this device's ticks. */
-  function checklistHTML(msgId,cl,mine){
-    var set=clGetChecked(msgId),sset={};set.forEach(function(i){sset[i]=1});
+  // Who else (not me) ticked index i, from the shared map → list of display names.
+  function clOthersFor(map,i){
+    var out=[];if(!map)return out;
+    Object.keys(map).forEach(function(u){
+      if(me&&u===me.user)return;
+      var arr=map[u];if(Array.isArray(arr)&&arr.indexOf(i)>=0){
+        out.push((typeof namesByUser!=='undefined'&&namesByUser[u])||'صديقك');
+      }
+    });
+    return out;
+  }
+  function clOtherBadge(names){
+    if(!names.length)return '';
+    var t=names.length===1?('✓ '+esc(names[0])):('✓ '+esc(arDigits(names.length)));
+    return '<span class="cl-other" title="'+esc(names.join('، '))+'">'+t+'</span>';
+  }
+
+  /* Build the bubble body for one checklist message. Shows my ticks (tap to toggle)
+     and, when ticks are shared, a small mark on each item the other side ticked. */
+  function checklistHTML(msgId,cl,mine,row){
+    var set=clMyChecked(msgId,row),sset={};set.forEach(function(i){sset[i]=1});
+    var map=clHasShared(row)?clSharedMap(row):null;
     var items=cl.items||[],done=0;
     var idArg=String(msgId).replace(/['\\]/g,'\\$&');
     var rows=items.map(function(it,i){
       var on=!!sset[i];if(on)done++;
+      var others=map?clOtherBadge(clOthersFor(map,i)):'';
       return '<button type="button" class="cl-item'+(on?' on':'')+'" data-i="'+i+'" onclick="checklistToggle(\''+idArg+'\','+i+')" aria-pressed="'+(on?'true':'false')+'">'
         +'<span class="cl-box">'+ic(on?'checkCircle':'circle','svg-ic-sm')+'</span>'
-        +'<span class="cl-it-tx">'+esc(it)+'</span></button>';
+        +'<span class="cl-it-tx">'+esc(it)+'</span>'+others+'</button>';
     }).join('');
     return '<div class="cl-card" data-cl="'+esc(String(msgId))+'">'
       +'<div class="cl-ttl">'+ic('doneAll','svg-ic-sm')+'<span class="cl-ttl-tx">'+esc(cl.t||'قائمة تحقق')+'</span></div>'
@@ -45,11 +85,46 @@
       +'<div class="cl-prog"><span class="noi18n">'+arDigits(done)+' / '+arDigits(items.length)+'</span></div></div>';
   }
 
-  function checklistToggle(msgId,idx){
+  async function checklistToggle(msgId,idx){
     idx=Number(idx);
-    var set=clGetChecked(msgId),at=set.indexOf(idx);
-    if(at>=0)set.splice(at,1);else set.push(idx);
-    clSetChecked(msgId,set);
+    var row=(typeof msgRows!=='undefined')&&msgRows[msgId];
+    var numeric=/^[0-9]+$/.test(String(msgId));
+    // Shared path: message is on the server, sharing not disabled, and we're not already mid-toggle.
+    if(numeric && !clShareOff && typeof db!=='undefined' && me && !clBusy[msgId]){
+      var cur=clMyChecked(msgId,row),at=cur.indexOf(idx),next=cur.slice();
+      if(at>=0)next.splice(at,1);else next.push(idx);
+      // optimistic: show it now
+      if(row){var m=clSharedMap(row)||{};m[me.user]=next;row.cl_ticks=m}
+      clSetChecked(msgId,next); // keep the local copy in step too
+      clRedrawMsg(msgId);
+      clBusy[msgId]=true;
+      var r;
+      try{r=await db.rpc('cl_set',{p_id:Number(msgId),p_choices:next})}catch(e){r={error:e}}
+      clBusy[msgId]=false;
+      if(r&&!r.error){
+        if(row&&r.data&&typeof r.data==='object')row.cl_ticks=r.data;
+        clRedrawMsg(msgId);
+        return;
+      }
+      // RPC missing (server not migrated yet) → fall back to device-only from now on.
+      var em=String((r&&r.error&&(r.error.message||r.error.code||r.error))||'');
+      if(/cl_set|function|PGRST202|does not exist|not found|404/i.test(em)){
+        clShareOff=true;
+        if(row)delete row.cl_ticks;
+        clRedrawMsg(msgId);
+        return;
+      }
+      // a real error (e.g. not_allowed): revert
+      if(row){var m2=clSharedMap(row)||{};m2[me.user]=cur;row.cl_ticks=m2}
+      clSetChecked(msgId,cur);
+      clRedrawMsg(msgId);
+      if(typeof toast==='function')toast('تعذّر حفظ العلامة، حاول مرة أخرى','err');
+      return;
+    }
+    // Local-only path (pending message, or server without sharing).
+    var s=clGetChecked(msgId),a2=s.indexOf(idx);
+    if(a2>=0)s.splice(a2,1);else s.push(idx);
+    clSetChecked(msgId,s);
     checklistRedraw(msgId);
   }
 

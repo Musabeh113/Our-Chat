@@ -528,7 +528,7 @@ function msgHTML(x,cont,isNew){
     var clv=parseChecklist(x.text);
     if(clv){
       bcls+=' cl-bub';
-      body=sender+checklistHTML(x.id,clv,mine)+'<span class="meta-sp"></span>'+meta;
+      body=sender+checklistHTML(x.id,clv,mine,x)+'<span class="meta-sp"></span>'+meta;
     }else{
       body=sender+'<span class="e2e-fail">🔒 قائمة مشفرة لا تُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
     }
@@ -769,6 +769,9 @@ function onMsgUpdate(row){
   if((row.msg_type||'text')==='call'){el.outerHTML=callLogHTML(row);return}
   if(old&&row.msg_type==='poll'&&(JSON.stringify(old.poll)!==JSON.stringify(row.poll)||JSON.stringify(old.poll_votes||{})!==JSON.stringify(row.poll_votes||{}))){
     if(typeof pollBusy==='object'&&pollBusy[row.id])return;
+    el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);return;
+  }
+  if(old&&row.msg_type==='checklist'&&JSON.stringify(old.cl_ticks||{})!==JSON.stringify(row.cl_ticks||{})){
     el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);return;
   }
   if(old&&old.text===row.text&&old.attachment_url===row.attachment_url){
