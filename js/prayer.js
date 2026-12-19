@@ -234,9 +234,8 @@ function renderPrayerSection(){
 }
 /* بطاقة الإضافة في المتجر */
 function renderStoreAddons(){
-  var box=$('storeAddonsList');if(!box)return;
   var on=prayerAddonOn();
-  box.innerHTML='<div class="shop-perk-card" style="cursor:default">'
+  var html='<div class="shop-perk-card" style="cursor:default">'
     +'<div style="display:flex;align-items:center;gap:10px;min-width:0">'
     +'<span style="font-size:calc(24px*var(--fs));flex:0 0 auto">🕌</span>'
     +'<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">تنبيه الصلاة</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">أوقات الأذان والإقامة لمدن الإمارات، ويظهر في «حسابي»</div></div>'
@@ -244,5 +243,6 @@ function renderStoreAddons(){
     +(on?'<span style="display:flex;gap:6px;flex:0 0 auto"><button type="button" class="m-btn tonal sm" onclick="openPrayerInProfile()">افتح</button><button type="button" class="m-btn ghost sm" onclick="removePrayerAddon()">أزل</button></span>'
         :'<button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="addPrayerAddon()">أضف (مجاني)</button>')
     +'</div>';
+  ['storeAddonsList','storeFeaturesList'].forEach(function(id){var box=$(id);if(box)box.innerHTML=html;});
 }
 startPrayerWatch();

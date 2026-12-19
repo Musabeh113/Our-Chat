@@ -356,10 +356,31 @@
     + '  <div class="modal-card" role="dialog" aria-modal="true" aria-label="المتجر">'
     + '    <div class="modal-hdr"><h3>المتجر</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'gamesModal\')" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
     + '    <div id="gmStepStore">'
-    + '      <button type="button" class="m-btn tonal full mc-open" onclick="openMyChallenges()">🏆 تحدياتي وترتيبك بين أصحابك</button>'
+    + '      <div class="seg" role="tablist" style="margin-bottom:10px">'
+    + '        <button type="button" class="on" id="stTabGames" onclick="storeSetStoreTab(\'games\')">🎮 ألعاب</button>'
+    + '        <button type="button" id="stTabFeatures" onclick="storeSetStoreTab(\'features\')">✨ مميزات</button>'
+    + '        <button type="button" id="stTabExtras" onclick="storeSetStoreTab(\'extras\')">🧩 إضافات</button>'
+    + '      </div>'
     + '      <div id="storeGamesSection">'
+    + '        <button type="button" class="m-btn tonal full mc-open" style="margin-bottom:8px" onclick="openMyChallenges()">🏆 تحدياتي وترتيبك بين أصحابك</button>'
     + '        <div class="field-hint" id="storeGamesHint">اضغط على أي لعبة لبدء اللعب مباشرة:</div>'
     + '        <div id="storeGamesList" class="store-list"></div>'
+    + '      </div>'
+    + '      <div id="storeFeaturesSection" class="hidden">'
+    + '        <div class="field-hint">مميزات تضيفها لحسابك مجاناً:</div>'
+    + '        <div id="storeFeaturesList" class="shop-perks-list"></div>'
+    + '      </div>'
+    + '      <div id="storeExtrasSection" class="hidden">'
+    + '        <div class="field-hint">خصّص شكل التطبيق:</div>'
+    + '        <div class="shop-perks-list">'
+    + '          <div class="shop-perk-card" style="cursor:default">'
+    + '            <div style="display:flex;align-items:center;gap:10px;min-width:0">'
+    + '              <span style="font-size:calc(24px*var(--fs));flex:0 0 auto">🎨</span>'
+    + '              <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">الثيمات والإطارات</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">غيّر ألوان التطبيق وإطار صورتك واجمع النجوم</div></div>'
+    + '            </div>'
+    + '            <button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="openStarsThemeModal(\'shop\')">افتح</button>'
+    + '          </div>'
+    + '        </div>'
     + '      </div>'
     + '    </div>'
     + '    <div id="gmStepModes" class="hidden">'
@@ -844,9 +865,20 @@ function openGamesModal(section){
   if(typeof toggleMyProfile === 'function') toggleMyProfile(false);
   if(typeof hideModal === 'function') hideModal('starsThemeModal');
   gmShareToFriend = null; gamesBrowseAll = false;
-  renderStoreGamesList();
   showGamesStep('store');
+  storeSetStoreTab('games');
   showModal('gamesModal');
+}
+
+function storeSetStoreTab(tab){
+  var secs = { games:'storeGamesSection', features:'storeFeaturesSection', extras:'storeExtrasSection' };
+  var btns = { games:'stTabGames', features:'stTabFeatures', extras:'stTabExtras' };
+  Object.keys(secs).forEach(function(k){
+    var sec = $(secs[k]); if(sec) sec.classList.toggle('hidden', k !== tab);
+    var b = $(btns[k]); if(b) b.classList.toggle('on', k === tab);
+  });
+  if(tab === 'games') renderStoreGamesList();
+  else if(tab === 'features' && typeof renderStoreAddons === 'function') renderStoreAddons();
 }
 
 function showGamesStep(step){
