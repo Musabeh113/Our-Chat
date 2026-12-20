@@ -1272,10 +1272,27 @@ function toggleMultiFriendSelect(code){
   renderFriendsGamePicker();
 }
 
+/* A game room is a realtime channel named game_<type>_<sessId>. Anyone signed in
+   who knows the name can join it, so the name is the room's secret: make it long and
+   cryptographically random (144 bits) instead of 4 weak characters, so only the players
+   who receive the invite can reach the room. Both players share the host's id through the
+   invite, so joining still works exactly as before. */
+function newGameSid(gType){
+  var rnd;
+  try{
+    var g = (typeof crypto !== 'undefined' && crypto) ? crypto : (window.crypto);
+    var a = new Uint8Array(18); g.getRandomValues(a);
+    rnd = ''; for(var i = 0; i < a.length; i++){ rnd += ('0' + a[i].toString(16)).slice(-2); }
+  }catch(e){
+    rnd = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+  return (gType || 'xo') + '_' + Date.now() + '_' + rnd;
+}
+
 function confirmMultiFriendInvite(){
   if(!selectedInviteFriends.length || !me) return;
   var gType = selectedGameType || 'uno';
-  var sessId = gType + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+  var sessId = newGameSid(gType);
   activeGameSessionId = sessId;
   var players = [gmMyPlayerInfo()].concat(selectedInviteFriends.map(gmFriendPlayerInfo));
 
@@ -1350,7 +1367,7 @@ function inviteFriendToGame(friendCode, opts){
   var nm = namesByCode[friendCode] || rpName(friendCode) || friendCode;
   var isOn = !!onlineCodes[friendCode];
   var gType = selectedGameType || 'xo';
-  var sessId = gType + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+  var sessId = newGameSid(gType);
   activeGameSessionId = sessId;
   var players = [gmMyPlayerInfo(), gmFriendPlayerInfo(friendCode)];
   window._pendingMultiPlayers = players;
