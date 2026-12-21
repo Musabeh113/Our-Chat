@@ -839,6 +839,8 @@ async function handleSig(data){
   }else if(data.type==='ice'){
     if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(new RTCIceCandidate(data.candidate))}catch(e){}}
     else{if(!window._pendIce)window._pendIce=[];window._pendIce.push(data.candidate)}
+  }else if(data.type==='draw'){
+    if(typeof wbOnRemote==='function')wbOnRemote(data);
   }else if(data.type==='cam_state'){
     var rv=$('remoteVideo');if(rv){if(rv.srcObject)rv.classList.toggle('on',!!data.camOn);rv.classList.toggle('screen',!!data.screen)}
   }else if(data.type==='hangup'){
@@ -988,6 +990,7 @@ function renderActiveCallControls(){
   html+=ctrlBtnHTML(camOff?'off':'','toggleCam()',camOff?SVG_CAM_OFF:SVG_CAM,camOff?'شغّل الكاميرا':'الكاميرا');
   if(isVideoCall&&!camOff&&!screenSharing)html+=ctrlBtnHTML('','switchCallCamera()',ic('flip'),'اقلب');
   if(canShareScreen()&&callConnected)html+=ctrlBtnHTML(screenSharing?'on':'','toggleScreenShare()',ic('screen'),screenSharing?'أوقف المشاركة':'شارك الشاشة');
+  if(callConnected)html+=ctrlBtnHTML(typeof wbIsActive==='function'&&wbIsActive()?'on':'','wbToggle()',ic('edit'),'السبورة');
   html+=ctrlBtnHTML('','minimizeOneToOneCall()',ic('chat'),'فتح الدردشة');
   html+=ctrlBtnHTML('hang','endCall()',SVG_HANGUP,'إنهاء');
   $('callActs').innerHTML=html;
@@ -1014,6 +1017,7 @@ function endCall(silent){
   window._pendOffer=null;window._pendIce=[];
   cleanPeerCallCh();
   activeCallPeerCode=null;
+  if(typeof wbClose==='function')wbClose(true);
   if(screenSharing||screenTrack)stopScreenShare(true);
   if(localStream){localStream.getTracks().forEach(function(t){t.stop()});localStream=null}
   if(pc){try{pc.close()}catch(e){}pc=null}
