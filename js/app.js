@@ -351,6 +351,8 @@ function previewOf(m,isGroup,html){
   if(!m)return '';
   var t=m.msg_type||'text',txt=String(m.text||'').replace(/\s+/g,' ').trim(),s;
   var L=html?esc:function(x){return x},U=html?function(x){return x?'<span class="noi18n">'+esc(x)+'</span>':''}:L;
+  // View-once: never leak its content into the chat-list preview.
+  if(m.view_once)return L(m.vo_seen?'👁 فُتحت مرة واحدة':'👁 رسالة تُعرض مرة واحدة');
   if(m._e2eFail&&(t==='text'||t==='story_reply'))s=L('🔒 رسالة مشفرة');
   else if(t==='image')s=L('📷 صورة')+(txt?' '+U(txt):'');
   else if(t==='video')s=L('🎬 فيديو')+(txt?' '+U(txt):'');

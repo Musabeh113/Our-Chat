@@ -1,6 +1,8 @@
 /* English for every screen. Made by tools/i18n/build.js from tools/i18n/*.tsv, so edit those and run it. */
 var APP_TR_LANG="en";
-var APP_TR_DICT={"رسالة تُعرض مرة واحدة":"View-once message",
+var APP_TR_DICT={"👁 رسالة تُعرض مرة واحدة":"👁 View-once message",
+"👁 فُتحت مرة واحدة":"👁 Opened once",
+"رسالة تُعرض مرة واحدة":"View-once message",
 "تُعرض مرة واحدة":"View once",
 "الرسالة التالية ستُفتح مرة واحدة فقط":"Your next message opens once only",
 "اضغط لعرضها مرة واحدة":"Tap to view once",
