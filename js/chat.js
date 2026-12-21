@@ -1339,11 +1339,14 @@ async function sendOneFile(file,chatId,replyInfo){
   var isVid=/^video\//.test(file.type)||/\.(mp4|webm|mov|m4v|ogv|3gp|mkv)$/i.test(file.name||'');
   if(!isImg&&file.size>50*1024*1024-16){toast('الملف كبير جداً. الحد الأقصى ٥٠ ميجابايت.','err');return}
   var mType=isImg?'image':(isVid?'video':'file');
+  // View-once applies to images/videos only (armed from «ملفاتي»); never plain files.
+  var vo=(isImg||isVid)&&typeof voTakeArmed==='function'?voTakeArmed(chatId):false;
   var tmpId=newTmpId(),localUrl=(isImg||isVid)?URL.createObjectURL(file):'';
   var txtVal=(isImg||isVid)?'':(file.name||'ملف');
   var rep=(replyInfo&&replyInfo.to)?replyInfo:null;
   var plain=rep?wrapReplyText(rep.to,rep.snip,txtVal):txtVal;
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:txtVal,msg_type:mType,attachment_url:localUrl||'#',created_at:new Date().toISOString(),_pending:true};
+  if(vo)row.view_once=true;
   if(rep){row.reply_to=String(rep.to);row.reply_snip=rep.snip}
   pendingPayloads[tmpId]={kind:'file',file:file,chat:chatId,localUrl:localUrl,reply:rep};
   if(chatId===activeChat)appendMsg(row,true);
@@ -1365,7 +1368,7 @@ async function sendOneFile(file,chatId,replyInfo){
   var url=db.storage.from('chat-media').getPublicUrl(path).data.publicUrl+(lock?'#'+lock.frag:'');
   pendingPayloads[tmpId].url=url;
   var ins;
-  try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType,attachment_url:url}).select().single()}catch(e){ins={error:e}}
+  try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType,attachment_url:url,view_once:!!vo}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(ins.error||!ins.data){markFailed(tmpId);return}
   var done=E2E.adopt(ins.data,plain);if(lock)E2E.adoptMedia(done,lock.mk,upFile);

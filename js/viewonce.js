@@ -55,24 +55,59 @@ function voMsgHTML(x, sender, meta, mine, eid){
 }
 
 var _voText = '';
-/* Open the one-time viewer: consume on the server, then reveal only on hold. */
+var _voMedia = null; // {type:'image'|'video', url:'blob:...'}
+/* Open the one-time viewer: get the content (decrypt media FIRST, before it's
+   consumed), consume on the server, then reveal only on hold. */
 async function openViewOnce(btn){
   var id = btn && btn.getAttribute('data-id');
   var row = id && msgRows[id];
   if(!row) return;
   if(row.vo_seen){ toast('فُتحت هذه الرسالة من قبل',''); return; }
-  var text = String(row.text || '');
-  if(row._e2eFail || !text){ toast('تعذّر فتح الرسالة','err'); return; }
-  _voText = text;
+  var t = row.msg_type || 'text';
+  _voText = ''; _voMedia = null;
+  if(t === 'image' || t === 'video'){
+    var url = '';
+    try{
+      if(row._mk){ url = (typeof E2E !== 'undefined' && E2E.mediaCached && E2E.mediaCached(row)) || (E2E.mediaUrl ? await E2E.mediaUrl(row) : ''); }
+      else { var a = row.attachment_url; url = (a && a !== '#') ? a : ''; }
+    }catch(e){ url = ''; }
+    if(!url){ toast('تعذّر فتح الوسائط','err'); return; }
+    _voMedia = { type: t, url: url };
+  }else{
+    var text = String(row.text || '');
+    if(row._e2eFail || !text){ toast('تعذّر فتح الرسالة','err'); return; }
+    _voText = text;
+  }
   // Consume for both sides. Best-effort: even if it fails we still show it once here;
-  // the realtime update (if it lands) will flip both bubbles to "opened".
+  // the realtime update (if it lands) flips both bubbles to "opened".
   try{ if(typeof db !== 'undefined' && db && db.rpc) await db.rpc('msg_vo_consume', { p_id: Number(id) }); }catch(e){}
   voShowViewer();
 }
 
 function voShowViewer(){
   var v = $('voViewer'); if(!v) return;
-  var c = $('voContent'); if(c){ c.textContent = _voText; }
+  var c = $('voContent');
+  if(c){
+    if(_voMedia && _voMedia.type === 'image'){
+      c.innerHTML = '';
+      var im = new Image();
+      im.className = 'vo-media';
+      im.alt = '';
+      im.draggable = false;
+      im.src = _voMedia.url;
+      c.appendChild(im);
+    }else if(_voMedia && _voMedia.type === 'video'){
+      c.innerHTML = '';
+      var vid = document.createElement('video');
+      vid.className = 'vo-media';
+      vid.src = _voMedia.url;
+      vid.setAttribute('playsinline',''); vid.setAttribute('webkit-playsinline','');
+      vid.controls = false; vid.loop = true;
+      c.appendChild(vid);
+    }else{
+      c.textContent = _voText;
+    }
+  }
   var wm = $('voWm');
   if(wm){
     var who = (me && (me.name || me.user)) ? (me.name || me.user) : '';
@@ -87,6 +122,8 @@ function voShowViewer(){
 function voReveal(on){
   var v = $('voViewer'); if(!v) return;
   v.classList.toggle('vo-revealed', !!on);
+  var c = $('voContent'), vid = c && c.querySelector('video');
+  if(vid){ if(on){ try{ vid.play(); }catch(e){} } else { try{ vid.pause(); }catch(e){} } }
 }
 
 function voClose(){
