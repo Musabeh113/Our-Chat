@@ -1,0 +1,118 @@
+/* ---------- View-once messages («العرض مرة واحدة») ----------
+   A message the receiver can open ONE time; after opening it is consumed on the
+   server for BOTH sides (text cleared, row kept as a "opened once" placeholder).
+   While it waits, it shows no content, has no menu (so it can't be copied,
+   forwarded or reply-quoted), and its text isn't selectable. When opened it is
+   shown only while the finger is held down, with the viewer's name watermarked
+   over it, and it hides the moment the app loses focus.
+
+   What a browser app CANNOT do (told to the user plainly): it cannot block a
+   screenshot or a screen recording. Only a native Android build could, and iOS
+   cannot at all. So the above are deterrents that raise the bar, not a guarantee.
+
+   v1 covers 1:1 TEXT messages. (A group view-once would be consumed by the first
+   opener for everyone, which isn't sensible; media view-once can follow later.) */
+
+var voArmed = false;
+
+/* Toggle "next message is view-once" from the «ملفاتي» menu. 1:1 chats only. */
+function toggleViewOnce(){
+  if(typeof closeAttachMenu === 'function') closeAttachMenu();
+  if(activeIsGroup){ toast('العرض مرة واحدة متاح في المحادثات الفردية فقط',''); return; }
+  voArmed = !voArmed;
+  voSyncIndicator();
+  toast(voArmed ? 'الرسالة التالية ستُعرض مرة واحدة فقط 👁' : 'أُلغي العرض مرة واحدة','ok');
+}
+
+/* Should the message now being sent be view-once? Reads and clears the arm flag. */
+function voTakeArmed(chatId){
+  if(!voArmed) return false;
+  voArmed = false;
+  voSyncIndicator();
+  // Only for a 1:1 text chat (never groups).
+  if(activeIsGroup) return false;
+  return true;
+}
+
+function voSyncIndicator(){
+  var b = $('voBadge');
+  if(b) b.classList.toggle('hidden', !voArmed);
+}
+
+function voClearArmed(){ voArmed = false; voSyncIndicator(); }
+
+/* The bubble for a view-once message (replaces the normal render for it). */
+function voMsgHTML(x, sender, meta, mine, eid){
+  var body;
+  if(x.vo_seen){
+    body = sender + '<span class="vo-note vo-gone">👁 <span>فُتحت مرة واحدة</span></span><span class="meta-sp"></span>' + meta;
+  }else if(mine){
+    body = sender + '<span class="vo-note vo-wait">👁 <span>رسالة تُعرض مرة واحدة · بانتظار فتحها</span></span><span class="meta-sp"></span>' + meta;
+  }else{
+    body = sender + '<button type="button" class="vo-open" data-id="' + eid + '" onclick="openViewOnce(this)">👁 <span>اضغط لعرضها مرة واحدة</span></button><span class="meta-sp"></span>' + meta;
+  }
+  return '<div class="mwrap ' + (mine ? 'me' : 'them') + ' vo-wrap" data-id="' + eid + '" data-type="vo"><div class="bub vo-bub">' + body + '</div></div>';
+}
+
+var _voText = '';
+/* Open the one-time viewer: consume on the server, then reveal only on hold. */
+async function openViewOnce(btn){
+  var id = btn && btn.getAttribute('data-id');
+  var row = id && msgRows[id];
+  if(!row) return;
+  if(row.vo_seen){ toast('فُتحت هذه الرسالة من قبل',''); return; }
+  var text = String(row.text || '');
+  if(row._e2eFail || !text){ toast('تعذّر فتح الرسالة','err'); return; }
+  _voText = text;
+  // Consume for both sides. Best-effort: even if it fails we still show it once here;
+  // the realtime update (if it lands) will flip both bubbles to "opened".
+  try{ if(typeof db !== 'undefined' && db && db.rpc) await db.rpc('msg_vo_consume', { p_id: Number(id) }); }catch(e){}
+  voShowViewer();
+}
+
+function voShowViewer(){
+  var v = $('voViewer'); if(!v) return;
+  var c = $('voContent'); if(c){ c.textContent = _voText; }
+  var wm = $('voWm');
+  if(wm){
+    var who = (me && (me.name || me.user)) ? (me.name || me.user) : '';
+    var cell = '<span>' + esc(who) + '</span>';
+    wm.innerHTML = new Array(40).join(cell + ' ');
+  }
+  v.classList.remove('hidden');
+  v.setAttribute('aria-hidden','false');
+  voReveal(false);
+}
+
+function voReveal(on){
+  var v = $('voViewer'); if(!v) return;
+  v.classList.toggle('vo-revealed', !!on);
+}
+
+function voClose(){
+  var v = $('voViewer'); if(!v) return;
+  v.classList.add('hidden');
+  v.classList.remove('vo-revealed');
+  v.setAttribute('aria-hidden','true');
+  _voText = '';
+  var c = $('voContent'); if(c) c.textContent = '';
+}
+
+/* Wire the hold-to-reveal and hide-on-blur once. */
+function voInit(){
+  var stage = $('voStage'), v = $('voViewer');
+  if(!stage || !v || stage._voWired) return;
+  stage._voWired = true;
+  var down = function(e){ if(e && e.preventDefault) e.preventDefault(); voReveal(true); };
+  var up = function(){ voReveal(false); };
+  stage.addEventListener('pointerdown', down);
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointerleave', up);
+  stage.addEventListener('pointercancel', up);
+  stage.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  // Hide the moment the app is backgrounded or loses focus (deters screen capture tools).
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState !== 'visible') voReveal(false); });
+  window.addEventListener('blur', function(){ voReveal(false); });
+}
+if(document.readyState !== 'loading') voInit();
+else document.addEventListener('DOMContentLoaded', voInit);
