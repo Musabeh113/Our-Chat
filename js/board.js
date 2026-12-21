@@ -2,21 +2,24 @@
    Our chat — سبورة المكالمة (whiteboard / on-call annotation)
    Phase 1, 1:1 calls. Transparent canvas over the call stage.
    Tools: pen (colors), fading pen (5s), eraser, straight line,
-   rectangle, circle, clear. Two modes: annotate over the shared
-   screen/video, or a blank white board. Strokes sync to the peer
-   over the existing 1:1 signaling (sendSigTo type:'draw'), batched.
+   rectangle, circle, clear. Modes: annotate over the shared
+   screen/video, or a blank white board. A background image can be
+   loaded (teacher picks a photo, writes on it). Strokes + image sync
+   to the peer over the existing 1:1 signaling (sendSigTo type:'draw').
    Depends on globals from calls.js: $, activeCallPeerCode, sendSigTo.
    ============================================================ */
 (function(){
   var FADE_LIFE=5000, FADE_START=3500; // ms: full until 3.5s, gone by 5s
   var COLORS=['#ff3b30','#0a84ff','#34c759','#ffd60a','#ffffff','#111111'];
+  var IMG_MAX=1400, IMG_Q=0.72, CHUNK=40000;
 
   var wb={
     active:false, isHost:false, mode:'annotate', tool:'pen',
     color:'#ff3b30', size:4, canDraw:true, allowOthers:true,
-    strokes:[], live:{}, cur:null, raf:0, seq:0
+    strokes:[], live:{}, cur:null, raf:0, seq:0,
+    bgImage:null, imgbuf:null
   };
-  var wrap=null, bg=null, cv=null, ctx=null, bar=null, box=null;
+  var wrap=null, bg=null, bgcv=null, bgctx=null, cv=null, ctx=null, bar=null;
 
   function stage(){ var ov=$('callOverlay'); return ov?ov.querySelector('.meet-stage'):null; }
 
@@ -28,6 +31,7 @@
       '.wb-wrap.on{display:block}',
       '.wb-bg{position:absolute;inset:0;background:#fff;display:none}',
       '.wb-wrap.blank .wb-bg{display:block}',
+      '.wb-bgcv{position:absolute;inset:0;width:100%;height:100%}',
       '.wb-cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}',
       '.wb-bar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:32;display:flex;flex-wrap:wrap;gap:6px;max-width:94%;justify-content:center;padding:7px 9px;border-radius:14px;background:rgba(20,20,22,.82);backdrop-filter:blur(8px)}',
       '.wb-b{width:34px;height:34px;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}',
@@ -49,6 +53,7 @@
     eraser:'<svg viewBox="0 0 24 24"><path d="M6 18h12"/><path d="M8 16l-3-3a2 2 0 010-3l6-6a2 2 0 013 0l4 4a2 2 0 010 3l-6 6z"/></svg>',
     clear:'<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>',
     board:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="M9 21h6"/></svg>',
+    image:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>',
     people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0"/><circle cx="17" cy="9" r="2.3"/><path d="M15 20a5 5 0 016-4" opacity=".7"/></svg>',
     close:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
   };
@@ -59,11 +64,12 @@
     if(wrap&&wrap.parentNode===st)return true;
     wrap=document.createElement('div'); wrap.className='wb-wrap';
     bg=document.createElement('div'); bg.className='wb-bg';
+    bgcv=document.createElement('canvas'); bgcv.className='wb-bgcv';
     cv=document.createElement('canvas'); cv.className='wb-cv';
     bar=document.createElement('div'); bar.className='wb-bar';
-    wrap.appendChild(bg); wrap.appendChild(cv); wrap.appendChild(bar);
+    wrap.appendChild(bg); wrap.appendChild(bgcv); wrap.appendChild(cv); wrap.appendChild(bar);
     st.appendChild(wrap);
-    ctx=cv.getContext('2d');
+    ctx=cv.getContext('2d'); bgctx=bgcv.getContext('2d');
     buildBar();
     bindPointer();
     window.addEventListener('resize',resize);
@@ -93,6 +99,7 @@
     sep();
     bar.appendChild(mkBtn('','مسح الكل',SV.clear,function(){clearAll(true)}));
     bar.appendChild(mkBtn(wb.mode==='blank'?'on':'','لوحة بيضاء',SV.board,function(){toggleMode()}));
+    bar.appendChild(mkBtn(wb.bgImage?'on':'',wb.bgImage?'إزالة الصورة':'إضافة صورة',SV.image,function(){imageBtn()}));
     if(wb.isHost)bar.appendChild(mkBtn(wb.allowOthers?'on':'','السماح للحاضرين بالرسم',SV.people,function(){toggleAllow()}));
     bar.appendChild(mkBtn('','إغلاق السبورة',SV.close,function(){close(false)}));
   }
@@ -100,15 +107,70 @@
 
   function setTool(t){ wb.tool=t; buildBar(); }
   function toggleMode(){ wb.mode=(wb.mode==='blank'?'annotate':'blank'); applyMode(); send({act:'mode',mode:wb.mode}); buildBar(); }
-  function applyMode(){ if(wrap)wrap.classList.toggle('blank',wb.mode==='blank'); }
+  function applyMode(){ if(wrap)wrap.classList.toggle('blank',wb.mode==='blank'||!!wb.bgImage); }
   function toggleAllow(){ wb.allowOthers=!wb.allowOthers; send({act:'allow',v:wb.allowOthers}); buildBar(); }
+
+  /* ---------- background image ---------- */
+  function imageBtn(){ if(wb.bgImage)removeImage(true); else pickImage(); }
+  function pickImage(){
+    var inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+    inp.style.display='none';
+    inp.onchange=function(){
+      var f=inp.files&&inp.files[0]; if(!f)return;
+      var rd=new FileReader();
+      rd.onload=function(){ downscale(rd.result,function(url){ if(url)setImage(url,true); }); };
+      rd.readAsDataURL(f);
+      try{inp.remove()}catch(e){}
+    };
+    document.body.appendChild(inp); inp.click();
+  }
+  function downscale(dataUrl,cb){
+    var im=new Image();
+    im.onload=function(){
+      var w=im.naturalWidth||im.width, h=im.naturalHeight||im.height;
+      if(!w||!h){cb(dataUrl);return;}
+      var sc=Math.min(1,IMG_MAX/Math.max(w,h)), nw=Math.round(w*sc), nh=Math.round(h*sc);
+      var c=document.createElement('canvas'); c.width=nw; c.height=nh;
+      c.getContext('2d').drawImage(im,0,0,nw,nh);
+      var out; try{out=c.toDataURL('image/jpeg',IMG_Q);}catch(e){out=dataUrl;}
+      cb(out&&out.length<dataUrl.length?out:dataUrl);
+    };
+    im.onerror=function(){cb(dataUrl);};
+    im.src=dataUrl;
+  }
+  function setImage(url,local){
+    var im=new Image();
+    im.onload=function(){
+      wb.bgImage=im;
+      wb.strokes=[]; wb.live={}; wb.cur=null;   // fresh slate for the new image
+      applyMode(); drawBg(); render(); buildBar();
+      if(local)sendImg(url);
+    };
+    im.onerror=function(){ if(local)toastSafe('تعذّر تحميل الصورة'); };
+    im.src=url;
+  }
+  function removeImage(local){
+    wb.bgImage=null; applyMode(); drawBg(); render(); buildBar();
+    if(local)send({act:'imgclear'});
+  }
+  function drawBg(){
+    if(!bgctx||!bgcv)return;
+    bgctx.setTransform(1,0,0,1,0,0);
+    bgctx.clearRect(0,0,bgcv.width,bgcv.height);
+    var im=wb.bgImage; if(!im)return;
+    var cw=bgcv.width, ch=bgcv.height, iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height;
+    if(!iw||!ih)return;
+    var sc=Math.min(cw/iw,ch/ih), w=iw*sc, h=ih*sc, x=(cw-w)/2, y=(ch-h)/2;
+    bgctx.drawImage(im,x,y,w,h);
+  }
+  function toastSafe(m){ try{ if(typeof toast==='function')toast(m,'err'); }catch(e){} }
 
   function resize(){
     if(!cv||!wrap||!wrap.classList.contains('on'))return;
-    var r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
-    cv.width=Math.max(1,Math.round(r.width*dpr));
-    cv.height=Math.max(1,Math.round(r.height*dpr));
-    render();
+    var r=cv.getBoundingClientRect(), d=dpr();
+    var W=Math.max(1,Math.round(r.width*d)), H=Math.max(1,Math.round(r.height*d));
+    cv.width=W; cv.height=H; bgcv.width=W; bgcv.height=H;
+    drawBg(); render();
   }
 
   function relPt(ev){
@@ -163,7 +225,7 @@
 
   function myId(){ wb.seq++; return (window.me&&me.code?me.code:'me')+'-'+wb.seq; }
 
-  /* ---------- rendering ---------- */
+  /* ---------- rendering (strokes only; image is on bgcv) ---------- */
   function startRaf(){ if(!wb.raf)loop(); }
   function loop(){
     wb.raf=0; render();
@@ -210,7 +272,7 @@
     if(!ctx)return;
     ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,cv.width,cv.height);
-    var now=Date.now(), kept=[];
+    var kept=[];
     for(var i=0;i<wb.strokes.length;i++){
       var s=wb.strokes[i];
       if(s.tool==='fade'){ var a=fadeAlpha(s); if(a<=0)continue; kept.push(s); strokePath(s,a); }
@@ -218,23 +280,34 @@
     }
     wb.strokes=kept;
     for(var k in wb.live){ var ls=wb.live[k]; if(!ls)continue; if(ls.p0)shapePath(ls); else strokePath(ls, ls.tool==='fade'?fadeAlpha(ls):1); }
-    if(wb.cur){ if(wb.cur.p0)shapePath(wb.cur); else strokePath(wb.cur, wb.cur.tool==='fade'?1:1); }
+    if(wb.cur){ if(wb.cur.p0)shapePath(wb.cur); else strokePath(wb.cur,1); }
   }
 
   /* ---------- sync out ---------- */
   function send(d){
     try{ if(typeof activeCallPeerCode!=='undefined'&&activeCallPeerCode&&typeof sendSigTo==='function')sendSigTo(activeCallPeerCode,Object.assign({type:'draw'},d)); }catch(e){}
   }
+  function sendImg(url){
+    var n=Math.ceil(url.length/CHUNK);
+    for(var i=0;i<n;i++)send({act:'img',n:n,i:i,s:url.substr(i*CHUNK,CHUNK)});
+  }
 
   /* ---------- sync in (called from calls.js handleSig) ---------- */
   function onRemote(d){
     if(!d||!d.act)return;
     if(d.act==='open'){ if(!wb.active)open(false,d.mode||'annotate'); else if(d.mode){wb.mode=d.mode;applyMode();} return; }
-    if(!wb.active&&(d.act==='begin'||d.act==='shape'||d.act==='pts')) open(false,wb.mode);
+    if(!wb.active&&(d.act==='begin'||d.act==='shape'||d.act==='pts'||d.act==='img')) open(false,wb.mode);
     if(d.act==='mode'){ wb.mode=d.mode||'annotate'; applyMode(); buildBar(); return; }
     if(d.act==='allow'){ wb.canDraw=(d.v!==false); return; }
-    if(d.act==='close'){ /* host closed: keep ours open, just stop their strokes */ return; }
+    if(d.act==='close'){ return; }
     if(d.act==='clear'){ wb.strokes=[]; wb.live={}; render(); return; }
+    if(d.act==='imgclear'){ removeImage(false); return; }
+    if(d.act==='img'){
+      if(!wb.imgbuf||wb.imgbuf.n!==d.n)wb.imgbuf={n:d.n,got:0,parts:new Array(d.n)};
+      if(wb.imgbuf.parts[d.i]===undefined){ wb.imgbuf.parts[d.i]=d.s; wb.imgbuf.got++; }
+      if(wb.imgbuf.got>=wb.imgbuf.n){ var url=wb.imgbuf.parts.join(''); wb.imgbuf=null; setImage(url,false); }
+      return;
+    }
     if(d.act==='begin'){ wb.live[d.id]={id:d.id,tool:d.tool,color:d.color,size:d.size,pts:[[d.x,d.y]],born:Date.now()}; startRaf(); render(); return; }
     if(d.act==='pts'){ var s=wb.live[d.id]; if(s&&d.pts){ for(var i=0;i<d.pts.length;i++)s.pts.push(d.pts[i]); render(); } return; }
     if(d.act==='end'){ var e=wb.live[d.id]; if(e){ if(e.tool==='fade')e.born=Date.now(); wb.strokes.push(e); delete wb.live[d.id]; render(); } return; }
@@ -256,7 +329,7 @@
     if(wrap)wrap.classList.remove('on');
     if(wb.raf){cancelAnimationFrame(wb.raf);wb.raf=0;}
     if(!silent&&wb.isHost)send({act:'close'});
-    wb.strokes=[]; wb.live={}; wb.cur=null;
+    wb.strokes=[]; wb.live={}; wb.cur=null; wb.bgImage=null; wb.imgbuf=null;
     if(typeof renderActiveCallControls==='function')renderActiveCallControls();
   }
   function toggle(){
