@@ -941,6 +941,27 @@ async function switchCallCamera(){
 /* Screen sharing in a one-to-one call. Browsers allow it on computers only (phones can watch it,
    not send it). The screen goes out on the call's video line, so the other side needs nothing new. */
 var screenSharing=false,screenTrack=null,screenPrevTrack=null,screenSender=null;
+var screenAudioTrack=null,screenAudioSender=null,screenPrevAudioTrack=null,screenMixCtx=null,screenMixDest=null;
+function mixInScreenAudio(sat){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC||!pc){try{sat.stop()}catch(e){}return;}
+    screenMixCtx=new AC();
+    screenMixDest=screenMixCtx.createMediaStreamDestination();
+    var micTrack=localStream&&localStream.getAudioTracks()[0];
+    if(micTrack){try{screenMixCtx.createMediaStreamSource(new MediaStream([micTrack])).connect(screenMixDest)}catch(e){}}
+    try{screenMixCtx.createMediaStreamSource(new MediaStream([sat])).connect(screenMixDest)}catch(e){}
+    var mixed=screenMixDest.stream.getAudioTracks()[0];
+    if(mixed){ var asender=pc.getSenders().find(function(x){return x.track&&x.track.kind==='audio'}); if(asender){screenPrevAudioTrack=asender.track;screenAudioSender=asender;asender.replaceTrack(mixed);} }
+    screenAudioTrack=sat;
+    sat.onended=function(){ unmixScreenAudio(); };
+  }catch(e){ try{sat.stop()}catch(_){} }
+}
+function unmixScreenAudio(){
+  try{ if(screenAudioSender){ var mic=localStream&&localStream.getAudioTracks()[0]; var back=(mic&&mic.readyState==='live')?mic:((screenPrevAudioTrack&&screenPrevAudioTrack.readyState==='live')?screenPrevAudioTrack:null); screenAudioSender.replaceTrack(back); } }catch(e){}
+  if(screenAudioTrack){try{screenAudioTrack.onended=null;screenAudioTrack.stop()}catch(e){}}
+  try{if(screenMixCtx)screenMixCtx.close()}catch(e){}
+  screenAudioTrack=null;screenAudioSender=null;screenPrevAudioTrack=null;screenMixCtx=null;screenMixDest=null;
+}
 function canShareScreen(){
   var md=navigator.mediaDevices;
   if(!md||typeof md.getDisplayMedia!=='function')return false;
@@ -951,8 +972,13 @@ async function toggleScreenShare(){
   if(!pc||!localStream||!callConnected){toast('ابدأ المكالمة أول، وبعدها شارك الشاشة.','err');return}
   if(!canShareScreen()){toast('مشاركة الشاشة تعمل من الكمبيوتر فقط. ومن الهاتف يمكنك مشاهدتها إذا شاركها صديقك.','err');return}
   var ds,callPc=pc,callPeer=activeCallPeerCode;
-  try{ds=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false})}
-  catch(e){if(e&&e.name!=='NotAllowedError'&&e.name!=='AbortError')toast('تعذرت مشاركة الشاشة.','err');return}
+  var dmv={video:{frameRate:{ideal:15,max:30}}};
+  try{ds=await navigator.mediaDevices.getDisplayMedia(Object.assign({audio:true},dmv))}
+  catch(e){
+    if(e&&(e.name==='NotAllowedError'||e.name==='AbortError'))return;
+    try{ds=await navigator.mediaDevices.getDisplayMedia(dmv)}
+    catch(e2){if(e2&&e2.name!=='NotAllowedError'&&e2.name!=='AbortError')toast('تعذرت مشاركة الشاشة.','err');return}
+  }
   var st=ds.getVideoTracks()[0];if(!st)return;
   if(!pc||!inCall||pc!==callPc||activeCallPeerCode!==callPeer){st.stop();return}
   try{st.contentHint='detail'}catch(e){}
@@ -967,14 +993,16 @@ async function toggleScreenShare(){
     }
   }catch(e){st.stop();screenSender=null;toast('تعذرت مشاركة الشاشة.','err');return}
   screenTrack=st;screenSharing=true;
+  var sat=ds.getAudioTracks()[0]; if(sat&&pc)mixInScreenAudio(sat);
   st.onended=function(){if(screenSharing&&screenTrack===st)stopScreenShare()};
   var lv=$('localVideo');lv.srcObject=new MediaStream([st]);lv.classList.add('on','screen');
   sendSigTo(activeCallPeerCode,{type:'cam_state',camOn:true,screen:true});
   renderActiveCallControls();
-  toast('صديقك يرى شاشتك الآن.','ok');
+  toast(screenAudioTrack?'صديقك يرى شاشتك ويسمع صوتها الآن.':'صديقك يرى شاشتك الآن.','ok');
 }
 async function stopScreenShare(silent){
   if(!screenSharing&&!screenTrack)return;
+  unmixScreenAudio();
   var st=screenTrack,sender=screenSender,prev=screenPrevTrack;
   screenSharing=false;screenTrack=null;screenSender=null;screenPrevTrack=null;
   if(st){st.onended=null;try{st.stop()}catch(e){}}
