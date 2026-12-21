@@ -69,6 +69,8 @@ function leaveCurrentChatState(){
   vpStop();
   hideEmoji();
   $('ctxMenu').classList.add('hidden');
+  if(typeof voClearArmed==='function')voClearArmed();
+  if(typeof voClose==='function')voClose();
   typingUsers={};clearTimeout(typingTimer);
   newBelowCount=0;$('jumpBtn').classList.add('hidden');
   if(msgSub){db.removeChannel(msgSub);msgSub=null}
@@ -480,6 +482,10 @@ function msgHTML(x,cont,isNew){
   var isMedia=t==='image'||t==='video'||t==='file'||t==='voice',enc=isMedia&&!!x._mk,eid=esc(x.id);
   if(enc)url=E2E.mediaCached(x);
   var capHTML=x.text&&!x._e2eFail?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span><span class="meta-sp"></span></div>':'';
+  // View-once message: no content, no menu (so it can't be copied/forwarded/quoted), opened once in its own viewer.
+  if(x.view_once&&!x._pending&&!x._failed&&typeof voMsgHTML==='function'){
+    return voMsgHTML(x,sender,meta,mine,eid);
+  }
   if(isMedia&&x._mkFail){
     body=sender+'<span class="e2e-fail">🔒 ملف مشفر لا يُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
   }else if(t==='image'&&enc&&!url){
@@ -971,6 +977,7 @@ function openAttachMenu(e){
   var amG=$('amGame');if(amG)amG.style.display=guest?'none':'';
   var amP=$('amPoll');if(amP)amP.style.display=(grp&&!guest)?'':'none';
   var amS=$('amScreen');if(amS)amS.style.display=grp?'none':'';
+  var amV=$('amViewOnce');if(amV)amV.style.display=(grp||guest)?'none':''; // view-once: 1:1 only
   m.classList.remove('hidden');
   var b=$('attachBtn').getBoundingClientRect(),mw=m.offsetWidth||220,mh=m.offsetHeight||110;
   m.style.left=Math.max(8,Math.min(b.left,window.innerWidth-mw-8))+'px';
@@ -1274,7 +1281,9 @@ async function sendTextMessage(v,chatId,storyUrl,replyInfo){
   var tmpId=newTmpId(),mType=storyUrl?'story_reply':'text';
   var rep=(!storyUrl&&replyInfo&&replyInfo.to)?replyInfo:null;
   var plain=rep?wrapReplyText(rep.to,rep.snip,v):v;
+  var vo=(mType==='text'&&typeof voTakeArmed==='function')?voTakeArmed(chatId):false;
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:v,msg_type:mType,delivered:false,created_at:new Date().toISOString(),_pending:true};
+  if(vo)row.view_once=true;
   if(storyUrl)row.attachment_url=storyUrl;
   if(rep){row.reply_to=String(rep.to);row.reply_snip=rep.snip}
   pendingPayloads[tmpId]={kind:'text',text:v,chat:chatId,storyUrl:storyUrl||'',reply:rep};
@@ -1284,6 +1293,7 @@ async function sendTextMessage(v,chatId,storyUrl,replyInfo){
   var ins,sealed;
   try{sealed=await E2E.seal(chatId,me.user,mType,plain)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return false}
   var insRow={chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType};
+  if(vo)insRow.view_once=true;
   if(storyUrl)insRow.attachment_url=storyUrl;
   try{ins=await db.from('messages').insert(insRow).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return false;
@@ -1501,6 +1511,7 @@ function setupLongPress(){
 function showCtx(e,wrap){
   if(e&&e.stopPropagation)e.stopPropagation();
   if(!wrap||wrap.dataset.pending||wrap.dataset.failed)return;
+  if(wrap.dataset.type==='vo')return; // view-once: no menu (no copy/forward/reply-quote)
   ctxMsg=wrap;
   var row=msgRows[wrap.dataset.id]||{},t=wrap.dataset.type||'text',items=[];
   if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['reply','رد','ctxReply()','']);

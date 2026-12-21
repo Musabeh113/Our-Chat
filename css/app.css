@@ -1251,3 +1251,22 @@ html.app-locked body{overflow:hidden}
 .me .cl-box{color:color-mix(in srgb,var(--bub-me-ink) 55%,transparent)}
 .me .cl-item.on .cl-box{color:var(--bub-me-ink)}
 .me .cl-prog{color:var(--bub-me-sub)}
+
+/* ---------- View-once messages («العرض مرة واحدة») ---------- */
+.vo-bub,.vo-bub *{ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none }
+.vo-open{ display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--accent);font-weight:700;font-size:calc(14.5px*var(--fs));cursor:pointer;padding:2px 0 }
+.vo-note{ display:inline-flex;align-items:center;gap:6px;color:var(--sub);font-size:calc(14px*var(--fs)) }
+.vo-note.vo-gone{ opacity:.75;font-style:italic }
+.vo-badge .rb-ic{ display:flex;align-items:center;justify-content:center }
+.vo-viewer{ position:fixed;inset:0;z-index:4000;background:#0b0b0d;display:flex;flex-direction:column }
+.vo-viewer.hidden{ display:none }
+.vo-head{ display:flex;align-items:center;justify-content:space-between;padding:12px 14px;color:#fff }
+.vo-head-ttl{ font-weight:700;font-size:calc(15px*var(--fs)) }
+.vo-head .m-icon-btn{ color:#fff }
+.vo-stage{ position:relative;flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:24px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none }
+.vo-content{ position:relative;z-index:2;max-width:92%;max-height:80%;overflow:auto;color:#fff;font-size:calc(19px*var(--fs));line-height:1.6;white-space:pre-wrap;word-break:break-word;text-align:center;opacity:0;filter:blur(16px);transition:opacity .12s ease,filter .12s ease;pointer-events:none }
+.vo-viewer.vo-revealed .vo-content{ opacity:1;filter:none }
+.vo-hint{ position:absolute;z-index:4;bottom:30px;left:0;right:0;text-align:center;color:rgba(255,255,255,.72);font-size:calc(13.5px*var(--fs));transition:opacity .12s }
+.vo-viewer.vo-revealed .vo-hint{ opacity:0 }
+.vo-wm{ position:absolute;inset:0;z-index:3;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:12px 28px;opacity:0;color:#fff;font-size:calc(13px*var(--fs));font-weight:700;transform:rotate(-24deg);pointer-events:none;overflow:hidden }
+.vo-viewer.vo-revealed .vo-wm{ opacity:.16 }
