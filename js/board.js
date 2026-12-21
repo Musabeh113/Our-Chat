@@ -17,16 +17,17 @@
     active:false, isHost:false, mode:'annotate', tool:'pen',
     color:'#ff3b30', size:4, canDraw:true, allowOthers:true,
     strokes:[], live:{}, cur:null, raf:0, seq:0,
-    bgImage:null, imgbuf:null
+    bgImage:null, imgbuf:null, room:false
   };
   var wrap=null, bg=null, bgcv=null, bgctx=null, cv=null, ctx=null, bar=null;
 
-  function stage(){ var ov=$('callOverlay'); return ov?ov.querySelector('.meet-stage'):null; }
+  function stage(){ if(wb.room){ return (typeof $==='function'?$('grpVideosGrid'):null)||null; } var ov=$('callOverlay'); return ov?ov.querySelector('.meet-stage'):null; }
 
   function ensureStyle(){
     if($('wbStyle'))return;
     var s=document.createElement('style'); s.id='wbStyle';
     s.textContent=[
+      '.grp-videos-grid{position:relative}',
       '.wb-wrap{position:absolute;inset:0;z-index:30;display:none}',
       '.wb-wrap.on{display:block}',
       '.wb-bg{position:absolute;inset:0;background:#fff;display:none}',
@@ -62,6 +63,7 @@
     var st=stage(); if(!st)return false;
     ensureStyle();
     if(wrap&&wrap.parentNode===st)return true;
+    if(wrap&&wrap.parentNode){try{wrap.parentNode.removeChild(wrap)}catch(e){}}
     wrap=document.createElement('div'); wrap.className='wb-wrap';
     bg=document.createElement('div'); bg.className='wb-bg';
     bgcv=document.createElement('canvas'); bgcv.className='wb-bgcv';
@@ -285,7 +287,10 @@
 
   /* ---------- sync out ---------- */
   function send(d){
-    try{ if(typeof activeCallPeerCode!=='undefined'&&activeCallPeerCode&&typeof sendSigTo==='function')sendSigTo(activeCallPeerCode,Object.assign({type:'draw'},d)); }catch(e){}
+    try{
+      if(wb.room){ if(typeof roomCallCh!=='undefined'&&roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:Object.assign({wb:1,from:(typeof getRoomSelfId==='function'?getRoomSelfId():'')},d)}); }
+      else if(typeof activeCallPeerCode!=='undefined'&&activeCallPeerCode&&typeof sendSigTo==='function'){ sendSigTo(activeCallPeerCode,Object.assign({type:'draw'},d)); }
+    }catch(e){}
   }
   function sendImg(url){
     var n=Math.ceil(url.length/CHUNK);
@@ -295,6 +300,7 @@
   /* ---------- sync in (called from calls.js handleSig) ---------- */
   function onRemote(d){
     if(!d||!d.act)return;
+    wb.room=!!d.wb;
     if(d.act==='open'){ if(!wb.active)open(false,d.mode||'annotate'); else if(d.mode){wb.mode=d.mode;applyMode();} return; }
     if(!wb.active&&(d.act==='begin'||d.act==='shape'||d.act==='pts'||d.act==='img')) open(false,wb.mode);
     if(d.act==='mode'){ wb.mode=d.mode||'annotate'; applyMode(); buildBar(); return; }
@@ -330,13 +336,17 @@
     if(wb.raf){cancelAnimationFrame(wb.raf);wb.raf=0;}
     if(!silent&&wb.isHost)send({act:'close'});
     wb.strokes=[]; wb.live={}; wb.cur=null; wb.bgImage=null; wb.imgbuf=null;
+    wb.room=false;
+    try{ var gb=$('grpBoardBtn'); if(gb)gb.classList.remove('is-on'); }catch(e){}
     if(typeof renderActiveCallControls==='function')renderActiveCallControls();
   }
   function toggle(){
     if(wb.active)close(false);
-    else open(true,wb.mode);
+    else { wb.room=(typeof inRoomCall!=='undefined'&&inRoomCall); open(true,wb.mode); }
+    syncRoomBtn();
     if(typeof renderActiveCallControls==='function')renderActiveCallControls();
   }
+  function syncRoomBtn(){ try{ var gb=$('grpBoardBtn'); if(gb)gb.classList.toggle('is-on',wb.active); }catch(e){} }
 
   // expose
   window.wbToggle=toggle;

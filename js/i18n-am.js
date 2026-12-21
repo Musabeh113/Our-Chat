@@ -1,6 +1,6 @@
 /* Amharic for every screen. Made by tools/i18n/build.js from tools/i18n/*.tsv, so edit those and run it. */
 var APP_TR_LANG="am";
-var APP_TR_DICT={"👁 رسالة تُعرض مرة واحدة":"👁 አንድ ጊዜ የሚታይ መልእክት",
+var APP_TR_DICT={"السبورة":"ሰሌዳ","👁 رسالة تُعرض مرة واحدة":"👁 አንድ ጊዜ የሚታይ መልእክት",
 "👁 فُتحت مرة واحدة":"👁 አንድ ጊዜ ተከፍቷል",
 "رسالة تُعرض مرة واحدة":"አንድ ጊዜ የሚታይ መልእክት",
 "تُعرض مرة واحدة":"አንድ ጊዜ ይታያል",
