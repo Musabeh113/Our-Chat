@@ -727,7 +727,7 @@ function listenMsgs(){
   var chatId=activeChat;if(!chatId)return;
   msgSub=db.channel('msgs_'+chatId,{config:{broadcast:{self:false}}})
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgInsert(row)})})
-    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgUpdate(row)})})
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){if(p.new&&p.new.view_once&&p.new.vo_seen){if(activeChat===chatId)onMsgUpdate(p.new);return}E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgUpdate(row)})})
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){E2E.queue('c'+chatId,function(){if(activeChat===chatId&&p.old&&p.old.id!=null&&msgRows[p.old.id])removeMsgEl(p.old.id)})})
     .on('broadcast',{event:'typing'},function(p){if(activeChat===chatId)onTypingSignal(p.payload)})
     .subscribe();
