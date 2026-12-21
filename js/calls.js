@@ -332,6 +332,7 @@ async function handleRoomAvSignal(d){
     return;
   }
   if(!d.from||d.from===myId||(d.to&&d.to!==myId))return;
+  if(d.wb){ if(typeof wbOnRemote==='function')wbOnRemote(d); return; }
   /* Prevent echo: if same user joins from another tab/device, drop duplicate connection */
   if(d.userKey&&d.userKey===myUKey){
     if(d.type==='join'||d.type==='offer'){
@@ -457,6 +458,7 @@ function updateRoomCallButtons(){
   }
 }
 function leaveRoomCall(keepStageHidden){
+  try{ if(typeof wbClose==='function')wbClose(true); }catch(e){}
   var wasIn=inRoomCall;
   if(window._guestEndChk){clearTimeout(window._guestEndChk);window._guestEndChk=null}
   stopRoomVoiceMeter();
