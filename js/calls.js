@@ -507,7 +507,7 @@ function updateMiniCallBar(){
     var pName=namesByCode[pCode]||'صديق';
     fNm.classList.toggle('noi18n',hasRealName(pCode));
     fNm.textContent=pName;
-    fSub.textContent=callConnected?arDigits(fmtDur((Date.now()-callStartTs)/1000)):'متصل…';
+    fSub.textContent=callConnected?arDigits(fmtDur((Date.now()-callStartTs)/1000)):(callAccepted?'رد! جاري الربط…':'يرن…');
     fAv.src=getAvatar(pCode);
     mBtn.classList.toggle('off',micMuted);
     mBtn.innerHTML=micMuted?SVG_MIC_OFF:SVG_MIC;
