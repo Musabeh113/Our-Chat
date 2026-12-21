@@ -78,9 +78,16 @@ async function openViewOnce(btn){
     if(row._e2eFail || !text){ toast('تعذّر فتح الرسالة','err'); return; }
     _voText = text;
   }
-  // Consume for both sides. Best-effort: even if it fails we still show it once here;
-  // the realtime update (if it lands) flips both bubbles to "opened".
+  // Consume on the server for both sides.
   try{ if(typeof db !== 'undefined' && db && db.rpc) await db.rpc('msg_vo_consume', { p_id: Number(id) }); }catch(e){}
+  // Lock it on THIS device right away so it can never be reopened, even if the
+  // realtime echo is delayed or dropped (the content stays captured for this one view).
+  row.vo_seen = true; row.text = null; row.attachment_url = null; row._e2eFail = false; row._mk = null;
+  try{
+    var el = (typeof msgEl === 'function') && msgEl(id);
+    if(el && typeof msgHTML === 'function') el.outerHTML = msgHTML(row, el.classList.contains('cont'), false);
+  }catch(e){}
+  if(typeof renderChatSidebarSoon === 'function') renderChatSidebarSoon();
   voShowViewer();
 }
 
