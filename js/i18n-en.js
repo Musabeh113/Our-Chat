@@ -1,6 +1,6 @@
 /* English for every screen. Made by tools/i18n/build.js from tools/i18n/*.tsv, so edit those and run it. */
 var APP_TR_LANG="en";
-var APP_TR_DICT={"السبورة":"Whiteboard","👁 رسالة تُعرض مرة واحدة":"👁 View-once message",
+var APP_TR_DICT={"السبورة":"Whiteboard","إنزال كل الأيدي":"Lower all hands","تفاعل سريع":"Quick reaction","مؤقّت للصف":"Class timer","دقائق":"Minutes","ثواني":"Seconds","ابدأ":"Start","إيقاف المؤقّت":"Stop timer","انتهى الوقت":"Time's up","حدّد وقتاً أولاً":"Set a time first","ارفع يدك":"Raise hand","تفاعل":"React","مؤقّت":"Timer","👁 رسالة تُعرض مرة واحدة":"👁 View-once message",
 "👁 فُتحت مرة واحدة":"👁 Opened once",
 "رسالة تُعرض مرة واحدة":"View-once message",
 "تُعرض مرة واحدة":"View once",
