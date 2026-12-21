@@ -26,6 +26,7 @@ async function enter(){
   hideSplash();
   fillProfileFields();
   updatePushBtnUI();
+  ensurePushSub();
   refreshMyAvatarUI();
   switchTab('chats');
   showListSkeleton();
@@ -1105,6 +1106,36 @@ function urlBase64ToUint8Array(base64String){
   for(var i=0;i<rawData.length;++i)outputArray[i]=rawData.charCodeAt(i);
   return outputArray;
 }
+// True when an existing push subscription was made with the SAME VAPID key we use now.
+function vapidKeyMatches(sub){
+  try{
+    var cur=sub&&sub.options&&sub.options.applicationServerKey;
+    if(!cur)return false;
+    var a=new Uint8Array(cur),b=urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+    if(a.length!==b.length)return false;
+    for(var i=0;i<a.length;i++)if(a[i]!==b[i])return false;
+    return true;
+  }catch(e){return false}
+}
+// Keep the device's push subscription current and on the server. If the VAPID key
+// changed (server key rotation), the old subscription can't be pushed to, so drop it
+// and re-subscribe with the new key — silently, on app open, after permission is granted.
+async function ensurePushSub(){
+  try{
+    if(!me||isGuestMode||!pushSupported())return;
+    var perm='default';try{perm=Notification.permission}catch(e){}
+    if(perm!=='granted')return;
+    var reg=await navigator.serviceWorker.ready;
+    var sub=await reg.pushManager.getSubscription();
+    if(sub&&!vapidKeyMatches(sub)){try{await sub.unsubscribe()}catch(e){}sub=null}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    var subJson=sub.toJSON();
+    if(JSON.stringify(subJson)!==JSON.stringify(me.push_sub)){
+      var up=await db.from('accounts').update({push_sub:subJson}).eq('user',me.user);
+      if(!(up&&up.error))me.push_sub=subJson;
+    }
+  }catch(e){}
+}
 async function enablePush(){
   var m=$('m-push');if(m){m.className='msg';m.textContent=''}
   if(isIOS()&&!isStandalone()){showIosInstallHelp('في الآيفون، تعمل التنبيهات ورنين المكالمات فقط بعد أن تثبّت التطبيق على الشاشة الرئيسية.');return}
@@ -1117,6 +1148,7 @@ async function enablePush(){
     if(res!=='granted'){if(m)m.textContent='يجب أن تضغط (سماح) لكي يرن هاتفك.';toast('لم تعمل التنبيهات. يجب أن تضغط (سماح).','err');return}
     var reg=await Promise.race([navigator.serviceWorker.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error('sw-timeout'))},9000)})]);
     var sub=await reg.pushManager.getSubscription();
+    if(sub&&!vapidKeyMatches(sub)){try{await sub.unsubscribe()}catch(e){}sub=null}
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
     var subJson=sub.toJSON();
     var up=await db.from('accounts').update({push_sub:subJson}).eq('user',me.user);

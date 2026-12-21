@@ -6,7 +6,7 @@
 (function(){try{var l=localStorage.getItem('ourchat_look_cur');if(!l)return;var d=document.documentElement;if(l.indexOf('legacy:')===0)d.setAttribute('data-app-theme',l.slice(7));else if(/^[a-z]+$/.test(l))d.setAttribute('data-look',l)}catch(e){}})();
 var SURL='https://ssernjzfqktyeatnwvwa.supabase.co';
 var SKEY='sb_publishable_YD_REBJD6JwmfM0msnAEhQ_h9dUz4r2';
-var VAPID_PUBLIC_KEY='BG1JFXra8zvtOtezUAz1JiCujUL6iF90VMBNY8Qwnxl-cdpG5SIXBCD-Q_HbrOOJbzcNvZsWFWczWxna-W2J-mw';
+var VAPID_PUBLIC_KEY='BN_y3tqWW5XCe0AcZcbll9k66t_MKRwbjwKhqPhGGYl-EngQlz9cQliL9TA5KkaVeWN_KMUGdh55j5aUdiDFLZA';
 
 var GUEST_AVATAR="data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#e6eefc"/><circle cx="60" cy="44" r="19" fill="#1a5fd0"/><path d="M25 100c0-19 15.5-31 35-31s35 12 35 31" fill="#1a5fd0"/></svg>');
 var CALL_AVATAR="data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="34" fill="#1b8a3d"/><path d="M43.1 53.95a75.25 75.25 0 0032.95 32.95l11-11c1.35-1.35 3.35-1.8 5.1-1.2 5.6 1.85 11.65 2.85 17.85 2.85 2.75 0 5 2.25 5 5V100c0 2.75-2.25 5-5 5-46.95 0-85-38.05-85-85 0-2.75 2.25-5 5-5h17.5c2.75 0 5 2.25 5 5 0 6.25 1 12.25 2.85 17.85.55 1.75.15 3.7-1.25 5.1l-11 11z" transform="scale(0.62) translate(36, 36)" fill="#ffffff"/></svg>');
@@ -524,8 +524,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-21-v86';
-var APP_BUILD_AT='2026-12-21T17:25:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-21-v87';
+var APP_BUILD_AT='2026-12-21T18:47:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
