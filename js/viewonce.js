@@ -78,10 +78,19 @@ async function openViewOnce(btn){
     if(row._e2eFail || !text){ toast('تعذّر فتح الرسالة','err'); return; }
     _voText = text;
   }
-  // Consume on the server for both sides.
-  try{ if(typeof db !== 'undefined' && db && db.rpc) await db.rpc('msg_vo_consume', { p_id: Number(id) }); }catch(e){}
-  // Lock it on THIS device right away so it can never be reopened, even if the
-  // realtime echo is delayed or dropped (the content stays captured for this one view).
+  // Consume on the server for BOTH sides. Only reveal once the server confirms
+  // it (returns true); otherwise the message is NOT one-time (it would re-appear
+  // on reload / realtime), so we refuse to show it rather than leak it.
+  var consumed = false;
+  try{
+    if(typeof db !== 'undefined' && db && db.rpc){
+      var res = await db.rpc('msg_vo_consume', { p_id: Number(id) });
+      consumed = !!(res && !res.error && res.data === true);
+    }
+  }catch(e){ consumed = false; }
+  if(!consumed){ toast('تعذّر فتح الرسالة الآن، حاول مرة أخرى','err'); return; }
+  // Server confirmed the one-time consume: lock it on THIS device right away too,
+  // so it can never be reopened even if the realtime echo is delayed or dropped.
   row.vo_seen = true; row.text = null; row.attachment_url = null; row._e2eFail = false; row._mk = null;
   try{
     var el = (typeof msgEl === 'function') && msgEl(id);
