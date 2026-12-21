@@ -334,6 +334,7 @@ async function handleRoomAvSignal(d){
   if(!d.from||d.from===myId||(d.to&&d.to!==myId))return;
   if(d.wb){ if(typeof wbOnRemote==='function')wbOnRemote(d); return; }
   if(d.rt){ if(typeof roomToolsOnSignal==='function')roomToolsOnSignal(d); return; }
+  if(d.gm){ if(typeof groupMapOnSignal==='function')groupMapOnSignal(d); return; }
   /* Prevent echo: if same user joins from another tab/device, drop duplicate connection */
   if(d.userKey&&d.userKey===myUKey){
     if(d.type==='join'||d.type==='offer'){
@@ -461,6 +462,7 @@ function updateRoomCallButtons(){
 function leaveRoomCall(keepStageHidden){
   try{ if(typeof wbClose==='function')wbClose(true); }catch(e){}
   try{ if(typeof roomToolsReset==='function')roomToolsReset(); }catch(e){}
+  try{ if(typeof groupMapReset==='function')groupMapReset(); }catch(e){}
   var wasIn=inRoomCall;
   if(window._guestEndChk){clearTimeout(window._guestEndChk);window._guestEndChk=null}
   stopRoomVoiceMeter();
