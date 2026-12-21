@@ -2332,7 +2332,14 @@ var APP_TR_DICT={"👁 رسالة تُعرض مرة واحدة":"👁 View-once 
 "تعذر حذف الرسائل. تحقق من الاتصال وحاول مرة أخرى":"Couldn't delete the messages. Check your connection and try again",
 "حُذفت رسائل محادثة المساعد نهائيًا":"The assistant chat's messages were permanently deleted",
 "من هذا الجهاز، أو حذف نهائي من كل الأجهزة":"On this device, or permanently from all devices"};
-var APP_TR_TPL=[["تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.","Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back."],
+var APP_TR_TPL=[
+["لا توجد تذكيرات نشطة لإلغائها.","No active reminders to cancel."],
+["تم ✓ ألغيت كل التذكيرات ({n}).","Done ✓ All reminders cancelled ({1})."],
+["تم ✓ ألغيت تذكير «{s}» ({s} الساعة {s}).","Done ✓ Reminder \"{1}\" cancelled ({2} at {3})."],
+["لم أجد تذكيراً مطابقاً تماماً. تذكيراتك النشطة:","I didn't find an exact match. Your active reminders:"],
+["لديك أكثر من تذكير. أيّها تريد إلغاءه؟","You have more than one reminder. Which should I cancel?"],
+["اكتب مثلاً: «ألغِ تذكير الاجتماع»، أو «ألغِ كل التذكيرات».","For example type: \"Cancel the meeting reminder\" or \"Cancel all reminders\"."],
+["تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.","Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back."],
 ["طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.","Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password."],
 ["تُلغى كلمة المرور الإضافية في {s}. ارجع بعد هذا الوقت واضغط «نسيت كلمة المرور الإضافية؟» مرة أخرى.","Your extra password will be removed on {1}. Come back after that and tap «Forgot your extra password?» again."],
 ["{s} يدعوك للعب {s}. هل تريد القبول؟ هذا الشخص من أصحاب أصحابك، وليس في قائمة أصدقائك.","{1} invites you to play {2t}. Accept? This person is a friend of your friends, not on your friends list."],
