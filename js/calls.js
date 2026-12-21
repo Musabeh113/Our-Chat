@@ -938,14 +938,12 @@ var screenSharing=false,screenTrack=null,screenPrevTrack=null,screenSender=null;
 function canShareScreen(){
   var md=navigator.mediaDevices;
   if(!md||typeof md.getDisplayMedia!=='function')return false;
-  /* iOS Safari exposes no real screen capture; desktop and Android Chrome do */
-  if(/iPhone|iPad|iPod/i.test(navigator.userAgent||''))return false;
-  return true;
+  return !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'');
 }
 async function toggleScreenShare(){
   if(screenSharing){await stopScreenShare();return}
   if(!pc||!localStream||!callConnected){toast('ابدأ المكالمة أول، وبعدها شارك الشاشة.','err');return}
-  if(!canShareScreen()){toast('مشاركة الشاشة غير مدعومة على آيفون/آيباد بعد. تعمل من الكمبيوتر وأندرويد، ويمكنك دائمًا مشاهدة شاشة صديقك.','err');return}
+  if(!canShareScreen()){toast('مشاركة الشاشة تعمل من الكمبيوتر فقط. ومن الهاتف يمكنك مشاهدتها إذا شاركها صديقك.','err');return}
   var ds,callPc=pc,callPeer=activeCallPeerCode;
   try{ds=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false})}
   catch(e){if(e&&e.name!=='NotAllowedError'&&e.name!=='AbortError')toast('تعذرت مشاركة الشاشة.','err');return}
