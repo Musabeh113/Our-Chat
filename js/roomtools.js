@@ -1,16 +1,16 @@
 /* ============================================================
    Our chat — أدوات الصف في المكالمة الجماعية (phase 2)
-   Raise hand (+ lower all), quick emoji reactions, shared timer.
+   Raise hand (+ lower all), quick emoji reactions, shared timer,
+   and a live multiple-choice quiz with a first-correct ranking.
    All synced over the room broadcast channel (roomCallCh) as
    av_sig payloads tagged {rt:1}; calls.js routes them here via
-   roomToolsOnSignal(d). Quiz lives in the same transport (added
-   separately). Depends on globals from calls.js: $, roomCallCh,
-   getRoomSelfId, me, inRoomCall; and optional toast.
+   roomToolsOnSignal(d). Depends on globals from calls.js: $,
+   roomCallCh, getRoomSelfId, me, inRoomCall; and optional toast.
    ============================================================ */
 (function(){
   var EMOJIS=['❤️','👏','😂','👍','🎉','🙌'];
-  var rt={ hands:{}, timerEnd:0, timerIv:0 };
-  var layer=null, handsPanel=null, timerBox=null, menuEl=null;
+  var rt={ hands:{}, timerEnd:0, timerIv:0, quiz:null };
+  var layer=null, handsPanel=null, timerBox=null, menuEl=null, quizBox=null, ansOrder=0;
 
   function gstage(){ return $('grpCallStage')||null; }
   function self(){ return (typeof getRoomSelfId==='function')?getRoomSelfId():'me'; }
@@ -41,7 +41,32 @@
       '.rt-time-row input{width:62px;padding:8px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;font-size:calc(16px*var(--fs));text-align:center}',
       '.rt-time-row label{font-size:calc(12px*var(--fs));color:#c9d4e3;display:flex;flex-direction:column;align-items:center;gap:3px}',
       '.rt-go{background:#34c759;border:0;color:#fff;font-weight:700;font-size:calc(14px*var(--fs));padding:9px;border-radius:12px;cursor:pointer}',
-      '.rt-stop{background:#c0392b}'
+      '.rt-stop{background:#c0392b}',
+      '.rt-quiz{position:absolute;inset:0;z-index:42;display:none;align-items:center;justify-content:center;padding:14px;pointer-events:auto;background:rgba(0,0,0,.4)}',
+      '.rt-quiz.on{display:flex}',
+      '.rt-qcard{background:rgba(28,28,32,.97);backdrop-filter:blur(10px);border-radius:18px;padding:16px;width:min(420px,94%);max-height:88%;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.5);color:#fff;display:flex;flex-direction:column;gap:12px}',
+      '.rt-qcard h4{margin:0;text-align:center;font-size:calc(15px*var(--fs));font-weight:700}',
+      '.rt-qtitle{font-size:calc(17px*var(--fs));font-weight:700;text-align:center;line-height:1.4}',
+      '.rt-qq{width:100%;border-radius:10px;border:1px solid #444;background:#111;color:#fff;padding:9px;font-size:calc(15px*var(--fs));resize:vertical}',
+      '.rt-qopts{display:flex;flex-direction:column;gap:8px}',
+      '.rt-qopt{display:flex;align-items:center;gap:7px}',
+      '.rt-qopt input{flex:1;border-radius:10px;border:1px solid #444;background:#111;color:#fff;padding:9px;font-size:calc(14px*var(--fs))}',
+      '.rt-qcorrect{width:34px;height:34px;border-radius:9px;border:1px solid #3a4b3a;background:rgba(52,199,89,.15);color:#34c759;font-weight:700;cursor:pointer;flex:none}',
+      '.rt-qcorrect.on{background:#34c759;color:#fff}',
+      '.rt-qdel{width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:18px;cursor:pointer;flex:none}',
+      '.rt-qchoice{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;border:1.5px solid #3a4049;background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:12px 14px;font-size:calc(15px*var(--fs));font-weight:600;cursor:pointer}',
+      '.rt-qchoice:disabled{cursor:default}',
+      '.rt-qchoice.chosen{border-color:#0a84ff;background:rgba(10,132,255,.22)}',
+      '.rt-qchoice.correct{border-color:#34c759;background:rgba(52,199,89,.28)}',
+      '.rt-qchoice.wrong{border-color:#c0392b;background:rgba(192,57,43,.25)}',
+      '.rt-qcount{background:rgba(0,0,0,.4);border-radius:10px;padding:1px 9px;font-size:calc(13px*var(--fs))}',
+      '.rt-qactions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}',
+      '.rt-qadd{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer}',
+      '.rt-qcancel{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer}',
+      '.rt-qfoot{display:flex;flex-direction:column;gap:9px}',
+      '.rt-qinfo{color:#c9d4e3;font-size:calc(13px*var(--fs));text-align:center}',
+      '.rt-qranks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:#fff;font-size:calc(14px*var(--fs))}',
+      '.rt-qrank{background:rgba(52,199,89,.22);border-radius:10px;padding:3px 9px}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -50,13 +75,12 @@
     var st=gstage(); if(!st)return false;
     ensureStyle();
     if(layer&&layer.parentNode===st)return true;
-    if(layer&&layer.parentNode){try{layer.parentNode.removeChild(layer)}catch(e){}}
-    if(handsPanel&&handsPanel.parentNode){try{handsPanel.parentNode.removeChild(handsPanel)}catch(e){}}
-    if(timerBox&&timerBox.parentNode){try{timerBox.parentNode.removeChild(timerBox)}catch(e){}}
+    [layer,handsPanel,timerBox,quizBox].forEach(function(el){ if(el&&el.parentNode){try{el.parentNode.removeChild(el)}catch(e){}} });
     layer=document.createElement('div'); layer.className='rt-layer';
     handsPanel=document.createElement('div'); handsPanel.className='rt-hands';
     timerBox=document.createElement('div'); timerBox.className='rt-timer';
-    st.appendChild(layer); st.appendChild(handsPanel); st.appendChild(timerBox);
+    quizBox=document.createElement('div'); quizBox.className='rt-quiz';
+    st.appendChild(layer); st.appendChild(handsPanel); st.appendChild(timerBox); st.appendChild(quizBox);
     return true;
   }
 
@@ -88,7 +112,7 @@
     try{ var b=$('grpHandBtn'); if(b)b.classList.toggle('is-on',!!rt.hands[self()]); }catch(e){}
     closeMenu();
   }
-  function lowerAll(){ rt.hands={}; send({rt_t:'lower'}); renderHands(); }
+  function lowerAll(){ rt.hands={}; send({rt_t:'lower'}); renderHands(); try{ var b=$('grpHandBtn'); if(b)b.classList.remove('is-on'); }catch(e){} }
   function renderHands(){
     if(!build())return;
     var ids=Object.keys(rt.hands);
@@ -145,7 +169,112 @@
     if(timerBox){timerBox.classList.remove('on');timerBox.classList.remove('over');timerBox.innerHTML='';}
   }
 
-  /* ---------------- menu (student + teacher controls) ---------------- */
+  /* ---------------- quiz ---------------- */
+  function quizCompose(){
+    if(!build())return;
+    closeMenu();
+    var opts=['',''], correct=0, qtext='';
+    function draw(){
+      quizBox.className='rt-quiz on'; quizBox.innerHTML='';
+      var card=document.createElement('div'); card.className='rt-qcard';
+      var h=document.createElement('h4'); h.textContent='سؤال جديد'; card.appendChild(h);
+      var qi=document.createElement('textarea'); qi.className='rt-qq'; qi.rows=2; qi.placeholder='اكتب السؤال'; qi.value=qtext;
+      qi.oninput=function(){ qtext=qi.value; }; card.appendChild(qi);
+      var list=document.createElement('div'); list.className='rt-qopts';
+      opts.forEach(function(v,i){
+        var row=document.createElement('div'); row.className='rt-qopt';
+        var rb=document.createElement('button'); rb.type='button'; rb.className='rt-qcorrect'+(correct===i?' on':''); rb.title='الإجابة الصحيحة'; rb.textContent='✓';
+        rb.onclick=(function(idx){return function(){ correct=idx; draw(); };})(i);
+        var ti=document.createElement('input'); ti.type='text'; ti.placeholder='خيار '+(i+1); ti.value=v;
+        ti.oninput=(function(idx,el){return function(){ opts[idx]=el.value; };})(i,ti);
+        row.appendChild(rb); row.appendChild(ti);
+        if(opts.length>2){ var del=document.createElement('button'); del.type='button'; del.className='rt-qdel'; del.innerHTML='&times;';
+          del.onclick=(function(idx){return function(){ opts.splice(idx,1); if(correct>=opts.length)correct=opts.length-1; draw(); };})(i); row.appendChild(del); }
+        list.appendChild(row);
+      });
+      card.appendChild(list);
+      var act=document.createElement('div'); act.className='rt-qactions';
+      if(opts.length<5){ var add=document.createElement('button'); add.type='button'; add.className='rt-qadd'; add.textContent='+ خيار'; add.onclick=function(){ opts.push(''); draw(); }; act.appendChild(add); }
+      var go=document.createElement('button'); go.type='button'; go.className='rt-go'; go.textContent='أرسل السؤال'; go.onclick=function(){ sendQuiz(qtext,opts.slice(),correct); };
+      act.appendChild(go);
+      var cn=document.createElement('button'); cn.type='button'; cn.className='rt-qcancel'; cn.textContent='إلغاء'; cn.onclick=quizClear; act.appendChild(cn);
+      card.appendChild(act);
+      quizBox.appendChild(card);
+    }
+    draw();
+  }
+  function sendQuiz(q,opts,correct){
+    q=(q||'').trim();
+    opts=opts.map(function(x){return (x||'').trim();}).filter(function(x){return x;});
+    if(!q){ toastSafe('اكتب السؤال'); return; }
+    if(opts.length<2){ toastSafe('أضف خيارين على الأقل'); return; }
+    if(correct>=opts.length)correct=0;
+    var qid='q'+Date.now()+'-'+Math.floor(Math.random()*1000);
+    rt.quiz={qid:qid,q:q,opts:opts,correct:correct,owner:true,mine:-1,answers:{},ended:false,result:null};
+    ansOrder=0;
+    send({rt_t:'quiz',qid:qid,q:q,opts:opts});
+    renderQuiz();
+  }
+  function answerQuiz(i){
+    var Q=rt.quiz; if(!Q||Q.owner||Q.mine>=0||Q.ended)return;
+    Q.mine=i; send({rt_t:'quiz_ans',qid:Q.qid,opt:i}); renderQuiz();
+  }
+  function endQuiz(){
+    var Q=rt.quiz; if(!Q||!Q.owner||Q.ended)return;
+    var counts=Q.opts.map(function(){return 0;}), correctAns=[];
+    Object.keys(Q.answers).forEach(function(k){ var a=Q.answers[k]; if(a.opt>=0&&a.opt<counts.length)counts[a.opt]++; if(a.opt===Q.correct)correctAns.push(a); });
+    correctAns.sort(function(a,b){return a.order-b.order;});
+    var ranks=correctAns.map(function(a){return a.name;});
+    Q.ended=true; Q.result={correct:Q.correct,counts:counts,ranks:ranks};
+    send({rt_t:'quiz_end',qid:Q.qid,correct:Q.correct,counts:counts,ranks:ranks});
+    renderQuiz();
+  }
+  function renderQuiz(){
+    if(!build())return;
+    var Q=rt.quiz; if(!Q){ quizClear(); return; }
+    quizBox.className='rt-quiz on'; quizBox.innerHTML='';
+    var card=document.createElement('div'); card.className='rt-qcard';
+    var ti=document.createElement('div'); ti.className='rt-qtitle'; ti.textContent=Q.q; card.appendChild(ti);
+    var list=document.createElement('div'); list.className='rt-qopts';
+    Q.opts.forEach(function(txt,i){
+      var b=document.createElement('button'); b.type='button'; b.className='rt-qchoice';
+      var lab=document.createElement('span'); lab.textContent=txt; b.appendChild(lab);
+      if(Q.ended&&Q.result){
+        if(i===Q.result.correct)b.classList.add('correct');
+        if(Q.mine===i&&i!==Q.result.correct)b.classList.add('wrong');
+        if(Q.result.counts){ var c=document.createElement('b'); c.className='rt-qcount'; c.textContent=Q.result.counts[i]||0; b.appendChild(c); }
+        b.disabled=true;
+      } else if(!Q.owner&&Q.mine<0){
+        b.onclick=(function(idx){return function(){ answerQuiz(idx); };})(i);
+      } else {
+        if(Q.mine===i)b.classList.add('chosen');
+        b.disabled=true;
+      }
+      list.appendChild(b);
+    });
+    card.appendChild(list);
+    var foot=document.createElement('div'); foot.className='rt-qfoot';
+    if(Q.ended&&Q.result){
+      var rk=document.createElement('div'); rk.className='rt-qranks';
+      if(Q.result.ranks&&Q.result.ranks.length){
+        var hb=document.createElement('b'); hb.textContent='الأوائل'; rk.appendChild(hb);
+        Q.result.ranks.slice(0,5).forEach(function(nm,i){ var sp=document.createElement('span'); sp.className='rt-qrank'; sp.textContent=(i+1)+'. '+nm; rk.appendChild(sp); });
+      } else { rk.textContent='لا أحد أجاب صحيحاً'; }
+      foot.appendChild(rk);
+      var cl=document.createElement('button'); cl.type='button'; cl.className='rt-qcancel'; cl.textContent='إغلاق'; cl.onclick=quizCloseLocalOrSend; foot.appendChild(cl);
+    } else if(Q.owner){
+      var info=document.createElement('span'); info.className='rt-qinfo'; info.textContent='أجاب '+Object.keys(Q.answers).length; foot.appendChild(info);
+      var endb=document.createElement('button'); endb.type='button'; endb.className='rt-go'; endb.textContent='إنهاء وإظهار الإجابة'; endb.onclick=endQuiz; foot.appendChild(endb);
+    } else {
+      var w=document.createElement('span'); w.className='rt-qinfo'; w.textContent=(Q.mine>=0?'بانتظار إنهاء المعلم':'اختر إجابتك'); foot.appendChild(w);
+    }
+    card.appendChild(foot);
+    quizBox.appendChild(card);
+  }
+  function quizClear(){ rt.quiz=null; if(quizBox){ quizBox.className='rt-quiz'; quizBox.innerHTML=''; } }
+  function quizCloseLocalOrSend(){ var owner=rt.quiz&&rt.quiz.owner, qid=rt.quiz&&rt.quiz.qid; quizClear(); if(owner)send({rt_t:'quiz_close',qid:qid}); }
+
+  /* ---------------- menu (emoji + timer) ---------------- */
   function openMenu(kind){
     if(!build())return;
     closeMenu();
@@ -184,19 +313,33 @@
       case 'lower': rt.hands={}; renderHands(); break;
       case 'timer': if(typeof d.end==='number')applyTimer(d.end); break;
       case 'timer_stop': hideTimer(); break;
+      case 'quiz':
+        if(!rt.quiz||rt.quiz.qid!==d.qid){ rt.quiz={qid:d.qid,q:d.q,opts:d.opts||[],correct:-1,owner:false,mine:-1,answers:{},ended:false,result:null}; renderQuiz(); }
+        break;
+      case 'quiz_ans':
+        if(rt.quiz&&rt.quiz.owner&&rt.quiz.qid===d.qid&&!rt.quiz.ended&&!rt.quiz.answers[d.from]){ rt.quiz.answers[d.from]={name:d.name||'مشارك',opt:d.opt,order:++ansOrder}; renderQuiz(); }
+        break;
+      case 'quiz_end':
+        if(rt.quiz&&rt.quiz.qid===d.qid){ rt.quiz.ended=true; rt.quiz.result={correct:d.correct,counts:d.counts,ranks:d.ranks||[]}; renderQuiz(); }
+        break;
+      case 'quiz_close':
+        if(rt.quiz&&(!d.qid||rt.quiz.qid===d.qid))quizClear();
+        break;
     }
   }
 
   function reset(){
-    rt.hands={}; hideTimer(); closeMenu();
+    rt.hands={}; hideTimer(); closeMenu(); quizClear();
     if(handsPanel){handsPanel.innerHTML='';handsPanel.classList.remove('on');}
     if(layer)layer.innerHTML='';
+    try{ var b=$('grpHandBtn'); if(b)b.classList.remove('is-on'); }catch(e){}
   }
 
   // expose
   window.rtToggleHand=toggleHand;
   window.rtEmojiMenu=function(){ openMenu('emoji'); };
   window.rtTimerMenu=function(){ openMenu('timer'); };
+  window.rtQuizMenu=quizCompose;
   window.roomToolsOnSignal=onSignal;
   window.roomToolsReset=reset;
 })();
