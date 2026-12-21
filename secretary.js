@@ -200,12 +200,14 @@
     autoGrowComposer();
     updateMainAct();
     ta.focus();
-    toast('اكتب رسالتك فقط واضغط إرسال ليتم حفظها بدون أي نص إضافي ✓', 'ok');
+    toast(secLoc('اكتب رسالتك فقط واضغط إرسال ليتم حفظها بدون أي نص إضافي ✓'), 'ok');
   };
 
   /* ---------- Secretary replies into the chat ---------- */
+  function secLoc(s){try{if(typeof i18nText==='function'){var r=i18nText(s);if(r!=null&&r!=='')return r;}}catch(e){}return s;}
   async function sendSecretaryReply(chatId, replyText){
     if(!chatId || !replyText) return;
+    replyText = secLoc(replyText);
     try{
       // Locked like any saved message. If this phone can't lock it (no key yet), nothing goes
       // to the server; the reply only shows here.
@@ -354,7 +356,7 @@
     var list = loadReminders().filter(function(r){ return r.id !== id; });
     saveReminders(list);
     renderRemindersList();
-    toast('تم حذف التذكير ✓', 'ok');
+    toast(secLoc('تم حذف التذكير ✓'), 'ok');
   };
 
   /* ---------- Parse natural reminder text typed directly in Secretary chat ---------- */
@@ -506,7 +508,7 @@
 
   window.secTestAlarmBeep = function(){
     playOneBeepBurst();
-    toast('🔔 هذا هو صوت منبه المُذكّر', 'ok');
+    toast(secLoc('🔔 هذا هو صوت منبه المُذكّر'), 'ok');
   };
 
   function startSecretaryAlarmSound(){
@@ -599,7 +601,7 @@
         var cleanMsg = trimmed.replace(/^احفظ لي هذه الرسالة\s*:?\s*/, '').trim();
         setSecSaveMode(false);
         if(!cleanMsg){
-          toast('اكتب الرسالة التي تريد حفظها أولاً.', 'err');
+          toast(secLoc('اكتب الرسالة التي تريد حفظها أولاً.'), 'err');
           return true;
         }
         // Say it's saved only once the note really went in.
