@@ -38,7 +38,8 @@
       tool:'pen', shape:'line', ink:{page:'أسود',video:'أحمر'}, size:SIZES[1][0],
       canDraw:true, allowOthers:true,
       sheets:{blank:[],image:[],annotate:[]}, fades:[], live:{}, trash:{}, undo:[],
-      cur:null, pid:null, raf:0, seq:0, bgImage:null, imgbuf:null
+      cur:null, pid:null, raf:0, seq:0, bgImage:null, imgUrl:'', imgbuf:null,
+      late:null           // catching up after joining late, see catchUp()
     };
   }
   wb=fresh();
@@ -345,12 +346,13 @@
     im.onerror=function(){cb(dataUrl);};
     im.src=dataUrl;
   }
-  function setImage(url,mine){
+  function setImage(url,mine,late){
     if(!/^data:image\//.test(url)){ if(mine)imgFail(); return; }       // only a photo sent through the call, never an outside address
     var im=new Image();
     im.onload=function(){
-      endStroke(true);
-      wb.bgImage=im; wb.sheets.image=[];                       // a new photo starts clean; the white page keeps its drawing
+      if(late){ if(wb.late&&!wb.late.photo&&url!==wb.imgUrl){ wb.bgImage=im; wb.imgUrl=url; dirty=true; if(wb.late.mode==='image')setMode('image'); } return; }
+      endStroke(true); if(wb.late){ wb.late.photo=true; wb.late.mode=''; }
+      wb.bgImage=im; wb.imgUrl=url; wb.sheets.image=[];        // a new photo starts clean; the white page keeps its drawing
       wb.undo=wb.undo.filter(function(u){return u.m!=='image'});
       for(var k in wb.live)if(wb.live[k].m==='image')delete wb.live[k];
       setMode('image');
@@ -477,7 +479,7 @@
   }
   function wipe(m,id){
     if(!wb.sheets[m])m=wb.mode;
-    settle(m,1500);
+    settle(m,1500); if(wb.late)wb.late.at[m]=-1;
     if(id)wb.trash[id]={m:m,list:wb.sheets[m]};
     var ks=Object.keys(wb.trash); if(ks.length>12)delete wb.trash[ks[0]];
     wb.sheets[m]=[]; if(m===wb.mode)wb.fades=[]; dirty=true; kick();
@@ -547,11 +549,84 @@
     for(var i=0;i<n;i++)send({act:'img',k:k,n:n,i:i,s:url.substr(i*CHUNK,CHUNK)});
   }
 
+  /* Someone joined the group call after the board was opened, or came back after a broken connection: send them,
+     and only them, the board as it is now. The one who opened it does this; if they have left, one of those still here does. */
+  function welcome(pid){
+    if(!wb.session||!wb.room)return;
+    if(!wb.isHost){
+      var here=Object.keys(roomPcs).filter(function(k){return k!==pid});
+      if(here.indexOf(wb.host)>=0||here.some(function(k){return k<selfId()}))return;
+    }
+    var q=[], sent={}, PAGES=['blank','image','annotate'];
+    function strokes(){
+      PAGES.forEach(function(m){
+        var list=[], len=0;
+        function flush(){ if(list.length)q.push({act:'strokes',m:m,list:list}); list=[]; len=0; }
+        wb.sheets[m].forEach(function(s){
+          if(sent[s.id])return; sent[s.id]=1;
+          var c={id:s.id,tool:s.tool,color:s.color,size:s.size}; if(s.p0){ c.p0=s.p0; c.p1=s.p1; } else c.pts=s.pts;
+          list.push(c); len+=80+(s.pts?s.pts.length*16:0); if(len>30000)flush();
+        });
+        flush();
+      });
+    }
+    function go(){ var n=q.length; q.forEach(function(o,i){ setTimeout(function(){ if(wb.session&&roomPcs[pid])send(Object.assign({to:pid},o)); },i*90); }); q=[]; return n*90; }
+    q.push({act:'state',host:wb.host,hostName:wb.isHost?((g('me')&&(me.name||me.user))||'مشارك'):wb.hostName,mode:wb.mode,ar:wb.ar,src:wb.src,
+      allow:wb.isHost?wb.allowOthers:wb.canDraw,open:wb.active});
+    if(wb.imgUrl){ var u=wb.imgUrl, n=Math.ceil(u.length/CHUNK), k=newId(); for(var i=0;i<n;i++)q.push({act:'img',late:1,k:k,n:n,i:i,s:u.substr(i*CHUNK,CHUNK)}); }
+    strokes();
+    /* a moment later: the lines that were half drawn just then, and the list of what is really on the board */
+    setTimeout(function(){
+      if(!wb.session||!roomPcs[pid])return;
+      var ids={}; strokes(); PAGES.forEach(function(m){ ids[m]=wb.sheets[m].map(function(s){return s.id}); });
+      q.push({act:'all',ids:ids}); go();
+    },go()+4000);
+  }
+  /* The other side of it. What was drawn before I came goes under what is being drawn now (late.at counts it; -1 = that page was cleared meanwhile),
+     and what is no longer on the board goes away (late.seen: everything I have that is not from this very moment). */
+  function catchUp(d){
+    var L=wb.late, a=d.act, m=d.m;
+    if(a==='state'){
+      if(wb.session&&wb.isHost)return;
+      if(!wb.session&&d.host===selfId()){ start(selfId(),''); wb.allowOthers=d.allow!==false; }     // it was mine: I left the call and came back
+      else if(!wb.session)start(d.host||d.from,String(d.hostName||theirName(d)));
+      L=wb.late={mode:d.mode||'',at:{},seen:{},photo:false}; for(m in wb.sheets)wb.sheets[m].forEach(function(s){L.seen[s.id]=1});
+      if(typeof d.allow==='boolean'&&!wb.isHost)wb.canDraw=d.allow;
+      takeMode(d);
+      if(d.open)arrive(); else if(!wb.active){ wb.news=true; callButtons(); }
+      sync();
+    }else if(!L)return;
+    else if(a==='strokes'){
+      if(!wb.sheets[m]||!Array.isArray(d.list)||L.at[m]<0)return;
+      var have={}, at=L.at[m]||0; wb.sheets[m].forEach(function(s){have[s.id]=1});
+      var add=d.list.filter(function(s){ if(!s||!s.id)return false; L.seen[s.id]=1; return !have[s.id]&&(s.p0&&s.p1||Array.isArray(s.pts)); });
+      add.forEach(function(s){ s.m=m; });
+      wb.sheets[m]=wb.sheets[m].slice(0,at).concat(add,wb.sheets[m].slice(at)); L.at[m]=at+add.length; dirty=true; kick(); sync();
+    }else if(a==='all'){
+      var mine={}; wb.undo.forEach(function(u){mine[u.id]=1});
+      for(m in wb.sheets){
+        /* in the sender's order too: a rubbed-out line must stay under the rubber */
+        var byId={}, on={}; wb.sheets[m].forEach(function(s){byId[s.id]=s});
+        var list=((d.ids&&d.ids[m])||[]).filter(function(id){ if(on[id]||!byId[id])return false; on[id]=1; return true; }).map(function(id){return byId[id]});
+        wb.sheets[m]=list.concat(wb.sheets[m].filter(function(s){return !on[s.id]&&(!L.seen[s.id]||mine[s.id])}));
+      }
+      wb.late=null; dirty=true; kick(); sync();
+    }
+  }
+
+  /* The one who opened the board left the call. If they had kept the drawing to themselves, the others would be stuck: let them draw. */
+  function peerLeft(pid){
+    if(!wb.session||wb.isHost||pid!==wb.host||wb.canDraw)return;
+    wb.canDraw=true; say('يمكنك الرسم الآن'); sync();
+  }
+
   /* ---------- sync in (called from calls.js) ---------- */
   function onRemote(d){
     if(!d||!d.act)return;
     if(!wb.session)wb.room=!!d.wb;
-    var a=d.act, from=d.wb?d.from:d.fromCode, news=a==='begin'||a==='shape'||a==='img';
+    var a=d.act, from=d.wb?d.from:d.fromCode, news=a==='begin'||a==='shape'||(a==='img'&&!d.late);
+    if(a==='state'||a==='strokes'||a==='all'){ catchUp(d); return; }
+    if(a==='img'&&d.late&&!wb.session)return;
     if(a==='open'){
       var first=!wb.session;
       if(first)start(from,theirName(d));
@@ -565,7 +640,7 @@
       start(from,theirName(d)); takeMode({mode:d.m||'blank',ar:d.ar}); arrive();
     }else if(!wb.active&&news&&!wb.news){ wb.news=true; callButtons(); }
     switch(a){
-      case 'mode': takeMode(d); break;
+      case 'mode': if(wb.late)wb.late.mode=d.mode||''; takeMode(d); break;
       case 'imgclear': setMode('blank'); break;
       case 'allow':
         if(wb.isHost)break;
@@ -578,9 +653,9 @@
       case 'undo': drop(d.id); break;
       case 'img':
         if(!(d.n>0&&d.n<=400))return;
-        var b=wb.imgbuf; if(!b||b.k!==d.k||b.n!==d.n){ b=wb.imgbuf={k:d.k,n:d.n,got:0,parts:new Array(d.n)}; if(d.n>2)say('جارٍ استلام صورة…'); }
+        var slot=d.late?'lateImg':'imgbuf', b=wb[slot]; if(!b||b.k!==d.k||b.n!==d.n){ b=wb[slot]={k:d.k,n:d.n,got:0,parts:new Array(d.n)}; if(d.n>2&&!d.late)say('جارٍ استلام صورة…'); }
         if(b.parts[d.i]===undefined){ b.parts[d.i]=d.s; b.got++; }
-        if(b.got>=b.n){ wb.imgbuf=null; setImage(b.parts.join(''),false); }
+        if(b.got>=b.n){ wb[slot]=null; setImage(b.parts.join(''),false,!!d.late); }
         return;
       case 'begin': wb.live[d.id]={id:d.id,m:wb.sheets[d.m]?d.m:wb.mode,tool:d.tool,color:d.color,size:d.size,pts:[[d.x,d.y]],at:Date.now()}; kick(); hint(); return;
       case 'pts': var s=wb.live[d.id]; if(s&&d.pts){ for(var i=0;i<d.pts.length;i++)s.pts.push(d.pts[i]); s.at=Date.now(); kick(); } return;
@@ -608,9 +683,11 @@
   }
   function show(){
     if(wb.active||!build())return;
+    if(typeof groupMapClose==='function')groupMapClose();
     wb.active=true; wb.news=false; lastW=lastH=0;
     if(wb.room)stage().classList.add('wb-full');
     wrap.classList.add('on'); pip.classList.remove('mini');
+    if(typeof roomToolsPlace==='function')roomToolsPlace();
     if(typeof pushLayer==='function')pushLayer('board');
     dirty=true; sync();
     if(wb.isHost&&!wb.sheets.blank.length&&area.clientWidth&&area.clientHeight)wb.ar=clampAr(area.clientWidth/area.clientHeight);
@@ -624,6 +701,7 @@
     wb.active=false; if(wb.raf){cancelAnimationFrame(wb.raf);wb.raf=0;}
     wrap.classList.remove('on'); vid.srcObject=null; pipV.srcObject=null;
     var gs=$('grpCallStage'); if(gs)gs.classList.remove('wb-full');
+    if(typeof roomToolsPlace==='function')roomToolsPlace();
     if(!fromPop&&typeof dropLayer==='function')dropLayer('board');
     callButtons();
   }
@@ -648,5 +726,7 @@
   window.wbHasNews=function(){return wb.news&&!wb.active;};
   window.wbSync=sync;
   window.wbBack=function(){back(true);};
+  window.wbWelcome=welcome;
+  window.wbPeerLeft=peerLeft;
   window.wbClose=reset;
 })();

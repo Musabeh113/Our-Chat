@@ -9,8 +9,8 @@
    ============================================================ */
 (function(){
   var EMOJIS=['❤️','👏','😂','👍','🎉','🙌'];
-  var rt={ hands:{}, timerEnd:0, timerIv:0, quiz:null };
-  var layer=null, handsPanel=null, timerBox=null, menuEl=null, quizBox=null, ansOrder=0;
+  var rt={ hands:{}, timerEnd:0, timerIv:0, timerMine:false, quiz:null };
+  var layer=null, strip=null, handsPanel=null, timerBox=null, menuEl=null, quizBox=null, ansOrder=0;
 
   function gstage(){ return $('grpCallStage')||null; }
   function self(){ return (typeof getRoomSelfId==='function')?getRoomSelfId():'me'; }
@@ -24,15 +24,22 @@
       '.rt-float{position:absolute;bottom:14%;font-size:30px;animation:rtUp 2.6s ease-out forwards;text-shadow:0 1px 3px rgba(0,0,0,.5);white-space:nowrap}',
       '.rt-float b{font-size:12px;color:#fff;font-weight:600;margin-inline-start:6px;vertical-align:middle;background:rgba(0,0,0,.45);padding:2px 7px;border-radius:10px}',
       '@keyframes rtUp{0%{opacity:0;transform:translateY(10px) scale(.7)}12%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-160px) scale(1.05)}}',
-      '.rt-hands{position:absolute;top:10px;inset-inline-end:10px;z-index:41;max-width:62%;display:none;flex-direction:column;gap:4px;pointer-events:auto}',
+      '.rt-strip{display:none;align-items:center;justify-content:center;gap:8px;min-width:0}',
+      '.rt-strip.on{display:flex}',
+      'html[data-fs="xl"] .rt-strip{flex-wrap:wrap}@media(max-width:350px){.rt-strip{flex-wrap:wrap}}',
+      '.rt-hands{display:none;align-items:center;gap:6px;flex:0 1 auto;min-width:0}',
       '.rt-hands.on{display:flex}',
-      '.rt-hand-row{background:rgba(20,20,22,.82);backdrop-filter:blur(8px);color:#fff;font-size:calc(13px*var(--fs));font-weight:600;padding:5px 11px;border-radius:12px;display:flex;align-items:center;gap:7px}',
-      '.rt-hand-row .rt-i{font-size:16px}',
-      '.rt-lower{align-self:flex-start;background:#0a84ff;border:0;color:#fff;font-size:calc(12.5px*var(--fs));font-weight:600;padding:5px 12px;border-radius:12px;cursor:pointer}',
-      '.rt-timer{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:41;background:rgba(20,20,22,.86);backdrop-filter:blur(8px);color:#fff;padding:7px 16px;border-radius:14px;font-size:calc(26px*var(--fs));font-weight:700;letter-spacing:1px;display:none;align-items:center;gap:12px;font-variant-numeric:tabular-nums}',
+      '.rt-hand-row{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;background:var(--meet-card);color:#fff;font-size:calc(14px*var(--fs));font-weight:600}',
+      '.rt-hand-row .rt-i{font-size:17px}',
+      '.rt-hand-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.rt-strip .rt-lower{flex:none;min-height:36px;padding:0 12px;border-radius:18px;background:var(--meet-btn);border:0;color:#fff;font-size:calc(13px*var(--fs));font-weight:600;cursor:pointer}',
+      '.grp-tile.hand-up::before{content:"✋";position:absolute;top:8px;right:8px;z-index:3;width:36px;line-height:36px;font-size:20px;text-align:center;border-radius:50%;background:rgba(0,0,0,.62)}',
+      '.rt-timer{flex:none;display:none;align-items:center;gap:8px;min-height:36px;padding:0 14px 0 4px;border-radius:18px;background:var(--meet-card);color:#fff;font-size:calc(21px*var(--fs));font-weight:700;letter-spacing:1px;font-variant-numeric:tabular-nums}',
+      '[dir=ltr] .rt-timer{padding:0 4px 0 14px}',
       '.rt-timer.on{display:flex}',
-      '.rt-timer.over{background:#c0392b}',
-      '.rt-timer .rt-x{font-size:17px;font-weight:700;cursor:pointer;opacity:.85;background:rgba(255,255,255,.14);border:0;color:#fff;width:28px;height:28px;border-radius:8px}',
+      '.rt-timer.over,[dir=ltr] .rt-timer.over{background:#c0392b;padding:0 14px}',
+      '.rt-timer .rt-x{font-size:17px;font-weight:700;cursor:pointer;background:var(--meet-btn);border:0;padding:0;color:#fff;width:30px;height:30px;border-radius:50%}',
+      '.rt-timer.over .rt-x{display:none}',
       '.rt-menu{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:43;background:rgba(24,24,27,.95);backdrop-filter:blur(10px);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:220px;box-shadow:0 10px 30px rgba(0,0,0,.4)}',
       '.rt-menu h4{margin:0;color:#fff;font-size:calc(14px*var(--fs));font-weight:700;text-align:center}',
       '.rt-emoji-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}',
@@ -75,13 +82,23 @@
     var st=gstage(); if(!st)return false;
     ensureStyle();
     if(layer&&layer.parentNode===st)return true;
-    [layer,handsPanel,timerBox,quizBox].forEach(function(el){ if(el&&el.parentNode){try{el.parentNode.removeChild(el)}catch(e){}} });
+    [layer,strip,quizBox].forEach(function(el){ if(el&&el.parentNode){try{el.parentNode.removeChild(el)}catch(e){}} });
     layer=document.createElement('div'); layer.className='rt-layer';
-    handsPanel=document.createElement('div'); handsPanel.className='rt-hands';
+    strip=document.createElement('div'); strip.className='rt-strip';
     timerBox=document.createElement('div'); timerBox.className='rt-timer';
+    handsPanel=document.createElement('div'); handsPanel.className='rt-hands';
+    strip.appendChild(timerBox); strip.appendChild(handsPanel);
     quizBox=document.createElement('div'); quizBox.className='rt-quiz';
-    st.appendChild(layer); st.appendChild(handsPanel); st.appendChild(timerBox); st.appendChild(quizBox);
+    st.appendChild(layer); st.appendChild(quizBox);
+    place();
     return true;
+  }
+  /* The timer and the raised hands have a line of their own: above the faces, or above the page while the board is open. They never cover either. */
+  function place(){
+    var st=gstage(); if(!strip||!st)return;
+    var ref=(st.classList.contains('wb-full')&&st.querySelector('.wb-area'))||$('grpVideosGrid');
+    if(ref&&strip.nextSibling!==ref)ref.parentNode.insertBefore(strip,ref);
+    strip.classList.toggle('on',timerBox.classList.contains('on')||handsPanel.classList.contains('on'));
   }
 
   /* ---------------- transport ---------------- */
@@ -116,30 +133,33 @@
   function renderHands(){
     if(!build())return;
     var ids=Object.keys(rt.hands);
+    document.querySelectorAll('.grp-tile.hand-up').forEach(function(t){t.classList.remove('hand-up')});
+    ids.forEach(function(id){ var t=$('grp-tile-'+id.replace(/[^a-zA-Z0-9_-]/g,'_')); if(t)t.classList.add('hand-up'); });
     handsPanel.innerHTML='';
-    if(!ids.length){ handsPanel.classList.remove('on'); return; }
-    ids.forEach(function(id){
+    handsPanel.classList.toggle('on',!!ids.length);
+    if(ids.length){
       var r=document.createElement('div'); r.className='rt-hand-row';
-      r.innerHTML='<span class="rt-i">✋</span>'+esc(rt.hands[id]);
-      handsPanel.appendChild(r);
-    });
-    var lb=document.createElement('button'); lb.type='button'; lb.className='rt-lower';
-    lb.textContent='إنزال كل الأيدي'; lb.onclick=lowerAll;
-    handsPanel.appendChild(lb);
-    handsPanel.classList.add('on');
+      r.innerHTML='<span class="rt-i">✋</span><span class="nm" dir="auto">'+esc(ids.map(function(id){return rt.hands[id]}).join('، '))+'</span>';
+      var lb=document.createElement('button'); lb.type='button'; lb.className='rt-lower';
+      lb.textContent='إنزال كل الأيدي'; lb.onclick=lowerAll;
+      handsPanel.appendChild(r); handsPanel.appendChild(lb);
+    }
+    place();
   }
 
   /* ---------------- shared timer ---------------- */
   function startTimer(secs){
     if(secs<=0)return;
     var end=Date.now()+secs*1000;
-    applyTimer(end); send({rt_t:'timer',end:end});
+    applyTimer(end); rt.timerMine=true; sendTimer();
   }
+  /* The time that is left goes with it: a phone whose clock is wrong still counts down with everyone */
+  function sendTimer(pid){ var o={rt_t:'timer',end:rt.timerEnd,left:rt.timerEnd-Date.now()}; if(pid)o.to=pid; send(o); }
   function applyTimer(end){
-    rt.timerEnd=end;
+    rt.timerEnd=end; rt.timerMine=false;
     if(!build())return;
     timerBox.classList.remove('over');
-    timerBox.classList.add('on');
+    timerBox.classList.add('on'); place();
     tickTimer();
     if(rt.timerIv)clearInterval(rt.timerIv);
     rt.timerIv=setInterval(tickTimer,250);
@@ -164,9 +184,9 @@
   }
   function stopTimerLocalAndSend(){ hideTimer(); send({rt_t:'timer_stop'}); }
   function hideTimer(){
-    rt.timerEnd=0;
+    rt.timerEnd=0; rt.timerMine=false;
     if(rt.timerIv){clearInterval(rt.timerIv);rt.timerIv=0;}
-    if(timerBox){timerBox.classList.remove('on');timerBox.classList.remove('over');timerBox.innerHTML='';}
+    if(timerBox){timerBox.classList.remove('on');timerBox.classList.remove('over');timerBox.innerHTML='';place();}
   }
 
   /* ---------------- quiz ---------------- */
@@ -311,10 +331,10 @@
       case 'emoji': floatEmoji(d.e||'👍', d.name||''); break;
       case 'hand': if(d.up)rt.hands[d.from]=d.name||'مشارك'; else delete rt.hands[d.from]; renderHands(); break;
       case 'lower': rt.hands={}; renderHands(); break;
-      case 'timer': if(typeof d.end==='number')applyTimer(d.end); break;
+      case 'timer': if(typeof d.left==='number')applyTimer(Date.now()+d.left); else if(typeof d.end==='number')applyTimer(d.end); break;
       case 'timer_stop': hideTimer(); break;
       case 'quiz':
-        if(!rt.quiz||rt.quiz.qid!==d.qid){ rt.quiz={qid:d.qid,q:d.q,opts:d.opts||[],correct:-1,owner:false,mine:-1,answers:{},ended:false,result:null}; renderQuiz(); }
+        if(!rt.quiz||rt.quiz.qid!==d.qid){ rt.quiz={qid:d.qid,by:d.from,q:d.q,opts:d.opts||[],correct:-1,owner:false,mine:-1,answers:{},ended:false,result:null}; renderQuiz(); }
         break;
       case 'quiz_ans':
         if(rt.quiz&&rt.quiz.owner&&rt.quiz.qid===d.qid&&!rt.quiz.ended&&!rt.quiz.answers[d.from]){ rt.quiz.answers[d.from]={name:d.name||'مشارك',opt:d.opt,order:++ansOrder}; renderQuiz(); }
@@ -328,9 +348,21 @@
     }
   }
 
+  /* Someone joined late: whoever raised a hand, started the timer or asked the question tells them (only them) */
+  function welcome(pid){
+    if(rt.hands[self()])send({to:pid,rt_t:'hand',up:true});
+    if(rt.timerMine&&rt.timerEnd>Date.now())sendTimer(pid);
+    var Q=rt.quiz; if(Q&&Q.owner&&!Q.ended)send({to:pid,rt_t:'quiz',qid:Q.qid,q:Q.q,opts:Q.opts});
+  }
+  /* Someone left: their raised hand goes down, and a question of theirs that nobody can finish any more does not stay over the call */
+  function drop(pid){
+    if(rt.hands[pid]){ delete rt.hands[pid]; renderHands(); }
+    if(rt.quiz&&rt.quiz.by===pid&&!rt.quiz.ended)quizClear();
+  }
+
   function reset(){
     rt.hands={}; hideTimer(); closeMenu(); quizClear();
-    if(handsPanel){handsPanel.innerHTML='';handsPanel.classList.remove('on');}
+    if(handsPanel){handsPanel.innerHTML='';handsPanel.classList.remove('on');place();}
     if(layer)layer.innerHTML='';
     try{ var b=$('grpHandBtn'); if(b)b.classList.remove('is-on'); }catch(e){}
   }
@@ -342,4 +374,7 @@
   window.rtQuizMenu=quizCompose;
   window.roomToolsOnSignal=onSignal;
   window.roomToolsReset=reset;
+  window.roomToolsWelcome=welcome;
+  window.roomToolsDrop=drop;
+  window.roomToolsPlace=place;
 })();

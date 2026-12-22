@@ -106,7 +106,7 @@ function showChatPane(){
 }
 function resetChatHeaderToNormal(){
   activeIsAssistant=false;
-  $('grpCallStage').classList.add('hidden');
+  showGrpStage(false);
   $('grpJoinCallBtn').classList.add('hidden');
   $('grpLeaveCallBtn').classList.add('hidden');
   $('grpEndAdminBtn').classList.add('hidden');
@@ -179,7 +179,8 @@ function openGroup(id){
   $('grpJoinCallBtn').classList.toggle('hidden',alreadyInThisCall);
   $('grpLeaveCallBtn').classList.toggle('hidden',!alreadyInThisCall);
   if(alreadyInThisCall)roomMinimizedToPip=false;
-  $('grpCallStage').classList.toggle('hidden',!alreadyInThisCall);
+  showGrpStage(alreadyInThisCall);
+  if(alreadyInThisCall)renderLocalRoomTile();
   $('grpEndAdminBtn').classList.toggle('hidden',!(isCallRoom&&isMyGroup));
   updateMiniCallBar();
   if(isGuestMode){$('grpAddBtn').classList.add('hidden');$('grpLinkBtn').classList.add('hidden')}
