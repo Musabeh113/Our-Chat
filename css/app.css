@@ -489,8 +489,10 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .me .vp-bars.fg i{color:var(--bub-me-ink)}
 .vp-bars.fg{clip-path:inset(0 0 0 100%)}
 .vp-time{font-size:calc(12px*var(--fs));color:var(--sub)}
-.vp-rate{flex:0 0 auto;min-width:42px;height:26px;padding:0 9px;border-radius:13px;border:0;background:var(--accent-soft);color:var(--accent);font-size:calc(12px*var(--fs));font-weight:700;cursor:pointer}
-.me .vp-rate{background:rgba(255,255,255,.22);color:#fff}
+/* the bubble's own ink, so it is easy to read in every theme; a ring says the voice is faster than normal */
+.vp-rate{position:relative;flex:0 0 auto;min-width:46px;height:32px;padding:0 8px;border-radius:16px;border:0;background:color-mix(in srgb,currentColor 11%,transparent);color:inherit;font-size:calc(13px*var(--fs));font-weight:700;font-variant-numeric:tabular-nums}
+.vp-rate.fast{box-shadow:inset 0 0 0 1.5px currentColor}
+.vp-rate::after{content:'';position:absolute;inset:-9px -6px}   /* a finger hits it more easily */
 .me .vp-time{color:var(--bub-me-sub)}
 
 /* Composer */
