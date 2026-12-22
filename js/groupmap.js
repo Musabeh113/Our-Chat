@@ -16,7 +16,7 @@
   var LEAFLET_JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
   var SHARE_MS=90000;            // re-broadcast heartbeat
   var STALE_MS=180000;           // drop a marker after this with no update
-  var gm={ open:false, sharing:false, watchId:0, hb:0, me:{lat:0,lng:0,has:false}, peers:{}, map:null, layer:{}, L:null, loading:false };
+  var gm={ open:false, sharing:false, watchId:0, hb:0, me:{lat:0,lng:0,has:false}, peers:{}, map:null, layer:{}, L:null, loading:false, full:false };
   var box=null, mapEl=null, listEl=null, shareBtn=null;
 
   function gstage(){ return $('grpCallStage')||null; }
@@ -38,6 +38,13 @@
       '.gm-list{max-height:34%;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,.1)}',
       '.gm-row{display:flex;align-items:center;gap:8px;font-size:calc(13.5px*var(--fs))}',
       '.gm-row .gm-dot{width:10px;height:10px;border-radius:50%;background:#0a84ff;flex:none}',
+      '.gm-fs{background:rgba(255,255,255,.12);border:0;color:#fff;width:32px;height:32px;border-radius:9px;font-size:16px;cursor:pointer}',
+      '.gm-box.full{position:fixed;inset:0;z-index:9999}',
+      '.gm-av{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;background:#333;border:2px solid #0a84ff}',
+      '.gm-av.me{border-color:#34c759}',
+      '.gm-divicon{background:none;border:0}',
+      '.gm-pin{width:40px;height:40px;border-radius:50%;object-fit:cover;border:3px solid #0a84ff;box-shadow:0 1px 4px rgba(0,0,0,.55);background:#333}',
+      '.gm-pin.me{border-color:#34c759}',
       '.gm-row a{margin-inline-start:auto;color:#5aa9ff;text-decoration:none;font-weight:600}',
       '.gm-bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.1)}',
       '.gm-share{flex:1;background:#34c759;border:0;color:#fff;font-weight:700;font-size:calc(14px*var(--fs));padding:11px;border-radius:12px;cursor:pointer}',
@@ -55,6 +62,7 @@
     box=document.createElement('div'); box.className='gm-box';
     var top=document.createElement('div'); top.className='gm-top';
     var ttl=document.createElement('span'); ttl.textContent='خريطة المجتمعين'; top.appendChild(ttl);
+    var fs=document.createElement('button'); fs.type='button'; fs.className='gm-fs'; fs.innerHTML='⛶'; fs.title='ملء الشاشة'; fs.setAttribute('aria-label','ملء الشاشة'); fs.onclick=toggleFull; top.appendChild(fs);
     var x=document.createElement('button'); x.type='button'; x.className='gm-close'; x.innerHTML='&times;'; x.onclick=close; top.appendChild(x);
     mapEl=document.createElement('div'); mapEl.className='gm-map';
     listEl=document.createElement('div'); listEl.className='gm-list';
@@ -86,6 +94,7 @@
 
   /* ---------- open / close ---------- */
   function toggle(){ if(gm.open)close(); else open(); }
+  function toggleFull(){ gm.full=!gm.full; if(box)box.classList.toggle('full',gm.full); if(gm.map){ setTimeout(function(){ try{gm.map.invalidateSize()}catch(e){} render(); },60); } }
   function open(){
     if(!build())return;
     gm.open=true; box.classList.add('on');
@@ -95,7 +104,7 @@
     try{ var b=$('grpMapBtn'); if(b)b.classList.add('is-on'); }catch(e){}
   }
   function close(){
-    gm.open=false; if(box)box.classList.remove('on');
+    gm.open=false; if(box){box.classList.remove('on');box.classList.remove('full');} gm.full=false;
     try{ var b=$('grpMapBtn'); if(b)b.classList.remove('is-on'); }catch(e){}
   }
 
@@ -109,10 +118,14 @@
     }catch(e){ gm.map=null; }
   }
 
+  function myAvatar(){ try{ var u=(window.avatarsByCode&&me&&avatarsByCode[me.code])||(me&&me.avatar_url)||''; return (typeof safeUrl==='function')?safeUrl(u):u; }catch(e){ return ''; } }
+  function letterFallback(p){ return (typeof letterAvatar==='function')?letterAvatar(p.name||'؟',p.id,false):''; }
+  function markerSrc(p){ var av=(p.av&&typeof safeUrl==='function')?safeUrl(p.av):(p.av||''); return av||letterFallback(p); }
+  function avatarIcon(L,p){ var src=markerSrc(p); return L.divIcon({className:'gm-divicon',html:'<img class="gm-pin'+(p.me?' me':'')+'" src="'+src+'" alt="">',iconSize:[44,44],iconAnchor:[22,22],popupAnchor:[0,-22]}); }
   function allPoints(){
     var pts=[]; var now=Date.now();
-    if(gm.me.has)pts.push({id:self(),name:selfName(),lat:gm.me.lat,lng:gm.me.lng,me:true});
-    Object.keys(gm.peers).forEach(function(k){ var p=gm.peers[k]; if(now-p.ts<STALE_MS)pts.push({id:k,name:p.name,lat:p.lat,lng:p.lng}); });
+    if(gm.me.has)pts.push({id:self(),name:selfName(),lat:gm.me.lat,lng:gm.me.lng,me:true,av:myAvatar()});
+    Object.keys(gm.peers).forEach(function(k){ var p=gm.peers[k]; if(now-p.ts<STALE_MS)pts.push({id:k,name:p.name,lat:p.lat,lng:p.lng,av:p.av||''}); });
     return pts;
   }
   function render(){
@@ -123,17 +136,17 @@
     if(!pts.length){ var e=document.createElement('div'); e.className='gm-empty'; e.textContent='لا أحد يشارك موقعه الآن'; listEl.appendChild(e); }
     else pts.forEach(function(p){
       var row=document.createElement('div'); row.className='gm-row';
-      var dot=document.createElement('span'); dot.className='gm-dot'; if(p.me)dot.style.background='#34c759';
+      var av=document.createElement('img'); av.className='gm-av'+(p.me?' me':''); av.alt=''; av.src=markerSrc(p); av.onerror=(function(pp){return function(){this.onerror=null;this.src=letterFallback(pp);};})(p);
       var nm=document.createElement('span'); nm.textContent=p.me?(selfName()+' (أنت)'):p.name;
       var a=document.createElement('a'); a.href='https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lng+'#map=16/'+p.lat+'/'+p.lng; a.target='_blank'; a.rel='noopener'; a.textContent='فتح';
-      row.appendChild(dot); row.appendChild(nm); row.appendChild(a); listEl.appendChild(row);
+      row.appendChild(av); row.appendChild(nm); row.appendChild(a); listEl.appendChild(row);
     });
     // map markers
     if(gm.map&&gm.L){
       var L=gm.L, seen={};
       pts.forEach(function(p){ seen[p.id]=1;
         if(gm.layer[p.id]){ gm.layer[p.id].setLatLng([p.lat,p.lng]); }
-        else { gm.layer[p.id]=L.marker([p.lat,p.lng]).addTo(gm.map).bindPopup(esc(p.me?selfName()+' (أنت)':p.name)); }
+        else { gm.layer[p.id]=L.marker([p.lat,p.lng],{icon:avatarIcon(L,p)}).addTo(gm.map).bindPopup(esc(p.me?selfName()+' (أنت)':p.name)); }
       });
       Object.keys(gm.layer).forEach(function(id){ if(!seen[id]){ try{gm.map.removeLayer(gm.layer[id])}catch(e){} delete gm.layer[id]; } });
       if(pts.length){
@@ -159,7 +172,7 @@
     if(gm.hb)clearInterval(gm.hb);
     gm.hb=setInterval(function(){ if(gm.sharing&&gm.me.has)broadcastPos(); },SHARE_MS);
   }
-  function broadcastPos(){ if(gm.me.has)send({gm_t:'pos',lat:gm.me.lat,lng:gm.me.lng}); }
+  function broadcastPos(){ if(gm.me.has)send({gm_t:'pos',lat:gm.me.lat,lng:gm.me.lng,av:myAvatar()}); }
   function stopShare(){
     gm.sharing=false; syncShareBtn();
     if(gm.watchId){try{navigator.geolocation.clearWatch(gm.watchId)}catch(e){} gm.watchId=0;}
@@ -173,7 +186,7 @@
   /* ---------- incoming ---------- */
   function onSignal(d){
     if(!d||d.from===self())return;
-    if(d.gm_t==='pos'&&typeof d.lat==='number'&&typeof d.lng==='number'){ gm.peers[d.from]={name:d.name||'مشارك',lat:d.lat,lng:d.lng,ts:Date.now()}; if(gm.open)render(); }
+    if(d.gm_t==='pos'&&typeof d.lat==='number'&&typeof d.lng==='number'){ gm.peers[d.from]={name:d.name||'مشارك',lat:d.lat,lng:d.lng,av:(typeof d.av==='string'?d.av:''),ts:Date.now()}; if(gm.open)render(); }
     else if(d.gm_t==='stop'){ delete gm.peers[d.from]; if(gm.map&&gm.layer[d.from]){try{gm.map.removeLayer(gm.layer[d.from])}catch(e){} delete gm.layer[d.from];} if(gm.open)render(); }
   }
 
