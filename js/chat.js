@@ -665,7 +665,7 @@ function voicePlayerHTML(x,src){
   return '<div class="vplayer" data-src="'+esc(enc?(src||''):x.attachment_url)+'"'+(enc?' data-e2m="'+esc(x.id)+'"':'')+' data-dur="'+(dur||'')+'">'
     +'<button type="button" class="vp-btn" onclick="vpToggle(this)" aria-label="تشغيل الرسالة الصوتية">'+ic('play')+'</button>'
     +'<div class="vp-body"><div class="vp-wave" onclick="vpSeek(event,this)"><div class="vp-bars">'+bars+'</div><div class="vp-bars fg">'+bars+'</div></div>'
-    +'<div class="vp-time">'+(dur?arDigits(fmtDur(dur)):'رسالة صوتية')+'</div></div></div>';
+    +'<div class="vp-time">'+(dur?arDigits(fmtDur(dur)):'رسالة صوتية')+'</div></div>'+'<button type="button" class="vp-rate" onclick="vpCycleRate(this)" aria-label="سرعة التشغيل">'+vpRateLabel()+'</button></div>';
 }
 function vpRender(pl,frac,playing,elapsed){
   if(!pl)return;
@@ -682,6 +682,14 @@ function vpStop(){
   vpAudio=null;vpCur=null;
 }
 var vpWant=0;
+var vpRate=1, VP_RATES=[1,1.5,2];
+function vpRateLabel(){ return vpRate+'\u00d7'; }
+function vpCycleRate(btn){
+  var i=VP_RATES.indexOf(vpRate); vpRate=VP_RATES[(i+1)%VP_RATES.length];
+  try{ if(vpAudio)vpAudio.playbackRate=vpRate; }catch(e){}
+  var lbl=vpRateLabel();
+  try{ var all=document.querySelectorAll('.vp-rate'); for(var k=0;k<all.length;k++)all[k].textContent=lbl; }catch(e){}
+}
 function vpToggle(btn){
   var pl=btn.closest('.vplayer');if(!pl)return;
   if(!pl.dataset.src&&pl.dataset.e2m){
@@ -699,6 +707,7 @@ function vpToggle(btn){
   if(vpCur===pl&&vpAudio){if(vpAudio.paused)vpAudio.play().catch(function(){vpFail(pl)});else vpAudio.pause();return}
   vpStop();
   var a=new Audio();vpAudio=a;vpCur=pl;a.preload='auto';a.src=pl.dataset.src;
+  try{a.playbackRate=vpRate;}catch(e){}
   var durOf=function(){return (isFinite(a.duration)&&a.duration>0)?a.duration:(+pl.dataset.dur||0)};
   a.addEventListener('loadedmetadata',function(){if(isFinite(a.duration)&&a.duration>0&&!pl.dataset.dur)pl.dataset.dur=Math.round(a.duration)});
   a.addEventListener('timeupdate',function(){if(vpAudio!==a)return;var d=durOf();vpRender(pl,d?a.currentTime/d:0,!a.paused,a.currentTime)});

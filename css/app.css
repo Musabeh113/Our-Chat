@@ -489,6 +489,8 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .me .vp-bars.fg i{color:var(--bub-me-ink)}
 .vp-bars.fg{clip-path:inset(0 0 0 100%)}
 .vp-time{font-size:calc(12px*var(--fs));color:var(--sub)}
+.vp-rate{flex:0 0 auto;min-width:42px;height:26px;padding:0 9px;border-radius:13px;border:0;background:var(--accent-soft);color:var(--accent);font-size:calc(12px*var(--fs));font-weight:700;cursor:pointer}
+.me .vp-rate{background:rgba(255,255,255,.22);color:#fff}
 .me .vp-time{color:var(--bub-me-sub)}
 
 /* Composer */
