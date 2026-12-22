@@ -120,19 +120,26 @@ function openGrpMembersModal(gid){
       +'<button type="button" class="m-btn success sm" onclick="addFriendToGroupAndRing('+jsq(g.id)+','+jsq(c)+',this)">'+ic('plus','svg-ic-sm')+'<span>أضف</span></button></div>';
   }).join('');
   var canKickMembers=!!(me&&g.owner===me.user&&!isGuestMode);
-  $('gm-current-members').innerHTML=(g.members||[]).map(function(mu){
+  /* Opened from inside this group's call: the members come first, those who are missing on top, each with a bell */
+  var inThisCall=!!(inRoomCall&&sameId(activeCallRoomId,g.id)),here=inThisCall?roomUsersHere():{};
+  if(inThisCall)here[me.user]=true;
+  $('grpMembersModal').classList.toggle('in-call',inThisCall);
+  var missing=(g.members||[]).filter(function(mu){return !here[mu]&&!isGuestName(mu)&&codeByUser[mu]});
+  $('gm-ring-all').classList.toggle('hidden',!inThisCall||missing.length<2);
+  $('gm-current-members').innerHTML=(inThisCall?(g.members||[]).slice().sort(function(a,b){return (here[a]?1:0)-(here[b]?1:0)}):(g.members||[])).map(function(mu){
     var isSelf=!!(me&&mu===me.user);
     var isGrpOwner=(mu===g.owner);
     var badge=isGuestName(mu)?' <span class="temp-badge">أضف</span>':(isGrpOwner?' <span class="temp-badge" style="background:var(--accent-soft);color:var(--accent)">المنشئ</span>':'');
     var nm=isSelf?'أنت':(namesByUser[mu]||mu);
     var acts='';
-    if(!isSelf&&!isGuestName(mu)){
+    if(here[mu])badge+=' <span class="temp-badge here">في المكالمة</span>';
+    else if(!isSelf&&!isGuestName(mu)){
       var mCode=codeByUser[mu]||'';
       if(mCode){
         acts+='<button type="button" class="m-btn success sm" onclick="ringMemberInGroup('+jsq(g.id)+','+jsq(mCode)+',this)">'+ic('bell','svg-ic-sm')+'<span>رنّ</span></button>';
       }
     }
-    if(canKickMembers&&!isSelf){
+    if(canKickMembers&&!isSelf&&(!inThisCall||here[mu])){
       acts+='<button type="button" class="m-btn danger-soft sm" onclick="kickMemberFromGroup('+jsq(g.id)+','+jsq(mu)+',this)">'+ic('trash','svg-ic-sm')+'<span>طرد</span></button>';
     }
     var curCode=isSelf?(me?me.code:''):(codeByUser[mu]||'');
