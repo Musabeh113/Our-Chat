@@ -174,10 +174,22 @@ function toggleCallChatArea(){
   $('chatbar').classList.remove('hidden');
   $('grpCallStage').classList.remove('full-stage');
   $('grpCallStage').classList.toggle('hidden',roomMinimizedToPip);
-  var sp=$('grpToggleChatBtn').querySelector('span');
-  if(sp)sp.textContent='فتح الدردشة';
+  closeGrpTools();
   updateMiniCallBar();
 }
+/* The classroom tools of a group call (raise hand, react, timer, quiz, map) in one small sheet, each with its name */
+function toggleGrpTools(){
+  var t=$('grpTools');if(!t)return;
+  if(t.classList.contains('hidden')){t.classList.remove('hidden');setTimeout(function(){document.addEventListener('pointerdown',grpToolsOutside,true)},0)}
+  else closeGrpTools();
+  var b=$('grpToolsBtn');if(b)b.setAttribute('aria-expanded',t.classList.contains('hidden')?'false':'true');
+}
+function closeGrpTools(){
+  var t=$('grpTools');if(t)t.classList.add('hidden');
+  var b=$('grpToolsBtn');if(b)b.setAttribute('aria-expanded','false');
+  document.removeEventListener('pointerdown',grpToolsOutside,true);
+}
+function grpToolsOutside(e){if(!(e.target&&e.target.closest&&e.target.closest('#grpTools,#grpToolsBtn,.wb-c')))closeGrpTools()}
 // onTap (optional): fired when the element is tapped without dragging and not on a button —
 // used to let a tap on the mini call window bring the call back full-size.
 function makeElementDraggable(el,onTap){
@@ -444,25 +456,26 @@ function stopRoomVoiceMeter(){
   if(meterEl){meterEl.classList.remove('active');meterEl.querySelectorAll('span').forEach(function(s){s.style.height='5px'})}
 }
 function updateRoomCallButtons(){
-  var mBtn=$('grpMicBtn'),cBtn=$('grpCamBtn'),tBtn=$('grpToggleChatBtn');
+  var mBtn=$('grpMicBtn'),cBtn=$('grpCamBtn');
   if(mBtn){
     mBtn.classList.toggle('is-on',!roomMicMuted);mBtn.classList.toggle('is-off',roomMicMuted);
-    mBtn.innerHTML=(roomMicMuted?ic('micOff','svg-ic-sm'):ic('mic','svg-ic-sm'))+'<span>'+(roomMicMuted?'المايك مغلق':'المايك يعمل')+'</span>';
+    mBtn.innerHTML=(roomMicMuted?ic('micOff','svg-ic-sm'):ic('mic','svg-ic-sm'))+'<span>'+(roomMicMuted?'المايك مغلق':'المايك')+'</span>';
     mBtn.setAttribute('aria-pressed',roomMicMuted?'true':'false');
+    mBtn.setAttribute('aria-label',roomMicMuted?'شغّل المايك':'كتم المايك');
   }
   if(cBtn){
     cBtn.classList.toggle('is-on',roomCamOn);cBtn.classList.toggle('is-off',!roomCamOn);
-    cBtn.innerHTML=(roomCamOn?ic('video','svg-ic-sm'):ic('videoOff','svg-ic-sm'))+'<span>'+(roomCamOn?'الكاميرا تعمل':'الكاميرا مغلقة')+'</span>';
+    cBtn.innerHTML=(roomCamOn?ic('video','svg-ic-sm'):ic('videoOff','svg-ic-sm'))+'<span>'+(roomCamOn?'الكاميرا':'الكاميرا مغلقة')+'</span>';
+    cBtn.setAttribute('aria-pressed',roomCamOn?'false':'true');
+    cBtn.setAttribute('aria-label',roomCamOn?'أغلق الكاميرا':'شغّل الكاميرا');
   }
-  if(tBtn){
-    var sp=tBtn.querySelector('span');
-    if(sp)sp.textContent='فتح الدردشة';
-  }
+  if(typeof wbSync==='function')wbSync();
 }
 function leaveRoomCall(keepStageHidden){
   try{ if(typeof wbClose==='function')wbClose(true); }catch(e){}
   try{ if(typeof roomToolsReset==='function')roomToolsReset(); }catch(e){}
   try{ if(typeof groupMapReset==='function')groupMapReset(); }catch(e){}
+  closeGrpTools();
   var wasIn=inRoomCall;
   if(window._guestEndChk){clearTimeout(window._guestEndChk);window._guestEndChk=null}
   stopRoomVoiceMeter();
@@ -744,10 +757,20 @@ async function startCall(withVideo){
 }
 function setupLocalVideoPreview(){
   var lv=$('localVideo');
-  makeElementDraggable(lv);
-  if(screenSharing&&screenTrack){lv.srcObject=new MediaStream([screenTrack]);lv.classList.add('on','screen');return}
+  makeElementDraggable($('localPip'));
+  if(screenSharing&&screenTrack){lv.srcObject=new MediaStream([screenTrack]);lv.classList.add('on','screen');syncLocalPip();return}
   if(localStream&&localStream.getVideoTracks().length>0&&!camOff){lv.srcObject=localStream;lv.classList.add('on')}
   else{lv.srcObject=null;lv.classList.remove('on')}
+  syncLocalPip();
+}
+/* The small window that holds my picture follows it: on or off, wide while I share my screen,
+   not mirrored with the back camera (so writing can be read), and with the flip button on phones. */
+function syncLocalPip(){
+  var lv=$('localVideo'),pip=$('localPip');if(!lv||!pip)return;
+  pip.classList.toggle('on',lv.classList.contains('on'));
+  pip.classList.toggle('screen',lv.classList.contains('screen'));
+  pip.classList.toggle('back-cam',currentFacingMode==='environment');
+  var f=$('flipCamBtn');if(f)f.classList.toggle('hidden',screenSharing||!isTouch());
 }
 function makePc(){
   var p=new RTCPeerConnection({iceServers:ICE_SERVERS});
@@ -764,7 +787,7 @@ function makePc(){
     if(st==='connected'||st==='completed'){
       if(!callConnected&&inCall){
         callConnected=true;callAccepted=true;callStartTs=Date.now();
-        if(canShareScreen())renderActiveCallControls();
+        renderActiveCallControls(); /* the whiteboard (and screen sharing on a computer) can be used from now on */
         clearTimeout(callNoAnswerTimer);
         stopRingtone();
         $('callOverlay').classList.remove('ringing');
@@ -849,6 +872,7 @@ async function handleSig(data){
     if(typeof wbOnRemote==='function')wbOnRemote(data);
   }else if(data.type==='cam_state'){
     var rv=$('remoteVideo');if(rv){if(rv.srcObject)rv.classList.toggle('on',!!data.camOn);rv.classList.toggle('screen',!!data.screen)}
+    if(typeof wbSync==='function')wbSync();
   }else if(data.type==='hangup'){
     if(activeCallPeerCode&&data.fromCode&&data.fromCode!==activeCallPeerCode)return;
     if(inCall&&!callIsOutgoing&&!callAccepted){
@@ -997,7 +1021,7 @@ async function toggleScreenShare(){
   screenTrack=st;screenSharing=true;
   var sat=ds.getAudioTracks()[0]; if(sat&&pc)mixInScreenAudio(sat);
   st.onended=function(){if(screenSharing&&screenTrack===st)stopScreenShare()};
-  var lv=$('localVideo');lv.srcObject=new MediaStream([st]);lv.classList.add('on','screen');
+  var lv=$('localVideo');lv.srcObject=new MediaStream([st]);lv.classList.add('on','screen');syncLocalPip();
   sendSigTo(activeCallPeerCode,{type:'cam_state',camOn:true,screen:true});
   renderActiveCallControls();
   toast(screenAudioTrack?'صديقك يرى شاشتك ويسمع صوتها الآن.':'صديقك يرى شاشتك الآن.','ok');
@@ -1016,18 +1040,22 @@ async function stopScreenShare(silent){
   if(activeCallPeerCode)sendSigTo(activeCallPeerCode,{type:'cam_state',camOn:camLive,screen:false});
   renderActiveCallControls();
 }
-function ctrlBtnHTML(cls,onclick,icon,label){
-  return '<div class="ctrl-wrap"><button type="button" class="ctrl-btn '+cls+'" onclick="'+onclick+'" aria-label="'+label+'">'+icon+'</button><span class="ctrl-lbl">'+label+'</span></div>';
+function ctrlBtnHTML(cls,onclick,icon,label,says,disabled){
+  return '<div class="ctrl-wrap"><button type="button" class="ctrl-btn '+cls+'" onclick="'+onclick+'" aria-label="'+(says||label)+'"'+(disabled?' disabled':'')+'>'+icon+'</button><span class="ctrl-lbl">'+label+'</span></div>';
 }
+/* One row that never moves: mic, camera, whiteboard, chat, end. The words under a button say how it is now;
+   what a tap does is in its spoken label. Flipping the camera sits on my own picture. */
 function renderActiveCallControls(){
-  var html=ctrlBtnHTML(micMuted?'off':'','toggleMic()',micMuted?SVG_MIC_OFF:SVG_MIC,micMuted?'المايك مغلق':'كتم المايك');
-  html+=ctrlBtnHTML(camOff?'off':'','toggleCam()',camOff?SVG_CAM_OFF:SVG_CAM,camOff?'شغّل الكاميرا':'الكاميرا');
-  if(isVideoCall&&!camOff&&!screenSharing)html+=ctrlBtnHTML('','switchCallCamera()',ic('flip'),'اقلب');
-  if(canShareScreen()&&callConnected)html+=ctrlBtnHTML(screenSharing?'on':'','toggleScreenShare()',ic('screen'),screenSharing?'أوقف المشاركة':'شارك الشاشة');
-  if(callConnected)html+=ctrlBtnHTML(typeof wbIsActive==='function'&&wbIsActive()?'on':'','wbToggle()',ic('edit'),'السبورة');
-  html+=ctrlBtnHTML('','minimizeOneToOneCall()',ic('chat'),'فتح الدردشة');
-  html+=ctrlBtnHTML('hang','endCall()',SVG_HANGUP,'إنهاء');
-  $('callActs').innerHTML=html;
+  var board=typeof wbIsActive==='function';
+  var html=ctrlBtnHTML(micMuted?'off':'','toggleMic()',micMuted?SVG_MIC_OFF:SVG_MIC,micMuted?'المايك مغلق':'المايك',micMuted?'شغّل المايك':'كتم المايك');
+  html+=ctrlBtnHTML(camOff&&isVideoCall?'off':'','toggleCam()',camOff?SVG_CAM_OFF:SVG_CAM,camOff?'الكاميرا مغلقة':'الكاميرا',camOff?'شغّل الكاميرا':'أغلق الكاميرا');
+  if(canShareScreen())html+=ctrlBtnHTML(screenSharing?'on':'','toggleScreenShare()',ic('screen'),screenSharing?'أوقف المشاركة':'شارك الشاشة','',!callConnected);
+  if(board)html+=ctrlBtnHTML((wbIsActive()?'on':'')+(wbHasNews()?' news':''),'wbToggle()',ic('board'),'السبورة','',!callConnected);
+  html+=ctrlBtnHTML('','minimizeOneToOneCall()',ic('chat'),'الدردشة','فتح الدردشة');
+  html+=ctrlBtnHTML('hang','endCall()',SVG_HANGUP,'إنهاء','إنهاء المكالمة');
+  var row=$('callActs');row.classList.add('in-call');row.innerHTML=html;
+  syncLocalPip();
+  if(board)wbSync();
   updateMiniCallBar();
 }
 function rejectCall(){
@@ -1057,7 +1085,7 @@ function endCall(silent){
   if(pc){try{pc.close()}catch(e){}pc=null}
   $('remoteAudio').srcObject=null;
   var rv=$('remoteVideo');rv.srcObject=null;rv.classList.remove('on','screen');
-  var lv=$('localVideo');lv.srcObject=null;lv.classList.remove('on','screen');
+  var lv=$('localVideo');lv.srcObject=null;lv.classList.remove('on','screen');currentFacingMode='user';syncLocalPip();
   callMinimizedToPip=false;updateMiniCallBar();
   var ov=$('callOverlay');ov.classList.remove('on','ringing','minimized');
   if(wasConnected){toast('انتهت المكالمة ('+arDigits(fmtDur(dur))+')','ok',{icon:'phone'});if(soundOn())tone(392,0,0.18,0.06)}
@@ -1074,6 +1102,7 @@ function showCallUI(status,incoming,peerCode){
     var h=ctrlBtnHTML('accept','acceptCall('+(isVideoCall?'true':'false')+')',isVideoCall?SVG_CAM:SVG_PHONE,'رد');
     if(isVideoCall)h+=ctrlBtnHTML('','acceptCall(false)',SVG_MIC,'رد بالصوت');
     h+=ctrlBtnHTML('hang','rejectCall()',SVG_HANGUP,'رفض');
+    $('callActs').classList.remove('in-call');
     $('callActs').innerHTML=h;
   }else renderActiveCallControls();
   callMinimizedToPip=false;

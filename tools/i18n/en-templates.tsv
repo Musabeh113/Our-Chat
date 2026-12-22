@@ -259,3 +259,5 @@
 امتلأت كل اللوحات! تعادل بـ {n} نقطة 🤝	All boards are full! A tie at {1} points 🤝
 امتلأت كل اللوحات! مبروك فزت بالمركز الأول ({n} نقطة) 🎉	All boards are full! Congrats, you won first place ({1} points) 🎉
 امتلأت كل اللوحات! فاز {s} ({n} نقطة)	All boards are full! {1} won ({2} points)
+ما ترسمه يظهر عند {s} مباشرة	{1} sees what you draw right away
+الرسم بيد {s} الآن	Only {1} can draw now
