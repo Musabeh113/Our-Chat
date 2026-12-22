@@ -87,6 +87,8 @@ var ICONS={
   circle:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z',
   arrowDown:'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z',
   screen:'M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.11-.9-2-2-2H4c-1.11 0-2 .89-2 2v10c0 1.1.89 2 2 2H0v2h24v-2h-4zm-7-3.53v-2.19c-2.78 0-4.61.85-6 2.72.56-2.67 2.11-5.33 6-5.87V7l4 3.73-4 3.74z',
+  board:'M20 3H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h4.35L6.9 21h2.15l1.45-4h3l1.45 4h2.15l-1.45-4H20c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12H4V5h16v10zM7.9 12.9c.9-2.5 1.9-3.6 2.7-3.4.9.2.2 2.7 1.8 3 1.3.2 2.2-1.2 4.1-3.6l-1.2-1c-1.5 1.9-2.2 2.9-2.6 2.8-.5-.1-.1-2.4-1.9-2.8-1.7-.4-3.1 1.3-4.3 4.5z',
+  grid:'M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z',
   more:'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
   reply:'M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',
   pin:'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z',
@@ -363,6 +365,7 @@ function closeLayerUI(name){
   if(name==='chat')closeChat(true);
   else if(name==='lightbox')closeLightbox(true);
   else if(name==='story'&&typeof closeStoryViewer==='function')closeStoryViewer(true);
+  else if(name==='board'&&typeof wbBack==='function')wbBack();
   else if(name.indexOf('modal:')===0)hideModal(name.slice(6),true);
 }
 function hasLayer(name){return uiLayers.indexOf(name)>=0}
@@ -524,8 +527,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-21-v99';
-var APP_BUILD_AT='2026-12-21T23:02:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-22-v100';
+var APP_BUILD_AT='2026-12-22T13:42:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){

@@ -48,7 +48,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&text=%D8%AF%D8%B1%D8%AF%D8%B4%D8%AA%D9%86%D8%A7&display=swap">
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=2026-12-21-v99">
+<link rel="stylesheet" href="./css/app.css?v=2026-12-22-v100">
 </head>
 <body>
 <script>
@@ -216,15 +216,18 @@ window.addEventListener('beforeinstallprompt',function(e){
 <!-- ================= 1:1 call screen ================= -->
 <div id="callOverlay" class="call-overlay" role="dialog" aria-modal="true" aria-labelledby="callPeerName">
   <div class="meet-call-top">
-    <div><div id="callTitle">مكالمة</div><div id="callStatus">جاري الاتصال…</div></div>
+    <div id="callPeerName"></div>
+    <div class="meet-call-sub"><span id="callTitle">مكالمة</span><span id="callStatus">جاري الاتصال…</span></div>
   </div>
   <div class="meet-stage">
     <video id="remoteVideo" autoplay playsinline muted></video>
     <div class="call-avatar-box" id="callAvatarBox">
       <div class="call-av-ring"><div id="callPeerAvWrap" class="call-av-wrap"><img id="callPeerAv" alt=""></div></div>
-      <div id="callPeerName"></div>
     </div>
-    <video id="localVideo" autoplay playsinline muted></video>
+    <div id="localPip" class="local-pip">
+      <video id="localVideo" autoplay playsinline muted></video>
+      <button type="button" id="flipCamBtn" class="lp-flip hidden" onclick="switchCallCamera()" aria-label="اقلب الكاميرا"><i data-ic="flip"></i></button>
+    </div>
   </div>
   <div class="meet-controls" id="callActs"></div>
 </div>
@@ -825,19 +828,23 @@ window.addEventListener('beforeinstallprompt',function(e){
           </div>
 
           <div id="grpCallStage" class="grp-call-stage hidden">
-            <div class="stage-top"><span id="stageCount">في المكالمة: أنت</span><span id="stageHint"></span></div>
+            <div class="stage-top"><span id="stageCount">في المكالمة: أنت</span>
+              <div class="voice-meter" id="grpVoiceMeter" title="مستوى صوتك"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            </div>
             <div id="grpVideosGrid" class="grp-videos-grid"></div>
             <div class="grp-call-bar">
-              <div class="voice-meter" id="grpVoiceMeter" title="مستوى صوتك"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
               <button type="button" class="grp-cbtn is-on" id="grpMicBtn" onclick="toggleRoomMic()"></button>
               <button type="button" class="grp-cbtn is-off" id="grpCamBtn" onclick="toggleRoomCam()"></button>
-              <button type="button" class="grp-cbtn neutral" id="grpHandBtn" title="ارفع يدك" aria-label="ارفع يدك" onclick="rtToggleHand()">✋</button>
-              <button type="button" class="grp-cbtn neutral" id="grpEmojiBtn" title="تفاعل" aria-label="تفاعل" onclick="rtEmojiMenu()">😀</button>
-              <button type="button" class="grp-cbtn neutral" id="grpTimerBtn" title="مؤقّت" aria-label="مؤقّت" onclick="rtTimerMenu()">⏱️</button>
-              <button type="button" class="grp-cbtn neutral" id="grpQuizBtn" title="اختبار" aria-label="اختبار" onclick="rtQuizMenu()">❓</button>
-              <button type="button" class="grp-cbtn neutral" id="grpMapBtn" title="خريطة" aria-label="خريطة" onclick="gmToggle()">🗺️</button>
-              <button type="button" class="grp-cbtn neutral" id="grpBoardBtn" onclick="wbToggle()"><i data-ic="edit" data-c="svg-ic-sm"></i><span>السبورة</span></button>
-              <button type="button" class="grp-cbtn neutral" id="grpToggleChatBtn" onclick="toggleCallChatArea()"><i data-ic="chat" data-c="svg-ic-sm"></i><span>إخفاء الدردشة</span></button>
+              <button type="button" class="grp-cbtn neutral" id="grpBoardBtn" onclick="wbToggle()"><i data-ic="board"></i><span>السبورة</span></button>
+              <button type="button" class="grp-cbtn neutral" id="grpToolsBtn" onclick="toggleGrpTools()" aria-haspopup="true" aria-expanded="false"><i data-ic="grid"></i><span>الأدوات</span></button>
+              <button type="button" class="grp-cbtn neutral" id="grpToggleChatBtn" onclick="toggleCallChatArea()" aria-label="فتح الدردشة"><i data-ic="chat"></i><span>الدردشة</span></button>
+            </div>
+            <div class="grp-tools hidden" id="grpTools" onclick="if(event.target.closest('button'))closeGrpTools()">
+              <button type="button" class="grp-tool" id="grpHandBtn" onclick="rtToggleHand()"><b>✋</b><span>ارفع يدك</span></button>
+              <button type="button" class="grp-tool" id="grpEmojiBtn" onclick="rtEmojiMenu()"><b>😀</b><span>تفاعل</span></button>
+              <button type="button" class="grp-tool" id="grpTimerBtn" onclick="rtTimerMenu()"><b>⏱️</b><span>مؤقّت</span></button>
+              <button type="button" class="grp-tool" id="grpQuizBtn" onclick="rtQuizMenu()"><b>❓</b><span>اختبار</span></button>
+              <button type="button" class="grp-tool" id="grpMapBtn" onclick="gmToggle()"><b>🗺️</b><span>خريطة</span></button>
             </div>
           </div>
 
@@ -957,29 +964,29 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=2026-12-21-v99"></script>
-<script src="./js/app.js?v=2026-12-21-v99"></script>
-<script src="./js/chat.js?v=2026-12-21-v99"></script>
-<script src="./js/timer.js?v=2026-12-21-v99"></script>
-<script src="./js/family.js?v=2026-12-21-v99"></script>
-<script src="./js/groups.js?v=2026-12-21-v99"></script>
-<script src="./js/calls.js?v=2026-12-21-v99"></script>
-<script src="./js/i18n.js?v=2026-12-21-v99"></script>
-<script src="./js/stories.js?v=2026-12-21-v99"></script>
-<script src="./js/backup.js?v=2026-12-21-v99"></script>
-<script src="./js/speed.js?v=2026-12-21-v99"></script>
-<script src="./js/wallpaper.js?v=2026-12-21-v99"></script>
-<script src="./js/qrart.js?v=2026-12-21-v99"></script>
-<script src="./js/prayer.js?v=2026-12-21-v99"></script>
-<script src="./js/block.js?v=2026-12-21-v99"></script>
-<script src="./js/e2e.js?v=2026-12-21-v99"></script>
-<script src="./js/security.js?v=2026-12-21-v99"></script>
-<script src="./js/poll.js?v=2026-12-21-v99"></script>
-<script src="./js/checklist.js?v=2026-12-21-v99"></script>
-<script src="./js/viewonce.js?v=2026-12-21-v99"></script>
-<script src="./js/board.js?v=2026-12-21-v99"></script>
-<script src="./js/roomtools.js?v=2026-12-21-v99"></script>
-<script src="./js/groupmap.js?v=2026-12-21-v99"></script>
+<script src="./js/core.js?v=2026-12-22-v100"></script>
+<script src="./js/app.js?v=2026-12-22-v100"></script>
+<script src="./js/chat.js?v=2026-12-22-v100"></script>
+<script src="./js/timer.js?v=2026-12-22-v100"></script>
+<script src="./js/family.js?v=2026-12-22-v100"></script>
+<script src="./js/groups.js?v=2026-12-22-v100"></script>
+<script src="./js/calls.js?v=2026-12-22-v100"></script>
+<script src="./js/i18n.js?v=2026-12-22-v100"></script>
+<script src="./js/stories.js?v=2026-12-22-v100"></script>
+<script src="./js/backup.js?v=2026-12-22-v100"></script>
+<script src="./js/speed.js?v=2026-12-22-v100"></script>
+<script src="./js/wallpaper.js?v=2026-12-22-v100"></script>
+<script src="./js/qrart.js?v=2026-12-22-v100"></script>
+<script src="./js/prayer.js?v=2026-12-22-v100"></script>
+<script src="./js/block.js?v=2026-12-22-v100"></script>
+<script src="./js/e2e.js?v=2026-12-22-v100"></script>
+<script src="./js/security.js?v=2026-12-22-v100"></script>
+<script src="./js/poll.js?v=2026-12-22-v100"></script>
+<script src="./js/checklist.js?v=2026-12-22-v100"></script>
+<script src="./js/viewonce.js?v=2026-12-22-v100"></script>
+<script src="./js/board.js?v=2026-12-22-v100"></script>
+<script src="./js/roomtools.js?v=2026-12-22-v100"></script>
+<script src="./js/groupmap.js?v=2026-12-22-v100"></script>
 <script>
 initDB();
 loadScript(['./secretary.js?v='+APP_BUILD_VER]);
