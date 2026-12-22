@@ -666,7 +666,8 @@ function voicePlayerHTML(x,src){
   return '<div class="vplayer" data-src="'+esc(enc?(src||''):x.attachment_url)+'"'+(enc?' data-e2m="'+esc(x.id)+'"':'')+' data-dur="'+(dur||'')+'">'
     +'<button type="button" class="vp-btn" onclick="vpToggle(this)" aria-label="تشغيل الرسالة الصوتية">'+ic('play')+'</button>'
     +'<div class="vp-body"><div class="vp-wave" onclick="vpSeek(event,this)"><div class="vp-bars">'+bars+'</div><div class="vp-bars fg">'+bars+'</div></div>'
-    +'<div class="vp-time">'+(dur?arDigits(fmtDur(dur)):'رسالة صوتية')+'</div></div></div>';
+    +'<div class="vp-time">'+(dur?arDigits(fmtDur(dur)):'رسالة صوتية')+'</div></div>'
+    +'<button type="button" class="vp-rate'+(vpRate>1?' fast':'')+'" onclick="vpCycleRate()" aria-label="سرعة التشغيل '+vpRateLabel()+'">'+vpRateLabel()+'</button></div>';
 }
 function vpRender(pl,frac,playing,elapsed){
   if(!pl)return;
@@ -683,6 +684,17 @@ function vpStop(){
   vpAudio=null;vpCur=null;
 }
 var vpWant=0;
+/* One speed for every voice message: normal, one and a half, double. It changes what is playing now, and the next one keeps it. */
+var vpRate=1;
+function vpRateLabel(){return arDigits(vpRate).replace('.',UI_LANG==='ar'?'٫':'.')+'×'}
+function vpSetRate(a){a.defaultPlaybackRate=a.playbackRate=vpRate}       // the default too: loading a sound puts the speed back to it
+function vpCycleRate(){
+  vpRate=vpRate===1?1.5:vpRate===1.5?2:1;
+  if(vpAudio)vpSetRate(vpAudio);
+  document.querySelectorAll('.vp-rate').forEach(function(b){
+    b.textContent=vpRateLabel();b.classList.toggle('fast',vpRate>1);b.setAttribute('aria-label','سرعة التشغيل '+vpRateLabel());
+  });
+}
 function vpToggle(btn){
   var pl=btn.closest('.vplayer');if(!pl)return;
   if(!pl.dataset.src&&pl.dataset.e2m){
@@ -700,6 +712,7 @@ function vpToggle(btn){
   if(vpCur===pl&&vpAudio){if(vpAudio.paused)vpAudio.play().catch(function(){vpFail(pl)});else vpAudio.pause();return}
   vpStop();
   var a=new Audio();vpAudio=a;vpCur=pl;a.preload='auto';a.src=pl.dataset.src;
+  vpSetRate(a);
   var durOf=function(){return (isFinite(a.duration)&&a.duration>0)?a.duration:(+pl.dataset.dur||0)};
   a.addEventListener('loadedmetadata',function(){if(isFinite(a.duration)&&a.duration>0&&!pl.dataset.dur)pl.dataset.dur=Math.round(a.duration)});
   a.addEventListener('timeupdate',function(){if(vpAudio!==a)return;var d=durOf();vpRender(pl,d?a.currentTime/d:0,!a.paused,a.currentTime)});
@@ -1485,7 +1498,7 @@ function setupLongPress(){
   var box=$('msgs'),timer=null,sx=0,sy=0,target=null;
   box.addEventListener('touchstart',function(e){
     var b=e.target.closest('.bub');
-    if(!b||e.target.closest('a,.vp-btn,.vp-wave,.cl-btn,.fail-note,.chip'))return;
+    if(!b||e.target.closest('a,.vp-btn,.vp-wave,.vp-rate,.cl-btn,.fail-note,.chip'))return;
     target=b.closest('.mwrap');
     var t=e.touches[0];sx=t.clientX;sy=t.clientY;
     clearTimeout(timer);
