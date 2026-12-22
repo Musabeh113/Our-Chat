@@ -521,37 +521,55 @@ html.guest-mode #inviteFriendsBtn{display:none}
 /* ========== Group call stage ========== */
 .grp-call-stage{
   position:relative;background:var(--meet-dark);color:#fff;padding:10px;display:flex;flex-direction:column;gap:10px;
-  flex:1;min-height:240px;max-height:58vh;
+  flex:1.5;min-height:240px;max-height:58vh;
 }
-.grp-call-stage.full-stage{max-height:none;height:100%}
-.stage-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:calc(13.5px*var(--fs));font-weight:600;color:#c9d4e3;padding:0 4px}
+.stage-top{display:flex;align-items:center;gap:8px;font-size:calc(13.5px*var(--fs));font-weight:600;color:var(--meet-sub);padding:0 4px}
+.gs-who{flex:1;min-width:0;line-height:1.35}
+.gs-who b{display:none;text-align:right;color:#fff;font-size:calc(16px*var(--fs));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs-btn{flex:none;border:0;padding:0;width:40px;height:40px;border-radius:50%;background:var(--meet-btn);color:#fff;display:flex;align-items:center;justify-content:center}
+.gs-btn .svg-ic{width:21px;height:21px}
+.gs-back{display:none;background:none}
+[dir=ltr] .gs-back .svg-ic{transform:scaleX(-1)}
+[dir=ltr] .gs-who b{text-align:left}
 .grp-videos-grid{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;overflow-y:auto;min-height:0;align-content:stretch}
 .grp-tile{
-  position:relative;background:var(--meet-card);border-radius:18px;min-height:110px;height:100%;
+  position:relative;background:var(--meet-card);border-radius:18px;min-height:88px;height:100%;
   display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;border:1.5px solid #3a4049;cursor:pointer;
 }
 .grp-tile.pinned{border:2.5px solid #86b2ff;grid-column:1 / -1;min-height:230px}
-.grp-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:1}
+.grp-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;display:none;z-index:1}
+.grp-videos-grid video.whole{object-fit:contain}
 .grp-tile video.on{display:block}
-.grp-tile-center-name{font-size:calc(19px*var(--fs));font-weight:700;color:#e8eaed;z-index:2;text-align:center;padding:8px 14px}
-.grp-tile.has-video .grp-tile-center-name{display:none}
+.grp-tile-av{height:min(96px,58%);aspect-ratio:1;max-width:60%;border-radius:50%;object-fit:cover;border:3px solid #4a525e;margin-bottom:16px;background:#2a2f37}
+.grp-tile.has-video .grp-tile-av{display:none}
+/* the one who is speaking */
+.grp-tile.talking::after{content:'';position:absolute;inset:0;z-index:2;border:3px solid var(--meet-pick);border-radius:inherit;pointer-events:none}
+.grp-tile.talking .grp-tile-av{border-color:var(--meet-pick)}
 .grp-tile-name{
-  position:absolute;bottom:8px;right:10px;background:rgba(0,0,0,.62);color:#fff;font-size:calc(12.5px*var(--fs));font-weight:600;
-  padding:3px 10px;border-radius:12px;z-index:3;display:flex;align-items:center;gap:4px;
+  position:absolute;bottom:8px;right:8px;max-width:calc(100% - 16px);background:rgba(0,0,0,.62);color:#fff;font-size:calc(13px*var(--fs));font-weight:600;
+  padding:3px 10px;border-radius:12px;z-index:3;display:flex;align-items:center;gap:5px;
 }
+.grp-tile-name span:not(.pin-badge){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp-mic-off{display:none;color:#ffb9b0}
+.mic-off .grp-mic-off{display:block}
 .pin-badge{font-size:calc(10.5px*var(--fs));background:#1a5fd0;color:#fff;padding:1px 6px;border-radius:6px}
+.grp-tile .pin-badge{flex:none}
 .stage-empty{grid-column:1 / -1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#c9d4e3;padding:18px;min-height:150px}
 .stage-empty b{color:#fff;font-size:calc(16px*var(--fs))}
 .grp-call-bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;width:100%;max-width:520px;margin:0 auto;align-items:start}
 .grp-cbtn{
   border:0;background:none;color:var(--meet-sub);padding:0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;
-  font-size:calc(12px*var(--fs));font-weight:600;line-height:1.25;text-align:center;
+  font-size:min(calc(12px*var(--fs)),3.7vw);font-weight:600;line-height:1.25;text-align:center;
 }
+[dir=ltr] .grp-cbtn{font-size:min(calc(12px*var(--fs)),3.1vw)}
 .grp-cbtn svg{width:46px;height:46px;padding:11px;border-radius:50%;background:var(--meet-btn);color:#fff;transition:background .15s,transform .1s}
 .grp-cbtn:active svg{transform:scale(.94)}
 #grpMicBtn.is-off svg{background:var(--meet-off);color:var(--meet-off-ink)}
 #grpMicBtn.is-off{color:#ffb9b0}
 #grpBoardBtn.is-on svg{background:var(--meet-pick);color:var(--meet-pick-ink)}
+.grp-cbtn.leave{display:none}
+.grp-cbtn.leave svg{background:var(--meet-end)}
+.grp-call-stage.idle .grp-call-bar{display:none}
 .grp-tools{
   position:absolute;inset-inline:10px;bottom:84px;z-index:45;max-width:420px;margin:0 auto;padding:12px 8px;border-radius:20px;
   background:#323842;box-shadow:0 12px 34px rgba(0,0,0,.5);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
@@ -566,11 +584,64 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .voice-meter.active span{background:#81c995}
 .pip-self-box{
   position:fixed;bottom:96px;left:18px;width:118px;height:118px;border-radius:18px;overflow:hidden;border:2.5px solid #86b2ff;
-  background:#000;z-index:350;box-shadow:0 8px 26px rgba(0,0,0,.5);touch-action:none;cursor:grab;user-select:none;display:none;
+  background:#000;z-index:96;box-shadow:0 8px 26px rgba(0,0,0,.5);touch-action:none;cursor:grab;user-select:none;display:none;
 }
 .pip-self-box.on{display:block}
+.pip-self-box.back-cam video{transform:none}
+.pip-self-box .lp-flip{right:auto;left:3px;bottom:3px}
+/* a place among the others */
+.grp-videos-grid>.pip-self-box.on{position:relative;inset:auto;width:auto;height:100%;min-height:88px;z-index:auto;border:1.5px solid #3a4049;box-shadow:none;cursor:default;touch-action:auto}
+.big .grp-videos-grid>.pip-self-box.on{min-height:0;border-radius:16px}
+.grp-videos-grid>.pip-self-box video{position:absolute;inset:0;object-position:50% 35%}
+.grp-videos-grid>.pip-self-box .pip-self-lbl{bottom:8px;right:8px;font-size:calc(13px*var(--fs));padding:3px 10px;border-radius:12px;background:rgba(0,0,0,.62)}
+.grp-videos-grid>.pip-self-box .lp-flip{left:6px;bottom:6px}
+
+/* the group's members, opened from its call */
+#grpMembersModal.in-call .modal-card{display:flex;flex-direction:column}
+#grpMembersModal.in-call .modal-card>*{flex:none}
+#grpMembersModal.in-call .gm-add{order:1}
+#grpMembersModal.in-call .link-box{order:2;margin-top:0}
+#grpMembersModal.in-call #btnLeaveOrDelGrp{display:none}
+.temp-badge.here{background:var(--ok-soft);color:var(--ok)}
+
+/* The group call on the whole screen: always on a phone, by choice on a computer */
+.grp-call-stage.big{
+  position:fixed;inset:0;z-index:95;min-height:0;max-height:var(--app-h,none);gap:10px;
+  padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+}
+.big .gs-back{display:flex}
+.big .gs-who b{display:block}
+.big .grp-cbtn.leave{display:flex}
+.big .grp-videos-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(120px,1fr);gap:8px}
+.big .grp-tile{min-height:0;border-radius:16px}
+.big [data-n="0"],.big [data-n="1"],.big [data-n="2"]{grid-template-columns:minmax(0,1fr)}
+.big [data-n="3"] .grp-tile:first-child,.big [data-n="5"] .grp-tile:first-child{grid-column:1/-1}
+.big .grp-videos-grid .grp-tile.pinned{grid-column:1/-1;grid-row:span 2;min-height:0}
+.call-big .pip-self-box{width:100px;height:134px;bottom:calc(108px + env(safe-area-inset-bottom));border-width:2px}
+.big .grp-tools,.big .rt-menu{bottom:calc(92px + env(safe-area-inset-bottom))}
+@media(max-width:759px),(max-height:520px){.gm-box .gm-fs{display:none}}
+.big .gm-box{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+@media(orientation:landscape){
+  .big [data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .big [data-n="3"],.big [data-n="5"],.big [data-n="6"],.big [data-n="9"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .big [data-n="many"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .big [data-n="3"] .grp-tile:first-child:not(.pinned),.big [data-n="5"] .grp-tile:first-child:not(.pinned){grid-column:auto}
+}
+@media(min-width:760px) and (orientation:portrait){.big [data-n="9"],.big [data-n="many"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* a phone on its side: little height, so four people go in one row and the timer sits in the top bar */
+@media(orientation:landscape) and (max-height:520px){
+  .grp-call-stage.big{gap:6px}
+  .big .grp-cbtn svg{width:38px;height:38px;padding:9px}.big .grp-cbtn{gap:2px;font-size:calc(11px*var(--fs))}
+  .big .grp-videos-grid{grid-auto-rows:minmax(80px,1fr)}
+  .big [data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .call-big .pip-self-box{bottom:calc(76px + env(safe-area-inset-bottom));width:84px;height:112px}
+  .big .grp-tools,.big .rt-menu{bottom:70px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:740px){
+  .big:not(.wb-full)>.rt-strip{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 400px)}
+}
 .pip-self-box video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block;pointer-events:none}
-.pip-self-lbl{position:absolute;bottom:4px;right:6px;background:rgba(0,0,0,.65);color:#fff;font-size:calc(10.5px*var(--fs));font-weight:600;padding:1px 6px;border-radius:8px;pointer-events:none}
+.pip-self-lbl{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;pointer-events:none}
 
 /* ========== Modals & dialogs ========== */
 .modal-backdrop{position:fixed;inset:0;background:rgba(8,13,20,.55);z-index:100;display:none;align-items:center;justify-content:center;padding:16px;overscroll-behavior:none;touch-action:pinch-zoom}
@@ -844,10 +915,8 @@ details.edit-box[open] summary::after{content:'−'}
 .wb-pop .wb-tool{width:84px;flex:none}
 .locked .wb-shelf,.locked .wb-tools{opacity:.45}
 
-/* group tools (timer, raised hands) stay in sight over the board */
+/* the group's tools open under the top bar while the board is open */
 .grp-call-stage.wb-full .grp-tools,.grp-call-stage.wb-full .rt-menu{bottom:auto;top:calc(60px + env(safe-area-inset-top))}
-.grp-call-stage.wb-full .rt-timer{top:calc(108px + env(safe-area-inset-top))}
-.grp-call-stage.wb-full .rt-hands{top:calc(108px + env(safe-area-inset-top));inset-inline-end:auto;inset-inline-start:18px}
 
 /* narrow phones and the larger text sizes: the words matter more than the small icons beside them */
 @media(max-width:400px){html[data-fs] .wb-sg svg,html[data-fs] .wb-allow svg{display:none}html[data-fs="xl"] .wb-back span{display:none}html[data-fs="xl"] .wb-back{padding:0 11px!important}}
@@ -904,6 +973,11 @@ details.edit-box[open] summary::after{content:'−'}
   background:rgba(0,0,0,.45);padding:1px 7px;border-radius:8px;
 }
 .fcp-sub{font-size:calc(10.5px*var(--fs));color:#9fd8ff;font-weight:600;z-index:2;font-variant-numeric:tabular-nums}
+/* with a picture on, the words go to the bottom edge, off the face */
+.fcp-stage video.on~.fcp-av{display:none}
+.fcp-stage video.on~.fcp-name,.fcp-stage video.on~.fcp-sub{position:absolute;bottom:5px;background:rgba(0,0,0,.62);padding:1px 7px;border-radius:8px;white-space:nowrap}
+.fcp-stage video.on~.fcp-name{right:5px;max-width:calc(100% - 88px)}
+.fcp-stage video.on~.fcp-sub{left:5px;line-height:calc(12px*var(--fs)*1.6)}
 .fcp-expand-hint{
   position:absolute;top:5px;left:50%;transform:translateX(-50%);z-index:4;
   display:inline-flex;align-items:center;gap:4px;max-width:92%;
@@ -923,6 +997,7 @@ details.edit-box[open] summary::after{content:'−'}
 .fcp-btn:active{transform:scale(.92)}
 .fcp-btn .svg-ic{width:18px;height:18px}
 .fcp-btn.off{background:var(--meet-off);color:var(--meet-off-ink)}
+#fcpCamBtn.off{background:var(--meet-btn);color:#fff}   /* red is for a muted mic only, like on the big screen */
 .fcp-btn.hang{background:#ea4335}
 .fcp-btn.expand{background:#1a5fd0}
 .stage-audio-unlock{

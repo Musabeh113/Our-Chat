@@ -3,6 +3,7 @@
    ========================================================= */
 var roomPendingIce={},pinnedPeerId=null,callChatHidden=false,activeCallRoomId=null,roomRangAt=0,roomNeedsTapToJoin=false,roomMinimizedToPip=false;
 var roomAudioCtx=null,roomAnalyser=null,roomMeterAnim=null;
+var roomSigQ={},roomPeerCam={},roomPeerMic={},roomTalkTimer=null,roomBig=false,roomFacing='user';
 var micBoostCtx=null,micBoostRawStream=null;
 /* Some phone mics capture the voice quietly even with auto-gain, so others hear
    the guest faintly. Route the mic through a modest gain + a limiter (to avoid
@@ -48,8 +49,10 @@ function unlockAllRoomMedia(){
     joinRoomCall();
   }
 }
-document.addEventListener('touchstart',function(){if(inRoomCall||roomNeedsTapToJoin)unlockAllRoomMedia()},{passive:true});
-document.addEventListener('click',function(){if(inRoomCall||roomNeedsTapToJoin)unlockAllRoomMedia()},{passive:true});
+/* Any tap lets the sound start, and enters a call opened from a link. Not a tap on the arrow that goes back. */
+function onRoomTap(e){if((inRoomCall||roomNeedsTapToJoin)&&!(e.target&&e.target.closest&&e.target.closest('.gs-back')))unlockAllRoomMedia()}
+document.addEventListener('touchstart',onRoomTap,{passive:true});
+document.addEventListener('click',onRoomTap,{passive:true});
 
 async function joinRoomCall(fromUserTap){
   if(inRoomCall||!activeIsGroup||!activeGrpId)return;
@@ -77,7 +80,7 @@ async function joinRoomCall(fromUserTap){
     if(!fromUserTap&&isCallCode(g.code)){
       roomNeedsTapToJoin=true;
       $('grpJoinCallBtn').classList.add('hidden');
-      $('grpCallStage').classList.remove('hidden');
+      showGrpStage(true);
       var grid=$('grpVideosGrid');
       if(grid)grid.innerHTML='<div class="stage-empty" id="stageEmpty"><b>المكالمة جاهزة 📞</b><span>اضغط الزر بالأسفل لفتح الصوت والدخول فوراً</span><button type="button" class="stage-audio-unlock" onclick="roomNeedsTapToJoin=false;joinRoomCall(true)">🔊 اضغط هنا لدخول المكالمة</button></div>';
       return;
@@ -91,13 +94,15 @@ async function joinRoomCall(fromUserTap){
   cancelVoiceIfRecording();vpStop();
   inRoomCall=true;activeCallRoomId=activeGrpId;
   roomMicMuted=false;roomCamOn=false;roomPcs={};roomPeerNames={};roomPendingIce={};roomRangAt=0;
+  roomSigQ={};roomPeerCam={};roomPeerMic={};roomFacing='user';
   window._roomPeerUserKeys={};
   $('grpJoinCallBtn').classList.add('hidden');
   $('grpLeaveCallBtn').classList.remove('hidden');
-  $('grpCallStage').classList.remove('hidden');
+  showGrpStage(true);
   updateRoomCallButtons();
   renderLocalRoomTile();
   startRoomVoiceMeter(roomLocalStream);
+  startRoomTalkWatch();
   renderStageInfo();
   updateActiveChatStatus();
   updateMiniCallBar();
@@ -121,9 +126,9 @@ function ringGroupMembers(){
   if(!me||isGuestMode)return;
   var g=myGroups.find(function(x){return sameId(x.id,activeCallRoomId||activeGrpId)});if(!g)return;
   roomRangAt=Date.now();
-  var n=0;
+  var n=0,here=roomUsersHere();
   (g.members||[]).forEach(function(mu){
-    if(mu===me.user||isGuestName(mu))return;
+    if(mu===me.user||isGuestName(mu)||here[mu])return;
     var code=codeByUser[mu];if(!code)return;
     n++;
     sendOneOffSig(code,{type:'group_call',groupId:g.id,groupName:g.name});
@@ -131,20 +136,23 @@ function ringGroupMembers(){
   });
   if(n){
     db.from('messages').insert({chat_id:'group_'+g.id,from_user:me.user,text:'مكالمة جماعية',delivered:true,msg_type:'call'}).then(function(){},function(){});
-    toast('رنّينا على '+arDigits(n)+(n===1?' شخص':' أشخاص')+' ✓','ok');
+    toast('رنّينا على '+(n===1?'شخص واحد':n===2?'شخصين':arDigits(n)+(n<11?' أشخاص':' شخصًا'))+' ✓','ok');
   }else toast('لا يوجد أحد آخر في المجموعة لنرن عليه. أضف أصحابك من (الأعضاء).','err');
   renderStageInfo();
 }
 function renderStageInfo(){
   if(!inRoomCall)return;
   var grid=$('grpVideosGrid');if(!grid)return;
-  var peers=grid.querySelectorAll('.grp-tile').length;
-  $('stageCount').textContent=peers?('في المكالمة: أنت و'+arDigits(peers)+(peers===1?' شخص':' أشخاص')):'في المكالمة: أنت فقط';
-  updateMiniCallBar();
+  var peers=grid.querySelectorAll('.grp-tile').length,n=peers+(placeSelfBox(peers)?1:0);
+  grid.setAttribute('data-n',n===7||n===8||n>9?'many':n);      // the columns come from this, in app.css
+  /* On the big screen the group's name is right above this line, so the count is enough there */
+  $('stageCount').textContent=($('grpCallStage').classList.contains('big')?'':'في المكالمة: ')+'أنت'
+    +(!peers?' فقط':peers===1?' وشخص واحد':peers===2?' وشخصان':' و'+arDigits(peers)+(peers<11?' أشخاص':' شخصًا'));
+  fitTileVideos();updateMiniCallBar();
   var emp=$('stageEmpty');
   if(peers){if(emp)emp.remove();return}
   if(!emp){emp=document.createElement('div');emp.id='stageEmpty';emp.className='stage-empty';grid.appendChild(emp)}
-  var g=myGroups.find(function(x){return sameId(x.id,activeCallRoomId)});
+  var g=roomCallGroup();
   if(isGuestMode)emp.innerHTML='<b>بانتظار الباقين…</b><span>عندما يدخل أحد ستسمعه هنا.</span>';
   else if(g&&isCallCode(g.code))emp.innerHTML='<b>بانتظار دخول أحد…</b><span>أرسل رابط المكالمة لمن تريد التحدث معه.</span><button type="button" class="m-btn success sm" onclick="copyCurrentGrpLink()">'+ic('share','svg-ic-sm')+'<span>أرسل الرابط</span></button>';
   else{
@@ -153,6 +161,26 @@ function renderStageInfo(){
       +(rang?'':'<button type="button" class="m-btn success sm" onclick="ringGroupMembers()">'+ic('bell','svg-ic-sm')+'<span>رنّ على الكل</span></button>');
   }
 }
+/* My own picture floats over theirs while there are one or two of them. With more it takes a place beside them, or it would hide somebody's face. */
+function placeSelfBox(peers){
+  var box=$('grpSelfPip'),grid=$('grpVideosGrid'),big=$('grpCallStage').classList.contains('big');
+  var inside=box.classList.contains('on')&&peers>(big?2:0),was=box.parentNode===grid;
+  if(!box._home)box._home=box.parentNode;
+  if(inside?grid.lastElementChild!==box:was){
+    (inside?grid:box._home).appendChild(box);
+    box.style.left=box.style.top=box.style.right=box.style.bottom='';
+    if(box.classList.contains('on'))$('grpLocalVid').play().catch(function(){});
+  }
+  return inside;
+}
+/* A picture fills its place, unless that would cut most of it away (a phone held upright, seen on a wide screen): then it is shown whole */
+function fitTileVideos(){
+  document.querySelectorAll('#grpVideosGrid video.on,#grpVideosGrid #grpLocalVid').forEach(function(v){
+    var t=v.parentNode,a=v.videoWidth/(v.videoHeight||1),b=t.clientWidth/(t.clientHeight||1);
+    if(a&&b)v.classList.toggle('whole',Math.min(a/b,b/a)<0.4);
+  });
+}
+if(window.ResizeObserver&&$('grpVideosGrid'))new ResizeObserver(fitTileVideos).observe($('grpVideosGrid'));
 function togglePinTile(tileId){pinnedPeerId=(pinnedPeerId===tileId)?null:tileId;refreshTilesLayout()}
 function refreshTilesLayout(){
   var grid=$('grpVideosGrid');if(!grid)return;
@@ -165,17 +193,72 @@ function refreshTilesLayout(){
     else if(!isPinned&&pinBadge)pinBadge.remove();
   });
   if(pinnedPeerId){var tt=$(pinnedPeerId);if(tt)grid.prepend(tt)}
+  fitTileVideos();
 }
-function toggleCallChatArea(){
+function toggleCallChatArea(fromPop){
   /* Minimize call stage into draggable floating mini-box so user can chat OR play games while talking! */
   roomMinimizedToPip=!roomMinimizedToPip;
   callChatHidden=false;
   $('msgsScroll').classList.remove('hidden');
   $('chatbar').classList.remove('hidden');
-  $('grpCallStage').classList.remove('full-stage');
-  $('grpCallStage').classList.toggle('hidden',roomMinimizedToPip);
+  showGrpStage(!roomMinimizedToPip,fromPop);
   closeGrpTools();
-  updateMiniCallBar();
+  renderLocalRoomTile();
+}
+/* The group call screen. On a phone it takes the whole screen, like a one-to-one call; on a computer it sits
+   above the chat and can be made big. While it is big, the phone's back button makes it small again (it does not
+   hang up). Everything that shows or hides the screen goes through here. */
+var PHONE_CALL_MQ=window.matchMedia?window.matchMedia('(max-width:759px),(max-height:520px)'):{matches:true};
+function roomCallGroup(){return myGroups.find(function(x){return sameId(x.id,activeCallRoomId||activeGrpId)})}
+function showGrpStage(on,fromPop){
+  var st=$('grpCallStage');if(!st)return;
+  st.classList.toggle('hidden',!on);
+  st.classList.toggle('idle',!inRoomCall);
+  if(!on)roomBig=false;
+  syncGrpStage(fromPop);
+}
+function syncGrpStage(fromPop){
+  var st=$('grpCallStage');if(!st)return;
+  var on=!st.classList.contains('hidden'),big=on&&(PHONE_CALL_MQ.matches||roomBig);
+  st.classList.toggle('big',big);
+  document.documentElement.classList.toggle('call-big',big);
+  if(big){if(!hasLayer('grpcall'))pushLayer('grpcall')}else if(!fromPop)dropLayer('grpcall');
+  if(!on)return;
+  var g=roomCallGroup(),call=!!(g&&isCallCode(g.code)),t=$('stageTitle');
+  t.classList.toggle('noi18n',!!(g&&!call&&g.name));
+  t.textContent=call||!g?'مكالمة بالرابط':(g.name||'مجموعة');
+  $('stageInvite').classList.toggle('hidden',isGuestMode||!inRoomCall);
+  $('stageInvite').setAttribute('aria-label',call?'أرسل رابط المكالمة':'ادعُ إلى المكالمة');
+  $('stageBig').classList.toggle('hidden',PHONE_CALL_MQ.matches);
+  $('stageBig').innerHTML=ic(roomBig?'shrink':'expand');
+  $('stageBig').setAttribute('aria-label',roomBig?'تصغير':'ملء الشاشة');
+  renderStageInfo();
+}
+if(PHONE_CALL_MQ.addEventListener)PHONE_CALL_MQ.addEventListener('change',function(){syncGrpStage()});
+function toggleStageBig(){roomBig=!roomBig;syncGrpStage()}
+/* Back button on the big screen: on a phone the call becomes the small window over the chat, on a computer it returns to its place */
+function grpStageBack(){
+  if(PHONE_CALL_MQ.matches){
+    if(inRoomCall&&!roomMinimizedToPip)toggleCallChatArea(true);
+    else{showGrpStage(false,true);if(!inRoomCall&&activeIsGroup){roomNeedsTapToJoin=false;$('grpJoinCallBtn').classList.remove('hidden')}}
+  }else{roomBig=false;syncGrpStage(true)}
+}
+function onStageBack(){if(hasLayer('grpcall'))history.back();else grpStageBack()}
+/* A call by link: send the link. A group: its members, who is here and who is not, with a bell beside each one. */
+function inviteToRoomCall(){
+  var g=roomCallGroup();if(!g)return;
+  if(isCallCode(g.code))copyCurrentGrpLink();else openGrpMembersModal(g.id);
+}
+/* The members window is open while someone comes in or leaves: show it as it is now */
+function refreshCallPeople(){
+  var m=$('grpMembersModal');
+  if(inRoomCall&&m.classList.contains('on')&&m.classList.contains('in-call'))openGrpMembersModal(activeCallRoomId);
+}
+/* Accounts that are in the call with me now */
+function roomUsersHere(){
+  var k=window._roomPeerUserKeys||{},here={};
+  Object.keys(k).forEach(function(pid){if(k[pid].indexOf('acc_')===0)here[k[pid].slice(4)]=true});
+  return here;
 }
 /* The classroom tools of a group call (raise hand, react, timer, quiz, map) in one small sheet, each with its name */
 function toggleGrpTools(){
@@ -200,7 +283,7 @@ function makeElementDraggable(el,onTap){
   var startX=0,startY=0,origLeft=0,origTop=0,dragging=false,moved=0,downT=0,fromBtn=false;
   function onDown(e){
     fromBtn=!!(e.target&&e.target.closest&&e.target.closest('button'));
-    if(fromBtn)return;
+    if(fromBtn||(el.parentNode&&el.parentNode.id==='grpVideosGrid'))return;      // in its place among the others: nothing to drag
     var pt=e.touches?e.touches[0]:e,rect=el.getBoundingClientRect();
     dragging=true;moved=0;downT=Date.now();startX=pt.clientX;startY=pt.clientY;origLeft=rect.left;origTop=rect.top;
     if(getComputedStyle(el).position==='fixed'){
@@ -222,11 +305,17 @@ function makeElementDraggable(el,onTap){
     el.style.left=Math.max(0,Math.min(maxX,origLeft+pt.clientX-startX))+'px';
     el.style.top=Math.max(0,Math.min(maxY,origTop+pt.clientY-startY))+'px';
   }
-  function onUp(){
+  function onUp(e){
     // a quick tap that barely moved, off the buttons = bring the call back
-    if(dragging&&!fromBtn&&moved<8&&(Date.now()-downT)<500&&typeof el._onTap==='function')el._onTap();
+    if(dragging&&!fromBtn&&moved<8&&(Date.now()-downT)<500&&typeof el._onTap==='function'){
+      if(e&&e.type==='touchend'&&e.cancelable)e.preventDefault();     // or the same tap would also press whatever appears under the finger
+      el._onTap();
+    }
     dragging=false;
   }
+  /* the phone was turned: back to its own corner, or it could be left outside the screen */
+  var lastW=window.innerWidth;
+  window.addEventListener('resize',function(){if(window.innerWidth===lastW)return;lastW=window.innerWidth;el.style.left=el.style.top=el.style.right=el.style.bottom=''});
   el.addEventListener('mousedown',onDown);window.addEventListener('mousemove',onMove);window.addEventListener('mouseup',onUp);
   el.addEventListener('touchstart',onDown,{passive:true});window.addEventListener('touchmove',onMove,{passive:true});window.addEventListener('touchend',onUp);
 }
@@ -234,10 +323,18 @@ function renderLocalRoomTile(){
   var pipBox=$('grpSelfPip'),vid=$('grpLocalVid');if(!pipBox||!vid)return;
   makeElementDraggable(pipBox);
   var hasVid=!!(roomLocalStream&&roomLocalStream.getVideoTracks().length>0&&roomCamOn&&!roomMinimizedToPip);
-  if(hasVid){pipBox.classList.add('on');vid.srcObject=roomLocalStream;vid.play().catch(function(){})}
+  if(hasVid){pipBox.classList.add('on');if(vid.srcObject!==roomLocalStream)vid.srcObject=roomLocalStream;vid.play().catch(function(){})}
   else{pipBox.classList.remove('on');vid.srcObject=null}
+  pipBox.classList.toggle('back-cam',roomFacing==='environment');
+  var fl=$('grpFlipBtn');if(fl)fl.classList.toggle('hidden',!isTouch());
   refreshTilesLayout();
-  updateMiniCallBar();
+  renderStageInfo();
+}
+/* Their profile picture, or the first letter of their name. The key says which account they came in with. */
+function roomPeerAvatar(peerId,name){
+  var k=(window._roomPeerUserKeys||{})[peerId]||'',u=k.indexOf('acc_')===0?k.slice(4):'';
+  if(k.indexOf('guest_')===0)return GUEST_AVATAR;
+  return codeByUser[u]?getAvatar(codeByUser[u]):letterAvatar(name||'مشارك',u||name,false);
 }
 function ensureRemoteRoomTile(peerId,peerName){
   var grid=$('grpVideosGrid');if(!grid)return null;
@@ -247,27 +344,48 @@ function ensureRemoteRoomTile(peerId,peerName){
     tile.onclick=function(){togglePinTile(tileId)};
     tile.innerHTML='<video id="grp-vid-'+safeId+'" autoplay playsinline muted></video>'
       +'<audio id="grp-aud-'+safeId+'" autoplay playsinline></audio>'
-      +'<div class="grp-tile-center-name" id="grp-cnm-'+safeId+'">'+esc(peerName||'مشارك')+'</div>'
-      +'<div class="grp-tile-name" id="grp-nm-'+safeId+'"><span>'+esc(peerName||'مشارك')+'</span></div>';
+      +'<img class="grp-tile-av" id="grp-av-'+safeId+'" alt="">'
+      +'<div class="grp-tile-name" id="grp-nm-'+safeId+'"><i class="grp-mic-off" role="img" aria-label="المايك مغلق">'+ic('micOff','svg-ic-xs')+'</i><span dir="auto">'+esc(peerName||'مشارك')+'</span></div>';
     var emp=$('stageEmpty');if(emp)emp.remove();
     grid.appendChild(tile);
     if(soundOn())tone(660,0,0.12,0.06);
+    refreshCallPeople();
   }else if(peerName){
     var nmEl=$('grp-nm-'+safeId);if(nmEl){var sp=nmEl.querySelector('span');if(sp)sp.textContent=peerName}
-    var cnmEl=$('grp-cnm-'+safeId);if(cnmEl)cnmEl.textContent=peerName;
   }
+  var av=$('grp-av-'+safeId),nm=peerName||roomPeerNames[peerId]||'مشارك';
+  if(av){var src=roomPeerAvatar(peerId,nm);av.onerror=function(){av.onerror=null;av.src=letterAvatar(nm,nm,false)};if(av.getAttribute('src')!==src)av.src=src}
+  tile.classList.toggle('mic-off',roomPeerMic[peerId]===false);
   refreshTilesLayout();
   renderStageInfo();
   return safeId;
 }
+/* A ring around whoever is speaking. The level comes with the sound itself, so it costs a slow phone nothing. */
+function startRoomTalkWatch(){
+  stopRoomTalkWatch();
+  roomTalkTimer=setInterval(function(){
+    Object.keys(roomPcs).forEach(function(pid){
+      var t=$('grp-tile-'+pid.replace(/[^a-zA-Z0-9_-]/g,'_')),lv=0;if(!t)return;
+      try{roomPcs[pid].getReceivers().forEach(function(r){
+        if(r.track&&r.track.kind==='audio'&&r.getSynchronizationSources)r.getSynchronizationSources().forEach(function(x){lv=Math.max(lv,x.audioLevel||0)});
+      })}catch(e){}
+      if(lv>0.02&&roomPeerMic[pid]!==false)t._talkAt=Date.now();
+      t.classList.toggle('talking',!!t._talkAt&&Date.now()-t._talkAt<800);
+    });
+  },300);
+}
+function stopRoomTalkWatch(){if(roomTalkTimer){clearInterval(roomTalkTimer);roomTalkTimer=null}}
 function removeRemoteRoomTile(peerId){
   var safeId=peerId.replace(/[^a-zA-Z0-9_-]/g,'_'),tile=$('grp-tile-'+safeId);
   if(tile)tile.remove();
-  renderStageInfo();
+  renderStageInfo();refreshCallPeople();
 }
 function dropRoomPeer(remoteId){
   if(roomPcs[remoteId]){try{roomPcs[remoteId].close()}catch(e){}delete roomPcs[remoteId]}
-  delete roomPendingIce[remoteId];
+  delete roomPendingIce[remoteId];delete roomPeerCam[remoteId];delete roomPeerMic[remoteId];
+  if(typeof roomToolsDrop==='function')roomToolsDrop(remoteId);
+  if(typeof groupMapDrop==='function')groupMapDrop(remoteId);
+  if(typeof wbPeerLeft==='function')wbPeerLeft(remoteId);
   if(window._roomPeerUserKeys)delete window._roomPeerUserKeys[remoteId];
   removeRemoteRoomTile(remoteId);
   maybeGuestCallEnded();
@@ -307,33 +425,82 @@ function createRoomPeerConnection(remoteId,remoteName,initiator){
   p.ontrack=function(e){
     var stream=(e.streams&&e.streams[0])?e.streams[0]:new MediaStream([e.track]);
     var aud=$('grp-aud-'+safeId);
-    if(aud){aud.srcObject=stream;aud.muted=false;aud.volume=1.0;aud.play().catch(function(){})}
+    if(aud){if(aud.srcObject!==stream)aud.srcObject=stream;aud.muted=false;aud.volume=1.0;aud.play().catch(function(){})}
     var vid=$('grp-vid-'+safeId),tileEl=$('grp-tile-'+safeId);
     if(vid){
       vid.muted=true;vid.srcObject=stream;
       var checkVid=function(){
-        var vt=stream.getVideoTracks(),on=vt.length>0&&vt[0].readyState==='live'&&!vt[0].muted;
+        var vt=stream.getVideoTracks()[0],cam=roomPeerCam[remoteId];
+        /* When two people switch their cameras on together, the browser may keep calling the track silent although its pictures arrive: go by the pictures */
+        var on=!!vt&&vt.readyState==='live'&&cam!==false&&(!vt.muted||(cam===true&&vid.videoWidth>0));
         vid.classList.toggle('on',on);if(tileEl)tileEl.classList.toggle('has-video',on);
         if(on)vid.play().catch(function(){});
-        updateMiniCallBar();
+        fitTileVideos();updateMiniCallBar();
+        if(typeof wbSync==='function')wbSync();
       };
+      vid._check=vid.onloadedmetadata=vid.onresize=checkVid;
       checkVid();stream.onaddtrack=checkVid;e.track.onunmute=checkVid;e.track.onmute=checkVid;e.track.onended=checkVid;
     }
   };
   p.oniceconnectionstatechange=function(){if(p.iceConnectionState==='failed'){try{p.restartIce()}catch(e){}}};
+  p.onsignalingstatechange=function(){if(p.signalingState==='stable'&&p._again)roomOffer(remoteId)};
   p.onconnectionstatechange=function(){
     if(p.connectionState==='failed'||p.connectionState==='closed'){
       dropRoomPeer(remoteId);
     }
   };
   if(initiator){
-    p.createOffer().then(function(offer){return p.setLocalDescription(offer)}).then(function(){
-      if(roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:{type:'offer',from:getRoomSelfId(),userKey:getRoomUserKey(),to:remoteId,name:(me&&(me.name||me.user))||'مشارك',sdp:p.localDescription}});
-    }).catch(function(){});
+    /* Leave a place for their camera even while mine is off: a camera that is already on then comes with their first answer */
+    try{if(!(roomLocalStream&&roomLocalStream.getVideoTracks().length))p.addTransceiver('video',{direction:'recvonly'})}catch(e){}
+    roomOffer(remoteId);
   }
   return p;
 }
-async function handleRoomAvSignal(d){
+function roomSend(o){if(roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:Object.assign({from:getRoomSelfId()},o)})}
+/* One step at a time with each person: my own offer and theirs must not run into each other, nor a second offer overtake the answer before it */
+function roomInTurn(pid,job){
+  roomSigQ[pid]=(roomSigQ[pid]||Promise.resolve()).then(function(){
+    return Promise.race([job(),new Promise(function(r){setTimeout(r,8000)})]);
+  }).catch(function(e){console.warn('room signal',e)});
+}
+/* Offer one person what I have now (sound, camera). If the two of us are in the middle of agreeing, it goes right after. */
+function roomOffer(pid){
+  roomInTurn(pid,async function(){
+    var p=roomPcs[pid];if(!p||!roomCallCh)return;
+    if(p.signalingState!=='stable'){p._again=true;return}
+    p._again=false;
+    await p.setLocalDescription(await p.createOffer());
+    sendRoomOffer(pid,p);
+  });
+}
+function sendRoomOffer(pid,p){
+  p._offeredAt=Date.now();
+  roomSend({type:'offer',userKey:getRoomUserKey(),to:pid,name:(me&&(me.name||me.user))||'مشارك',sdp:p.localDescription});
+}
+/* Do I have a camera or mic on that this person was never offered? It happens when they were the one to start
+   and their offer had room for sound only: a camera that was already on stayed behind. */
+function roomOwes(p){
+  try{return p.getTransceivers().some(function(t){
+    if(!t.sender||!t.sender.track||!/^send/.test(t.direction||''))return false;
+    return !t.mid||(!!t.currentDirection&&!/^send/.test(t.currentDirection));
+  })}catch(e){return false}
+}
+/* Someone came in, and we can now hear each other both ways: tell them how things stand here, so they miss nothing that was sent before */
+function roomWelcome(pid,p){
+  if(p._welcomed)return;p._welcomed=true;
+  setTimeout(function(){
+    if(!inRoomCall||roomPcs[pid]!==p)return;
+    sendRoomState(pid);
+    if(typeof wbWelcome==='function')wbWelcome(pid);
+    if(typeof roomToolsWelcome==='function')roomToolsWelcome(pid);
+    if(typeof groupMapWelcome==='function')groupMapWelcome(pid);
+  },300);
+}
+function sendRoomState(to){
+  var o={type:'cam_state',camOn:roomCamOn,micOn:!roomMicMuted};if(to)o.to=to;
+  roomSend(o);
+}
+function handleRoomAvSignal(d){
   if(!inRoomCall||!d)return;
   var myId=getRoomSelfId(),myUKey=getRoomUserKey();
   if(d.type==='kick_peer'&&me&&d.targetUser===me.user){
@@ -362,42 +529,54 @@ async function handleRoomAvSignal(d){
     });
     window._roomPeerUserKeys[d.from]=d.userKey;
   }
-  try{
-    if(d.type==='join'){
-      if(d.name)roomPeerNames[d.from]=d.name;
-      if(!roomPcs[d.from]){
-        var isInitiator=(myId>d.from);
-        createRoomPeerConnection(d.from,d.name,isInitiator);
-        if(!isInitiator&&roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:{type:'join',from:myId,userKey:myUKey,to:d.from,name:(me&&(me.name||me.user))||'مشارك'}});
-      }
-    }else if(d.type==='offer'){
-      var p=createRoomPeerConnection(d.from,d.name,false);
-      var collision=p.signalingState!=='stable';
-      if(collision){
-        if(myId>d.from)return;
-        try{await p.setLocalDescription({type:'rollback'})}catch(e){}
-      }
-      await p.setRemoteDescription(new RTCSessionDescription(d.sdp));
-      await flushRoomIce(d.from);
-      var ans=await p.createAnswer();await p.setLocalDescription(ans);
-      if(roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:{type:'answer',from:myId,to:d.from,sdp:p.localDescription}});
-    }else if(d.type==='answer'){
-      var p2=roomPcs[d.from];
-      if(p2&&p2.signalingState==='have-local-offer'){await p2.setRemoteDescription(new RTCSessionDescription(d.sdp));await flushRoomIce(d.from)}
-    }else if(d.type==='ice'){
-      var p3=roomPcs[d.from];
-      if(p3&&p3.remoteDescription&&d.candidate){try{await p3.addIceCandidate(new RTCIceCandidate(d.candidate))}catch(e){}}
-      else if(d.candidate){if(!roomPendingIce[d.from])roomPendingIce[d.from]=[];roomPendingIce[d.from].push(d.candidate)}
-    }else if(d.type==='cam_state'){
-      var safeId=d.from.replace(/[^a-zA-Z0-9_-]/g,'_'),vid=$('grp-vid-'+safeId),tileEl=$('grp-tile-'+safeId);
-      if(vid){vid.classList.toggle('on',!!d.camOn);if(tileEl)tileEl.classList.toggle('has-video',!!d.camOn);if(d.camOn)vid.play().catch(function(){})}
-      updateMiniCallBar();
-    }else if(d.type==='leave'){
-      var nm=roomPeerNames[d.from];
-      dropRoomPeer(d.from);
-      if(nm)toast(nm+' خرج من المكالمة','',{icon:'phone',ms:2500});
+  if(d.type==='join'||d.type==='offer'||d.type==='answer'||d.type==='ice'){
+    roomInTurn(d.from,function(){return roomAgree(d,myId,myUKey)});
+  }else if(d.type==='cam_state'){
+    roomPeerCam[d.from]=!!d.camOn;if(typeof d.micOn==='boolean')roomPeerMic[d.from]=d.micOn;
+    var safeId=d.from.replace(/[^a-zA-Z0-9_-]/g,'_'),vid=$('grp-vid-'+safeId),tileEl=$('grp-tile-'+safeId);
+    if(vid&&vid._check)vid._check();
+    if(tileEl)tileEl.classList.toggle('mic-off',roomPeerMic[d.from]===false);
+  }else if(d.type==='leave'){
+    var nm=roomPeerNames[d.from];
+    dropRoomPeer(d.from);
+    if(nm)toast(nm+' خرج من المكالمة','',{icon:'phone',ms:2500});
+  }
+}
+async function roomAgree(d,myId,myUKey){
+  if(!inRoomCall)return;
+  if(d.type==='join'){
+    if(d.name)roomPeerNames[d.from]=d.name;
+    var p0=roomPcs[d.from];
+    if(!p0){
+      var isInitiator=(myId>d.from);
+      createRoomPeerConnection(d.from,d.name,isInitiator);
+      if(!isInitiator)roomSend({type:'join',userKey:myUKey,to:d.from,name:(me&&(me.name||me.user))||'مشارك'});
+    }else if(p0.signalingState==='have-local-offer'&&Date.now()-(p0._offeredAt||0)>3000){
+      /* They are here but never answered me: a weak network lost it. Send it again, or the two of us would never connect. */
+      sendRoomOffer(d.from,p0);
     }
-  }catch(e){console.warn('room signal',e)}
+  }else if(d.type==='offer'){
+    var p=createRoomPeerConnection(d.from,d.name,false);
+    var collision=p.signalingState!=='stable';
+    if(collision){
+      if(myId>d.from)return;
+      try{await p.setLocalDescription({type:'rollback'})}catch(e){}
+    }
+    await p.setRemoteDescription(new RTCSessionDescription(d.sdp));
+    await flushRoomIce(d.from);
+    var ans=await p.createAnswer();await p.setLocalDescription(ans);
+    roomSend({type:'answer',to:d.from,sdp:p.localDescription});
+    roomWelcome(d.from,p);
+    /* a moment later, so people who have not refreshed the app yet have finished with the answer */
+    if(roomOwes(p))setTimeout(function(){if(roomPcs[d.from]===p&&roomOwes(p))roomOffer(d.from)},450);
+  }else if(d.type==='answer'){
+    var p2=roomPcs[d.from];
+    if(p2&&p2.signalingState==='have-local-offer'){await p2.setRemoteDescription(new RTCSessionDescription(d.sdp));await flushRoomIce(d.from);roomWelcome(d.from,p2)}
+  }else if(d.type==='ice'){
+    var p3=roomPcs[d.from];
+    if(p3&&p3.remoteDescription&&d.candidate){try{await p3.addIceCandidate(new RTCIceCandidate(d.candidate))}catch(e){}}
+    else if(d.candidate){if(!roomPendingIce[d.from])roomPendingIce[d.from]=[];roomPendingIce[d.from].push(d.candidate)}
+  }
 }
 function toggleRoomMic(){
   if(!roomLocalStream)return;
@@ -405,6 +584,7 @@ function toggleRoomMic(){
   roomLocalStream.getAudioTracks().forEach(function(t){t.enabled=!roomMicMuted});
   updateRoomCallButtons();
   updateMiniCallBar();
+  sendRoomState();
 }
 async function toggleRoomCam(){
   if(!roomLocalStream)return;
@@ -412,21 +592,47 @@ async function toggleRoomCam(){
   if(!roomCamOn){
     if(vTracks.length===0){
       try{
-        var camStream=await navigator.mediaDevices.getUserMedia({video:true});
+        var camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:roomFacing}});
         var newTrack=camStream.getVideoTracks()[0];
+        if(!roomLocalStream){newTrack.stop();return}
         roomLocalStream.addTrack(newTrack);
         Object.keys(roomPcs).forEach(function(pid){
-          var p=roomPcs[pid];p.addTrack(newTrack,roomLocalStream);
-          p.createOffer().then(function(off){return p.setLocalDescription(off)}).then(function(){
-            if(roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:{type:'offer',from:getRoomSelfId(),userKey:getRoomUserKey(),to:pid,name:(me&&(me.name||me.user))||'مشارك',sdp:p.localDescription}});
-          }).catch(function(){});
+          var p=roomPcs[pid],sn=roomVideoSender(p);
+          if(sn)sn.replaceTrack(newTrack);else{p.addTrack(newTrack,roomLocalStream);roomOffer(pid)}
         });
       }catch(e){mediaErrorHelp(e,'cam');return}
     }else vTracks.forEach(function(t){t.enabled=true});
     roomCamOn=true;
   }else{vTracks.forEach(function(t){t.enabled=false});roomCamOn=false}
   renderLocalRoomTile();updateRoomCallButtons();updateMiniCallBar();
-  if(roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:{type:'cam_state',from:getRoomSelfId(),camOn:roomCamOn}});
+  sendRoomState();
+}
+/* Where my camera already goes to this person, if it was ever sent */
+function roomVideoSender(p){
+  var t=p.getTransceivers().find(function(t){return t.receiver.track.kind==='video'&&/^send/.test(t.direction||'')});
+  return t?t.sender:null;
+}
+/* Front or back camera, for showing a notebook or a book to everyone */
+async function switchRoomCamera(){
+  if(!roomLocalStream||!roomCamOn||window._roomFlipping)return;
+  window._roomFlipping=true;
+  var was=roomFacing,want=was==='user'?'environment':'user',old=roomLocalStream.getVideoTracks()[0],nt=null;
+  var openCam=function(f){return navigator.mediaDevices.getUserMedia({video:{facingMode:f}}).then(function(st){return st.getVideoTracks()[0]})};
+  try{
+    try{nt=await openCam(want)}
+    catch(e){ /* some phones cannot open the second camera while the first is on */
+      if(old)old.stop();
+      try{nt=await openCam(want)}
+      catch(e2){toast('تعذر قلب الكاميرا.','err');want=was;try{nt=await openCam(was)}catch(e3){}}
+    }
+    if(!roomLocalStream){if(nt)nt.stop();return}
+    roomLocalStream.getVideoTracks().forEach(function(t){t.stop();roomLocalStream.removeTrack(t)});
+    if(nt)roomLocalStream.addTrack(nt);
+    roomFacing=want;roomCamOn=!!nt;
+    Object.keys(roomPcs).forEach(function(pid){var sn=roomVideoSender(roomPcs[pid]);if(sn)sn.replaceTrack(nt).catch(function(){})});
+    $('grpLocalVid').srcObject=null;renderLocalRoomTile();
+    if(!nt){updateRoomCallButtons();sendRoomState()}
+  }finally{window._roomFlipping=false}
 }
 function startRoomVoiceMeter(stream){
   stopRoomVoiceMeter();
@@ -478,10 +684,10 @@ function leaveRoomCall(keepStageHidden){
   closeGrpTools();
   var wasIn=inRoomCall;
   if(window._guestEndChk){clearTimeout(window._guestEndChk);window._guestEndChk=null}
-  stopRoomVoiceMeter();
+  stopRoomVoiceMeter();stopRoomTalkWatch();
   pinnedPeerId=null;callChatHidden=false;roomMinimizedToPip=false;roomNeedsTapToJoin=false;
   $('msgsScroll').classList.remove('hidden');$('chatbar').classList.remove('hidden');
-  $('grpCallStage').classList.remove('full-stage');$('grpSelfPip').classList.remove('on');
+  $('grpSelfPip').classList.remove('on');placeSelfBox(0);
   if(roomAnnounceTimer){clearInterval(roomAnnounceTimer);roomAnnounceTimer=null}
   if(roomCallCh){
     try{roomCallCh.send({type:'broadcast',event:'av_sig',payload:{type:'leave',from:getRoomSelfId()}})}catch(e){}
@@ -494,8 +700,9 @@ function leaveRoomCall(keepStageHidden){
   stopMicBoost();
   inRoomCall=false;activeCallRoomId=null;roomMicMuted=false;roomCamOn=false;
   updateMiniCallBar();
+  roomSigQ={};roomPeerCam={};roomPeerMic={};
   $('grpVideosGrid').innerHTML='';
-  $('grpCallStage').classList.add('hidden');
+  showGrpStage(false);
   $('grpLeaveCallBtn').classList.add('hidden');
   if(!keepStageHidden&&activeIsGroup)$('grpJoinCallBtn').classList.remove('hidden');
   if(wasIn){updateActiveChatStatus();if(soundOn())tone(392,0,0.18,0.06)}
@@ -595,7 +802,7 @@ function expandFloatingCall(){
     if(activeChat!==('group_'+activeCallRoomId)){
       openGroup(activeCallRoomId);
     }else{
-      $('grpCallStage').classList.remove('hidden');
+      showGrpStage(true);
       renderLocalRoomTile();
       updateMiniCallBar();
     }
