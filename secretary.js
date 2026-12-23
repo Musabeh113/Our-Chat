@@ -20,7 +20,7 @@
 
   var css = [
     '.sec-plus-menu{position:fixed;bottom:84px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-2);z-index:260;min-width:220px;padding:6px;animation:popIn .14s ease-out}',
-    '.sec-menu-btn{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--ink);padding:12px 14px;border-radius:12px;font-size:calc(15px*var(--fs));font-weight:600;text-align:right;cursor:pointer}',
+    '.sec-menu-btn{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--ink);padding:12px 14px;border-radius:12px;font-size:calc(15px*var(--fs));font-weight:600;text-align:var(--start);cursor:pointer}',
     '.sec-menu-btn:hover{background:var(--surface-2)}',
     '.sec-rem-card{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--surface-2);display:flex;align-items:center;justify-content:space-between;gap:10px}',
     '.sec-rem-info{flex:1;min-width:0}',

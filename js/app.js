@@ -1224,7 +1224,7 @@ async function doDeleteAccount(btn){
   var ok=await uiDialog({
     title:'تحذف حسابك نهائياً؟',
     html:'<p style="margin:0 0 6px">سيُحذف حسابك ورسائلك وصورك، وستُزال من عند أصحابك ومن مجموعاتك. لن نستطيع استرجاعه بعد ذلك.</p>'
-      +'<label for="i-delconf" style="text-align:right">للتأكيد اكتب اسمك: <b dir="auto">'+esc(user)+'</b></label>'
+      +'<label for="i-delconf" style="text-align:var(--start)">للتأكيد اكتب اسمك: <b dir="auto">'+esc(user)+'</b></label>'
       +'<input id="i-delconf" autocomplete="off" autocapitalize="off" spellcheck="false" dir="auto">',
     okText:'احذف حسابي',cancelText:'لا، رجوع',danger:true,icon:'trash'
   });

@@ -112,7 +112,7 @@ var E2E=(function(){
   /* ---- lock / open one message ---- */
   async function seal(chatId,from,type,text){
     var p=peerOf(chatId);if(!p||!text)return text;
-    if(initP)await initP.catch(function(){});
+    await started();
     // Another phone may have started fresh a while ago; look before locking with an old key.
     if(state==='ready'&&Date.now()-lastCheck>300000)await recheck().catch(function(){});
     if(state==='unsupported'||state==='off')return text;
@@ -297,10 +297,20 @@ var E2E=(function(){
   function reset(){dropMedia();gen++;acct=null;ring=null;state='off';serverPub=null;initP=null;pubs={};seen={};peer={};chatKeys={};plain={};chains={};backup={known:false,has:false,fp:null};backupP=null;lastCheck=0}
   // Each async step checks it still belongs to the same signed-in account.
   function stale(g){return g!==gen}
+  // A start that got no answer is tried again by itself: after 15 seconds, then slower and slower, up to 5 minutes.
+  // «online», opening a chat and sending a message do not wait for it.
+  var againT=null,againN=0;
+  function againLater(){
+    if(againT)return;   // one is waiting already
+    againT=setTimeout(function(){againT=null;againN++;if(me&&!isGuestMode&&!initP&&navigator.onLine!==false)init()},Math.min(15000*Math.pow(2,againN),300000));
+  }
+  // Before a message is locked: wait for the start, and if the last one got no answer ask once more now,
+  // so nothing leaves unlocked only because nobody asked again.
+  function started(){return (initP||(state==='off'?init():Promise.resolve())).catch(function(){})}
   function init(){
     if(!me||isGuestMode){if(acct)reset();return Promise.resolve()}
     if(acct===me.user&&initP)return initP;
-    var keepRing=(acct===me.user)?ring:null;
+    var keepRing=(acct===me.user)?ring:null,was=state;
     reset();acct=me.user;ring=keepRing;
     var g=gen;
     var p=(async function(){
@@ -337,7 +347,12 @@ var E2E=(function(){
       lastCheck=Date.now();
     })().catch(function(e){if(stale(g))return;console.warn('e2e init',e);state=(ring&&ring.cur&&serverPub===(ring.keys[ring.cur]||{}).pub)?'ready':'off';if(state==='off')initP=null});
     initP=p;
-    p.then(function(){if(!stale(g))changed()});
+    p.then(function(){
+      if(stale(g))return;
+      if(initP){clearTimeout(againT);againT=null;againN=0;changed();return}
+      // No answer, as before: there is nothing new to show. Telling the open screen made it ask again at once, without end.
+      againLater();if(was!==state)changed();
+    });
     return p;
   }
   // The account's published key decides: ready if this phone holds it, otherwise locked.
