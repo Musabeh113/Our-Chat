@@ -11,12 +11,12 @@ var myBlocked={},_blkOwner=null,_blkGen=0;
 function _blkSync(){var o=me&&me.code||null;if(o!==_blkOwner){_blkOwner=o;myBlocked={};_blkGen++}}
 function _muteKey(){return 'ourchat_mutes_'+(me&&me.user||'')}
 function getMutes(){try{return JSON.parse(lsGet(_muteKey())||'{}')||{}}catch(e){return {}}}
-function saveMutes(m){lsSet(_muteKey(),JSON.stringify(m||{}));syncMutesToSw()}
+function saveMutes(m){lsSet(_muteKey(),JSON.stringify(m||{}));syncMutesToSw();if(typeof pushMutesSoon==='function')pushMutesSoon()}
 var MUTE_PREFS_CACHE='ourchat-prefs',MUTE_PREFS_URL='./__prefs/mutes';
 function syncMutesToSw(){
   try{
     if(!('caches' in window)||!me||!me.code)return;
-    var body=JSON.stringify({code:me.code,mutes:getMutes()});
+    var body=JSON.stringify({code:me.code,mutes:getMutes(),lang:UI_LANG});
     caches.open(MUTE_PREFS_CACHE).then(function(c){return c.put(MUTE_PREFS_URL,new Response(body,{headers:{'Content-Type':'application/json'}}))}).catch(function(){});
   }catch(e){}
 }

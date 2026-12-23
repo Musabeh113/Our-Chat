@@ -543,11 +543,7 @@
     $('secAlarmText').textContent = rem.note;
     $('secAlarmMeta').textContent = fmtDateAr(rem.dateStr) + ' — الساعة ' + rem.timeStr;
     showModal('secAlarmPopup');
-    try{
-      if('Notification' in window && Notification.permission === 'granted'){
-        new Notification(secLoc('⏰ تنبيه المساعد'), { body: rem.note, tag: rem.id, requireInteraction: true });
-      }
-    }catch(e){}
+    if(typeof tellOutside === 'function') tellOutside(secLoc('⏰ تنبيه المساعد'), rem.note, 'reminder-' + rem.id, {}, { stay: true, always: true });
     if(me && !isGuestMode){
       sendSecretaryReply(savedMessagesChatId(), '🔔 تنبيه المُذكّر: ' + rem.note);
     }

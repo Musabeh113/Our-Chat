@@ -2784,6 +2784,8 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 🔒 افتح رسائلك المشفرة	🔒 Open your encrypted messages
 بانتظار التشفير	Waiting for encryption
 لم تُرسل بعد، ولن تُرسل إذا حذفتها.	It hasn't been sent yet, and it won't be if you delete it.
+التنبيهات تعمل ✓ اضغط لتجربتها	Notifications are on ✓ Tap to try them
+شغّلنا التنبيهات، لكن تنبيه التجربة لم يخرج. حاول مرة أخرى بعد قليل.	Notifications are on, but the test alert didn't go out. Try again in a little while.
 أُرسلت الآن رسائلك التي لم تخرج من قبل ✓	Your messages that hadn't gone out are sent now ✓
 لديك رسائل لم تُرسل بعد، وستُحذف إذا خرجت الآن.	You have messages that haven't been sent yet. They'll be deleted if you sign out now.
 لم تُرسل:	Not sent:

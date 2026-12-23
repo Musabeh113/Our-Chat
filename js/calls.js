@@ -126,15 +126,16 @@ function ringGroupMembers(){
   if(!me||isGuestMode)return;
   var g=myGroups.find(function(x){return sameId(x.id,activeCallRoomId||activeGrpId)});if(!g)return;
   roomRangAt=Date.now();
-  var n=0,here=roomUsersHere();
+  var n=0,here=roomUsersHere(),codes=[];
   (g.members||[]).forEach(function(mu){
     if(mu===me.user||isGuestName(mu)||here[mu])return;
     var code=codeByUser[mu];if(!code)return;
     n++;
+    codes.push(code);
     sendOneOffSig(code,{type:'group_call',groupId:g.id,groupName:g.name});
-    triggerPushNotification(code,'مكالمة جماعية: '+g.name,g.id);
   });
   if(n){
+    ringPhones(codes,'gcall',{group_id:String(g.id),group_name:g.name});
     db.from('messages').insert({chat_id:'group_'+g.id,from_user:me.user,text:'مكالمة جماعية',delivered:true,msg_type:'call'}).then(function(){},function(){});
     toast('رنّينا على '+(n===1?'شخص واحد':n===2?'شخصين':arDigits(n)+(n<11?' أشخاص':' شخصًا'))+' ✓','ok');
   }else toast('لا يوجد أحد آخر في المجموعة لنرن عليه. أضف أصحابك من (الأعضاء).','err');
@@ -830,7 +831,7 @@ function setupGlobalCallCh(){
   cleanGlobalCallCh();
   if(!me||!me.code||isGuestMode)return;
   globalCallCh=db.channel('inbox_call_'+me.code,{config:{broadcast:{self:false}}});
-  globalCallCh.on('broadcast',{event:'signal'},function(p){handleSig(p.payload)}).subscribe();
+  globalCallCh.on('broadcast',{event:'signal'},function(p){handleSig(p.payload)}).subscribe(function(st){if(st==='SUBSCRIBED')answerMissedRing()});
   globalPlayCh=db.channel('inbox_play_'+me.code,{config:{broadcast:{self:false}}});
   globalPlayCh.on('broadcast',{event:'signal'},function(p){if(typeof rpOnPlaySig==='function')rpOnPlaySig(p.payload)}).subscribe();
   if(typeof rpLoadMine==='function')rpLoadMine();
@@ -897,11 +898,42 @@ function sendOneOffSig(targetCode,data){
   var payload=Object.assign({from:me.user,fromCode:me.code,fromName:me.name||me.user},data);
   postSig(targetCode,payload);
 }
-async function triggerPushNotification(targetCode,customTitle,groupId){
-  var b={target_code:targetCode,title:customTitle||''};
-  if(groupId!=null&&groupId!=='')b.group_id=String(groupId);
-  try{await db.functions.invoke('notify',{body:b})}catch(e){}
+/* Rings the phones of people whose app is closed. kind: call, vcall, gcall, ginv, game, chal (sw.js has the words). True when at least one phone took it. */
+async function ringPhones(codes,kind,more){
+  if(!codes.length||!db)return false;
+  try{var r=await db.functions.invoke('notify',{body:Object.assign({kind:kind,target_codes:codes},more||{})});return !!(r&&r.data&&r.data.ok)}catch(e){return false}
 }
+/* A closed app misses the call itself: only the alert reaches the phone. So while I am calling, the phone is told again every ten seconds,
+   and when the app opens there it asks me (ring_again) and the call is sent once more. */
+var ringPhoneTimer=null;
+function keepRinging(code,kind){
+  clearInterval(ringPhoneTimer);
+  var left=3;
+  ringPhones([code],kind).then(function(took){if(!took)clearInterval(ringPhoneTimer)});
+  ringPhoneTimer=setInterval(function(){
+    if(!(inCall&&callIsOutgoing&&!callAccepted&&activeCallPeerCode===code)||left--<1){clearInterval(ringPhoneTimer);return}
+    ringPhones([code],kind);
+  },10000);
+}
+/* The app opened after a ring: sw.js wrote down who it was. More than a minute later there is nobody left to answer. */
+var answeringRing=false;
+async function answerMissedRing(){
+  if(answeringRing||!me||isGuestMode||!('caches' in window))return;
+  answeringRing=true;
+  try{
+    var c=await caches.open(MUTE_PREFS_CACHE),x=await c.match('./__prefs/ring'),r=x?await x.json():null;
+    if(!r)return;
+    await c.delete('./__prefs/ring');
+    if(!me||Date.now()-r.at>60000)return;
+    if(r.k==='gcall'){if(!inRoomCall&&!inCall)handleSig({type:'group_call',groupId:r.group,groupName:r.gname,fromCode:r.code,fromName:r.from});return}
+    for(var i=0;i<3&&me&&r.code;i++){
+      if(inCall||inRoomCall||$('dialogModal').classList.contains('on'))return;     // it is ringing here now
+      sendOneOffSig(r.code,{type:'ring_again'});
+      await new Promise(function(ok){setTimeout(ok,2500)});
+    }
+  }catch(e){}finally{answeringRing=false}
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')answerMissedRing()});
 function unlockRemoteAudio(){var ra=$('remoteAudio');if(ra){ra.muted=false;ra.volume=1.0;ra.play().catch(function(){})}}
 async function flushPendingIce(){
   if(!pc||!pc.remoteDescription||!window._pendIce)return;
@@ -950,9 +982,12 @@ async function startCall(withVideo){
     localStream.getTracks().forEach(function(t){pc.addTrack(t,localStream)});
     var offer=await pc.createOffer();await pc.setLocalDescription(offer);
     sendSigTo(activeCallPeerCode,{type:'offer',sdp:offer,video:isVideoCall});
-    triggerPushNotification(activeCallPeerCode);
+    keepRinging(activeCallPeerCode,isVideoCall?'vcall':'call');
     if(!callAccepted)$('callStatus').textContent='يرن…';
   }catch(e){toast('تعذر بدء المكالمة، حاول مرة أخرى.','err');endCall(true);return}
+  waitForAnswer(45000);
+}
+function waitForAnswer(ms){
   clearTimeout(callNoAnswerTimer);
   callNoAnswerTimer=setTimeout(function(){
     if(inCall&&callIsOutgoing&&!callAccepted){
@@ -960,7 +995,7 @@ async function startCall(withVideo){
       toast('لم يتم الرد على المكالمة. حاول بعد قليل أو أرسل له رسالة.','err');
       endCall();
     }
-  },45000);
+  },ms);
 }
 function setupLocalVideoPreview(){
   var lv=$('localVideo');
@@ -1012,7 +1047,6 @@ function makePc(){
   p.oniceconnectionstatechange=checkConnected;
   return p;
 }
-var incomingNotif=null;
 async function handleSig(data){
   if(!data||!me||data.from===me.user)return;
   /* المحظور ما يرن عليك (السيرفر بعد يمنعه). إنهاء المكالمة يمر دايماً عشان تتسكر عدل */
@@ -1038,7 +1072,17 @@ async function handleSig(data){
     loadGroups().then(function(){return loadNames()}).then(refreshAllViews);
     return;
   }
+  /* Their app was closed when I called, and has just opened: send the call once more, and give them time to answer */
+  if(data.type==='ring_again'){
+    if(inCall&&callIsOutgoing&&!callAccepted&&activeCallPeerCode===data.fromCode&&pc&&pc.localDescription){
+      clearInterval(ringPhoneTimer);
+      sendSigTo(data.fromCode,{type:'offer',sdp:pc.localDescription,video:isVideoCall});
+      waitForAnswer(40000);
+    }
+    return;
+  }
   if(data.type==='offer'){
+    if(inCall&&!callIsOutgoing&&!callAccepted&&activeCallPeerCode===data.fromCode){window._pendOffer=data;return}     // the same call again: it rings already
     if(inCall){sendOneOffSig(data.fromCode,{type:'busy'});return}
     inCall=true;isVideoCall=!!data.video;activeCallPeerCode=data.fromCode;
     callIsOutgoing=false;callConnected=false;callAccepted=false;window._pendIce=[];
@@ -1049,12 +1093,7 @@ async function handleSig(data){
     showCallUI(isVideoCall?'يتصل فيك فيديو':'يتصل فيك',true,data.fromCode);
     if(!quietCall)startRingtone(true);
     window._pendOffer=data;
-    try{
-      if(!quietCall&&document.visibilityState!=='visible'&&'Notification' in window&&Notification.permission==='granted'){
-        incomingNotif=new Notification(appWords((data.fromName||'')+' يتصل فيك'),{body:appWords('اضغط لكي ترد'),tag:'call',requireInteraction:true,icon:'./icons/icon-192.png'});
-        incomingNotif.onclick=function(){try{window.focus()}catch(e){}incomingNotif.close()};
-      }
-    }catch(e){}
+    if(!quietCall&&document.visibilityState!=='visible')tellOutside(appWords((namesByCode[data.fromCode]||data.fromName||'')+' يتصل فيك'),appWords('اضغط لكي ترد'),'call-'+data.fromCode,{code:data.fromCode},{stay:true});
     clearTimeout(callNoAnswerTimer);
     callNoAnswerTimer=setTimeout(function(){
       if(inCall&&!callIsOutgoing&&!callAccepted){
@@ -1102,7 +1141,7 @@ async function handleSig(data){
 async function acceptCall(withVideo){
   if(!window._pendOffer)return;
   stopRingtone();clearTimeout(callNoAnswerTimer);
-  try{if(incomingNotif)incomingNotif.close()}catch(e){}
+  untellOutside('call-'+window._pendOffer.fromCode);
   unlockRemoteAudio();
   if(inRoomCall)leaveRoomCall(true);
   cancelVoiceIfRecording();vpStop();
@@ -1276,7 +1315,8 @@ function endCall(silent){
   stopRingtone();
   clearTimeout(callNoAnswerTimer);callNoAnswerTimer=null;
   if(callTimerInt){clearInterval(callTimerInt);callTimerInt=null}
-  try{if(incomingNotif){incomingNotif.close();incomingNotif=null}}catch(e){}
+  clearInterval(ringPhoneTimer);
+  if(wasIn&&!outgoing&&activeCallPeerCode)untellOutside('call-'+activeCallPeerCode);
   if(!silent&&inCall&&activeCallPeerCode)sendSigTo(activeCallPeerCode,{type:'hangup'});
   if(wasIn&&outgoing){
     if(wasConnected)callEndReason='connected';else if(!callEndReason)callEndReason='noanswer';
