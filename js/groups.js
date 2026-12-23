@@ -163,7 +163,7 @@ async function addFriendToGroupAndRing(gid,friendCode,btn){
       g.members=updated;
     }
     sendOneOffSig(friendCode,{type:'group_invite',groupId:g.id,groupName:g.name});
-    triggerPushNotification(friendCode,'دعوة لمجموعة '+g.name,g.id);
+    ringPhones([friendCode],'ginv',{group_id:String(g.id),group_name:g.name});
     toast('أُضيف '+(namesByCode[friendCode]||'')+' للمجموعة ✓','ok');
     await loadGroups();
     openGrpMembersModal(gid);
@@ -174,7 +174,7 @@ function ringMemberInGroup(gid,friendCode,btn){
   var g=myGroups.find(function(x){return sameId(x.id,gid)});
   if(!g||!friendCode)return;
   sendOneOffSig(friendCode,{type:'group_call',groupId:g.id,groupName:g.name});
-  triggerPushNotification(friendCode,'مكالمة جماعية: '+g.name,g.id);
+  ringPhones([friendCode],'gcall',{group_id:String(g.id),group_name:g.name});
   toast('تم إرسال الرنين إلى '+(namesByCode[friendCode]||'العضو')+' ✓','ok');
 }
 async function kickMemberFromGroup(gid,memberUser,btn){

@@ -604,7 +604,8 @@ if('serviceWorker' in navigator){
     });
   }).catch(function(e){console.warn('SW error:',e)});
   navigator.serviceWorker.addEventListener('message',function(ev){
-    if(ev.data&&ev.data.type==='OPEN_CALL'&&ev.data.callerCode&&me&&!isGuestMode)openChat(ev.data.callerCode);
+    var d=ev.data;
+    if(d&&(d.type==='OPEN_CALL'||d.type==='OPEN_CHAT')&&typeof openFromAlert==='function')openFromAlert(d.chat,d.callerCode);
   });
   /* Once the app is open on screen, clear our notifications from the phone's notification bar */
   var clearTrayNotifs=function(){

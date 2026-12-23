@@ -77,14 +77,31 @@ async function enter(){
 function handleStartupParams(){
   var params=new URLSearchParams(location.search);
   var cf=params.get('call_from'),addCode=params.get('add'),pi=params.get('pi');
-  if(cf||addCode||pi||params.get('join')){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
+  var tapped=params.get('chat');
+  if(cf||addCode||pi||tapped||params.get('join')){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
   if(pendingJoinCode){var jc=pendingJoinCode;pendingJoinCode=null;handleJoinLinkAsMember(jc);return}
-  if(cf){openChat(cf);return true}
+  if(alertTap){var at=alertTap;alertTap=null;openFromAlert(at[0],at[1]);return true}
+  if(cf||tapped){openFromAlert(tapped,cf);return true}
   else if(addCode){
     startInviteFlow(extractFriendCode(addCode),challengeGameOf(params));
     return true;
   }
   else if(pi){ resolvePlayInvite(pi); return true; }
+}
+/* An alert was tapped: open the chat it is about (chat id, or the code of the person who called). */
+var alertTap=null;
+function openFromAlert(chat,code){
+  if(!me){alertTap=[chat,code];return}     // still signing in: handleStartupParams opens it
+  if(isGuestMode)return;
+  chat=String(chat||'');
+  if(chat.indexOf('group_')===0){
+    var gid=chat.slice(6),have=function(){return myGroups.some(function(g){return sameId(g.id,gid)})};
+    if(have())openGroup(gid);
+    else loadGroups().then(loadNames).then(function(){refreshAllViews();if(have())openGroup(gid)},function(){});   // they were added to it just now
+    return;
+  }
+  code=code||myFriends.find(function(c){return cid(me.code,c)===chat});
+  if(code)openChat(code);
 }
 /* Add the friend the link points to, then (if it's a game link) offer to play. */
 function startInviteFlow(fc,game){
@@ -563,7 +580,8 @@ function chatsEmptyHTML(){
 
 /* Helper cards on top of the chat list (one at a time) */
 function pushSupported(){return ('Notification' in window)&&('serviceWorker' in navigator)&&('PushManager' in window)}
-function pushEnabled(){try{return pushSupported()&&Notification.permission==='granted'&&!!(me&&me.push_sub)}catch(e){return false}}
+function pushFlagKey(){return 'push_here_'+(me?me.user:'')}   // the server has this device's address
+function pushEnabled(){try{return pushSupported()&&Notification.permission==='granted'&&!!me&&lsGet(pushFlagKey())==='1'}catch(e){return false}}
 function onboardingSteps(){
   return [
     {label:'أضف أول صاحب لك',go:'أضف',done:myFriends.length>0,action:"openAddFriendModal('code')"},
@@ -900,13 +918,28 @@ function notifyIncoming(m){
     var html=(isGrp&&!g?esc(title):nm(title))+': '+(isGrp?nm(who)+': ':'')+previewOf(short,false,true);
     toast(title+': '+(isGrp?body:previewOf(m,false)).slice(0,90),'',{icon:'chat',action:'افتح',onAction:open,html:html});
   }else{
-    try{
-      if('Notification' in window&&Notification.permission==='granted'){
-        var n=new Notification(title,{body:body.slice(0,140),tag:m.chat_id,icon:'./icons/icon-192.png'});
-        n.onclick=function(){try{window.focus()}catch(e){}open();n.close()};
-      }
-    }catch(e){}
+    tellOutside(title,body.slice(0,140),'chat-'+m.chat_id,{chat:m.chat_id,local:1});
   }
+}
+/* A message or a call while the app is behind something else. It goes through the service worker, because phones refuse an alert that a
+   page makes by itself. A phone that gets the server's alerts is told by them (one alert, not two); a computer sees the words here.
+   data: what sw.js opens when it is tapped. more.always: nobody else will say it. */
+function tellOutside(title,body,tag,data,more){
+  more=more||{};
+  try{
+    if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;
+    if(!more.always&&isTouch()&&pushEnabled())return;
+    navigator.serviceWorker.ready.then(function(r){
+      return r.getNotifications({tag:tag}).then(function(l){
+        var old=l[0]&&l[0].data||{},now=Date.now();
+        return r.showNotification(title,{body:body,tag:tag,renotify:!(now-old.at<10000),icon:'./icons/icon-192.png',badge:'./icons/badge-96.png',
+          requireInteraction:!!more.stay,data:Object.assign({at:now,n:1},data||{})});
+      });
+    }).catch(function(){});
+  }catch(e){}
+}
+function untellOutside(tag){
+  try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(r){return r&&r.getNotifications({tag:tag})}).then(function(l){(l||[]).forEach(function(n){n.close()})}).catch(function(){})}catch(e){}
 }
 
 /* ---------- Profile & settings ---------- */
@@ -1113,7 +1146,7 @@ function updatePushBtnUI(){
   var set=function(text,cls,disabled){btn.innerHTML=ic('bell','svg-ic-sm')+'<span>'+text+'</span>';btn.className='m-btn full '+cls;btn.disabled=!!disabled};
   if(isIOS()&&!isStandalone()){set('ثبّت التطبيق لكي يرن هاتفك','tonal');return}
   if(!pushSupported()){set('التنبيهات لا تعمل في هذا المتصفح','tonal',true);return}
-  if(pushEnabled()){set('التنبيهات تعمل ✓','tonal');return}
+  if(pushEnabled()){set('التنبيهات تعمل ✓ اضغط لتجربتها','tonal');return}
   var perm='default';try{perm=Notification.permission}catch(e){}
   if(perm==='denied'){set('التنبيهات مغلقة، اضغط لتعرف كيف تفتحها','danger-soft');return}
   set('شغّل التنبيهات ورنين المكالمات','success');
@@ -1125,35 +1158,55 @@ function urlBase64ToUint8Array(base64String){
   for(var i=0;i<rawData.length;++i)outputArray[i]=rawData.charCodeAt(i);
   return outputArray;
 }
-// True when an existing push subscription was made with the SAME VAPID key we use now.
-function vapidKeyMatches(sub){
+// True when an existing push subscription was made with this server key.
+function vapidKeyMatches(sub,key){
   try{
     var cur=sub&&sub.options&&sub.options.applicationServerKey;
     if(!cur)return false;
-    var a=new Uint8Array(cur),b=urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+    var a=new Uint8Array(cur),b=urlBase64ToUint8Array(key);
     if(a.length!==b.length)return false;
     for(var i=0;i<a.length;i++)if(a[i]!==b[i])return false;
     return true;
   }catch(e){return false}
 }
-// Keep the device's push subscription current and on the server. If the VAPID key
-// changed (server key rotation), the old subscription can't be pushed to, so drop it
-// and re-subscribe with the new key — silently, on app open, after permission is granted.
+// Gives this device's address for alerts to the server, with the chats muted on it. The server answers with its own public key:
+// if it is not the one this address was made with, nothing would arrive, so the address is made again with the right one.
+async function registerPush(){
+  var user=me.user,flag=pushFlagKey(),key=lsGet('push_key')||VAPID_PUBLIC_KEY,sub,r;
+  var reg=await Promise.race([navigator.serviceWorker.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error('sw-timeout'))},9000)})]);
+  for(var i=0;i<2;i++){
+    sub=await reg.pushManager.getSubscription();
+    if(sub&&!vapidKeyMatches(sub,key)){try{await sub.unsubscribe()}catch(e){}sub=null}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(key)});
+    if(!me||me.user!==user)throw new Error('signed-out');
+    r=await db.rpc('push_on',{p_sub:sub.toJSON(),p_key:key,p_mutes:typeof getMutes==='function'?getMutes():{}});
+    if(r.error)throw r.error;
+    if(!r.data||r.data===key){lsSet(flag,'1');return sub}
+    key=r.data;lsSet('push_key',key);
+  }
+  throw new Error('key');
+}
+// On every start, silently, once permission was given.
 async function ensurePushSub(){
+  if(!me||isGuestMode||!pushSupported())return;
+  var flag=pushFlagKey(),was=pushEnabled();
   try{
-    if(!me||isGuestMode||!pushSupported())return;
-    var perm='default';try{perm=Notification.permission}catch(e){}
-    if(perm!=='granted')return;
-    var reg=await navigator.serviceWorker.ready;
-    var sub=await reg.pushManager.getSubscription();
-    if(sub&&!vapidKeyMatches(sub)){try{await sub.unsubscribe()}catch(e){}sub=null}
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
-    var subJson=sub.toJSON();
-    if(JSON.stringify(subJson)!==JSON.stringify(me.push_sub)){
-      var up=await db.from('accounts').update({push_sub:subJson}).eq('user',me.user);
-      if(!(up&&up.error))me.push_sub=subJson;
-    }
-  }catch(e){}
+    if(Notification.permission!=='granted'){lsDel(flag);return}
+    await registerPush();
+  }catch(e){if(navigator.onLine!==false&&!/Failed to fetch|NetworkError|Load failed|sw-timeout/i.test(String(e&&e.message||e)))lsDel(flag)}
+  if(me&&pushEnabled()!==was){updatePushBtnUI();renderChatSidebar()}
+}
+var pushMutesTimer=null;
+function pushMutesSoon(){clearTimeout(pushMutesTimer);pushMutesTimer=setTimeout(function(){if(me&&pushEnabled())ensurePushSub()},1500)}
+// Signing out: this phone must not go on telling about the account.
+async function dropPush(){
+  var flag=pushFlagKey(),had=lsGet(flag)==='1';lsDel(flag);
+  if(!had||!pushSupported())return;
+  var off=(async function(){
+    try{await db.rpc('push_off')}catch(e){}
+    try{var reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  })();
+  await Promise.race([off,new Promise(function(ok){setTimeout(ok,2500)})]);
 }
 async function enablePush(){
   var m=$('m-push');if(m){m.className='msg';m.textContent=''}
@@ -1165,15 +1218,11 @@ async function enablePush(){
   try{
     var res=await Notification.requestPermission();
     if(res!=='granted'){if(m)m.textContent='يجب أن تضغط (سماح) لكي يرن هاتفك.';toast('لم تعمل التنبيهات. يجب أن تضغط (سماح).','err');return}
-    var reg=await Promise.race([navigator.serviceWorker.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error('sw-timeout'))},9000)})]);
-    var sub=await reg.pushManager.getSubscription();
-    if(sub&&!vapidKeyMatches(sub)){try{await sub.unsubscribe()}catch(e){}sub=null}
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
-    var subJson=sub.toJSON();
-    var up=await db.from('accounts').update({push_sub:subJson}).eq('user',me.user);
-    if(up&&up.error)throw up.error;
-    me.push_sub=subJson;
-    toast('تم! الآن سيرن هاتفك عندما يتصل بك أحد ✓','ok');
+    var sub=await registerPush();
+    // The server sends one alert to this device, so it is really seen to work
+    var t=await db.functions.invoke('notify',{body:{kind:'test',target_codes:[me.code],endpoint:sub.endpoint}}).catch(function(){return null});
+    if(t&&t.data&&t.data.ok)toast('تم! الآن سيرن هاتفك عندما يتصل بك أحد ✓','ok');
+    else toast('شغّلنا التنبيهات، لكن تنبيه التجربة لم يخرج. حاول مرة أخرى بعد قليل.','err');
   }catch(e){
     if(m)m.textContent='تعذر تشغيل التنبيهات الآن. حدّث الصفحة وحاول مرة أخرى.';
     toast('تعذر تشغيل التنبيهات الآن.','err');
@@ -1256,6 +1305,7 @@ async function signOutNow(deleted,localOnly){
   if(inCall)endCall();
   if(activeChat)closeChat();
   lsDel('fu');
+  await dropPush();
   if(typeof appLockClear==='function')appLockClear();
   if(typeof E2E!=='undefined')E2E.reset();
   if(window.Shapes)Shapes.stop();lsDel('ourchat_shape_cur');document.documentElement.removeAttribute('data-shape');

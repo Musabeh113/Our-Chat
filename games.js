@@ -1275,18 +1275,17 @@ function confirmMultiFriendInvite(){
   activeGameSessionId = sessId;
   var players = [gmMyPlayerInfo()].concat(selectedInviteFriends.map(gmFriendPlayerInfo));
 
-  selectedInviteFriends.forEach(function(fCode){
-    sendOneOffSig(fCode, {
-      type: 'game_invite',
-      game: gType,
-      sessionId: sessId,
-      fromCode: me.code,
-      fromName: me.name || me.user,
-      players: players,
-      durationSec: 120
-    });
-    triggerPushNotification(fCode, 'دعوة لعبة ' + gameTitleById(gType) + ' من ' + (me.name || me.user));
-  });
+  gmLastInvite = {
+    type: 'game_invite',
+    game: gType,
+    sessionId: sessId,
+    fromCode: me.code,
+    fromName: me.name || me.user,
+    players: players,
+    durationSec: 120
+  };
+  selectedInviteFriends.forEach(function(fCode){ sendOneOffSig(fCode, gmLastInvite); });
+  ringPhones(selectedInviteFriends.slice(), 'game', { game: gType });
 
   if(selectedInviteFriends.length === 1 && !onlineCodes[selectedInviteFriends[0]]){
     var f0 = selectedInviteFriends[0];
@@ -1350,7 +1349,7 @@ function inviteFriendToGame(friendCode, opts){
   activeGameSessionId = sessId;
   var players = [gmMyPlayerInfo(), gmFriendPlayerInfo(friendCode)];
   window._pendingMultiPlayers = players;
-  sendOneOffSig(friendCode, {
+  gmLastInvite = {
     type: 'game_invite',
     game: gType,
     sessionId: sessId,
@@ -1358,10 +1357,9 @@ function inviteFriendToGame(friendCode, opts){
     fromName: me.name || me.user,
     players: players,
     challenge: !!opts.challenge
-  });
-  if(rpIsFriend(friendCode)) triggerPushNotification(friendCode, opts.challenge
-    ? ((me.name || me.user) + ' قبل تحديك في ' + gameTitleById(gType) + ' 🎮')
-    : ('دعوة لعبة ' + gameTitleById(gType) + ' من ' + (me.name || me.user)));
+  };
+  sendOneOffSig(friendCode, gmLastInvite);
+  if(rpIsFriend(friendCode)) ringPhones([friendCode], opts.challenge ? 'chal' : 'game', { game: gType });
 
   if(isOn){
     toast('تم إرسال مشاركة ' + gameTitleById(gType) + ' إلى ' + nm + ' ✓', 'ok');
@@ -1438,7 +1436,20 @@ function gmEndIncomingInvite(sessId, msg){
   if(msg) toast(msg, 'err');
 }
 var _origHandleSigGames = typeof handleSig === 'function' ? handleSig : null;
+/* The round I invited this friend to is still there: their minute is running, or the game is open in front of me */
+var gmLastInvite = null;
+function gmWaitsFor(code){
+  var v = gmLastInvite;
+  if(!v || v.sessionId !== activeGameSessionId || !v.players.some(function(p){ return p && p.code === code; })) return false;
+  if(gmRingInterval) return gmRingingCode === code;
+  return Object.keys(GAMES_BAR).some(function(g){ var x = GAMES_BAR[g], w = $(x.win); return !!w && w.classList.contains('on') && x.friends() > 0 && !x.over(); });
+}
 handleSig = async function(data){
+  /* Their app was closed when I invited them, and has just opened: invite them once more */
+  if(data && data.type === 'ring_again' && gmWaitsFor(data.fromCode)){
+    sendOneOffSig(data.fromCode, gmLastInvite);
+    return;
+  }
   if(data && data.type === 'game_invite'){
     gmPendingInvite = data;
     gmInviteOpen = data;

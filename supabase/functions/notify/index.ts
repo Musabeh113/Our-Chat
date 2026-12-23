@@ -1,15 +1,20 @@
 // Our chat: "notify" Edge Function
-// Sends a call or invite notification to someone's phone (Web Push), but only
-// to a friend or someone you share a group with, with your real name as the
-// sender, and a few times a minute at most. This replaces "dynamic-handler",
-// which sent a push to anyone, under any name, for anyone who called it.
+// Tells a phone that something happened while the app is closed (Web Push).
+//
+// Two ways in:
+//   1. { mid } from the database itself, right after a message is saved (trigger messages_push).
+//      It needs no sign-in: the database says who to tell, once for each message.
+//   2. { kind, target_codes, ... } from a signed-in person who calls or invites. Only friends and
+//      people who share a group with them, and a few times a minute at most.
+//
+// What goes out says what happened and who did it, never what a message says. The phone puts it into
+// words in its own language (sw.js).
+//
+// The key that signs the alerts is made here the first time, and kept in the database's vault
+// (see migration 20261223200000). There is no secret to set by hand.
 //
 // Deploy with JWT verification OFF (the app uses the publishable key):
 //   supabase functions deploy notify --no-verify-jwt
-//
-// Secrets it reads:
-//   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (set by Supabase)
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (already set for dynamic-handler)
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -22,73 +27,142 @@ const CORS = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SITE = "https://musabeh113.github.io/Our-Chat/"; // who sends the alerts, for the browsers' services
 const MAX_PER_MINUTE = 20;
 
-webpush.setVapidDetails(
-  Deno.env.get("VAPID_SUBJECT") || "mailto:admin@example.com",
-  Deno.env.get("VAPID_PUBLIC_KEY")!,
-  Deno.env.get("VAPID_PRIVATE_KEY")!,
-);
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
+type Device = { endpoint: string; sub: webpush.PushSubscription; sender: string };
+type Alert = Record<string, unknown>;
+
+// How long an alert is worth delivering if the phone is off (seconds). A call from an hour ago should not ring.
+const LIFE: Record<string, number> = { call: 35, vcall: 35, gcall: 60, game: 60, chal: 60, ginv: 86400, msg: 86400, test: 60, note: 3600 };
+
+let ready: Promise<string> | null = null;
+function serverKey(): Promise<string> {
+  ready ??= (async () => {
+    let got = await admin.rpc("push_key");
+    if (got.error) throw got.error;
+    if (!got.data) {
+      const made = webpush.generateVAPIDKeys();
+      got = await admin.rpc("push_key_keep", { p_public: made.publicKey, p_private: made.privateKey });
+      if (got.error) throw got.error;
+    }
+    webpush.setVapidDetails(SITE, got.data.public, got.data.private);
+    return got.data.public as string;
+  })();
+  ready.catch(() => { ready = null; }); // ask again next time
+  return ready;
+}
+
+async function send(devices: Device[], kind: string, alert: (d: Device) => Alert): Promise<number> {
+  const gone: string[] = [];
+  const done = await Promise.all(devices.map(async (d) => {
+    try {
+      await webpush.sendNotification(d.sub, JSON.stringify({ k: kind, at: Date.now(), from: d.sender, ...alert(d) }), {
+        TTL: LIFE[kind] ?? 3600, urgency: "high", timeout: 8000,
+      });
+      return true;
+    } catch (e) {
+      const status = (e as { statusCode?: number })?.statusCode;
+      // The browser dropped this address (404, 410), or it belongs to another key (403): it will never work again
+      if (status === 404 || status === 410 || status === 403) gone.push(d.endpoint);
+      console.error("alert not delivered", kind, new URL(d.endpoint).hostname, status ?? (e as Error)?.message);
+      return false;
+    }
+  }));
+  if (gone.length) await admin.rpc("push_gone", { p_endpoints: gone });
+  return done.filter(Boolean).length;
+}
+
+const clean = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return reply({ ok: false, error: "bad_request" }, 405);
-  const auth = req.headers.get("Authorization") || "";
-  if (!/^Bearer\s+\S+/.test(auth)) return reply({ ok: false, error: "not_signed_in" }, 401);
-
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* empty body */ }
-  const target = String(body.target_code ?? "").trim().toUpperCase();
-  const title = String(body.title ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
-  // Which group the ring is for, so a phone that muted that group shows it silently
-  const groupRaw = String(body.group_id ?? "").trim();
-  const group = /^[A-Za-z0-9-]{1,40}$/.test(groupRaw) ? groupRaw : "";
-  if (!/^[A-Z]+-[A-Z0-9]{3,20}$/.test(target)) return reply({ ok: false, error: "bad_request" }, 400);
 
-  const user = createClient(SUPABASE_URL, ANON_KEY, {
-    global: { headers: { Authorization: auth } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: who } = await user.auth.getUser(auth.replace(/^Bearer\s+/, ""));
-  if (!who?.user) return reply({ ok: false, error: "not_signed_in" }, 401);
-
-  const { data: rows, error } = await user.rpc("can_notify", { p_target_code: target });
-  const row = Array.isArray(rows) ? rows[0] : rows;
-  if (error || !row?.ok) return reply({ ok: false, error: "not_allowed" }, 403);
-
-  // Rate limit: a few rings a minute per person
-  const since = new Date(Date.now() - 60_000).toISOString();
-  const { count } = await admin.from("notify_log").select("id", { count: "exact", head: true })
-    .eq("auth_id", who.user.id).gte("at", since);
-  if ((count ?? 0) >= MAX_PER_MINUTE) return reply({ ok: false, error: "too_many" }, 429);
-  await admin.from("notify_log").insert({ auth_id: who.user.id });
-  await admin.from("notify_log").delete().lt("at", new Date(Date.now() - 86_400_000).toISOString());
-
-  const { data: acc } = await admin.from("accounts").select("push_sub").eq("code", target).maybeSingle();
-  if (!acc?.push_sub) return reply({ ok: false, reason: "no_subscription" });
-
-  const sender = String(row.sender || "صديق");
-  const payload = JSON.stringify({
-    title: "دردشتنا 📞",
-    body: title ? `${sender}: ${title}` : `مكالمة صوتية واردة من ${sender}`,
-    callerCode: String(row.sender_code || ""),
-    ...(group ? { group } : {}),
-  });
   try {
-    await webpush.sendNotification(acc.push_sub, payload);
-  } catch (e) {
-    const status = (e as { statusCode?: number })?.statusCode;
-    if (status === 404 || status === 410) {
-      // The phone dropped this subscription; forget it so we stop trying
-      await admin.from("accounts").update({ push_sub: null }).eq("code", target);
-      return reply({ ok: false, reason: "no_subscription" });
+    const key = await serverKey();
+
+    // 1. A message was saved
+    if (body.mid !== undefined) {
+      const mid = Number(body.mid);
+      if (!Number.isSafeInteger(mid) || mid <= 0) return reply({ ok: false, error: "bad_request" }, 400);
+      const { data, error } = await admin.rpc("push_targets", { p_mid: mid, p_key: key });
+      if (error) throw error;
+      const rows = (data || []) as (Device & { chat: string; group_name: string | null })[];
+      const sent = await send(rows, "msg", (d) => {
+        const r = d as typeof rows[number];
+        return { chat: r.chat, ...(r.group_name ? { gname: r.group_name } : {}) };
+      });
+      return reply({ ok: true, sent });
     }
-    return reply({ ok: false, error: "push_failed" }, 502);
+
+    // 2. A call or an invitation
+    const auth = req.headers.get("Authorization") || "";
+    if (!/^Bearer\s+\S+/.test(auth)) return reply({ ok: false, error: "not_signed_in" }, 401);
+    const user = createClient(SUPABASE_URL, ANON_KEY, {
+      global: { headers: { Authorization: auth } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: who } = await user.auth.getUser(auth.replace(/^Bearer\s+/, ""));
+    if (!who?.user) return reply({ ok: false, error: "not_signed_in" }, 401);
+
+    const kind = ["call", "vcall", "gcall", "ginv", "game", "chal", "test"].includes(String(body.kind)) ? String(body.kind) : "";
+    const title = clean(body.title, 60); // apps from before 2026-12-23 send a sentence, or nothing for a call
+    const list = Array.isArray(body.target_codes) ? body.target_codes : [body.target_code];
+    const codes = [...new Set(list.map((c) => String(c ?? "").trim().toUpperCase()))]
+      .filter((c) => /^[A-Z]+-[A-Z0-9]{3,20}$/.test(c)).slice(0, 60);
+    if (!codes.length) return reply({ ok: false, error: "bad_request" }, 400);
+
+    const since = new Date(Date.now() - 60_000).toISOString();
+    const { count } = await admin.from("notify_log").select("id", { count: "exact", head: true })
+      .eq("auth_id", who.user.id).gte("at", since);
+    if ((count ?? 0) >= MAX_PER_MINUTE) return reply({ ok: false, error: "too_many" }, 429);
+    await admin.from("notify_log").insert({ auth_id: who.user.id });
+    await admin.from("notify_log").delete().lt("at", new Date(Date.now() - 86_400_000).toISOString());
+
+    // To myself, to see that it works: only the device that asked
+    if (kind === "test") {
+      const mine = await user.rpc("my_code");
+      const { data, error } = await admin.rpc("push_people", { p_codes: [mine.data], p_sender: "", p_sender_code: null, p_key: key });
+      if (error) throw error;
+      const here = ((data || []) as Device[]).filter((d) => d.endpoint === String(body.endpoint ?? ""));
+      const sent = await send(here, "test", () => ({}));
+      return reply(sent ? { ok: true, sent } : { ok: false, reason: here.length ? "push_failed" : "no_subscription" });
+    }
+
+    const may = await user.rpc("can_notify_all", { p_codes: codes });
+    const allowed = (may.data || []) as { code: string; sender: string; sender_code: string | null }[];
+    if (may.error || !allowed.length) return reply({ ok: false, error: "not_allowed" }, 403);
+    const from = allowed[0];
+    const { data, error } = await admin.rpc("push_people", {
+      p_codes: allowed.map((a) => a.code), p_sender: from.sender || "", p_sender_code: from.sender_code, p_key: key,
+    });
+    if (error) throw error;
+    const devices = (data || []) as Device[];
+    if (!devices.length) return reply({ ok: false, reason: "no_subscription" });
+
+    // Which group the ring is for, so a phone that muted that group shows it silently
+    const groupRaw = String(body.group_id ?? "").trim();
+    const group = /^[A-Za-z0-9-]{1,40}$/.test(groupRaw) ? groupRaw : "";
+    const extra: Alert = {
+      code: from.sender_code || "",
+      ...(group ? { group } : {}),
+      ...(clean(body.group_name, 60) ? { gname: clean(body.group_name, 60) } : {}),
+      ...(/^[a-z]{2,12}$/.test(String(body.game ?? "")) ? { game: body.game } : {}),
+      ...(!kind && title ? { note: title } : {}),
+    };
+    const sent = await send(devices, kind || (title ? "note" : "call"), () => extra);
+    return reply(sent ? { ok: true, sent } : { ok: false, error: "push_failed" }, sent ? 200 : 502);
+  } catch (e) {
+    console.error("notify error", (e as Error)?.message || e);
+    return reply({ ok: false, error: "server" }, 500);
   }
-  return reply({ ok: true });
 });

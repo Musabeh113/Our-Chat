@@ -481,7 +481,6 @@ async function tfaEnable(){
     var uid=await _tfaMyUid(),r=await db.rpc('tfa_set',{p_new:await _tfaPre(v.a,uid),p_hint:v.hint,p_old:null});
     if(r.error||!r.data||!r.data.ok){toast(_tfaErr(r.data),'err');return}
     toast('فُعّل التحقق بخطوتين ✓','ok');
-    _tfaRepush();
     uiAlert('فُعّل التحقق بخطوتين','من الآن يطلب البرنامج كلمة المرور الإضافية عند الدخول إلى حسابك من أي جهاز آخر، ومنها أجهزتك الأخرى الداخلة الآن، مرة واحدة لكل جهاز.','key');
   }catch(e){toast('لم نستطع حفظها الآن. حاول بعد قليل.','err')}
   renderTfa();
@@ -514,21 +513,6 @@ async function tfaDisable(){
   renderTfa();
 }
 
-/* عند التفعيل يمسح الخادم عنوان التنبيهات القديم (قد يكون لجهاز لم يُدخل كلمة المرور الإضافية)، فنسجّل هذا الجهاز من جديد */
-async function _tfaRepush(){
-  if(!me)return;
-  var had=!!me.push_sub,done=false;me.push_sub=null;
-  try{
-    if(typeof pushSupported==='function'&&pushSupported()&&Notification.permission==='granted'){
-      var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
-      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
-      var j=sub.toJSON(),up=await db.from('accounts').update({push_sub:j}).eq('user',me.user);
-      if(up&&!up.error){me.push_sub=j;done=true}
-    }
-  }catch(e){}
-  if(typeof updatePushBtnUI==='function')updatePushBtnUI();
-  if(had&&!done)toast('أُوقفت التنبيهات على هذا الجهاز. شغّلها من جديد من «حسابي».','err',{ms:6000});
-}
 /* البرنامج المفتوح يسأل كل دقيقة، وعند الرجوع إليه:
    - إن فُعّل التحقق بخطوتين من جهاز آخر نطلب كلمة المرور الإضافية هنا فورًا
    - إن طلب أحدهم إلغاءها ننبّهك مرة واحدة لكل طلب */
