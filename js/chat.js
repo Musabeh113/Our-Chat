@@ -479,18 +479,21 @@ function msgHTML(x,cont,isNew){
   if(t==='clear')return clearLogHTML(x);
   var sender='';
   if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(namesByUser[x.from_user]||x.from_user)+'</div>';
-  var meta='<span class="meta">'+(x.edited_at?'<span class="mt mt-ed">معدّلة<span> · </span></span>':'')+'<span class="mt">'+esc(fmtTime(x.created_at))+'</span>'+(mine?tickHTML(x):'')+'</span>';
+  // «معدّلة» goes in already translated: a longer word put in later would push the last message off the screen
+  var ed=x.edited_at?'<span class="mt mt-ed">'+esc((typeof i18nText==='function'&&i18nOn&&i18nText('معدّلة'))||'معدّلة')+'<span> · </span></span>':'',tm=esc(fmtTime(x.created_at));
+  var meta='<span class="meta">'+ed+'<span class="mt">'+tm+'</span>'+(mine?tickHTML(x):'')+'</span>';
+  var sp='<span class="meta-sp" data-t="'+tm+'">'+ed+'</span>'; // the room the time needs after the words (css: .meta-sp)
   var bcls='bub',body,url=safeUrl(x.attachment_url);
   // A locked photo, video, voice note or file: shown from a copy opened on this phone.
   var isMedia=t==='image'||t==='video'||t==='file'||t==='voice',enc=isMedia&&!!x._mk,eid=esc(x.id);
   if(enc)url=E2E.mediaCached(x);
-  var capHTML=x.text&&!x._e2eFail?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span><span class="meta-sp"></span></div>':'';
+  var capHTML=x.text&&!x._e2eFail?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span>'+sp+'</div>':'';
   // View-once message: no content, no menu (so it can't be copied/forwarded/quoted), opened once in its own viewer.
   if(x.view_once&&!x._pending&&!x._failed&&typeof voMsgHTML==='function'){
-    return voMsgHTML(x,sender,meta,mine,eid);
+    return voMsgHTML(x,sender,sp+meta,mine,eid);
   }
   if(isMedia&&x._mkFail){
-    body=sender+'<span class="e2e-fail">🔒 ملف مشفر لا يُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
+    body=sender+'<span class="e2e-fail">🔒 ملف مشفر لا يُفتح على هذا الجهاز</span>'+sp+meta;
   }else if((t==='image'||t==='video')&&(url||enc)&&shapeHas('lines')&&Shapes.picOff(x)){
     body=sender+Shapes.picHTML(x)+capHTML+meta;
   }else if(t==='image'&&enc&&!url){
@@ -501,26 +504,26 @@ function msgHTML(x,cont,isNew){
     bcls+=' img-bub';
     body=sender+'<button type="button" class="e2m-video" onclick="e2mOpenVideo(this)" data-e2m="'+eid+'" aria-label="تشغيل الفيديو">'+ic('play')+'<span>فيديو مشفر، اضغط للتشغيل</span></button>'+(capHTML||'<div style="height:20px"></div>')+meta;
   }else if(t==='file'&&enc&&!url){
-    body=sender+'<a class="file-chip" href="#" onclick="return e2mOpenFile(this)" data-e2m="'+eid+'">'+ic('file','svg-ic-sm')+'<span'+(x.text?' class="noi18n"':'')+'>'+esc(x.text||'ملف مرفق')+'</span></a><span class="meta-sp"></span>'+meta;
+    body=sender+'<a class="file-chip" href="#" onclick="return e2mOpenFile(this)" data-e2m="'+eid+'">'+ic('file','svg-ic-sm')+'<span'+(x.text?' class="noi18n"':'')+'>'+esc(x.text||'ملف مرفق')+'</span></a>'+sp+meta;
   }else if(t==='voice'&&enc){
     bcls+=' voice-bub';
     body=sender+voicePlayerHTML(x,url)+meta;
   }else if(t==='image'&&url){
     bcls+=' img-bub'+(x.text?'':' no-cap');
     body=sender+'<button type="button" class="img-open" onclick="openLightbox(this)" data-src="'+esc(url)+'" aria-label="فتح الصورة"><img src="'+esc(url)+'" alt="صورة" loading="lazy" onload="onMsgImgLoad(this)"></button>'
-      +(x.text?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span><span class="meta-sp"></span></div>':'')+meta;
+      +(x.text?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span>'+sp+'</div>':'')+meta;
   }else if(t==='video'&&url){
     bcls+=' img-bub';
     body=sender+'<video src="'+esc(url)+'" controls playsinline preload="metadata" style="display:block;max-width:min(280px,66vw);max-height:360px;border-radius:14px;background:#000"></video>'
-      +(x.text?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span><span class="meta-sp"></span></div>':'<div style="height:20px"></div>')+meta;
+      +(x.text?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span>'+sp+'</div>':'<div style="height:20px"></div>')+meta;
   }else if(t==='file'&&url){
-    body=sender+'<a class="file-chip" href="'+esc(url)+'" target="_blank" rel="noopener"'+(enc?' download="'+esc(x.text||'file')+'"':'')+'>'+ic('file','svg-ic-sm')+'<span'+(x.text?' class="noi18n"':'')+'>'+esc(x.text||'ملف مرفق')+'</span></a><span class="meta-sp"></span>'+meta;
+    body=sender+'<a class="file-chip" href="'+esc(url)+'" target="_blank" rel="noopener"'+(enc?' download="'+esc(x.text||'file')+'"':'')+'>'+ic('file','svg-ic-sm')+'<span'+(x.text?' class="noi18n"':'')+'>'+esc(x.text||'ملف مرفق')+'</span></a>'+sp+meta;
   }else if(t==='story_reply'){
     var owner=mine?(namesByCode[activeFCode]||'صديقك'):'';
     body=sender+'<button type="button" class="story-quote" onclick="openStoryQuote(this)" data-src="'+esc(url)+'" aria-label="الحالة التي رُدّ عليها">'
       +(url?'<img src="'+esc(url)+'" alt="" loading="lazy" onerror="this.closest(\'.story-quote\').classList.add(\'gone\')">':'')
       +'<span class="sq-txt"><b>'+esc(mine?('رد على حالة '+owner):'رد على حالتك')+'</b><small class="sq-gone">الحالة انتهت</small></span></button>'
-      +(x._e2eFail?'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span>':'<span class="txt">'+linkifyText(String(x.text||''))+'</span>')+'<span class="meta-sp"></span>'+meta;
+      +(x._e2eFail?'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span>':'<span class="txt">'+linkifyText(String(x.text||''))+'</span>')+sp+meta;
   }else if(t==='voice'&&url){
     bcls+=' voice-bub';
     body=sender+voicePlayerHTML(x)+meta;
@@ -531,28 +534,28 @@ function msgHTML(x,cont,isNew){
     var lo=parseLoc(x.text);
     if(lo&&lo.live){
       bcls+=' loc-bub';
-      body=sender+liveLocHTML(x.id,lo.lat,lo.lng,lo.until||0,mine)+'<span class="meta-sp"></span>'+meta;
+      body=sender+liveLocHTML(x.id,lo.lat,lo.lng,lo.until||0,mine)+sp+meta;
     }else if(lo){
       var mapsUrl='https://www.google.com/maps?q='+lo.lat+','+lo.lng;
       bcls+=' loc-bub';
-      body=sender+'<a class="loc-card" href="'+esc(mapsUrl)+'" target="_blank" rel="noopener noreferrer">'+ic('pin','loc-pin')+'<span class="loc-tx"><b>موقع</b><small class="loc-open">افتح في الخرائط</small></span></a><span class="meta-sp"></span>'+meta;
+      body=sender+'<a class="loc-card" href="'+esc(mapsUrl)+'" target="_blank" rel="noopener noreferrer">'+ic('pin','loc-pin')+'<span class="loc-tx"><b>موقع</b><small class="loc-open">افتح في الخرائط</small></span></a>'+sp+meta;
     }else{
-      body=sender+'<span class="e2e-fail">🔒 موقع مشفر لا يُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
+      body=sender+'<span class="e2e-fail">🔒 موقع مشفر لا يُفتح على هذا الجهاز</span>'+sp+meta;
     }
   }else if(t==='checklist'&&typeof parseChecklist==='function'){
     var clv=parseChecklist(x.text);
     if(clv){
       bcls+=' cl-bub';
-      body=sender+checklistHTML(x.id,clv,mine,x)+'<span class="meta-sp"></span>'+meta;
+      body=sender+checklistHTML(x.id,clv,mine,x)+sp+meta;
     }else{
-      body=sender+'<span class="e2e-fail">🔒 قائمة مشفرة لا تُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
+      body=sender+'<span class="e2e-fail">🔒 قائمة مشفرة لا تُفتح على هذا الجهاز</span>'+sp+meta;
     }
   }else if(x._e2eFail){
-    body=sender+'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
+    body=sender+'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span>'+sp+meta;
   }else{
     var txt=String(x.text||'');
-    if(isEmojiOnly(txt)){bcls+=' emoji-only';body=sender+'<span class="emo">'+esc(txt)+'</span>'+meta}
-    else body=sender+'<span class="txt">'+linkifyText(txt)+'</span><span class="meta-sp"></span>'+meta;
+    if(isEmojiOnly(txt)){bcls+=' emoji-only'+(ed?' ed':'');body=sender+'<span class="emo">'+esc(txt)+'</span>'+meta}
+    else body=sender+'<span class="txt">'+linkifyText(txt)+'</span>'+sp+meta;
   }
   if(x.reply_to){
     var rq='<button type="button" class="reply-quote" onclick="jumpToMsg('+jsq(String(x.reply_to))+')">'+ic('reply','svg-ic-xs')+'<span class="rq-snip noi18n">'+esc(x.reply_snip||'رسالة')+'</span></button>';
