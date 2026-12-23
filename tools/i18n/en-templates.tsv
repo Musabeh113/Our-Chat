@@ -261,3 +261,14 @@
 امتلأت كل اللوحات! فاز {s} ({n} نقطة)	All boards are full! {1} won ({2} points)
 ما ترسمه يظهر عند {s} مباشرة	{1} sees what you draw right away
 الرسم بيد {s} الآن	Only {1} can draw now
+هذا شكله الآن. سيُخصم ⭐ {n} نجمة، والثيم يغيّر ألوان التطبيق عندك أنت فقط.	This is how it looks now. ⭐ {1} stars will be charged, and the theme changes the app's colours for you only.
+صار شكل التطبيق «{s}»	The app layout is now "{1t}"
+رصيدك {n} نجمة	You have {1} stars
+انقل زر «{s}» إلى	Move the "{1t}" button to
+زر «{s}»: {s}.	"{1t}" button: {2t}.
+زر «{s}»: {s}، وينتقل زر «{s}» إلى نافذة الأدوات.	"{1t}" button: {2t}. The "{3t}" button goes to the tools window.
+زر «{s}»: {s}، يتبادل المكان مع زر «{s}».	"{1t}" button: {2t}. It swaps places with the "{3t}" button.
+{s}، وينتقل زر «{s}» إلى نافذة الأدوات	{1t}. The "{2t}" button goes to the tools window
+{s}، يتبادل المكان مع زر «{s}»	{1t}. It swaps places with the "{2t}" button
+وينتقل زر «{s}» إلى نافذة الأدوات	The "{1t}" button goes to the tools window
+يتبادل المكان مع زر «{s}»	It swaps places with the "{1t}" button

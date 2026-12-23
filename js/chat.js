@@ -19,6 +19,7 @@ function scheduleDraftSave(){clearTimeout(draftTimer);draftTimer=setTimeout(save
 function restoreDraft(){
   var v=(activeChat&&!isGuestMode&&me)?(lsGet(draftKey(activeChat))||''):'';
   $('i-msg').value=v;autoGrowComposer();updateMainAct();
+  if(window.Shapes)Shapes.onChat();
 }
 function clearDraft(){if(activeChat&&me)lsDel(draftKey(activeChat))}
 
@@ -49,13 +50,15 @@ function autoGrowComposer(){var ta=$('i-msg');if(!ta)return;ta.style.height='aut
 function updateMainAct(){
   var has=!!$('i-msg').value.trim();
   var b=$('mainActBtn'),icn=$('voiceBtn'),lbl=$('mainActLbl');
-  if(b.dataset.mode===(has?'send':'mic'))return;
-  b.dataset.mode=has?'send':'mic';
-  icn.innerHTML=has?ic('send','svg-ic flip-x'):ic('mic');
-  lbl.textContent=has?'إرسال':'صوت';
-  b.setAttribute('aria-label',has?'إرسال الرسالة':'تسجيل رسالة صوتية');
+  if(b.dataset.mode!==(has?'send':'mic')){
+    b.dataset.mode=has?'send':'mic';
+    icn.innerHTML=has?ic('send','svg-ic flip-x'):ic('mic');
+    lbl.textContent=has?'إرسال':'صوت';
+    b.setAttribute('aria-label',has?'إرسال الرسالة':'تسجيل رسالة صوتية');
+  }
+  if(window.Shapes)Shapes.onType(has);
 }
-function onMainAct(){if($('i-msg').value.trim())send();else startVoice()}
+function onMainAct(){if($('i-msg').value.trim())send();else if(!(window.Shapes&&Shapes.onMain()))startVoice()}
 function focusComposerIfDesktop(){if(!isTouch())setTimeout(function(){try{$('i-msg').focus({preventScroll:true})}catch(e){}},80)}
 
 /* ---------- First-time hint ---------- */
@@ -445,10 +448,9 @@ function appendMsg(x,isNew){
 }
 function tickHTML(x){
   if(x._failed)return '<span class="tick fail" title="لم يتم إرسال">!</span>';
-  if(x._pending)return '<span class="tick" title="جاري الإرسال">'+ic('clock','svg-ic-xs')+'</span>';
-  if(activeIsGroup)return '<span class="tick" title="أُرسلت">'+ic('check','svg-ic-xs')+'</span>';
-  if(x.delivered)return '<span class="tick seen" title="شوهدت">'+ic('doneAll','svg-ic-xs')+'</span>';
-  return '<span class="tick" title="أُرسلت">'+ic('check','svg-ic-xs')+'</span>';
+  if(x._pending)return '<span class="tick" role="img" aria-label="جاري الإرسال" title="جاري الإرسال">'+ic('clock','svg-ic-xs')+'</span>';
+  if(!activeIsGroup&&x.delivered)return '<span class="tick seen" role="img" aria-label="شوهدت" title="شوهدت">'+ic('doneAll','svg-ic-xs')+'</span>';
+  return '<span class="tick sent" role="img" aria-label="أُرسلت" title="أُرسلت">'+ic('check','svg-ic-xs')+'</span>';
 }
 function isEmojiOnly(t){
   t=String(t||'').trim();
@@ -925,8 +927,9 @@ async function refreshPinnedBar(chatId){
   if(typeof E2E!=='undefined'){try{await E2E.openRows([row])}catch(e){}}
   if(chatId!==activeChat)return;
   pinnedMsgId=row.id;
-  var tx=$('pinnedBarTxt');if(tx)tx.textContent=replySnipOf(row)||'رسالة مثبّتة';
+  var tx=$('pinnedBarTxt'),near=isNearBottom();if(tx)tx.textContent=replySnipOf(row)||'رسالة مثبّتة';
   bar.classList.remove('hidden');
+  if(near)scrollToBottom(false); /* the bar takes room from the messages: keep the last one in view */
 }
 function jumpToPinned(){if(pinnedMsgId)jumpToMsg(pinnedMsgId)}
 async function unpinCurrent(){

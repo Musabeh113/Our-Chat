@@ -21,6 +21,7 @@ async function enter(){
   rememberAccount(me);
   if(typeof walletInit==='function')walletInit();
   if(me.avatar_url)avatarsByCode[me.code]=me.avatar_url;
+  await shapeBoot();
   $('auth').style.display='none';
   $('app').classList.add('on');
   hideSplash();
@@ -406,6 +407,7 @@ function switchTab(tab){
       $('activeChatBox').classList.add('hidden');
     }
   }
+  if(window.Shapes)Shapes.onTab(tab);
 }
 var CHAT_SIDEBAR_PLUGINS=[];
 function registerChatPlugin(plugin){
@@ -463,8 +465,10 @@ function renderChatSidebar(){
      لو تبحث، تطلع الأدوات بعد بين النتائج */
   var items=all.filter(function(it){return q?String(it.name).toLowerCase().indexOf(q)>=0:it.type!=='plugin'});
   var html='';
-  if(!q){if(typeof renderStoriesBar==='function')html+=renderStoriesBar();html+=renderShortcutChips(all.filter(function(it){return it.type==='plugin'}));html+=renderHomeCards()}
-  if(!items.length)html+=q?'<div class="list-note">لم نعثر على أحد بهذا الاسم.</div>':chatsEmptyHTML();
+  /* شكل «مجلس»: الحالات في «الساحة» والأدوات في القائمة، فتبقى هنا المحادثات وحدها */
+  if(!q&&shapeHas('home')){items=Shapes.onList(items);html+=renderHomeCards()}
+  else if(!q){if(typeof renderStoriesBar==='function')html+=renderStoriesBar();html+=renderShortcutChips(all.filter(function(it){return it.type==='plugin'}));html+=renderHomeCards()}
+  if(!items.length)html+=q?'<div class="list-note">لم نعثر على أحد بهذا الاسم.</div>':(shapeHas('home')&&Shapes.emptyList())||chatsEmptyHTML();
   else html+=items.map(chatItemHTML).join('');
   listEl.innerHTML=html;
 }
@@ -615,7 +619,7 @@ function renderFriends(){
   if(!list.length){fEl.innerHTML='<div class="list-note">لم نعثر على أحد بهذا الاسم.</div>';return}
   fEl.innerHTML=list.map(function(it){
     var st=formatPresence(it.code),c=jsq(it.code),pinned=isPinned('friends',it.code);
-    return '<div class="friend-row" role="button" tabindex="0" onclick="openFriendModal('+c+')">'
+    return '<div class="friend-row" role="button" tabindex="0" onclick="'+(shapeHas('home')?'openChat':'openFriendModal')+'('+c+')">'
       +'<div class="av-wrap'+frameClass(it.code)+storyRing(it.code)+'"'+storyTap(it.code)+'><img src="'+esc(getAvatar(it.code))+'" alt=""'+fallbackAvatarAttr(it.name,it.code,false)+'>'+frameOverlayHTML(it.code)+(st.online?'<span class="av-dot"></span>':'')+'</div>'
       +'<div class="f-info"><div class="f-name">'+(pinned?'📌 ':'')+esc(it.name)+'</div><div class="f-status'+(st.online?' online':'')+'">'+esc(st.text)+'</div></div>'
       +'<div class="fr-acts">'
@@ -627,6 +631,7 @@ function renderFriends(){
 }
 function renderRooms(){
   if(!me||isGuestMode)return;
+  if(window.Shapes)Shapes.onRooms();
   var q=($('srchRooms').value||'').trim().toLowerCase();
   var rEl=$('roomsList');
   var allG=myGroups.filter(function(g){return !isCallCode(g.code)});
@@ -1239,6 +1244,7 @@ async function signOutNow(deleted,localOnly){
   lsDel('fu');
   if(typeof appLockClear==='function')appLockClear();
   if(typeof E2E!=='undefined')E2E.reset();
+  if(window.Shapes)Shapes.stop();lsDel('ourchat_shape_cur');document.documentElement.removeAttribute('data-shape');
   if(typeof clearWallpaper==='function')clearWallpaper();lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer');if(typeof startPrayerWatch==='function')startPrayerWatch();lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
   try{await db.auth.signOut(localOnly?{scope:'local'}:undefined)}catch(e){}
   subs.forEach(function(c){db.removeChannel(c)});subs=[];
