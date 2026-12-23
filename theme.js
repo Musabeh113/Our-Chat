@@ -401,6 +401,7 @@ function applyMyLook(){
     if(info.id === 'default') d.removeAttribute('data-look'); else d.setAttribute('data-look', info.id);
   }
   setThemeColorMeta(info && info.bar ? info.bar : '');
+  if(window.Shapes) Shapes.onLook();
   lsSet('ourchat_look_cur', (info && info.id !== 'default') ? info.id : (v.indexOf('legacy:') === 0 ? v : ''));
 }
 function lookPreviewHTML(id){
@@ -415,6 +416,7 @@ function renderMyLookSection(){
   sec.classList.toggle('hidden', !ok);
   if(!ok) return;
   if($('mpStarsCount')) $('mpStarsCount').textContent = arDigits(getUserStars());
+  renderShapeSection();
   var row = $('looksRow');
   if(row){
     var cur = getMyLook(), owned = getOwnedLooks();
@@ -448,7 +450,7 @@ async function onLookClick(id){
     var prev = getMyLook();
     lsSet(_lookKey(), id); applyMyLook();
     var ok = await uiConfirm('تريد ثيم «' + lk.label + '»؟',
-      'هذا شكله الآن. سيُخصم ⭐ ' + arDigits(lk.price) + ' نجمة، والثيم يغيّر شكل التطبيق عندك أنت فقط.',
+      'هذا شكله الآن. سيُخصم ⭐ ' + arDigits(lk.price) + ' نجمة، والثيم يغيّر ألوان التطبيق عندك أنت فقط.',
       'اشترِه', false, 'sparkle');
     if(!ok){ lsSet(_lookKey(), prev); applyMyLook(); renderMyLookSection(); return; }
     if(getUserStars() < lk.price){ lsSet(_lookKey(), prev); applyMyLook(); renderMyLookSection(); return; }
@@ -462,6 +464,47 @@ async function onLookClick(id){
   lsSet(_lookKey(), id);
   applyMyLook();
   renderMyLookSection();
+}
+/* =========================================================
+   شكل التطبيق: أين تجلس الأقسام والأزرار. الألوان وحدها في «ثيم التطبيق».
+   البطاقات هنا، والعمل نفسه في js/shapes.js الذي لا يُحمَّل إلا عند اختيار شكل.
+   ========================================================= */
+var APP_SHAPES = [
+  { id: 'original', label: 'الأصلي', sub: 'الشكل الذي تعرفه' },
+  { id: 'majlis',   label: 'مجلس',   sub: 'ثلاثة أقسام، والأدوات بجانب الكتابة' }
+];
+function shapeLabel(id){ var s = APP_SHAPES.find(function(x){ return x.id === id; }); return s ? s.label : ''; }
+/* رسم صغير لكل شكل، بألوان ثيمك الحالي */
+function shapeSketch(id){
+  var bar = '<rect width="100" height="17" fill="var(--sk-bar)"/>', rows = '', i;
+  for(i = 0; i < 4; i++) rows += '<circle cx="86" cy="' + (46 + i * 19) + '" r="6.5" fill="var(--accent-soft)"/><rect x="40" y="' + (41 + i * 19) + '" width="34" height="4" rx="2" fill="var(--ink)" opacity=".7"/><rect x="28" y="' + (48 + i * 19) + '" width="46" height="3" rx="1.5" fill="var(--sub)" opacity=".5"/>';
+  if(id === 'original')
+    return '<svg viewBox="0 0 100 138" aria-hidden="true" style="--sk-bar:var(--surface)"><rect width="100" height="138" fill="var(--surface)"/>' + bar
+      + '<rect x="62" y="6" width="28" height="5" rx="2.5" fill="var(--ink)"/><path d="M0 17h100M0 121h100" stroke="var(--line)"/><circle cx="87" cy="28" r="5" fill="var(--accent)"/><circle cx="72" cy="28" r="5" fill="var(--accent-soft)"/><circle cx="57" cy="28" r="5" fill="var(--accent-soft)"/>' + rows
+      + '<rect x="79" y="125" width="16" height="8" rx="4" fill="var(--accent-soft)"/><circle cx="87" cy="129" r="2.5" fill="var(--accent)"/><circle cx="62" cy="129" r="2.5" fill="var(--sub)"/><circle cx="38" cy="129" r="2.5" fill="var(--sub)"/><circle cx="13" cy="129" r="2.5" fill="var(--sub)"/></svg>';
+  return '<svg viewBox="0 0 100 138" aria-hidden="true" style="--sk-bar:var(--accent)"><rect width="100" height="138" fill="var(--surface)"/>' + bar
+    + '<rect x="58" y="6" width="32" height="5" rx="2.5" fill="var(--accent-ink)"/><path d="M8 6h9M8 9h9M8 12h9" stroke="var(--accent-ink)" stroke-width="1.2"/><rect x="74" y="24" width="18" height="8" rx="4" fill="var(--accent-soft)"/><rect x="50" y="24" width="20" height="8" rx="4" fill="var(--surface-2)"/><rect x="26" y="24" width="20" height="8" rx="4" fill="var(--surface-2)"/>' + rows
+    + '<path d="M0 121h100" stroke="var(--line)"/><rect x="6" y="105" width="34" height="11" rx="5.5" fill="var(--accent)"/><rect x="80.8" y="118.8" width="4.4" height="4.4" fill="var(--saffron)" transform="rotate(45 83 121)"/><circle cx="83" cy="130" r="2.8" fill="var(--accent)"/><circle cx="50" cy="130" r="2.8" fill="var(--sub)"/><circle cx="17" cy="130" r="2.8" fill="var(--sub)"/></svg>';
+}
+function renderShapeSection(){
+  var row = $('shapesRow'); if(!row) return;
+  var cur = window.Shapes ? Shapes.current() : 'original';
+  row.innerHTML = APP_SHAPES.map(function(s){
+    var on = s.id === cur;
+    return '<button type="button" class="look-card shape-card' + (on ? ' on' : '') + '" onclick="onShapeClick(' + jsq(s.id) + ')" aria-pressed="' + on + '">'
+      + '<span class="look-prev">' + shapeSketch(s.id) + '</span><span class="lk-name">' + esc(s.label) + '</span><span class="sp-sub">' + esc(s.sub) + '</span>'
+      + (on ? '<span class="shop-price-tag active">مفعّل ✓</span>' : '') + '</button>';
+  }).join('');
+  $('shapeEditBtn').classList.toggle('hidden', cur === 'original');
+}
+var _shapeBusy = false;
+async function onShapeClick(id){
+  if(_shapeBusy || !_stUser() || isGuestMode || id === (window.Shapes ? Shapes.current() : 'original')) return;
+  _shapeBusy = true;
+  var ok = await loadShapes();
+  _shapeBusy = false;
+  if(!ok){ toast('تعذّر تحميل هذا الشكل. تأكد من الإنترنت وحاول مرة أخرى.', 'err'); return; }
+  Shapes.set(id);
 }
 function openMyLookSection(){
   hideModal('starsThemeModal');

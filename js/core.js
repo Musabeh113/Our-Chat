@@ -4,6 +4,8 @@
    ========================================================= */
 /* ثيم التطبيق المختار: نطبّقه قبل ما تنرسم الصفحة عشان ما يبان وميض */
 (function(){try{var l=localStorage.getItem('ourchat_look_cur');if(!l)return;var d=document.documentElement;if(l.indexOf('legacy:')===0)d.setAttribute('data-app-theme',l.slice(7));else if(/^[a-z]+$/.test(l))d.setAttribute('data-look',l)}catch(e){}})();
+/* شكل التطبيق المختار: نطبّقه أيضًا قبل الرسم. ملفه js/shapes.js لا يُحمَّل إلا لمن اختار شكلًا غير الأصلي */
+(function(){try{var s=localStorage.getItem('ourchat_shape_cur');if(s&&/^[a-z]+$/.test(s)&&!/[?&]join=/.test(location.search))document.documentElement.setAttribute('data-shape',s)}catch(e){}})();
 var SURL='https://ssernjzfqktyeatnwvwa.supabase.co';
 var SKEY='sb_publishable_YD_REBJD6JwmfM0msnAEhQ_h9dUz4r2';
 var VAPID_PUBLIC_KEY='BBhLFC0AzBOPcrhK_8WBiqEJWAjtl5ouFYY8yiZRZGIIK_LTO3hqXNv-DVPhBsnjYtom4kNc4UiPI-BZQFGY0O0';
@@ -369,6 +371,7 @@ function closeLayerUI(name){
   else if(name==='board'&&typeof wbBack==='function')wbBack();
   else if(name==='grpcall'&&typeof grpStageBack==='function')grpStageBack();
   else if(name==='gmap'&&typeof groupMapBack==='function')groupMapBack();
+  else if(name==='shape:new'&&window.Shapes)Shapes.onBack();
   else if(name.indexOf('modal:')===0)hideModal(name.slice(6),true);
 }
 function hasLayer(name){return uiLayers.indexOf(name)>=0}
@@ -524,14 +527,15 @@ function applyFontScale(v,silent){
   if(v==='n')d.removeAttribute('data-fs');else d.setAttribute('data-fs',v);
   lsSet('ui_fs',v);
   document.querySelectorAll('#fsSeg button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-fs')===v)});
+  if(window.Shapes)Shapes.redraw();
 }
 function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-23-v104';
-var APP_BUILD_AT='2026-12-23T11:19:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-23-v105';
+var APP_BUILD_AT='2026-12-23T12:00:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
@@ -620,6 +624,27 @@ function loadJsQr(cb){
   loadScript(['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'],
     function(){jsQrLoaded=true;if(cb)cb()},
     function(){if(cb)toast('تعذر تشغيل قارئ المربع، اكتب الكود بنفسك.','err')});
+}
+/* ---------- The shape of the app (js/shapes.js) ----------
+   The original shape needs none of this. For another shape the file is fetched while the splash is still up. */
+var _shapesP=null;
+function loadShapes(){
+  if(window.Shapes)return Promise.resolve(true);
+  if(!_shapesP)_shapesP=new Promise(function(res){
+    loadScript(['./js/shapes.js?v='+APP_BUILD_VER],function(){res(!!window.Shapes)},function(){_shapesP=null;res(false)});
+  });
+  return _shapesP;
+}
+function getMyShape(){return (me&&lsGet('ourchat_shape_'+me.user))||'original'}
+function shapeHas(k){return !!(window.Shapes&&Shapes.has(k))}
+/* Called by enter() before the first screen. If the file does not come, the original shape opens and the choice is kept. */
+async function shapeBoot(){
+  var id=getMyShape();
+  if(id!=='original'){
+    var ok=await Promise.race([loadShapes(),new Promise(function(res){setTimeout(function(){res(false)},6000)})]);
+    if(ok)try{Shapes.start(id)}catch(e){try{Shapes.stop()}catch(x){}}
+  }
+  if(!window.Shapes||Shapes.current()==='original')document.documentElement.removeAttribute('data-shape');
 }
 function initDB(){
   hydrateIcons();
