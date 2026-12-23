@@ -66,6 +66,7 @@ async function enter(){
   startTempGroupsMonitor();
   setTimeout(function(){if(typeof resumeLiveShareFromStore==='function')resumeLiveShareFromStore()},1500);
   var fromInvite=handleStartupParams();
+  if(!fromInvite&&window.Shapes)Shapes.onReady(true);
   if(isNewUser){
     isNewUser=false;
     if(!fromInvite)setTimeout(function(){toast('أهلاً '+(me.name||me.user)+'! أول خطوة: ادعُ أحدًا من أهلك أو أصحابك 👋','ok',{ms:5500,action:'ادعُ',onAction:inviteFriends})},500);
@@ -76,7 +77,7 @@ function handleStartupParams(){
   var cf=params.get('call_from'),addCode=params.get('add'),pi=params.get('pi');
   if(cf||addCode||pi||params.get('join')){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
   if(pendingJoinCode){var jc=pendingJoinCode;pendingJoinCode=null;handleJoinLinkAsMember(jc);return}
-  if(cf){openChat(cf)}
+  if(cf){openChat(cf);return true}
   else if(addCode){
     startInviteFlow(extractFriendCode(addCode),challengeGameOf(params));
     return true;
@@ -461,11 +462,12 @@ function renderChatSidebar(){
   var listEl=$('tgChatList');if(!listEl)return;
   var q=($('srchChats').value||'').trim().toLowerCase();
   var all=chatListItems();
+  if(window.Shapes&&Shapes.onFind(all,q))return;   /* شكل «برق» يعرض نتائجه بنفسه: الأشخاص والصفحات معًا */
   /* الأدوات (الألعاب، السكرتير، مكالمة برابط) صارت أزرار صغيرة فوق، والمحادثات الحقيقية أول القائمة.
      لو تبحث، تطلع الأدوات بعد بين النتائج */
   var items=all.filter(function(it){return q?String(it.name).toLowerCase().indexOf(q)>=0:it.type!=='plugin'});
   var html='';
-  /* شكل «مجلس»: الحالات في «الساحة» والأدوات في القائمة، فتبقى هنا المحادثات وحدها */
+  /* في الأشكال الأخرى: الحالات في «الساحة» والأدوات في القائمة، فتبقى هنا المحادثات وحدها */
   if(!q&&shapeHas('home')){items=Shapes.onList(items);html+=renderHomeCards()}
   else if(!q){if(typeof renderStoriesBar==='function')html+=renderStoriesBar();html+=renderShortcutChips(all.filter(function(it){return it.type==='plugin'}));html+=renderHomeCards()}
   if(!items.length)html+=q?'<div class="list-note">لم نعثر على أحد بهذا الاسم.</div>':(shapeHas('home')&&Shapes.emptyList())||chatsEmptyHTML();
@@ -526,7 +528,7 @@ function chatItemHTML(it){
     onclick='openGroup('+jsq(it.id)+')';
   }
   if(draft){prev='<span style="color:var(--err);font-weight:600">مسودة:</span> <span class="noi18n">'+esc(draft.replace(/\s+/g,' '))+'</span>';prevCls=''}
-  return '<div class="chat-item'+(isAct?' active':'')+(unread?' unread':'')+'" role="button" tabindex="0" onclick="'+onclick+'">'
+  return '<div class="chat-item'+(isAct?' active':'')+(unread?' unread':'')+'"'+(it.type==='plugin'?'':' data-chat="'+esc(it.chatId)+'"')+' role="button" tabindex="0" onclick="'+onclick+'">'
     +'<div class="av-wrap'+sq+(it.type==='friend'?frameClass(it.id)+storyRing(it.id):'')+'"'+(it.type==='friend'?storyTap(it.id):'')+'>'+av+(it.type==='friend'?frameOverlayHTML(it.id):'')+dot+'</div>'
     +'<div class="ci-main"><div class="ci-row1"><span class="ci-name">'+esc(it.name)+'</span>'+(typeof isBlocked==='function'&&it.type==='friend'&&isBlocked(it.id)?'<span class="ci-flag" title="محظور">🚫</span>':'')+(typeof chatMuted==='function'&&chatMuted(it.chatId||('group_'+it.id))?'<span class="ci-flag" title="مكتومة">🔕</span>':'')
     +(it.meta?'<span class="ci-time">'+esc(fmtListTime(it.meta.created_at))+'</span>':'')+'</div>'

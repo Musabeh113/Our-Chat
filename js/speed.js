@@ -5,8 +5,10 @@ var SPEED_KEY='ourchat_speed';
 function getSpeedPref(){var v=lsGet(SPEED_KEY);return (v==='rocket'||v==='normal')?v:'auto'}
 function speedIsSlowPhone(){return !!window.__slowPhone}
 function isRocketMode(){return document.documentElement.classList.contains('rocket')}
+/* شكل «برق» بلا حركات من أصله. من اختار «عادي» بنفسه تبقى له الحركات */
+function shapeIsFast(){return document.documentElement.getAttribute('data-shape')==='barq'}
 function applySpeed(){
-  var p=getSpeedPref(),on=p==='rocket'||(p==='auto'&&speedIsSlowPhone());
+  var p=getSpeedPref(),on=p==='rocket'||(p==='auto'&&(speedIsSlowPhone()||shapeIsFast()));
   document.documentElement.classList.toggle('rocket',on);
   var f=document.getElementById('fontMain');if(f&&!on&&f.media!=='all')f.media='all';
 }
@@ -29,7 +31,7 @@ function renderSpeedSection(){
   }).join('');
   var n=$('speedNote');
   if(n){
-    n.textContent=cur!=='auto'?'':(speedIsSlowPhone()?'هاتفك بطيء قليلًا، فشغّلنا الصاروخ تلقائيًا.':'هاتفك سريع، فأبقينا كل الحركات.');
+    n.textContent=cur!=='auto'?'':shapeIsFast()?'شكل «برق» يشغّل الصاروخ تلقائيًا.':(speedIsSlowPhone()?'هاتفك بطيء قليلًا، فشغّلنا الصاروخ تلقائيًا.':'هاتفك سريع، فأبقينا كل الحركات.');
     n.classList.toggle('hidden',cur!=='auto');
   }
 }
