@@ -277,3 +277,30 @@
 هل تحذف "{s}" للجميع؟	Delete "{1}" for everyone?
 أصبحت مدير مجموعة "{s}"	You are now the manager of "{1}"
 إذا خرجت فقط، يصبح {s} مدير المجموعة. وإذا حذفتها، تُحذف هي ورسائلها عند الجميع.	If you just leave, {1} becomes the group manager. If you delete it, the group and its messages are deleted for everyone.
+تتبّع الأرقام مع {s} 🔢	Follow the Numbers with {1} 🔢
+اتصال بـ{s}	Call {1}
+رد على {s}	Reply to {1}
+حالة {s}	{1}'s status
+أُعيد التوجيه إلى {s} ✓	Forwarded to {1} ✓
+الإقامة بعد الأذان بكم دقيقة لصلاة {s}	Minutes from adhan to iqama for {1t}
+{s} أطفأ الرسائل المختفية	{1} turned off disappearing messages
+{s} — الساعة {s} • يومياً	{1} — at {2} • Daily
+تمام ✓ تم ضبط المُذكّر لتاريخ {s} الساعة {s} (يومياً).	Done ✓ Reminder set for {1} at {2} (daily).
+تم ✓ ألغيت تذكير «{s}» ({s} الساعة {s}).	Done ✓ I canceled the reminder "{1}" ({2} at {3}).
+{n}. {s} — {s} الساعة {s}	{1}. {2} — {3} at {4}
+تعال وانضم إلينا في مجموعة ({s}) في Our chat:	Come join us in the group "{1}" on Our chat:
+تحديتك في {s} 🎮 لنرَ من يفوز!	I challenged you at {1t} 🎮 Let's see who wins!
+{s} شغّل الرسائل المختفية: الجديدة تختفي بعد يوم	{1} turned on disappearing messages: new ones disappear after a day
+{s} شغّل الرسائل المختفية: الجديدة تختفي بعد أسبوع	{1} turned on disappearing messages: new ones disappear after a week
+رسالة لـ{s}	Message to {1}
+{s} اتصل عليك	{1} called you
+{s} اتصل عليك ({n})	{1} called you ({2})
+فاتتك مكالمة جماعية في {s}	You missed a group call in {1}
+دعوة جديدة لمجموعة {s}	New invite to the group {1}
+رمى {s} {n}	{1} rolled {2}
+رمى {s} {n} — سلم! صعود إلى {n} 🪜	{1} rolled {2} — Ladder! Up to {3} 🪜
+رمى {s} {n} — ثعبان! نزول إلى {n} 🐍	{1} rolled {2} — Snake! Down to {3} 🐍
+فاز {s} في أونو	{1} won UNO
+آخر لعبة {s}	last game {1t}
+⏰ المُذكّر: {s}	⏰ Reminder: {1}
+المتصفح يمنع {s} الآن. لكي تسمح له:	The browser is blocking the {1t} now. To allow it:

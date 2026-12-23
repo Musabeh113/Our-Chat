@@ -103,7 +103,8 @@ edit:'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 
   mail:'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8l8 5 8-5v10zm-8-7L4 6h16l-8 5z',
   sparkle:'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z'
 };
-function ic(n,cls){return '<svg class="'+(cls||'svg-ic')+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(ICONS[n]||'')+'"/></svg>'}
+/* an arrow back points to where the page came from: the right in Arabic, the left in English and Amharic (css: .ic-back) */
+function ic(n,cls){return '<svg class="'+(cls||'svg-ic')+(n==='back'?' ic-back':'')+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(ICONS[n]||'')+'"/></svg>'}
 function hydrateIcons(root){
   (root||document).querySelectorAll('i[data-ic]').forEach(function(el){
     var t=document.createElement('span');
@@ -165,6 +166,25 @@ function fmtTime(iso){
     return _tf.format(d);
   }catch(e){return ''}
 }
+/* People's words can run the other way from the screen: an Arabic message on an English page, or an English one on an Arabic page.
+   wordsDir gives 'rtl' or 'ltr' then, by their first letter, and '' when both run the same way, so nothing on the page changes. */
+function wordsDir(s){
+  var m=String(s||'').match(/\p{L}/u);if(!m)return '';
+  var d=/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.test(m[0])?'rtl':'ltr';
+  return d===(UI_LANG==='ar'?'rtl':'ltr')?'':d;
+}
+function dirAttr(s){var d=wordsDir(s);return d?' dir="'+d+'"':''}
+/* The app's own words where the translator can't reach them: a shared invitation, a phone notification,
+   a name that stands in for a person. A line with a link in it stays as it is. */
+function appWords(s){
+  if(UI_LANG==='ar'||typeof i18nText!=='function')return s;
+  return String(s).split('\n').map(function(l){
+    if(/https?:\/\//.test(l))return l;
+    var r=null;try{r=i18nText(l)}catch(e){}
+    return r==null?l:r;
+  }).join('\n');
+}
+function setWords(el,s){el.textContent=s;var d=wordsDir(s);if(d)el.setAttribute('dir',d);else el.removeAttribute('dir')}
 function startOfDay(d){var x=new Date(d);x.setHours(0,0,0,0);return x.getTime()}
 function dayDiff(iso){return Math.round((startOfDay(new Date())-startOfDay(new Date(iso)))/86400000)}
 function dayKeyOf(row){var d=new Date(row&&row.created_at);return isNaN(d.getTime())?'':d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
@@ -428,12 +448,13 @@ function mediaErrorHelp(err,kind){
 }
 function showPermissionHelp(kind){
   var what=kind==='cam'?'الكاميرا':kind==='notif'?'التنبيهات':'المايك';
-  var steps;
+  /* «سماح» is a person's name too, so the translator leaves it alone: the word is chosen here */
+  var steps,yes='<b class="noi18n">'+(UI_LANG==='en'?'Allow':UI_LANG==='am'?'ፍቀድ':'سماح')+'</b>';
   if(isIOS()){
     if(kind==='notif')steps=['افتح <b>الإعدادات</b> في الآيفون','اختر <b>الإشعارات</b> ثم <b>Our chat</b>','شغّل <b>السماح بالإشعارات</b>'];
-    else steps=['افتح <b>الإعدادات</b> في الآيفون','اختر <b>Safari</b> (أو المتصفح الذي تستخدمه)','اضغط <b>'+(kind==='cam'?'الكاميرا':'الميكروفون')+'</b> واختر <b>سماح</b>','ارجع هنا وحاول مرة أخرى'];
+    else steps=['افتح <b>الإعدادات</b> في الآيفون','اختر <b>Safari</b> (أو المتصفح الذي تستخدمه)','اضغط <b>'+(kind==='cam'?'الكاميرا':'الميكروفون')+'</b> واختر '+yes,'ارجع هنا وحاول مرة أخرى'];
   }else{
-    steps=['اضغط علامة <b>🔒</b> بجانب رابط الموقع في الأعلى','اختر <b>الأذونات</b> أو <b>إعدادات الموقع</b>','اجعل <b>'+what+'</b> على <b>سماح</b>','حدّث الصفحة وحاول مرة أخرى'];
+    steps=['اضغط علامة <b>🔒</b> بجانب رابط الموقع في الأعلى','اختر <b>الأذونات</b> أو <b>إعدادات الموقع</b>',(UI_LANG==='ar'?'اجعل <b>'+what+'</b> على ':'<b>'+what+'</b>: ')+yes,'حدّث الصفحة وحاول مرة أخرى'];
   }
   return uiDialog({icon:kind==='cam'?'video':kind==='notif'?'bell':'mic',title:'نحتاج إذنًا '+what,
     html:'<div>المتصفح يمنع '+what+' الآن. لكي تسمح له:</div><ol>'+steps.map(function(s){return '<li>'+s+'</li>'}).join('')+'</ol>',okText:'فهمت',cancelText:false});
@@ -534,8 +555,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-23-v109';
-var APP_BUILD_AT='2026-12-23T14:49:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-23-v110';
+var APP_BUILD_AT='2026-12-23T16:52:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){

@@ -138,7 +138,7 @@ async function doDriveBackup(btn){
     var base='محادثاتي '+me.code;
     // The .json holds the locked backup; the .txt becomes a short readme so no plaintext is left behind.
     await driveSaveFile(folder,base+'.json','application/json',enc);
-    await driveSaveFile(folder,base+'.txt','text/plain',DRIVE_README);
+    await driveSaveFile(folder,base+'.txt','text/plain',appWords(DRIVE_README));
     lsSet(driveLastKey(),String(Date.now()));
     refreshBackupUI();
     toast('حُفظت نسخة مشفّرة من رسائلك ('+arDigits(f.count)+') في جوجل درايف ✓','ok',{action:'افتح درايف',onAction:function(){window.open('https://drive.google.com/drive/folders/'+encodeURIComponent(folder),'_blank','noopener')}});

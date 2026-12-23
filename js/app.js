@@ -242,9 +242,9 @@ async function loadNames(){
         var found={};
         (r.data||[]).forEach(function(a){found[a.code]=1;delete deletedCodes[a.code];rememberAccount(a)});
         // The lookup succeeded: any friend code that came back with no row no longer has an account.
-        codes.forEach(function(c){if(found[c])return;deletedCodes[c]=1;namesByCode[c]='حساب محذوف';});
+        codes.forEach(function(c){if(found[c])return;deletedCodes[c]=1;namesByCode[c]=appWords('حساب محذوف');});
       }else{
-        codes.forEach(function(c){if(!namesByCode[c])namesByCode[c]='صديق'});
+        codes.forEach(function(c){if(!namesByCode[c])namesByCode[c]=appWords('صديق')});
       }
     }catch(e){}
   }
@@ -353,27 +353,29 @@ function callInfo(m){
    noi18n so the English screen never changes them, while the app's own labels stay translatable. */
 function previewOf(m,isGroup,html){
   if(!m)return '';
-  var t=m.msg_type||'text',txt=String(m.text||'').replace(/\s+/g,' ').trim(),s;
-  var L=html?esc:function(x){return x},U=html?function(x){return x?'<span class="noi18n">'+esc(x)+'</span>':''}:L;
+  var t=m.msg_type||'text',txt=String(m.text||'').replace(/\s+/g,' ').trim(),s='',w=''; /* s: the app's own label, w: someone's words after it */
+  var L=html?esc:appWords,U=html?function(x){return x?'<span class="noi18n">'+esc(x)+'</span>':''}:function(x){return x};
   // View-once: never leak its content into the chat-list preview.
   if(m.view_once)return L(m.vo_seen?'👁 فُتحت مرة واحدة':'👁 رسالة تُعرض مرة واحدة');
   if(m._e2eFail&&(t==='text'||t==='story_reply'))s=L('🔒 رسالة مشفرة');
-  else if(t==='image')s=L('📷 صورة')+(txt?' '+U(txt):'');
-  else if(t==='video')s=L('🎬 فيديو')+(txt?' '+U(txt):'');
-  else if(t==='file')s=L('📄 ')+(txt?U(txt):L('ملف'));
+  else if(t==='image'){s=L('📷 صورة')+(txt?' ':'');w=txt}
+  else if(t==='video'){s=L('🎬 فيديو')+(txt?' ':'');w=txt}
+  else if(t==='file'){s=L('📄 ')+(txt?'':L('ملف'));w=txt}
   else if(t==='voice'){var d=parseDur(txt);s=L('🎤 رسالة صوتية'+(d?' ('+arDigits(fmtDur(d))+')':''))}
-  else if(t==='story_reply')s=L('💬 رد على الحالة: ')+U(txt);
+  else if(t==='story_reply'){s=L('💬 رد على الحالة: ');w=txt}
   else if(t==='call'){var info=callInfo(m);s=L((info.video?'🎥 ':'📞 ')+info.short)}
   else if(t==='timer')s=L('⏳ '+timerLogText(m));
   else if(t==='clear')s=L('🧹 '+clearLogText(m));
-  else if(t==='poll')s=L('📊 تصويت: ')+U(pollQuestion(m));
+  else if(t==='poll'){s=L('📊 تصويت: ');w=pollQuestion(m)}
   else if(t==='location'){var lc=false;try{var lo=JSON.parse(txt);lc=lo&&lo.live}catch(e){}s=L(lc?'📍 موقع حيّ':'📍 موقع')}
-  else s=U(txt);
+  else w=txt;
   if(t!=='call'&&t!=='timer'&&t!=='clear'){
     if(me&&m.from_user===me.user)s=L('أنت: ')+s;
     else if(isGroup)s=U(namesByUser[m.from_user]||m.from_user)+L(': ')+s;
   }
-  return html?s:s.replace(/\s+/g,' ').trim();
+  if(!html)return (s+w).replace(/\s+/g,' ').trim();
+  /* words that run the other way get a box of their own, so a long message shows its beginning and not its end */
+  return wordsDir(w)?(s?'<span class="pv-l">'+s+'</span>':'')+'<span class="pv-w noi18n"'+dirAttr(w)+'>'+esc(w)+'</span>':s+U(w);
 }
 
 /* ---------- Views ---------- */
@@ -528,10 +530,14 @@ function chatItemHTML(it){
     if(it.g.is_temp)tag='<span class="ci-tag">⏳ '+esc(formatRemainingTime(it.g.expires_at))+'</span>';
     onclick='openGroup('+jsq(it.id)+')';
   }
-  if(draft){prev='<span style="color:var(--err);font-weight:600">مسودة:</span> <span class="noi18n">'+esc(draft.replace(/\s+/g,' '))+'</span>';prevCls=''}
+  if(draft){
+    var dw=draft.replace(/\s+/g,' ');
+    prev='<span class="pv-l" style="color:var(--err);font-weight:600">مسودة:</span> <span class="'+(wordsDir(dw)?'pv-w ':'')+'noi18n"'+dirAttr(dw)+'>'+esc(dw)+'</span>';prevCls='';
+  }
+  if(prev.indexOf('class="pv-w ')>=0)prevCls+=' two';
   return '<div class="chat-item'+(isAct?' active':'')+(unread?' unread':'')+'"'+(it.type==='plugin'?'':' data-chat="'+esc(it.chatId)+'"')+' role="button" tabindex="0" onclick="'+onclick+'">'
     +'<div class="av-wrap'+sq+(it.type==='friend'?frameClass(it.id)+storyRing(it.id):'')+'"'+(it.type==='friend'?storyTap(it.id):'')+'>'+av+(it.type==='friend'?frameOverlayHTML(it.id):'')+dot+'</div>'
-    +'<div class="ci-main"><div class="ci-row1"><span class="ci-name">'+esc(it.name)+'</span>'+(typeof isBlocked==='function'&&it.type==='friend'&&isBlocked(it.id)?'<span class="ci-flag" title="محظور">🚫</span>':'')+(typeof chatMuted==='function'&&chatMuted(it.chatId||('group_'+it.id))?'<span class="ci-flag" title="مكتومة">🔕</span>':'')
+    +'<div class="ci-main"><div class="ci-row1"><span class="ci-name'+(it.type==='plugin'?' app-word':'')+'">'+esc(it.name)+'</span>'+(typeof isBlocked==='function'&&it.type==='friend'&&isBlocked(it.id)?'<span class="ci-flag" title="محظور">🚫</span>':'')+(typeof chatMuted==='function'&&chatMuted(it.chatId||('group_'+it.id))?'<span class="ci-flag" title="مكتومة">🔕</span>':'')
     +(it.meta?'<span class="ci-time">'+esc(fmtListTime(it.meta.created_at))+'</span>':'')+'</div>'
     +'<div class="ci-row2"><span class="ci-prev'+prevCls+'">'+prev+'</span>'+tag
     +(unread?'<span class="unread-badge" aria-label="رسائل جديدة">'+(unread>99?'99+':unread)+'</span>':'')+'</div></div></div>';
@@ -539,7 +545,7 @@ function chatItemHTML(it){
 function callRoomItemHTML(g){
   return '<div class="chat-item" role="button" tabindex="0" onclick="openGroup('+jsq(g.id)+')">'
     +'<div class="av-wrap sq"><img src="'+CALL_AVATAR+'" alt=""><span class="av-dot"></span></div>'
-    +'<div class="ci-main"><div class="ci-row1"><span class="ci-name">مكالمة برابط</span></div>'
+    +'<div class="ci-main"><div class="ci-row1"><span class="ci-name app-word">مكالمة برابط</span></div>'
     +'<div class="ci-row2"><span class="ci-prev online">تعمل الآن، اضغط للعودة إليها</span></div></div></div>';
 }
 function chatsEmptyHTML(){
@@ -875,7 +881,7 @@ function notifyIncoming(m){
   var isGrp=m.chat_id.indexOf('group_')===0;
   var g=isGrp?myGroups.find(function(x){return 'group_'+x.id===m.chat_id}):null;
   var who=namesByUser[m.from_user]||m.from_user;
-  var title=isGrp?(g?g.name:'مجموعة'):who;
+  var title=isGrp?(g?g.name:appWords('مجموعة')):who;
   var body=(isGrp?who+': ':'')+previewOf(m,false);
   var open=function(){
     if(isGrp&&g)openGroup(g.id);
@@ -1034,7 +1040,7 @@ function openHelp(){renderAppUpdated();showModal('helpModal')}
 function shareMyCode(mode){
   if(!me)return;
   var url=shareCodeUrl();
-  var txt='تعال دردش معي في Our chat 👋\nافتح الرابط وسجّل، وسنكون متصلين مباشرة:\n'+url+'\n(كودي: '+me.code+')';
+  var txt=appWords('تعال دردش معي في Our chat 👋\nافتح الرابط وسجّل، وسنكون متصلين مباشرة:\n'+url+'\n(كودي: '+me.code+')');
   lsSet('did_share_'+me.user,'1');
   if(mode==='wa')openWhatsApp(txt);else shareText('Our chat',txt);
 }

@@ -77,10 +77,10 @@
       var others=map?clOtherBadge(clOthersFor(map,i)):'';
       return '<button type="button" class="cl-item'+(on?' on':'')+'" data-i="'+i+'" onclick="checklistToggle(\''+idArg+'\','+i+')" aria-pressed="'+(on?'true':'false')+'">'
         +'<span class="cl-box">'+ic(on?'checkCircle':'circle','svg-ic-sm')+'</span>'
-        +'<span class="cl-it-tx">'+esc(it)+'</span>'+others+'</button>';
+        +'<span class="cl-it-tx noi18n"'+dirAttr(it)+'>'+esc(it)+'</span>'+others+'</button>';
     }).join('');
     return '<div class="cl-card" data-cl="'+esc(String(msgId))+'">'
-      +'<div class="cl-ttl">'+ic('doneAll','svg-ic-sm')+'<span class="cl-ttl-tx">'+esc(cl.t||'قائمة تحقق')+'</span></div>'
+      +'<div class="cl-ttl">'+ic('doneAll','svg-ic-sm')+(cl.t?'<span class="cl-ttl-tx noi18n"'+dirAttr(cl.t)+'>'+esc(cl.t)+'</span>':'<span class="cl-ttl-tx">قائمة تحقق</span>')+'</div>'
       +'<div class="cl-items">'+rows+'</div>'
       +'<div class="cl-prog"><span class="noi18n">'+arDigits(done)+' / '+arDigits(items.length)+'</span></div></div>';
   }

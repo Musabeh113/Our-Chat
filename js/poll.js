@@ -17,13 +17,13 @@ function pollBodyHTML(x,sender,meta){
   var max=Math.max.apply(null,counts.concat([1]));
   var h=sender+'<div class="poll'+(closed?' closed':'')+'">'
     +'<div class="poll-tag">📊 <span>'+(closed?'انتهى التصويت':'تصويت')+'</span></div>'
-    +'<div class="poll-q noi18n">'+esc(p.q)+'</div>'
+    +'<div class="poll-q noi18n"'+dirAttr(p.q)+'>'+esc(p.q)+'</div>'
     +'<div class="poll-how">'+(closed?'النتيجة النهائية':(p.m?'يمكنك اختيار أكثر من جواب':'اختر جوابًا واحدًا'))+'</div>';
   p.o.forEach(function(o,i){
     var on=mineV.indexOf(i)>=0,pct=voters?Math.round(counts[i]*100/voters):0,top=closed&&counts[i]>0&&counts[i]===max;
     h+='<button type="button" class="poll-opt'+(on?' on':'')+(top?' top':'')+'"'+(closed||x._pending?' disabled':'')+' onclick="pollVote('+jsq(x.id)+','+i+')" aria-pressed="'+(on?'true':'false')+'">'
       +'<span class="po-box" aria-hidden="true">'+(on?'✓':'')+'</span>'
-      +'<span class="po-txt noi18n">'+esc(o)+'</span>'
+      +'<span class="po-txt noi18n"'+dirAttr(o)+'>'+esc(o)+'</span>'
       +'<span class="po-n">'+esc(arDigits(counts[i]))+'</span>'
       +'<span class="po-bar" style="width:'+pct+'%"></span></button>';
   });

@@ -1356,7 +1356,7 @@ async function shareGameChallenge(){
   var gType = selectedGameType || 'xo';
   if(typeof CHALLENGE_GAMES !== 'undefined' && !CHALLENGE_GAMES[gType]) gType = 'xo';
   var url = await makePlayInviteUrl(gType);
-  var txt = 'تحديتك في ' + gameTitleById(gType) + ' 🎮 لنرَ من يفوز!\nافتح الرابط وسنلعب مباشرة:\n' + url;
+  var txt = appWords('تحديتك في ' + gameTitleById(gType) + ' 🎮 لنرَ من يفوز!\nافتح الرابط وسنلعب مباشرة:\n' + url);
   lsSet('did_share_' + me.user, '1');
   if(navigator.share) shareText('Our chat', txt); else openWhatsApp(txt);
 }
@@ -5666,7 +5666,7 @@ function mcSetTab(tab){
   if(mcTab === 'bb') mcRenderBb(); else mcRenderFriends();
 }
 function mcName(code, fallback){
-  if(me && code === me.code) return 'أنت';
+  if(me && code === me.code) return appWords('أنت');
   return (typeof namesByCode !== 'undefined' && namesByCode[code]) || fallback || 'صديق';
 }
 function mcAvatar(code){
@@ -5721,7 +5721,7 @@ async function mcRenderFriends(){
     h += '<div class="mc-h">🕘 آخر المباريات</div>';
     h += matches.slice(0, 15).map(function(m){
       return '<div class="mc-row">' + mcAvatar(m.other_code)
-        + '<div class="mc-main"><div class="mc-name">' + esc(mcGameLabel(m.game)) + ' ضد ' + esc(mcName(m.other_code)) + '</div><div class="mc-meta">' + esc(mcAgo(m.at)) + '</div></div>'
+        + '<div class="mc-main"><div class="mc-name"><span class="app-word">' + esc(mcGameLabel(m.game)) + ' ضد</span> ' + esc(mcName(m.other_code)) + '</div><div class="mc-meta">' + esc(mcAgo(m.at)) + '</div></div>'
         + (m.won ? '<span class="mc-tag w">فزت</span>' : '<span class="mc-tag l">خسرت</span>')
         + '</div>';
     }).join('');
