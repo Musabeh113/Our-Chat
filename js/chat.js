@@ -785,6 +785,7 @@ function onMsgInsert(row){
   if(me&&row.from_user===me.user){
     var tmpId=findPendingMatch(row);
     if(tmpId){
+      Unsent.drop(tmpId,pendingPayloads[tmpId]);
       pendingPayloads[tmpId].adopted=row.id;
       var el=msgEl(tmpId);
       msgRows[row.id]=row;delete msgRows[tmpId];
@@ -847,6 +848,7 @@ async function markDel(id){try{await db.from('messages').update({delivered:true}
 function newTmpId(){return 'tmp_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)}
 function resolvePending(tmpId,row){
   var p=pendingPayloads[tmpId];delete pendingPayloads[tmpId];
+  if(p)Unsent.went(tmpId,p,row);
   if(p&&p.localUrl)setTimeout(function(){try{URL.revokeObjectURL(p.localUrl)}catch(e){}},30000);
   if(row.chat_id)setChatMeta(row.chat_id,row);
   renderChatSidebarSoon();
@@ -861,7 +863,9 @@ function resolvePending(tmpId,row){
   if(lastRow&&lastRow.id===tmpId)lastRow=row;
 }
 function markFailed(tmpId,quiet){
-  var p=pendingPayloads[tmpId];if(p)p.failed=true;
+  var p=pendingPayloads[tmpId];
+  if(p&&p.adopted){delete pendingPayloads[tmpId];return}     // it did arrive: we saw it come in, only the answer was lost
+  if(p){p.failed=true;Unsent.keepFile(tmpId);renderChatSidebarSoon()}
   var row=(p&&p.row)||msgRows[tmpId];
   if(row){
     row._pending=false;row._failed=true;
@@ -872,7 +876,7 @@ function markFailed(tmpId,quiet){
 }
 // Not now: there is no internet, or something written before it in this chat still waits for the key and it stands behind it,
 // so they arrive in order. Either way it goes by itself later, even if the person has left the chat by then.
-var sendingAgain=false;
+var sendingAgain=null;     // the message that is being sent once more, while its new bubble is made
 function mustWait(tmpId){
   var p=pendingPayloads[tmpId];
   if(navigator.onLine===false){p.auto=true;markFailed(tmpId);return true}
@@ -893,18 +897,24 @@ function sealFailed(tmpId,e){
   else if(first)toast('لا نستطيع تشفير رسالتك الآن. سنرسلها تلقائيًا عندما نستطيع.');
   if(E2E.state()==='ready')onKeyState();   // the key came in the meantime
 }
-function retrySend(tmpId){
-  var p=pendingPayloads[tmpId],o;if(!p)return;
+async function retrySend(tmpId,quiet){
+  var p=pendingPayloads[tmpId],o,there;if(!p||p.looking)return;
+  if(p.sealed){     // it was on its way when the line broke, so it may be there already
+    p.looking=true;there=await Unsent.arrived(p);p.looking=false;
+    if(pendingPayloads[tmpId]!==p||p.hold)return;
+    if(there){resolvePending(tmpId,there);return}
+    if(there===null){p.auto=!p.no;markFailed(tmpId,quiet);return}
+  }
   delete pendingPayloads[tmpId];
   takeMsgEl(tmpId);
-  sendingAgain=true;
+  sendingAgain=p;
   try{
     if(p.kind==='text')return sendTextMessage(p.text,p.chat,p.storyUrl,p.reply,!!p.vo);
     if(p.kind==='file')return sendOneFile(p.file,p.chat,p.reply,!!p.vo);
     if(p.kind==='voice')return uploadVoice(p.blob,p.dur,p.chat,p.mime);
     if(p.kind==='loc'){o=parseLoc(p.text);return o&&sendLocationMessage(o.lat,o.lng,p.chat)}
     if(p.kind==='checklist'&&typeof sendChecklistPayload==='function'){o=parseChecklist(p.text);return o&&sendChecklistPayload(o,p.chat)}
-  }finally{sendingAgain=false}
+  }finally{sendingAgain=null;Unsent.drop(tmpId,p)}
 }
 // Sends again the ones that fit, in each chat one after the other, so they arrive in the order they were written.
 function resend(fits){
@@ -913,13 +923,14 @@ function resend(fits){
     var p=pendingPayloads[k];if(!p.failed||!fits(p))return;
     E2E.queue('s'+p.chat,function(){
       if(pendingPayloads[k]!==p||p.hold)return;
-      var r=retrySend(k);if(p.kind==='file'||p.kind==='voice')return;   // words do not wait for a file before them
+      var r=retrySend(k,true);if(p.kind==='file'||p.kind==='voice')return;   // words do not wait for a file before them
       return Promise.race([r,new Promise(function(ok){setTimeout(ok,15000)})]);   // nor for ever behind one that hangs
     });
   });
 }
 // Back online: every message of the open chat, and from any chat those that were promised to go by themselves.
-function retryFailedSends(){resend(function(p){return p.waitKey?E2E.state()==='ready':p.auto||p.chat===activeChat})}
+// Not one that waits for a tap (p.tap): the server refused it, or it is from another day.
+function retryFailedSends(){resend(function(p){return p.waitKey?E2E.state()==='ready':!p.tap&&(p.auto||p.chat===activeChat)})}
 // This phone's key came, or it is on another phone, or this browser cannot lock at all: tell the messages that wait for it.
 var keyStateSeen='';
 function onKeyState(){
@@ -1113,7 +1124,11 @@ function shareLocation(){
     },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   });
 }
-function parseLoc(t){try{var o=JSON.parse(t);if(o&&typeof o.lat==='number'&&typeof o.lng==='number')return o}catch(e){}return null}
+// This text was written on another phone, so nothing but numbers comes out of here (the card is built from them).
+function parseLoc(t){
+  try{var o=JSON.parse(t);if(o&&typeof o.lat==='number'&&typeof o.lng==='number')return {lat:o.lat,lng:o.lng,live:o.live?1:0,until:Number(o.until)||0}}catch(e){}
+  return null;
+}
 
 /* ----- Live location: the stream rides on a Supabase broadcast channel, so nothing
    is written to the database per update and no movement trail is ever stored. Only
@@ -1344,15 +1359,17 @@ async function sendLocationMessage(lat,lng,chatId){
   var tmpId=newTmpId(),payload=JSON.stringify({lat:lat,lng:lng});
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:payload,msg_type:'location',delivered:false,created_at:new Date().toISOString(),_pending:true};
   pendingPayloads[tmpId]={kind:'loc',text:payload,chat:chatId,row:row};
+  Unsent.keep(tmpId);
   if(chatId===activeChat)appendMsg(row,true);
   if(mustWait(tmpId))return;
   pingPresence();
   var sealed;
   try{sealed=await E2E.seal(chatId,me.user,'location',payload)}catch(e){sealFailed(tmpId,e);return}
+  Unsent.onWay(tmpId,sealed);
   var ins;
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'location'}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
-  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins);return}
+  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
   resolvePending(tmpId,E2E.adopt(ins.data,payload));
 }
 
@@ -1379,6 +1396,7 @@ async function sendTextMessage(v,chatId,storyUrl,replyInfo,once){   // once: sen
   if(storyUrl)row.attachment_url=storyUrl;
   if(rep){row.reply_to=String(rep.to);row.reply_snip=rep.snip}
   pendingPayloads[tmpId]={kind:'text',text:v,chat:chatId,storyUrl:storyUrl||'',reply:rep,vo:vo,row:row};
+  Unsent.keep(tmpId);
   if(chatId===activeChat)appendMsg(row,true);
   if(mustWait(tmpId))return false;
   pingPresence();
@@ -1387,15 +1405,17 @@ async function sendTextMessage(v,chatId,storyUrl,replyInfo,once){   // once: sen
   var insRow={chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType};
   if(vo)insRow.view_once=true;
   if(storyUrl)insRow.attachment_url=storyUrl;
+  Unsent.onWay(tmpId,sealed);
   try{ins=await db.from('messages').insert(insRow).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return false;
-  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins);return false}
+  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return false}
   resolvePending(tmpId,E2E.adopt(ins.data,plain));
   return true;
 }
 // The server refuses messages to someone who isn't your friend (anymore), and very long ones
-function sendBlockNote(r){
+function sendBlockNote(r,tmpId){
   var e=String((r&&r.error&&(r.error.message||r.error))||'');
+  if(tmpId&&r&&r.error&&r.error.code&&!/^(PGRST(00|30)|5|08|40)/.test(String(r.error.code)))Unsent.refused(tmpId);     // an answer, not a broken line
   if(/not_friends/.test(e))toast('لا تستطيع مراسلته، لأنه ليس من أصحابك الآن.','err');
   else if(/messages_text_len/.test(e))toast('الرسالة طويلة جدًا. قسّمها إلى أكثر من رسالة.','err');
 }
@@ -1441,6 +1461,7 @@ async function sendOneFile(file,chatId,replyInfo,once){
   if(vo)row.view_once=true;
   if(rep){row.reply_to=String(rep.to);row.reply_snip=rep.snip}
   pendingPayloads[tmpId]={kind:'file',file:file,chat:chatId,localUrl:localUrl,reply:rep,vo:vo,row:row};
+  Unsent.keep(tmpId);
   if(chatId===activeChat)appendMsg(row,true);
   if(mustWait(tmpId))return;
   // Lock the file name first, so a phone without the key doesn't upload a file it can't send.
@@ -1459,11 +1480,11 @@ async function sendOneFile(file,chatId,replyInfo,once){
   if(!pendingPayloads[tmpId])return;
   if(up.error){markFailed(tmpId);return}
   var url=db.storage.from('chat-media').getPublicUrl(path).data.publicUrl+(lock?'#'+lock.frag:'');
-  pendingPayloads[tmpId].url=url;
+  pendingPayloads[tmpId].url=url;Unsent.onWay(tmpId,sealed);
   var ins;
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType,attachment_url:url,view_once:!!vo}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
-  if(ins.error||!ins.data){markFailed(tmpId);return}
+  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
   var done=E2E.adopt(ins.data,plain);if(lock)E2E.adoptMedia(done,lock.mk,upFile);
   resolvePending(tmpId,done);
 }
@@ -1527,6 +1548,7 @@ async function uploadVoice(blob,durSec,chatId,mime){
   var tmpId=newTmpId(),localUrl=URL.createObjectURL(blob),durTxt=fmtDur(durSec);
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:durTxt,msg_type:'voice',attachment_url:localUrl,created_at:new Date().toISOString(),_pending:true};
   pendingPayloads[tmpId]={kind:'voice',blob:blob,dur:durSec,chat:chatId,mime:mime,localUrl:localUrl,row:row};
+  Unsent.keep(tmpId);
   if(chatId===activeChat)appendMsg(row,true);
   if(mustWait(tmpId))return;
   // In a locked chat: lock the length shown and the recording itself before upload.
@@ -1539,11 +1561,11 @@ async function uploadVoice(blob,durSec,chatId,mime){
   if(!pendingPayloads[tmpId])return;
   if(up.error){markFailed(tmpId);return}
   var url=db.storage.from('chat-media').getPublicUrl(path).data.publicUrl+(lock?'#'+lock.frag:'');
-  pendingPayloads[tmpId].url=url;
+  pendingPayloads[tmpId].url=url;Unsent.onWay(tmpId,sealed);
   var ins;
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'voice',attachment_url:url}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
-  if(ins.error||!ins.data){markFailed(tmpId);return}
+  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
   var done=E2E.adopt(ins.data,durTxt);if(lock)E2E.adoptMedia(done,lock.mk,vblob);
   resolvePending(tmpId,done);
 }
@@ -1709,7 +1731,7 @@ async function ctxDropUnsent(){
   var ok=await uiConfirm('حذف الرسالة؟','لم تُرسل بعد، ولن تُرسل إذا حذفتها.','احذفها',true,'trash');
   p.hold=false;
   if(!ok){resend(function(q){return q===p&&(p.auto||p.waitKey&&E2E.state()==='ready')});return}
-  delete pendingPayloads[id];takeMsgEl(id);
+  delete pendingPayloads[id];takeMsgEl(id);Unsent.drop(id,p);renderChatSidebarSoon();
   if(p.localUrl)try{URL.revokeObjectURL(p.localUrl)}catch(e){}
   toast('حُذفت الرسالة','ok');
 }

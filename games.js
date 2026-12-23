@@ -905,6 +905,10 @@ function gmBotPlayerInfo(idx, label){
   };
 }
 
+/* Numbers that came from another player's phone: whatever is not a number becomes 0 */
+function gmNums(list){
+  return (Array.isArray(list) ? list : []).map(function(v){ v = Number(v); return isFinite(v) ? v : 0; });
+}
 function gmPlayerChipHTML(p, opts){
   opts = opts || {};
   var isMe = !!(me && p && p.code === me.code);
@@ -917,7 +921,7 @@ function gmPlayerChipHTML(p, opts){
     : '';
   var avUrl = p.avatar || ((typeof getAvatar === 'function' && p.code) ? getAvatar(p.code) : '');
   var dotHtml = opts.dotColor ? ('<span class="gm-pdot" style="background:' + opts.dotColor + '"></span>') : '';
-  var extraHtml = opts.extra ? (' <span>' + opts.extra + '</span>') : '';
+  var extraHtml = opts.extra ? (' <span>' + esc(opts.extra) + '</span>') : '';
   return '<div class="gm-pchip' + (opts.active ? ' active' : '') + '">'
     + dotHtml
     + '<span class="gm-pchip-av' + fc + '"><img src="' + esc(avUrl) + '" alt="">' + ovImg + '</span>'
@@ -2202,7 +2206,7 @@ function slApplyRemoteState(st){
   if(inc && inc <= slSeq) return;
   slSeq = inc || (slSeq + 1);
   if(Array.isArray(st.players) && st.players.length) slPlayers = st.players;
-  if(Array.isArray(st.positions)) slPositions = st.positions;
+  if(Array.isArray(st.positions)) slPositions = gmNums(st.positions);
   slTurn = Number(st.turn || 0);
   slOver = !!st.over;
   slRolling = false;
@@ -5239,7 +5243,7 @@ function memApplyRemoteState(st){
   memCards = st.cards || memCards;
   memFlipped = st.flipped || [];
   memTurn = Number(st.turn || 0);
-  memScores = st.scores || [0, 0];
+  memScores = Array.isArray(st.scores) ? gmNums(st.scores) : [0, 0];
   memOver = !!st.over;
   // The sender closed a mismatched pair. If we never saw both cards (the "both open" packet was
   // lost in fast play), reveal them here for a beat so this player always sees what was flipped.
@@ -5642,7 +5646,7 @@ function ntHandlePkt(d){
       break;
     case 'start':
       ntN = (d.n === 4 || d.n === 6) ? d.n : 5;
-      if(Array.isArray(d.order) && d.order.length) ntOrder = d.order.slice();
+      if(Array.isArray(d.order) && d.order.length) ntOrder = gmNums(d.order);
       ntResetFriendRound();
       numTrackRender();
       ntStatusText('استعدّ…');
