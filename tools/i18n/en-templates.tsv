@@ -274,3 +274,6 @@
 يتبادل المكان مع زر «{s}»	It swaps places with the "{1t}" button
 النتائج: {n}	Results: {1}
 صار ترتيب الأزرار «{s}»	The button arrangement is now "{1t}"
+هل تحذف "{s}" للجميع؟	Delete "{1}" for everyone?
+أصبحت مدير مجموعة "{s}"	You are now the manager of "{1}"
+إذا خرجت فقط، يصبح {s} مدير المجموعة. وإذا حذفتها، تُحذف هي ورسائلها عند الجميع.	If you just leave, {1} becomes the group manager. If you delete it, the group and its messages are deleted for everyone.

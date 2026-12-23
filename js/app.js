@@ -221,6 +221,7 @@ async function loadGroups(){
     else valid.push(g);
   }
   myGroups=valid;
+  noteNewManager();
 }
 /* Accounts: others' rows show only these columns. Your own full row comes from my_account(). */
 var ACC_COLS='user,name,code,avatar_url,frame_style,last_seen';
@@ -832,7 +833,7 @@ function startSubs(u){
     }
   }).subscribe();
   var c3=db.channel('grps_all').on('postgres_changes',{event:'*',schema:'public',table:'groups'},function(p){
-    if(p.eventType==='DELETE'&&activeIsGroup&&p.old&&sameId(p.old.id,activeGrpId)){handleTempGroupClosedForAll();return}
+    if(p.eventType==='DELETE'&&activeIsGroup&&p.old&&sameId(p.old.id,activeGrpId)){if(sameId(p.old.id,deletingGrpId))return;handleTempGroupClosedForAll();return}
     loadGroups().then(function(){
       setupTempRoomsListeners();
       loadNames().then(refreshAllViews);
