@@ -2,36 +2,27 @@
    App shell: session, data, presence, lists, profile
    ========================================================= */
 async function enter(){
-  var r,sess=null;
-  try{sess=(await db.auth.getSession()).data.session}catch(e){sess=null}
+  var r,got=null,sess=null;
+  try{got=await db.auth.getSession();sess=got.data.session}catch(e){sess=null}
+  if(Offline.opened())return;     // it took too long, and the app is open without internet meanwhile (offline.js goes on from there)
+  if(!sess&&got&&Offline.netFault(got.error)){noAnswer();return}
   if(!sess||(sess.user&&sess.user.is_anonymous)){lsDel('fu');showAuth();return}
   currentAccessToken=sess.access_token;
   /* التحقق بخطوتين: إن كان الحساب محميًا نطلب كلمة المرور الإضافية قبل أي بيانات */
   if(typeof tfaGate==='function'){var tg=await tfaGate(sess);if(tg!=='ok')return}
   r=await fetchMyAccount(sess.user.id);
-  if(r.error){showSplashError('تعذر الاتصال بالإنترنت. تأكد من الشبكة واضغط (إعادة المحاولة).',function(){enter()});return}
+  if(Offline.opened())return;
+  if(r.error){noAnswer();return}
   if(!r.data&&isGoogleUser(sess.user)){hideSplash();showGoogleNamePage(sess.user);return}
   if(!r.data){lsDel('fu');try{await db.auth.signOut({scope:'local'})}catch(e){}showAuth();toast('لم نعثر على حسابك، سجّل دخولك مرة أخرى.','err');return}
   me=r.data;myFriends=me.friends||[];
-  try{var pv=await db.from('account_private').select('email').eq('auth_id',sess.user.id).maybeSingle();me.email=(pv.data&&pv.data.email)||''}catch(e){}
+  await loadMyEmail();
   lsSet('last_user',me.user);
-  // Start the encryption key now, so the first chat list can already open locked messages.
-  if(typeof E2E!=='undefined')E2E.init();
-  ensureReadBaseline();
-  rememberAccount(me);
   if(typeof walletInit==='function')walletInit();
-  if(me.avatar_url)avatarsByCode[me.code]=me.avatar_url;
-  await shapeBoot();
-  $('auth').style.display='none';
-  $('app').classList.add('on');
-  hideSplash();
-  fillProfileFields();
-  updatePushBtnUI();
+  await showApp();
   ensurePushSub();
-  refreshMyAvatarUI();
-  switchTab('chats');
   showListSkeleton();
-  loadFriendEmojis();
+  Offline.fill();     // if the lists cannot come now, they show as they were
   if(pendingJoinCode){
     try{await loadGroups();await loadNames()}catch(e){}
     refreshAllViews();
@@ -49,11 +40,39 @@ async function enter(){
     Unsent.restore();
     return;
   }
+  await startMine();
+}
+async function loadMyEmail(){
+  try{var pv=await db.from('account_private').select('email').eq('auth_id',me.auth_id).maybeSingle();if(me)me.email=(pv.data&&pv.data.email)||''}catch(e){}
+}
+/* The app's screens, once we know who it is (me). Nothing here needs the server. */
+async function showApp(){
+  // Start the encryption key now, so the first chat list can already open locked messages.
+  if(typeof E2E!=='undefined')E2E.init();
+  ensureReadBaseline();
+  rememberAccount(me);
+  if(me.avatar_url)avatarsByCode[me.code]=me.avatar_url;
+  await shapeBoot();
+  $('auth').style.display='none';
+  $('app').classList.add('on');
+  hideSplash();
+  fillProfileFields();
+  updatePushBtnUI();
+  refreshMyAvatarUI();
+  switchTab('chats');
+  loadFriendEmojis();
+}
+/* The lists, and everything that keeps them live. back: the app was open without internet and goes on from there (offline.js),
+   so what is on the screen stays. */
+async function startMine(back){
+  var got=null;
   try{
-    await Promise.all([loadGroups(),loadNicknames()]);
+    got=await Promise.all([loadGroups(),loadNicknames()]);
     await Promise.all([loadNames(),loadChatMeta()]);
     applyAllNicknameOverlays();
   }catch(e){}
+  if(!me)return;
+  if(got&&got[0])Offline.saveSoon(true);
   refreshMyAvatarUI();
   refreshAllViews();
   if(typeof window.refreshStarsUI==='function')window.refreshStarsUI();
@@ -66,9 +85,11 @@ async function enter(){
   setupTempRoomsListeners();
   startTempGroupsMonitor();
   setTimeout(function(){if(typeof resumeLiveShareFromStore==='function')resumeLiveShareFromStore()},1500);
+  if(back&&activeChat){loadMsgs();listenMsgs();updateActiveChatStatus()}
   var fromInvite=handleStartupParams();
   Unsent.restore();
-  if(!fromInvite&&window.Shapes)Shapes.onReady(true);
+  if(back)E2E.recheck(true).catch(function(){}).then(retryFailedSends);     // a key may have changed on another phone meanwhile
+  else if(!fromInvite&&window.Shapes)Shapes.onReady(true);
   if(isNewUser){
     isNewUser=false;
     if(!fromInvite)setTimeout(function(){toast('أهلاً '+(me.name||me.user)+'! أول خطوة: ادعُ أحدًا من أهلك أو أصحابك 👋','ok',{ms:5500,action:'ادعُ',onAction:inviteFriends})},500);
@@ -232,7 +253,7 @@ function showListSkeleton(){
 async function loadGroups(){
   if(isGuestMode||!me)return;
   var r=await db.from('groups').select('*').contains('members',[me.user]);
-  if(r.error)return;
+  if(r.error)return false;
   var list=r.data||[],valid=[];
   for(var i=0;i<list.length;i++){
     var g=list[i];
@@ -241,6 +262,7 @@ async function loadGroups(){
   }
   myGroups=valid;
   noteNewManager();
+  return true;
 }
 /* Accounts: others' rows show only these columns. Your own full row comes from my_account(). */
 var ACC_COLS='user,name,code,avatar_url,frame_style,last_seen';
@@ -324,6 +346,8 @@ function setChatMeta(chatId,row){
   var cur=chatMeta[chatId];
   if(!cur||new Date(row.created_at).getTime()>=new Date(cur.created_at).getTime())chatMeta[chatId]=row;
 }
+/* When a chat was last used. Without internet the message itself is not here, only its time (offline.js). */
+function lastAt(id){var m=chatMeta[id];return m?m.created_at:notedAt[id]}
 async function loadChatMeta(){
   if(!me||isGuestMode)return;
   var ids=allMyChatIds();
@@ -333,6 +357,7 @@ async function loadChatMeta(){
       var r=await db.from('messages').select('id,chat_id,from_user,text,msg_type,created_at,delivered,expires_at').in('chat_id',ids).order('created_at',{ascending:false}).limit(500);
       if(r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
       if(r.data){
+        notedAt={};
         r.data.forEach(function(m){
           if(typeof isClearedRow==='function'&&isClearedRow(m.chat_id,m))return;
           setChatMeta(m.chat_id,m);
@@ -402,6 +427,7 @@ var _sbTimer=null;
 function renderChatSidebarSoon(){if(_sbTimer)return;_sbTimer=setTimeout(function(){_sbTimer=null;renderChatSidebar()},120)}
 function refreshAllViews(){
   if(isGuestMode||!me)return;
+  Offline.saveSoon();
   renderChatSidebar();
   renderFriends();
   renderRooms();
@@ -465,13 +491,13 @@ function chatListItems(){
       });
     }
   }
-  myFriends.forEach(function(c){var id=cid(me.code,c);items.push({type:'friend',id:c,chatId:id,name:namesByCode[c]||'صديق',meta:chatMeta[id]})});
-  myGroups.forEach(function(g){if(isCallCode(g.code))return;var id='group_'+g.id;items.push({type:'group',id:g.id,chatId:id,name:g.name||'مجموعة',g:g,meta:chatMeta[id]})});
+  myFriends.forEach(function(c){var id=cid(me.code,c);items.push({type:'friend',id:c,chatId:id,name:namesByCode[c]||'صديق',meta:chatMeta[id],at:lastAt(id)})});
+  myGroups.forEach(function(g){if(isCallCode(g.code))return;var id='group_'+g.id;items.push({type:'group',id:g.id,chatId:id,name:g.name||'مجموعة',g:g,meta:chatMeta[id],at:lastAt(id)})});
   items.sort(function(a,b){
     if(a.pinned&&!b.pinned)return -1;
     if(!a.pinned&&b.pinned)return 1;
     if(a.pinned&&b.pinned)return (a.pluginOrder||99)-(b.pluginOrder||99);
-    var ta=a.meta?new Date(a.meta.created_at).getTime():0,tb=b.meta?new Date(b.meta.created_at).getTime():0;
+    var ta=a.at?new Date(a.at).getTime():0,tb=b.at?new Date(b.at).getTime():0;
     if(ta!==tb)return tb-ta;
     return String(a.name).localeCompare(String(b.name),'ar');
   });
@@ -550,7 +576,7 @@ function chatItemHTML(it){
     onclick='openGroup('+jsq(it.id)+')';
   }
   var stuck=!draft&&!isAct&&it.type!=='plugin'?Unsent.inChat(it.chatId):null;
-  if(stuck){prev='<span class="pv-l" style="color:var(--err);font-weight:600">لم تُرسل:</span> '+previewOf(Object.assign({},stuck,{from_user:''}),false,true);prevCls=''}
+  if(stuck){prev=(waitsForNet(stuck.id)?'<span class="pv-l">🕓</span> ':'<span class="pv-l" style="color:var(--err);font-weight:600">لم تُرسل:</span> ')+previewOf(Object.assign({},stuck,{from_user:''}),false,true);prevCls=''}
   if(draft){
     var dw=draft.replace(/\s+/g,' ');
     prev='<span class="pv-l" style="color:var(--err);font-weight:600">مسودة:</span> <span class="'+(wordsDir(dw)?'pv-w ':'')+'noi18n"'+dirAttr(dw)+'>'+esc(dw)+'</span>';prevCls='';
@@ -559,7 +585,7 @@ function chatItemHTML(it){
   return '<div class="chat-item'+(isAct?' active':'')+(unread?' unread':'')+'"'+(it.type==='plugin'?'':' data-chat="'+esc(it.chatId)+'"')+' role="button" tabindex="0" onclick="'+onclick+'">'
     +'<div class="av-wrap'+sq+(it.type==='friend'?frameClass(it.id)+storyRing(it.id):'')+'"'+(it.type==='friend'?storyTap(it.id):'')+'>'+av+(it.type==='friend'?frameOverlayHTML(it.id):'')+dot+'</div>'
     +'<div class="ci-main"><div class="ci-row1"><span class="ci-name'+(it.type==='plugin'?' app-word':'')+'">'+esc(it.name)+'</span>'+(typeof isBlocked==='function'&&it.type==='friend'&&isBlocked(it.id)?'<span class="ci-flag" title="محظور">🚫</span>':'')+(typeof chatMuted==='function'&&chatMuted(it.chatId||('group_'+it.id))?'<span class="ci-flag" title="مكتومة">🔕</span>':'')
-    +(it.meta?'<span class="ci-time">'+esc(fmtListTime(it.meta.created_at))+'</span>':'')+'</div>'
+    +(it.at||it.meta?'<span class="ci-time">'+esc(fmtListTime(it.at||it.meta.created_at))+'</span>':'')+'</div>'
     +'<div class="ci-row2"><span class="ci-prev'+prevCls+'">'+prev+'</span>'+tag
     +(unread?'<span class="unread-badge" aria-label="رسائل جديدة">'+(unread>99?'99+':unread)+'</span>':'')+'</div></div></div>';
 }
@@ -599,7 +625,7 @@ function shouldShowPushCard(){
   return !!canAsk;
 }
 function renderHomeCards(){
-  if(!me)return '';
+  if(!me||Offline.on())return '';
   if(shouldShowPushCard()){
     return '<div class="home-card warm"><div class="hc-top"><span class="hc-ic">'+ic('bell')+'</span>'
       +'<div><div class="hc-title">شغّل التنبيهات ورنين المكالمات</div><div class="hc-text">فعّل الإشعارات لكي يرن جهازك عند وصول رسالة أو مكالمة.</div></div></div>'
@@ -712,6 +738,7 @@ function recomputeOnline(){
   return changed;
 }
 function formatPresence(code){
+  if(isOffline())return {text:'',online:false};     // nobody can tell us now
   if(onlineCodes[code])return {text:'متصل الآن',online:true};
   var iso=lastSeenByCode[code];
   if(!iso)return {text:'غير متصل',online:false};
@@ -787,6 +814,7 @@ var lastHiddenAt=0;
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='hidden'){lastHiddenAt=Date.now()}
   if(!me||isGuestMode){if(document.visibilityState==='visible'&&isGuestMode&&activeChat&&lastHiddenAt&&Date.now()-lastHiddenAt>20000)loadMsgs({soft:true});return}
+  if(Offline.on()){if(document.visibilityState==='visible')Offline.again();return}
   if(document.visibilityState==='visible'){
     pingPresence();
     if(presenceCh)try{presenceCh.track({code:me.code,user:me.user,avatar:avatarsByCode[me.code]||'',frame:getFrameStyle(me.code),at:new Date().toISOString()})}catch(e){}
@@ -799,11 +827,17 @@ document.addEventListener('visibilitychange',function(){
 });
 
 /* ---------- Network ---------- */
+function showNetBar(){var nb=$('netBar');if(nb)nb.classList.toggle('hidden',!isOffline())}
 function setupNetworkWatch(){
-  var upd=function(){var nb=$('netBar');if(nb)nb.classList.toggle('hidden',navigator.onLine!==false)};
-  window.addEventListener('offline',upd);
-  window.addEventListener('online',function(){upd();if(me){toast('عاد الإنترنت ✓','ok');resyncAfterGap()}});
-  upd();
+  window.addEventListener('offline',function(){showNetBar();if(me&&!isGuestMode)updateActiveChatStatus()});
+  window.addEventListener('online',function(){
+    showNetBar();
+    if(Offline.on()){Offline.again();return}
+    if(!me)return;
+    if(!isGuestMode)updateActiveChatStatus();
+    toast('عاد الإنترنت ✓','ok');resyncAfterGap();
+  });
+  showNetBar();
 }
 async function resyncAfterGap(){
   if(!me||!db)return;
@@ -1268,7 +1302,7 @@ async function doInstall(){
 
 /* ---------- Logout ---------- */
 async function doLogout(){
-  var ok=await uiConfirm('تسجيل الخروج؟',Unsent.count()?'لديك رسائل لم تُرسل بعد، وستُحذف إذا خرجت الآن.':'ستحتاج اسمك وكلمة المرور لكي تدخل مرة أخرى.','اخرج',true,'logout');
+  var ok=await uiConfirm('تسجيل الخروج؟',isOffline()?'لا يوجد إنترنت الآن. إذا خرجت فلن تستطيع الدخول حتى يعود، وستُحذف رسائلك التي لم تُرسل.':Unsent.count()?'لديك رسائل لم تُرسل بعد، وستُحذف إذا خرجت الآن.':'ستحتاج اسمك وكلمة المرور لكي تدخل مرة أخرى.','اخرج',true,'logout');
   if(!ok)return;
   await signOutNow(false);
 }
@@ -1310,7 +1344,7 @@ async function signOutNow(deleted,localOnly){
   if(typeof E2E!=='undefined')E2E.reset();
   if(window.Shapes)Shapes.stop();lsDel('ourchat_shape_cur');document.documentElement.removeAttribute('data-shape');
   if(typeof clearWallpaper==='function')clearWallpaper();lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer');if(typeof startPrayerWatch==='function')startPrayerWatch();lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
-  try{await db.auth.signOut(localOnly?{scope:'local'}:undefined)}catch(e){}
+  await Offline.signOut(localOnly?'local':'');
   subs.forEach(function(c){db.removeChannel(c)});subs=[];
   Object.keys(tempRoomChannels).forEach(function(k){db.removeChannel(tempRoomChannels[k])});tempRoomChannels={};
   if(tempExpiryTimer){clearInterval(tempExpiryTimer);tempExpiryTimer=null}

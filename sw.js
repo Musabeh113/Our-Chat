@@ -1,50 +1,56 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-23-v121';
+var CACHE_NAME = 'ourchat-shell-2026-12-24-v122';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
 var FILES_CACHE = 'ourchat-files';
+/* Photos of friends. Every new photo gets a new address, so the copy on the phone is good for as long as it is asked for.
+   Signing out wipes them (js/offline.js) */
+var FACES_CACHE = 'ourchat-faces';
+var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-23-v116';
+var APP_VER = '2026-12-24-v117';
 var FILES = [
-  './index.html?v=28f4fbad3a98',
-  './css/app.css?v=633d4ba31d23',
-  './js/core.js?v=74fae6c14fa6',
-  './js/app.js?v=1ce1d85e250e',
-  './js/chat.js?v=2c6e1c4cecfa',
+  './index.html?v=bf46c0813556',
+  './css/app.css?v=3f3e2d361e85',
+  './js/core.js?v=17d340568663',
+  './js/app.js?v=a1b1cdac47d3',
+  './js/chat.js?v=716dee876e59',
   './js/unsent.js?v=60b38f22b64d',
+  './js/offline.js?v=f55f6335a285',
   './js/timer.js?v=e99569524f81',
   './js/family.js?v=675614dd6bce',
-  './js/groups.js?v=de227d901d5b',
-  './js/calls.js?v=94c94f8236f3',
-  './js/i18n.js?v=c2872f78febd',
+  './js/groups.js?v=3d525e7b13b4',
+  './js/calls.js?v=41c3cebe4c8c',
+  './js/i18n.js?v=5e8275bfab60',
   './js/stories.js?v=55272c278381',
   './js/backup.js?v=ae900d93df82',
   './js/speed.js?v=fc8698974767',
   './js/wallpaper.js?v=4e3ffde6d47f',
   './js/qrart.js?v=6cc0a2c3f8a9',
   './js/prayer.js?v=640adf0836bb',
-  './js/block.js?v=aafbac87be18',
-  './js/e2e.js?v=652aae3ecd15',
-  './js/security.js?v=c387ebc39788',
+  './js/block.js?v=a4e09aa7f5c1',
+  './js/e2e.js?v=926d9a9e4a69',
+  './js/security.js?v=ca5bda20cf6e',
   './js/poll.js?v=e98c0ec45716',
   './js/checklist.js?v=9f681954db93',
   './js/viewonce.js?v=1e85617a78bb',
   './js/board.js?v=112d945b9d5b',
   './js/roomtools.js?v=8d40664907e0',
   './js/groupmap.js?v=f2762b380e3d',
+  './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
   './theme.js?v=6eebe7b9a16b',
-  './games.js?v=ea5eb5f43e5d',
+  './games.js?v=9b4370d607d2',
   './js/shapes.js?v=ca4b690af772',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=128c269d1258',
-  './js/i18n-am.js?v=9c64b199024a'
+  './js/i18n-en.js?v=2d04686f122c',
+  './js/i18n-am.js?v=d6211ec8729e'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
@@ -111,7 +117,7 @@ self.addEventListener('activate', function(event) {
   event.waitUntil(
     caches.keys().then(function(keys) {
       return Promise.all(
-        keys.filter(function(k) { return k !== CACHE_NAME && k !== PREFS_CACHE && k !== FILES_CACHE; }).map(function(k) { return caches.delete(k); })
+        keys.filter(function(k) { return [CACHE_NAME, PREFS_CACHE, FILES_CACHE, FACES_CACHE].indexOf(k) < 0; }).map(function(k) { return caches.delete(k); })
       );
     }).then(function() {
       return caches.open(FILES_CACHE);
@@ -135,11 +141,36 @@ self.addEventListener('message', function(event) {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+  /* The language this phone uses (keepFile in js/core.js) */
+  if (event.data && event.data.type === 'KEEP' && LANG_FILES.map(full).indexOf(event.data.url) >= 0) {
+    event.waitUntil(stored(event.data.url).then(function(hit) { return hit || download(event.data.url); }).catch(function() {}));
+  }
 });
 
+function face(req) {
+  return caches.open(FACES_CACHE).then(function(cache) {
+    return cache.match(req.url).then(function(hit) {
+      return hit || fetch(req.url, { mode: 'cors', credentials: 'omit' }).then(function(res) {
+        if (res.status === 200) {
+          cache.put(req.url, res.clone()).then(function() { return cache.keys(); }).then(function(keys) {
+            return Promise.all(keys.slice(0, Math.max(0, keys.length - 300)).map(function(k) { return cache.delete(k); }));
+          }).catch(function() {});
+        }
+        return res;
+      });
+    });
+  }).catch(function() { return fetch(req); });
+}
+function tellNoNet(event) {
+  try {
+    var id = event.resultingClientId;
+    if (id) event.waitUntil(self.clients.get(id).then(function(c) { if (c) c.postMessage({ type: 'NO_NET' }); }));
+  } catch (e) {}
+}
 self.addEventListener('fetch', function(event) {
   var req = event.request;
   if (req.method !== 'GET') return;
+  if (FACE.test(req.url)) { event.respondWith(face(req)); return; }
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
@@ -152,7 +183,9 @@ self.addEventListener('fetch', function(event) {
   }
 
   /* The page itself comes from the network first, so installed home-screen apps always get the newest version when online */
+  var answered = false, page = req.mode === 'navigate';
   var answer = fetch(req, { cache: 'no-store' }).then(function(res) {
+    answered = true;
     if (res && res.status === 200) {
       var copy = res.clone();
       caches.open(CACHE_NAME).then(function(cache) { cache.put(req, copy); });
@@ -160,14 +193,25 @@ self.addEventListener('fetch', function(event) {
     return res;
   });
   /* Each opening also brings back a stored file that went missing (the phone cleared it, or it could not be stored before) */
-  if (req.mode === 'navigate') event.waitUntil(answer.then(storeFiles).catch(function() {}));
-  event.respondWith(answer.catch(function() {
-    /* No internet: the page that was stored together with these files, so the two always belong to one version */
-    var home = req.mode === 'navigate' && (url.pathname === new URL('./', self.location).pathname || /\/index\.html$/.test(url.pathname));
-    return (home ? stored(full(FILES[0])) : Promise.resolve()).then(function(hit) {
-      return hit || caches.match(req, { ignoreSearch: true });
-    });
-  }));
+  if (page) event.waitUntil(answer.then(storeFiles).catch(function() {}));
+  var fromPhone = function() { return caches.match(req, { ignoreSearch: true }); };
+  if (!page || !(url.pathname === new URL('./', self.location).pathname || /\/index\.html$/.test(url.pathname))) {
+    event.respondWith(answer.catch(fromPhone));
+    return;
+  }
+  /* No answer, or none in four seconds: the page that was stored together with these files, so the two always belong to one version.
+     The page is told, so it does not wait for the server as well (js/offline.js). */
+  var own = stored(full(FILES[0]));
+  event.respondWith(Promise.race([
+    answer.catch(function() {
+      return own.then(function(hit) { return hit || fromPhone(); }).then(function(hit) { tellNoNet(event); return hit; });
+    }),
+    new Promise(function(ok) {
+      setTimeout(function() {
+        own.then(function(hit) { if (hit && !answered) { tellNoNet(event); ok(hit); } });
+      }, 4000);
+    })
+  ]));
 });
 
 /* ---------- Alerts while the app is closed ----------
