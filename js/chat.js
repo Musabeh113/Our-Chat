@@ -913,7 +913,8 @@ function resend(fits){
     var p=pendingPayloads[k];if(!p.failed||!fits(p))return;
     E2E.queue('s'+p.chat,function(){
       if(pendingPayloads[k]!==p||p.hold)return;
-      var r=retrySend(k);return p.kind==='file'||p.kind==='voice'?null:r;   // words do not wait for a file before them
+      var r=retrySend(k);if(p.kind==='file'||p.kind==='voice')return;   // words do not wait for a file before them
+      return Promise.race([r,new Promise(function(ok){setTimeout(ok,15000)})]);   // nor for ever behind one that hangs
     });
   });
 }
