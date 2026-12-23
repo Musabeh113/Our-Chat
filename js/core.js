@@ -61,6 +61,7 @@ var ICONS={
   people:'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
   plus:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
   close:'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  replay:'M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8A5.87 5.87 0 0 1 6 12c0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z',
   check:'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
   doneAll:'M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z',
   clock:'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
@@ -392,15 +393,16 @@ function closeLayerUI(name){
   else if(name==='grpcall'&&typeof grpStageBack==='function')grpStageBack();
   else if(name==='gmap'&&typeof groupMapBack==='function')groupMapBack();
   else if(name==='shape:new'&&window.Shapes)Shapes.onBack();
+  else if(typeof gameBack==='function'&&gameBack(name)){}
   else if(name.indexOf('modal:')===0)hideModal(name.slice(6),true);
 }
 function hasLayer(name){return uiLayers.indexOf(name)>=0}
 
 /* ---------- Modals & dialogs ---------- */
 var modalHooks={};
-function showModal(id){
+function showModal(id,noLayer){
   var m=$(id);if(!m)return;
-  if(!m.classList.contains('on')){m.classList.add('on');pushLayer('modal:'+id)}
+  if(!m.classList.contains('on')){m.classList.add('on');if(!noLayer)pushLayer('modal:'+id)}
   if(!isTouch()){
     setTimeout(function(){var f=m.querySelector('input:not([type=hidden]):not([readonly]):not(.hidden),select');if(f&&f.offsetParent)try{f.focus({preventScroll:true})}catch(e){}},80);
   }
@@ -426,7 +428,7 @@ function uiDialog(o){
     var al=$('dlgAlt');if(al){al.classList.toggle('hidden',!o.altText);al.textContent=o.altText||'';if(al.parentNode)al.parentNode.classList.toggle('btn-stack',!!o.altText)}
     var c=$('dlgCancel');
     if(o.cancelText===false)c.classList.add('hidden');else{c.classList.remove('hidden');c.textContent=o.cancelText||'إلغاء'}
-    showModal('dialogModal');
+    showModal('dialogModal',o.noLayer);
     setTimeout(function(){try{ok.focus({preventScroll:true})}catch(e){}},90);
   });
 }
@@ -555,8 +557,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-23-v110';
-var APP_BUILD_AT='2026-12-23T16:52:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-23-v111';
+var APP_BUILD_AT='2026-12-23T17:11:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
@@ -784,6 +786,7 @@ function setupInputs(){
     if(e.key==='Escape'){
       if(!$('emojiPanel').classList.contains('hidden')){hideEmoji();return}
       if(!$('ctxMenu').classList.contains('hidden')){$('ctxMenu').classList.add('hidden');return}
+      if(typeof gameEscape==='function'&&gameEscape())return;
       var top=uiLayers[uiLayers.length-1];
       if(top&&top!=='chat'){history.back()}
     }else if(e.key==='Enter'&&e.target&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.tagName!=='BUTTON'){

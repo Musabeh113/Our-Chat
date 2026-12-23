@@ -687,6 +687,12 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .modal-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .modal-hdr h3{margin:0;font-size:calc(19px*var(--fs))}
 .x-btn{background:var(--surface-2);color:var(--ink)}
+/* the two buttons at the top of a game stand a little apart, so one is not pressed for the other */
+.game-acts{display:flex;gap:10px;flex:none}
+#ourChatGamesModalsWrap .modal-hdr h3{text-align:start}
+/* on a short screen it stands on the bottom edge instead of pushing the top bar out of sight */
+.game-end{margin-top:12px;position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;animation:fadeIn .25s ease-out}
+@media(max-height:480px){.game-end{position:static}}
 .modal-ic{width:60px;height:60px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
 .modal-ic .svg-ic{width:30px;height:30px}
 .modal-ic.danger{background:var(--err-soft);color:var(--err)}
