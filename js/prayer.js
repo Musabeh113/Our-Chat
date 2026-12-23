@@ -83,7 +83,7 @@ function prayerDay(date,p){
 }
 function prayerFmt(ts){
   var d=new Date(ts),H=d.getHours(),M=d.getMinutes(),pm=H>=12,h12=H%12||12;
-  var s=h12+':'+(M<10?'0':'')+M+' '+(pm?'م':'ص');
+  var s=h12+':'+(M<10?'0':'')+M+' '+(UI_LANG==='en'?(pm?'PM':'AM'):UI_LANG==='am'?(pm?'ከሰዓት':'ጥዋት'):(pm?'م':'ص'));
   return typeof arDigits==='function'?arDigits(s):s;
 }
 /* الصلاة الجاية (بدون الشروق) */
@@ -107,7 +107,8 @@ function prayerAlert(x,kind){
   }else{
     try{
       if('Notification' in window&&Notification.permission==='granted'){
-        var opts={body:body,tag:'prayer_'+x.id+'_'+kind,icon:'./icons/icon-192.png'};
+        title=appWords(title);
+        var opts={body:appWords(body),tag:'prayer_'+x.id+'_'+kind,icon:'./icons/icon-192.png'};
         if(navigator.serviceWorker&&navigator.serviceWorker.ready){
           navigator.serviceWorker.ready.then(function(r){r.showNotification(title,opts)}).catch(function(){new Notification(title,opts)});
         }else new Notification(title,opts);

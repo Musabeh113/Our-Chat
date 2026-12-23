@@ -136,7 +136,7 @@ async function openChat(code){
   var av=$('chat-av');av.classList.remove('hidden','sq');av.src=getAvatar(code);
   av.onerror=function(){av.onerror=null;av.src=letterAvatar(namesByCode[code]||'؟',code,false)};
   applyFrameToEl($('chat-av-wrap'),code);
-  $('chat-title').classList.remove('hidden');
+  $('chat-title').classList.remove('hidden','app-word');
   $('chat-title').textContent=namesByCode[code]||'صديق';
   $('grpAddBtn').classList.add('hidden');$('grpLinkBtn').classList.add('hidden');
   $('callAudioBtn').classList.remove('hidden');$('callVideoBtn').classList.remove('hidden');
@@ -175,7 +175,7 @@ function openGroup(id){
   var isCallRoom=!!(g&&isCallCode(g.code));
   var av=$('chat-av');av.onerror=null;av.classList.remove('hidden');av.classList.add('sq');av.src=groupAvatar(g);
   $('chat-title').classList.remove('hidden');
-  $('chat-title').textContent=isCallRoom?'مكالمة برابط':(g?g.name:'مجموعة');
+  $('chat-title').textContent=isCallRoom?'مكالمة برابط':(g?g.name:'مجموعة');$('chat-title').classList.toggle('app-word',isCallRoom||!g);
   $('callAudioBtn').classList.add('hidden');$('callVideoBtn').classList.add('hidden');
   var isMyGroup=!!(me&&g&&g.owner===me.user&&!isGuestMode);
   var alreadyInThisCall=(inRoomCall&&sameId(activeCallRoomId,id));
@@ -558,7 +558,7 @@ function msgHTML(x,cont,isNew){
     else body=sender+'<span class="txt">'+linkifyText(txt)+'</span>'+sp+meta;
   }
   if(x.reply_to){
-    var rq='<button type="button" class="reply-quote" onclick="jumpToMsg('+jsq(String(x.reply_to))+')">'+ic('reply','svg-ic-xs')+'<span class="rq-snip noi18n">'+esc(x.reply_snip||'رسالة')+'</span></button>';
+    var rq='<button type="button" class="reply-quote" onclick="jumpToMsg('+jsq(String(x.reply_to))+')">'+ic('reply','svg-ic-xs')+(x.reply_snip?'<span class="rq-snip noi18n"'+dirAttr(x.reply_snip)+'>'+esc(x.reply_snip)+'</span>':'<span class="rq-snip">رسالة</span>')+'</button>';
     body=body.replace(sender,sender+rq);
   }
   var canDel=mine||(activeIsGroup&&isOwner());
@@ -890,7 +890,7 @@ function startReply(id){
   var who=(me&&row.from_user===me.user)?'نفسك':(namesByUser[row.from_user]||(activeIsGroup?row.from_user:'صديقك'));
   pendingReply={to:String(row.id),snip:replySnipOf(row),chat:activeChat,who:who};
   var bar=$('replyBar');
-  if(bar){var w=$('replyBarWho'),s=$('replyBarSnip');if(w)w.textContent='رد على '+who;if(s)s.textContent=pendingReply.snip;bar.classList.remove('hidden')}
+  if(bar){var w=$('replyBarWho'),s=$('replyBarSnip');if(w)w.textContent='رد على '+who;if(s)setWords(s,pendingReply.snip);bar.classList.remove('hidden')}
   var el=$('i-msg');if(el)el.focus();
 }
 function clearReply(){pendingReply=null;var bar=$('replyBar');if(bar)bar.classList.add('hidden')}
@@ -934,7 +934,8 @@ async function refreshPinnedBar(chatId){
   if(typeof E2E!=='undefined'){try{await E2E.openRows([row])}catch(e){}}
   if(chatId!==activeChat)return;
   pinnedMsgId=row.id;
-  var tx=$('pinnedBarTxt'),near=isNearBottom();if(tx)tx.textContent=replySnipOf(row)||'رسالة مثبّتة';
+  var tx=$('pinnedBarTxt'),near=isNearBottom();
+  if(tx){var sn=replySnipOf(row);tx.classList.toggle('noi18n',!!sn);setWords(tx,sn||'رسالة مثبّتة')}
   bar.classList.remove('hidden');
   if(near)scrollToBottom(false); /* the bar takes room from the messages: keep the last one in view */
 }
@@ -1033,7 +1034,7 @@ function shareLocation(){
   uiDialog({title:'مشاركة موقعك',text:'تُرسل موقعك الحالي مرة واحدة، أو بثًّا حيًّا يتحدّث لحظة بلحظة ويمكنك إيقافه متى شئت. كله مشفّر مثل رسائلك.',icon:'pin',okText:'موقعي الآن',altText:'بثّ حيّ',cancelText:'إلغاء'}).then(function(v){
     if(!v)return;
     if(v==='alt'){
-      uiDialog({title:'مدّة البثّ الحيّ',text:'لأيّ مدّة يرى صديقك موقعك مباشرةً؟ يمكنك الإيقاف قبل انتهاء المدّة.',icon:'pin',okText:'١٥ دقيقة',altText:'ساعة',cancelText:'رجوع'}).then(function(d){
+      uiDialog({title:'مدّة البثّ الحيّ',text:'لأيّ مدّة يرى صديقك موقعك مباشرةً؟ يمكنك الإيقاف قبل انتهاء المدّة.',icon:'pin',okText:'١٥ دقيقة',altText:'ساعة واحدة',cancelText:'رجوع'}).then(function(d){
         if(!d)return;startLiveShare(d==='alt'?60:15);
       });
       return;

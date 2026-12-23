@@ -97,7 +97,7 @@ function renderStoriesBar(){
   var html='<div class="stories-bar" role="list" aria-label="الحالات">';
   html+='<div class="st-item" role="listitem"><button type="button" class="st-btn" onclick="'+(mineHas?'openStories('+jsq(me.code)+')':'pickStoryPhoto()')+'" aria-label="'+(mineHas?'شاهد حالتك':'أضف حالة')+'">'
     +'<span class="av-wrap st-av'+storyRingClass(me.code)+'"><img src="'+esc(getAvatar(me.code))+'" alt=""'+fallbackAvatarAttr(me.name||me.user,me.code,false)+'></span>'
-    +'<span class="st-name">حالتك</span></button>'
+    +'<span class="st-name app-word">حالتك</span></button>'
     +'<button type="button" class="st-plus" onclick="pickStoryPhoto()" aria-label="أضف حالة جديدة">'+ic('plus','svg-ic-sm')+'</button></div>';
   var codes=(myFriends||[]).filter(hasStory);
   codes.sort(function(a,b){

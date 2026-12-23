@@ -165,6 +165,7 @@
     av.src = SEC_AVATAR;
     $('chat-title').classList.remove('hidden');
     $('chat-title').textContent = 'المساعد';
+    $('chat-title').classList.add('app-word');
     $('grpAddBtn').classList.add('hidden');
     $('grpLinkBtn').classList.add('hidden');
     $('callAudioBtn').classList.add('hidden');
@@ -318,7 +319,7 @@
     hideModal('secReminderModal');
 
     var sid = savedMessagesChatId();
-    var userMsg = '⏰ المُذكّر: ' + note + '\nالتاريخ: ' + fmtDateAr(dateStr) + ' — الساعة: ' + timeStr + (isDaily ? ' (تذكير يومي)' : '');
+    var userMsg = secLoc('⏰ المُذكّر: ' + note + '\nالتاريخ: ' + fmtDateAr(dateStr) + ' — الساعة: ' + timeStr + (isDaily ? ' (تذكير يومي)' : ''));
     var sent = await sendTextMessage(userMsg, sid);
     // The reminder itself is kept on this phone either way; confirm in the chat once the note is saved.
     if(sent) setTimeout(function(){
@@ -544,7 +545,7 @@
     showModal('secAlarmPopup');
     try{
       if('Notification' in window && Notification.permission === 'granted'){
-        new Notification('⏰ تنبيه المساعد', { body: rem.note, tag: rem.id, requireInteraction: true });
+        new Notification(secLoc('⏰ تنبيه المساعد'), { body: rem.note, tag: rem.id, requireInteraction: true });
       }
     }catch(e){}
     if(me && !isGuestMode){

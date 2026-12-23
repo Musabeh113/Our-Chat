@@ -1051,7 +1051,7 @@ async function handleSig(data){
     window._pendOffer=data;
     try{
       if(!quietCall&&document.visibilityState!=='visible'&&'Notification' in window&&Notification.permission==='granted'){
-        incomingNotif=new Notification((data.fromName||'')+' يتصل فيك',{body:'اضغط لكي ترد',tag:'call',requireInteraction:true,icon:'./icons/icon-192.png'});
+        incomingNotif=new Notification(appWords((data.fromName||'')+' يتصل فيك'),{body:appWords('اضغط لكي ترد'),tag:'call',requireInteraction:true,icon:'./icons/icon-192.png'});
         incomingNotif.onclick=function(){try{window.focus()}catch(e){}incomingNotif.close()};
       }
     }catch(e){}

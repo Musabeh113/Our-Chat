@@ -67,15 +67,15 @@ function copyTempLink(){var u=$('gm-temp-url').value;if(u)copyText(u,'تم نس�
 function shareTempLink(mode){
   var u=$('gm-temp-url').value;if(!u)return;
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
-  var title=g?g.name:'مجموعة';
-  var txt='تعال وانضم إلينا في مجموعة ('+title+') في Our chat:\n'+u;
+  var title=g?g.name:appWords('مجموعة');
+  var txt=appWords('تعال وانضم إلينا في مجموعة ('+title+') في Our chat:\n'+u);
   if(mode==='wa')openWhatsApp(txt);else shareText(title,txt,u);
 }
 function copyInstantCallLink(){var u=$('ic-temp-url').value;if(u)copyText(u,'تم نسخ رابط المكالمة ✓')}
 function shareInstantCallLink(mode){
   var u=$('ic-temp-url').value;if(!u)return;
-  var txt='تعال كلمني الآن 📞 اضغط الرابط وتدخل المكالمة مباشرة:\n'+u;
-  if(mode==='wa')openWhatsApp(txt);else shareText('مكالمة',txt,u);
+  var txt=appWords('تعال كلمني الآن 📞 اضغط الرابط وتدخل المكالمة مباشرة:\n'+u);
+  if(mode==='wa')openWhatsApp(txt);else shareText(appWords('مكالمة'),txt,u);
 }
 function copyCurrentGrpLink(){
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId||activeCallRoomId)});
@@ -143,7 +143,7 @@ function openGrpMembersModal(gid){
       acts+='<button type="button" class="m-btn danger-soft sm" onclick="kickMemberFromGroup('+jsq(g.id)+','+jsq(mu)+',this)">'+ic('trash','svg-ic-sm')+'<span>طرد</span></button>';
     }
     var curCode=isSelf?(me?me.code:''):(codeByUser[mu]||'');
-    return '<div class="member-row"><span class="member-av-wrap'+frameClass(curCode)+'"><img src="'+esc(avatarForUser(mu))+'" alt="">'+frameOverlayHTML(curCode)+'</span><span class="mr-name">'+esc(nm)+badge+'</span>'+(acts?'<div class="fr-acts">'+acts+'</div>':'')+'</div>';
+    return '<div class="member-row"><span class="member-av-wrap'+frameClass(curCode)+'"><img src="'+esc(avatarForUser(mu))+'" alt="">'+frameOverlayHTML(curCode)+'</span><span class="mr-name">'+(isSelf?'<span class="app-word">أنت</span>':esc(nm))+badge+'</span>'+(acts?'<div class="fr-acts">'+acts+'</div>':'')+'</div>';
   }).join('');
   $('btnLeaveOrDelGrp').textContent=(g.is_temp&&me&&g.owner===me.user&&g.delete_on_leave)?'اخرج واحذف المجموعة نهائيًا':'مغادرة المجموعة';
   $('btnLeaveOrDelGrp').dataset.gid=g.id;

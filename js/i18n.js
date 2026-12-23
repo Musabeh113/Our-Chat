@@ -211,6 +211,8 @@ function i18nLoadEnglish(){i18nLoadPack('en')}
 var I18N_USER='.txt,.emo,.sender,.ci-name,.f-name,.room-name,.mr-name,.mc-name,.st-name,.grp-tile-name,.grp-tile-center-name,.nm,.noi18n,'
   +'.sec-rem-title,#secAlarmText,#chat-title,#callPeerName,#fm-name,#fm-real-name,#mp-name,[contenteditable]';
 var I18N_SKIP=I18N_USER+',script,style,code,pre,textarea,input';
+/* The app's own words that sit where names go («حالتك», the assistant's name, a badge beside a name) carry app-word: those are translated. */
+var I18N_APPW='.app-word,.temp-badge';
 var I18N_ATTRS=['placeholder','title','aria-label','alt'];
 var I18N_SPLIT=/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u;
 /* Arabic vowel marks right after the last letter (نهائياً) belong to the words, not to what follows them. */
@@ -289,11 +291,14 @@ function i18nJoin(t){
   return m[1]+out.join(' ')+m[3];
 }
 /* Any text: the whole first, then piece by piece around numbers, emoji and marks. */
-var I18N_ARNUM=/[\u0660-\u0669\u066A\u066B]/;
+var I18N_ARNUM=/[\u0660-\u0669\u066A\u066B]/,I18N_LEAD=/^([^\p{L}\p{N}«("“]+)([\s\S]+)$/u;
 function i18nText(t){
   if(!t||typeof APP_TR_DICT==='undefined')return null;
   if(!I18N_HASAR.test(t))return I18N_ARNUM.test(t)?i18nWestern(i18nPunct(t)):null;
-  var whole=i18nOne(t);if(whole==null)whole=i18nTpl(t);if(whole!=null)return whole;
+  var whole=i18nOne(t);if(whole==null)whole=i18nTpl(t);
+  /* a sentence made in code fits after an emoji too: «⏳ باقي 19 س و59 د» */
+  if(whole==null){var ld=String(t).match(I18N_LEAD),lr=ld?i18nTpl(ld[2]):null;if(lr!=null)whole=ld[1]+lr}
+  if(whole!=null)return whole;
   /* Lines joined with · or • : each line on its own. */
   var segs=String(t).split(/(\s*[·•|]\s*|\n+)/);
   if(segs.length>1){
@@ -313,22 +318,25 @@ function i18nText(t){
   if(!I18N_HASAR.test(out))out=i18nWestern(i18nPunct(out));
   return out;
 }
-function i18nSkip(el){try{return !!(el&&el.closest&&el.closest(I18N_SKIP))}catch(e){return false}}
-function i18nUser(el){try{return !!(el&&el.closest&&el.closest(I18N_USER))}catch(e){return false}}
+/* inside a place of people's words, unless the nearer mark says these words are the app's own */
+function i18nIn(el,sel){try{var c=el&&el.closest&&el.closest(sel);if(!c)return false;var w=el.closest(I18N_APPW);return !(w&&c.contains(w))}catch(e){return false}}
+function i18nSkip(el){return i18nIn(el,I18N_SKIP)}
+function i18nUser(el){return i18nIn(el,I18N_USER)}
+function i18nHasApp(el){try{return el.matches(I18N_APPW)||!!el.querySelector(I18N_APPW)}catch(e){return false}}
 function i18nNode(n){
   if(n.nodeType===3){
     var p=n.parentNode;if(!p||i18nSkip(p))return;
     i18nTextNode(n);
   }else if(n.nodeType===1){
     i18nAttrs(n);
-    if(i18nSkip(n))return;
+    if(i18nSkip(n)&&!i18nHasApp(n))return;
     var w=document.createTreeWalker(n,5,{acceptNode:function(x){
       if(x.nodeType===1){
         i18nAttrs(x);
-        try{if(x.matches(I18N_SKIP))return 2}catch(e){}
+        try{if(x.matches(I18N_SKIP)&&!i18nHasApp(x))return 2}catch(e){}
         return 3;
       }
-      return (I18N_HASAR.test(x.nodeValue)||I18N_ARNUM.test(x.nodeValue))?1:3;
+      return (I18N_HASAR.test(x.nodeValue)||I18N_ARNUM.test(x.nodeValue))&&!i18nSkip(x.parentNode)?1:3;
     }});
     var list=[],x;while((x=w.nextNode()))list.push(x);
     list.forEach(i18nTextNode);
