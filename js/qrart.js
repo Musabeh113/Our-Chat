@@ -78,7 +78,7 @@ function qrArtLoadLib(cb){
   if(window.qrcode){qrArtLib=true;cb&&cb(true);return}
   if(qrArtLoading){setTimeout(function(){qrArtLoadLib(cb)},150);return}
   qrArtLoading=true;
-  loadScript(['./js/vendor/qrcode.js'],function(){qrArtLoading=false;qrArtLib=!!window.qrcode;cb&&cb(qrArtLib)},function(){qrArtLoading=false;cb&&cb(false)});
+  loadScript([fileUrl('js/vendor/qrcode.js')],function(){qrArtLoading=false;qrArtLib=!!window.qrcode;cb&&cb(qrArtLib)},function(){qrArtLoading=false;cb&&cb(false)});
 }
 function qrArtMatrix(text){
   var q=window.qrcode(0,'H');q.addData(text);q.make();

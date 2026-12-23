@@ -557,8 +557,12 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-23-v115';
-var APP_BUILD_AT='2026-12-23T23:32:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-23-v116';
+var APP_BUILD_AT='2026-12-23T23:57:00+04:00'; /* set by tools/bump.sh with every update */
+/* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
+   A new file of this kind only needs its name here. */
+var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'6eebe7b9a16b','games.js':'ea5eb5f43e5d','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'128c269d1258','js/i18n-am.js':'9c64b199024a'};
+function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
@@ -577,34 +581,43 @@ async function forceClearAppCachesAndReload(){
       await Promise.all(regs.map(function(r){return r.update().catch(function(){})}));
     }
   }catch(e){}
-  lsSet('ourchat_build_ver',APP_BUILD_VER);
   var base=location.href.split('#')[0].split('?')[0];
   location.replace(base+'?upd='+Date.now());
 }
 if('serviceWorker' in navigator){
-  var _swReloading=false;
-  var swReg=null;
-  navigator.serviceWorker.addEventListener('controllerchange',function(){
-    if(_swReloading)return;
-    _swReloading=true;
+  var swReg=null,_updWait=null;
+  /* A newer version came while the app was open: start again with it, but never in the middle of a call */
+  var startNewVersion=function(){
+    clearTimeout(_updWait);
+    if(typeof i18nBusy==='function'&&i18nBusy()){_updWait=setTimeout(startNewVersion,2000);return}
+    try{if(me)saveDraft()}catch(e){}
     location.reload();
-  });
-  navigator.serviceWorker.register('./sw.js?v='+APP_BUILD_VER).then(function(reg){
-    swReg=reg;
-    try{reg.update()}catch(e){}
-    if(reg.waiting)try{reg.waiting.postMessage({type:'SKIP_WAITING'})}catch(e){}
-    reg.addEventListener('updatefound',function(){
-      var nw=reg.installing;
-      if(!nw)return;
-      nw.addEventListener('statechange',function(){
-        if(nw.state==='installed'&&navigator.serviceWorker.controller){
-          try{nw.postMessage({type:'SKIP_WAITING'})}catch(e){}
-        }
+  };
+  var verNo=function(v){return +(/-v(\d+)$/.exec(v||'')||[0,0])[1]};
+  /* Looking for a newer version starts once the screen is up. The app's own files come first, and while the worker is
+     still busy handing them over it can hold the newer one back for minutes. */
+  var watchVersions=function(){
+    if(watchVersions.on)return;watchVersions.on=true;
+    navigator.serviceWorker.register('./sw.js?v='+APP_BUILD_VER).then(function(reg){
+      swReg=reg;
+      try{reg.update()}catch(e){}
+      if(reg.waiting)try{reg.waiting.postMessage({type:'SKIP_WAITING'})}catch(e){}
+      reg.addEventListener('updatefound',function(){
+        var nw=reg.installing;
+        if(!nw)return;
+        nw.addEventListener('statechange',function(){
+          if(nw.state==='installed'&&navigator.serviceWorker.controller){
+            try{nw.postMessage({type:'SKIP_WAITING'})}catch(e){}
+          }
+        });
       });
-    });
-  }).catch(function(e){console.warn('SW error:',e)});
+    }).catch(function(e){console.warn('SW error:',e)});
+  };
+  if(document.readyState==='complete')watchVersions();
+  else{window.addEventListener('load',watchVersions);setTimeout(watchVersions,6000)}
   navigator.serviceWorker.addEventListener('message',function(ev){
     var d=ev.data;
+    if(d&&d.type==='APP_VERSION'&&verNo(d.ver)>verNo(APP_BUILD_VER))startNewVersion();
     if(d&&(d.type==='OPEN_CALL'||d.type==='OPEN_CHAT')&&typeof openFromAlert==='function')openFromAlert(d.chat,d.callerCode);
   });
   /* Once the app is open on screen, clear our notifications from the phone's notification bar */
@@ -618,21 +631,6 @@ if('serviceWorker' in navigator){
   clearTrayNotifs();
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){clearTrayNotifs();if(swReg)try{swReg.update()}catch(e){}}});
 }
-(function(){
-  try{
-    var prevVer=lsGet('ourchat_build_ver');
-    if(prevVer&&prevVer!==APP_BUILD_VER&&navigator.onLine!==false){
-      lsSet('ourchat_build_ver',APP_BUILD_VER);
-      if('caches' in window){
-        caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(function(){
-          location.reload();
-        });
-      }
-    }else{
-      lsSet('ourchat_build_ver',APP_BUILD_VER);
-    }
-  }catch(e){}
-})();
 function loadScript(urls,ok,fail){
   var i=0;
   (function next(){
@@ -655,7 +653,7 @@ var _shapesP=null;
 function loadShapes(){
   if(window.Shapes)return Promise.resolve(true);
   if(!_shapesP)_shapesP=new Promise(function(res){
-    loadScript(['./js/shapes.js?v='+APP_BUILD_VER],function(){res(!!window.Shapes)},function(){_shapesP=null;res(false)});
+    loadScript([fileUrl('js/shapes.js')],function(){res(!!window.Shapes)},function(){_shapesP=null;res(false)});
   });
   return _shapesP;
 }

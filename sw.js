@@ -1,31 +1,132 @@
-/* Our chat Service Worker — Network-First for App Shell + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-23-v120';
+/* Our chat Service Worker — the files stored on the phone + Push Notifications */
+var CACHE_NAME = 'ourchat-shell-2026-12-23-v121';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
-var CORE_ASSETS = ['./', './index.html', './manifest.json', './secretary.js', './theme.js', './games.js', './css/app.css', './js/core.js', './js/app.js', './js/chat.js', './js/unsent.js', './js/timer.js', './js/family.js', './js/groups.js', './js/calls.js', './js/i18n.js', './js/stories.js', './js/backup.js', './js/speed.js', './js/wallpaper.js', './js/qrart.js', './js/vendor/qrcode.js', './js/chess-engine.js', './js/prayer.js', './js/block.js', './js/e2e.js', './js/security.js', './js/poll.js', './js/checklist.js', './js/board.js', './js/roomtools.js', './js/groupmap.js', './js/shapes.js', './icons/icon-192.png'];
+/* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
+var FILES_CACHE = 'ourchat-files';
+var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
+/* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
+var APP_VER = '2026-12-23-v116';
+var FILES = [
+  './index.html?v=28f4fbad3a98',
+  './css/app.css?v=633d4ba31d23',
+  './js/core.js?v=74fae6c14fa6',
+  './js/app.js?v=1ce1d85e250e',
+  './js/chat.js?v=2c6e1c4cecfa',
+  './js/unsent.js?v=60b38f22b64d',
+  './js/timer.js?v=e99569524f81',
+  './js/family.js?v=675614dd6bce',
+  './js/groups.js?v=de227d901d5b',
+  './js/calls.js?v=94c94f8236f3',
+  './js/i18n.js?v=c2872f78febd',
+  './js/stories.js?v=55272c278381',
+  './js/backup.js?v=ae900d93df82',
+  './js/speed.js?v=fc8698974767',
+  './js/wallpaper.js?v=4e3ffde6d47f',
+  './js/qrart.js?v=6cc0a2c3f8a9',
+  './js/prayer.js?v=640adf0836bb',
+  './js/block.js?v=aafbac87be18',
+  './js/e2e.js?v=652aae3ecd15',
+  './js/security.js?v=c387ebc39788',
+  './js/poll.js?v=e98c0ec45716',
+  './js/checklist.js?v=9f681954db93',
+  './js/viewonce.js?v=1e85617a78bb',
+  './js/board.js?v=112d945b9d5b',
+  './js/roomtools.js?v=8d40664907e0',
+  './js/groupmap.js?v=f2762b380e3d',
+  './secretary.js?v=30ec48d8b0cf',
+  './theme.js?v=6eebe7b9a16b',
+  './games.js?v=ea5eb5f43e5d',
+  './js/shapes.js?v=ca4b690af772',
+  './js/chess-engine.js?v=c9a3d419cb3d',
+  './js/vendor/qrcode.js?v=18ae399f8118'
+];
+/* Only for phones that use the app in that language */
+var LANG_FILES = [
+  './js/i18n-en.js?v=128c269d1258',
+  './js/i18n-am.js?v=9c64b199024a'
+];
+var MARK = /^\?v=([0-9a-f]{12})$/;
 
-self.addEventListener('install', function(event) {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(function(cache) {
-      /* The English and Amharic files are stored on their own, so if it fails the rest of the app still works offline */
-      return cache.addAll(CORE_ASSETS).catch(function() {}).then(function() {
-        return cache.add('./js/i18n-en.js').catch(function() {}).then(function() {
-          return cache.add('./js/i18n-am.js').catch(function() {});
+function full(u) { return new URL(u, self.location).href; }
+function pathOf(u) { return u.split('?')[0]; }
+
+/* Is this really the content the mark was made from? */
+function isRight(res, url) {
+  if (!res || res.status !== 200) return Promise.resolve(false);
+  return res.clone().arrayBuffer().then(function(buf) {
+    return crypto.subtle.digest('SHA-256', buf);
+  }).then(function(sum) {
+    var hex = '', mark = MARK.exec(new URL(url).search)[1];
+    new Uint8Array(sum).forEach(function(b) { hex += (b < 16 ? '0' : '') + b.toString(16); });
+    return hex.slice(0, mark.length) === mark;
+  });
+}
+function keep(url, res) {
+  var copy = res.clone();
+  return caches.open(FILES_CACHE).then(function(cache) { return cache.put(url, copy); }).catch(function() {}).then(function() { return res; });
+}
+/* Right after an update the server may still answer with the old file for a moment. That answer is used, but never kept:
+   it would stay on the phone under the new mark. The page and the install often want the same file together: one download. */
+var onTheWay = {};
+function download(url) {
+  if (!onTheWay[url]) {
+    onTheWay[url] = fetch(url).then(function(res) {
+      return isRight(res, url).then(function(ok) {
+        if (ok) return keep(url, res);
+        return fetch(url, { cache: 'reload' }).then(function(again) {
+          return isRight(again, url).then(function(ok2) { return ok2 ? keep(url, again) : again; });
         });
       });
-    })
-  );
+    });
+    var done = function() { delete onTheWay[url]; };
+    onTheWay[url].then(done, done);
+  }
+  return onTheWay[url].then(function(res) { return res.clone(); });
+}
+function stored(url) {
+  return caches.open(FILES_CACHE).then(function(cache) { return cache.match(url, { ignoreVary: true }); }).catch(function() {});
+}
+
+/* Bring what is missing from this version, and only that */
+function storeFiles() {
+  return caches.open(FILES_CACHE).then(function(cache) { return cache.keys(); }).then(function(keys) {
+    var have = {}, langs = {};
+    keys.forEach(function(k) { have[k.url] = 1; langs[pathOf(k.url)] = 1; });
+    var want = FILES.map(full).concat(LANG_FILES.map(full).filter(function(u) { return langs[pathOf(u)]; }));
+    return Promise.all(want.filter(function(u) { return !have[u]; }).map(download));
+  });
+}
+
+/* If the connection breaks here, the version already on the phone stays whole, and the next opening goes on from where it stopped */
+self.addEventListener('install', function(event) {
+  self.skipWaiting();
+  event.waitUntil(Promise.all([
+    storeFiles(),
+    caches.open(CACHE_NAME).then(function(cache) { return cache.addAll(PAGE_ASSETS).catch(function() {}); })
+  ]));
 });
 
 self.addEventListener('activate', function(event) {
   event.waitUntil(
     caches.keys().then(function(keys) {
       return Promise.all(
-        keys.filter(function(k) { return k !== CACHE_NAME && k !== PREFS_CACHE; }).map(function(k) { return caches.delete(k); })
+        keys.filter(function(k) { return k !== CACHE_NAME && k !== PREFS_CACHE && k !== FILES_CACHE; }).map(function(k) { return caches.delete(k); })
       );
     }).then(function() {
+      return caches.open(FILES_CACHE);
+    }).then(function(cache) {
+      var now = FILES.concat(LANG_FILES).map(full);
+      return cache.keys().then(function(keys) {
+        return Promise.all(keys.filter(function(k) { return now.indexOf(k.url) < 0; }).map(function(k) { return cache.delete(k); }));
+      });
+    }).then(function() {
       return self.clients.claim();
+    }).then(function() {
+      return self.clients.matchAll({ type: 'window' });
+    }).then(function(list) {
+      /* An open page that is older than this starts again (js/core.js) */
+      list.forEach(function(c) { c.postMessage({ type: 'APP_VERSION', ver: APP_VER }); });
     })
   );
 });
@@ -42,18 +143,31 @@ self.addEventListener('fetch', function(event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  /* Network-first so installed home-screen apps always get the newest version when online */
-  event.respondWith(
-    fetch(req, { cache: 'no-store' }).then(function(res) {
-      if (res && res.status === 200) {
-        var copy = res.clone();
-        caches.open(CACHE_NAME).then(function(cache) { cache.put(req, copy); });
-      }
-      return res;
-    }).catch(function() {
-      return caches.match(req, { ignoreSearch: true });
-    })
-  );
+  /* A marked file never changes, so the copy on the phone is as good as a new one */
+  if (MARK.test(url.search)) {
+    event.respondWith(stored(url.href).then(function(hit) {
+      return hit || download(url.href).catch(function() { return caches.match(req, { ignoreSearch: true }); });
+    }));
+    return;
+  }
+
+  /* The page itself comes from the network first, so installed home-screen apps always get the newest version when online */
+  var answer = fetch(req, { cache: 'no-store' }).then(function(res) {
+    if (res && res.status === 200) {
+      var copy = res.clone();
+      caches.open(CACHE_NAME).then(function(cache) { cache.put(req, copy); });
+    }
+    return res;
+  });
+  /* Each opening also brings back a stored file that went missing (the phone cleared it, or it could not be stored before) */
+  if (req.mode === 'navigate') event.waitUntil(answer.then(storeFiles).catch(function() {}));
+  event.respondWith(answer.catch(function() {
+    /* No internet: the page that was stored together with these files, so the two always belong to one version */
+    var home = req.mode === 'navigate' && (url.pathname === new URL('./', self.location).pathname || /\/index\.html$/.test(url.pathname));
+    return (home ? stored(full(FILES[0])) : Promise.resolve()).then(function(hit) {
+      return hit || caches.match(req, { ignoreSearch: true });
+    });
+  }));
 });
 
 /* ---------- Alerts while the app is closed ----------
