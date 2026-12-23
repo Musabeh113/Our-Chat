@@ -224,6 +224,7 @@ async function loadBlocks(){
   myBlocked={};r.data.forEach(function(x){if(x&&x.blocked_code)myBlocked[x.blocked_code]=true});
   renderBlockUi();renderBlockedList();
   if(typeof renderChatSidebarSoon==='function')renderChatSidebarSoon();
+  Offline.saveSoon();
 }
 function isBlocked(code){_blkSync();return !!(code&&myBlocked[code])}
 function isBlockedUser(user){var c=user&&typeof codeByUser!=='undefined'?codeByUser[user]:null;return isBlocked(c)}

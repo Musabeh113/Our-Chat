@@ -101,7 +101,10 @@ var E2E=(function(){
   function mode(chatId){
     var p=peerOf(chatId);if(!p)return 'none';
     if(state==='unsupported'||state==='off')return 'plain';
-    if(!p.self){var pe=peer[p.code];if(!pe||!pe.pub)return 'plain'}
+    if(!p.self){
+      var pe=peer[p.code];
+      if(pe?!pe.pub:!pubs[seen[p.code]])return pe||!isOffline()?'plain':'none';     // not asked yet: the key we saw last time counts
+    }
     if(state==='ready')return 'e2e';
     if(state==='needs_key')return 'locked';
     return 'plain';

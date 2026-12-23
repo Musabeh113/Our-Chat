@@ -85,7 +85,7 @@ function copyCurrentGrpLink(){
   copyText(u,'تم نسخ الرابط ✓');
 }
 async function startInstantCallRoom(){
-  if(isGuestMode||!me)return;
+  if(isGuestMode||!me||needsNet())return;
   for(var i=0;i<myGroups.length;i++){
     if(isCallCode(myGroups[i].code)&&myGroups[i].owner===me.user){openGroup(myGroups[i].id);return}
   }

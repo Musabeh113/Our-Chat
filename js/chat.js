@@ -325,6 +325,10 @@ async function loadMsgs(opts){
   opts=opts||{};
   var curChat=activeChat;if(!curChat)return;
   var seq=++loadSeq;
+  if(Offline.on()){     // open without internet: what was said before is not on this phone, what waits to go is
+    if(!opts.soft){msgRows={};lastRow=null;$('msgs').innerHTML=noNetHTML();showUnsent()}
+    return;
+  }
   var unreadBefore=opts.soft?0:(unreadByChat[curChat]||0);
   if(!opts.soft){$('msgs').innerHTML='<div class="msgs-loading"><i></i><i></i><i></i><i></i></div>';msgRows={};lastRow=null}
   markChatAsRead(curChat);
@@ -334,7 +338,8 @@ async function loadMsgs(opts){
   if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
   if(curChat!==activeChat||seq!==loadSeq)return;
   if(r.error){
-    if(!opts.soft){$('msgs').innerHTML='<div class="msgs-err">تعذر جلب الرسائل.<br><button type="button" class="m-btn tonal sm" style="margin-top:10px" onclick="loadMsgs()">إعادة المحاولة</button></div>';showUnsent()}
+    if(!opts.soft&&isOffline()){$('msgs').innerHTML=noNetHTML();showUnsent()}
+    else if(!opts.soft){$('msgs').innerHTML='<div class="msgs-err">تعذر جلب الرسائل.<br><button type="button" class="m-btn tonal sm" style="margin-top:10px" onclick="loadMsgs()">إعادة المحاولة</button></div>';showUnsent()}
     return;
   }
   var data=r.data||[],rows=data.slice().reverse();
@@ -348,6 +353,7 @@ async function loadMsgs(opts){
     if(undel.length){try{await db.from('messages').update({delivered:true}).in('id',undel)}catch(e){}}
   }
 }
+function noNetHTML(){return '<div class="msgs-err no-net">'+ic('cloudOff')+'<p>رسائلك السابقة تظهر هنا عندما يعود الإنترنت.</p><p>اكتب رسالتك الآن، وسنرسلها وحدها.</p></div>'}
 async function loadOlderMsgs(btn){
   if(!activeChat||!oldestLoadedTs)return;
   var curChat=activeChat,seq=loadSeq;
@@ -452,12 +458,16 @@ function appendMsg(x,isNew){
   else{newBelowCount++;updateJumpBtn()}
 }
 // Beside a message that has not gone: what it is waiting for, or a button to send it again.
+// It goes by itself once there is internet: nothing went wrong, and there is nothing to do.
+function waitsForNet(id){var p=pendingPayloads[id];return !!p&&!!p.auto&&!p.tap&&!p.waitKey&&isOffline()}
 function unsentNote(x){
+  if(waitsForNet(x.id))return '<span class="fail-note wait">ستُرسل عندما يعود الإنترنت</span>';
   if(!x._wait)return '<button type="button" class="fail-note" onclick="retrySend('+jsq(x.id)+')">لم يتم إرسال، اضغط هنا وأعد الإرسال</button>';
   if(E2E.state()==='needs_key')return '<button type="button" class="fail-note wait" onclick="openE2ESetup()">🔒 افتح رسائلك المشفرة</button>';
   return '<button type="button" class="fail-note wait" onclick="retrySend('+jsq(x.id)+')">🔒 بانتظار التشفير</button>';
 }
 function tickHTML(x){
+  if(x._failed&&waitsForNet(x.id))return '<span class="tick" role="img" aria-label="ستُرسل عندما يعود الإنترنت" title="ستُرسل عندما يعود الإنترنت">'+ic('clock','svg-ic-xs')+'</span>';
   if(x._failed&&x._wait)return '<span class="tick" role="img" aria-label="بانتظار التشفير" title="بانتظار التشفير">'+ic('clock','svg-ic-xs')+'</span>';
   if(x._failed)return '<span class="tick fail" title="لم يتم إرسال">!</span>';
   if(x._pending)return '<span class="tick" role="img" aria-label="جاري الإرسال" title="جاري الإرسال">'+ic('clock','svg-ic-xs')+'</span>';
@@ -757,7 +767,7 @@ function vpSeek(e,wave){
 /* ---------- Realtime for the open chat ---------- */
 function listenMsgs(){
   if(msgSub){db.removeChannel(msgSub);msgSub=null}
-  var chatId=activeChat;if(!chatId)return;
+  var chatId=activeChat;if(!chatId||Offline.on())return;
   msgSub=db.channel('msgs_'+chatId,{config:{broadcast:{self:false}}})
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgInsert(row)})})
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){if(p.new&&p.new.view_once&&p.new.vo_seen){if(activeChat===chatId)onMsgUpdate(p.new);return}E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgUpdate(row)})})
@@ -872,14 +882,14 @@ function markFailed(tmpId,quiet){
     var el=msgEl(tmpId),near=isNearBottom();
     if(el){el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);if(near)scrollToBottom(false)}   // the note makes it taller
   }
-  if(!quiet)toast(navigator.onLine===false?'لا يوجد إنترنت. سنرسل رسالتك عندما يعود.':'لم يتم إرسال الرسالة. اضغط عليها لكي تعيد الإرسال.','err');
+  if(!quiet)toast(isOffline()?'لا يوجد إنترنت. سنرسل رسالتك عندما يعود.':'لم يتم إرسال الرسالة. اضغط عليها لكي تعيد الإرسال.','err');
 }
 // Not now: there is no internet, or something written before it in this chat still waits for the key and it stands behind it,
 // so they arrive in order. Either way it goes by itself later, even if the person has left the chat by then.
 var sendingAgain=null;     // the message that is being sent once more, while its new bubble is made
 function mustWait(tmpId){
   var p=pendingPayloads[tmpId];
-  if(navigator.onLine===false){p.auto=true;markFailed(tmpId);return true}
+  if(isOffline()){p.auto=true;markFailed(tmpId,true);return true}     // the bubble itself says what it waits for (unsentNote)
   if(sendingAgain||!Object.keys(pendingPayloads).some(function(k){var q=pendingPayloads[k];return q!==p&&q.waitKey&&q.chat===p.chat}))return false;
   p.waitKey=true;p.row._wait=true;markFailed(tmpId,true);
   if(E2E.state()==='needs_key')e2eLockedToast();else E2E.init();   // asks for the key once more now
@@ -918,7 +928,7 @@ async function retrySend(tmpId,quiet){
 }
 // Sends again the ones that fit, in each chat one after the other, so they arrive in the order they were written.
 function resend(fits){
-  if(navigator.onLine===false)return;
+  if(isOffline())return;
   Object.keys(pendingPayloads).forEach(function(k){
     var p=pendingPayloads[k];if(!p.failed||!fits(p))return;
     E2E.queue('s'+p.chat,function(){

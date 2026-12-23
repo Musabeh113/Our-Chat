@@ -199,7 +199,7 @@ function i18nLoadPack(code){
   if(i18nOn)return;
   if(typeof APP_TR_DICT!=='undefined'&&window.APP_TR_LANG===code){i18nStartEnglish();return}
   if(window._i18nLoading)return;window._i18nLoading=true;
-  loadScript([fileUrl('js/i18n-'+code+'.js')],function(){window._i18nLoading=false;if(getAppLang()===code&&window.APP_TR_LANG===code)i18nStartEnglish()},function(){window._i18nLoading=false});
+  loadScript([fileUrl('js/i18n-'+code+'.js')],function(){window._i18nLoading=false;keepFile('js/i18n-'+code+'.js');if(getAppLang()===code&&window.APP_TR_LANG===code)i18nStartEnglish()},function(){window._i18nLoading=false});
 }
 function i18nLoadEnglish(){i18nLoadPack('en')}
 

@@ -1020,6 +1020,7 @@ function isMultiFriendGame(gType){
 }
 
 function openFriendsForGame(){
+  if(needsNet()) return;
   var box = $('gmFriendsGameList');
   var hint = $('gmFriendsStepHint');
   var startBtn = $('btnStartMultiFriendGame');

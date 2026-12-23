@@ -4,7 +4,7 @@
    ========================================================= */
 :root{
   --font:'Readex Pro',system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;
-  --font-brand:'Noto Kufi Arabic','Readex Pro',system-ui,sans-serif;
+  --font-brand:'Readex Pro',system-ui,sans-serif;
   --fs:1;
   --bg:#f3f6fb;--surface:#ffffff;--surface-2:#eef2f8;--ink:#16202c;--sub:#5b6676;--line:#dfe5ee;
   --accent:#1a5fd0;--accent-hover:#164fae;--accent-ink:#ffffff;--accent-soft:#e6eefc;--accent-softer:#f2f6fd;
@@ -497,6 +497,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .msgs-loading i:nth-child(odd){width:58%;align-self:flex-start}
 .msgs-loading i:nth-child(even){width:44%;align-self:flex-end}
 .msgs-err{align-self:center;margin:30px auto;text-align:center;color:var(--sub)}
+.no-net{padding:0 24px;font-size:calc(14.5px*var(--fs));line-height:1.7}.no-net p{margin:0}.no-net .svg-ic{display:block;width:34px;height:34px;opacity:.55;margin:0 auto 6px}
 .jump-btn{
   position:absolute;left:14px;bottom:86px;z-index:6;width:46px;height:46px;border-radius:50%;border:0;
   background:var(--surface);color:var(--ink);box-shadow:var(--shadow-2);display:flex;align-items:center;justify-content:center;

@@ -557,12 +557,16 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-23-v116';
-var APP_BUILD_AT='2026-12-23T23:57:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-24-v117';
+var APP_BUILD_AT='2026-12-24T00:55:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'6eebe7b9a16b','games.js':'ea5eb5f43e5d','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'128c269d1258','js/i18n-am.js':'9c64b199024a'};
+var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'6eebe7b9a16b','games.js':'9b4370d607d2','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'2d04686f122c','js/i18n-am.js':'d6211ec8729e'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
+/* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
+function keepFile(f){
+  try{navigator.serviceWorker.ready.then(function(r){if(r.active)r.active.postMessage({type:'KEEP',url:new URL(fileUrl(f),location.href).href})},function(){})}catch(e){}
+}
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
@@ -594,13 +598,13 @@ if('serviceWorker' in navigator){
     location.reload();
   };
   var verNo=function(v){return +(/-v(\d+)$/.exec(v||'')||[0,0])[1]};
+  var lookForNewer=function(){try{var p=swReg&&swReg.update();if(p&&p.catch)p.catch(function(){})}catch(e){}};     /* without internet it fails, and that is fine */
   /* Looking for a newer version starts once the screen is up. The app's own files come first, and while the worker is
      still busy handing them over it can hold the newer one back for minutes. */
   var watchVersions=function(){
     if(watchVersions.on)return;watchVersions.on=true;
     navigator.serviceWorker.register('./sw.js?v='+APP_BUILD_VER).then(function(reg){
-      swReg=reg;
-      try{reg.update()}catch(e){}
+      swReg=reg;lookForNewer();
       if(reg.waiting)try{reg.waiting.postMessage({type:'SKIP_WAITING'})}catch(e){}
       reg.addEventListener('updatefound',function(){
         var nw=reg.installing;
@@ -617,6 +621,7 @@ if('serviceWorker' in navigator){
   else{window.addEventListener('load',watchVersions);setTimeout(watchVersions,6000)}
   navigator.serviceWorker.addEventListener('message',function(ev){
     var d=ev.data;
+    if(d&&d.type==='NO_NET')Offline.noNet();
     if(d&&d.type==='APP_VERSION'&&verNo(d.ver)>verNo(APP_BUILD_VER))startNewVersion();
     if(d&&(d.type==='OPEN_CALL'||d.type==='OPEN_CHAT')&&typeof openFromAlert==='function')openFromAlert(d.chat,d.callerCode);
   });
@@ -629,7 +634,7 @@ if('serviceWorker' in navigator){
     }catch(e){}
   };
   clearTrayNotifs();
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){clearTrayNotifs();if(swReg)try{swReg.update()}catch(e){}}});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){clearTrayNotifs();lookForNewer()}});
 }
 function loadScript(urls,ok,fail){
   var i=0;
@@ -674,14 +679,12 @@ function initDB(){
   applyAppLanguage(getAppLang(), true);
   var st=$('soundToggle');if(st)st.checked=soundOn();
   loadJsQr();
-  loadScript(['https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js'],
-    function(){
-      try{db=window.supabase.createClient(SURL,SKEY,{auth:{flowType:'pkce'}})}catch(e){bootFail();return}
-      try{db.auth.onAuthStateChange(function(ev,s){currentAccessToken=s?s.access_token:null;try{if(s&&db.realtime&&db.realtime.setAuth)db.realtime.setAuth(s.access_token)}catch(e){}})}catch(e){}
-      /* Every live channel is private: the server checks who may open it (see 20261212140000_lock_realtime.sql) */
-      try{var _rawChannel=db.channel.bind(db);db.channel=function(name,opts){opts=Object.assign({},opts||{});opts.config=Object.assign({},opts.config||{},{private:true});return _rawChannel(name,opts)}}catch(e){}
-      boot();
-    },bootFail);
+  /* js/vendor/supabase.js: the connection library is one of the app's own files, so it is here without internet too */
+  try{db=window.supabase.createClient(SURL,SKEY,{auth:{flowType:'pkce',skipAutoInitialize:Offline.startsAsleep()},global:{fetch:Offline.net}})}catch(e){bootFail();return}
+  Offline.attach();
+  /* Every live channel is private: the server checks who may open it (see 20261212140000_lock_realtime.sql) */
+  try{var _rawChannel=db.channel.bind(db);db.channel=function(name,opts){opts=Object.assign({},opts||{});opts.config=Object.assign({},opts.config||{},{private:true});return _rawChannel(name,opts)}}catch(e){}
+  boot();
 }
 function bootFail(){
   var d=document.documentElement;d.classList.remove('is-join');d.classList.add('has-session');
@@ -694,7 +697,12 @@ function retryBoot(){
   $('splashMsg').textContent='لحظة، نعيد المحاولة…';
   if(bootRetryFn)bootRetryFn();
 }
-function forgetSessionAndShowAuth(){lsDel('fu');try{db.auth.signOut()}catch(e){}showAuth()}
+/* Nobody answered: open without internet (offline.js), or say that internet is needed */
+function noAnswer(){
+  if(Offline.open())return;
+  showSplashError(Offline.old()?'مرّ أكثر من ٣٠ يومًا على آخر اتصال لك بالإنترنت. اتصل به مرة واحدة ليفتح حسابك.':'تعذر الاتصال بالإنترنت. تأكد من الشبكة واضغط (إعادة المحاولة).',function(){enter()});
+}
+function forgetSessionAndShowAuth(){lsDel('fu');Offline.signOut();showAuth()}
 function hideSplash(){document.documentElement.classList.remove('has-session')}
 function showSplashError(msg,fn){
   document.documentElement.classList.add('has-session');
@@ -709,8 +717,11 @@ async function boot(){
   setupNetworkWatch();
   var params=new URLSearchParams(location.search);
   var joinCode=params.get('join');
-  var sess=null;
-  try{sess=(await db.auth.getSession()).data.session}catch(e){sess=null}
+  var sess=null,got=null;
+  if(!joinCode&&Offline.start())return;     /* no internet: open from what this phone keeps (offline.js) */
+  try{got=await db.auth.getSession();sess=got.data.session}catch(e){sess=null}
+  if(Offline.opened())return;     /* it took too long, and the app is open without internet meanwhile */
+  if(!sess&&got&&Offline.netFault(got.error)){noAnswer();return}     /* signed in, but it could not be renewed: not a reason to ask for the password */
   if(sess)currentAccessToken=sess.access_token;
   var oauthErr=cleanOAuthParams(params);
   checkGoogleSignin();
@@ -756,6 +767,7 @@ function showInviteWelcome(params){
   var sb=$('welcomeSignupBtn');if(sb){var sp=sb.querySelector('span');if(sp)sp.textContent='أنشئ حسابك وابدأ'}
 }
 function showAuth(){
+  Offline.wipe();
   var d=document.documentElement;d.classList.remove('has-session','is-join');
   $('auth').style.display='';
   $('app').classList.remove('on');

@@ -56,7 +56,7 @@ document.addEventListener('click',onRoomTap,{passive:true});
 
 async function joinRoomCall(fromUserTap){
   if(inRoomCall||!activeIsGroup||!activeGrpId)return;
-  if(window._roomJoining)return;
+  if(window._roomJoining||needsNet())return;
   if(inCall){toast('لديك مكالمة جارية، أنهِها أولًا.','err');return}
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});if(!g)return;
   var requestRoomId=activeGrpId;
@@ -954,6 +954,7 @@ function finalizeCallLog(){
 }
 async function startCall(withVideo){
   if(activeIsGroup||!activeFCode)return;
+  if(needsNet())return;
   if(inCall){toast('لديك مكالمة جارية الآن.','err');return}
   if(inRoomCall){
     if(!(await uiConfirm('أنت في مكالمة جماعية','هل تريد الخروج منها والاتصال؟','اخرج واتصل',false,'phone')))return;

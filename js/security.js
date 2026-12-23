@@ -336,14 +336,11 @@ function _tfaWaitTxt(sec){
 async function tfaGate(sess){
   _tfaUid=sess&&sess.user?sess.user.id:'';
   var st=await tfaStatus();
-  while(!st){
-    if(typeof hideSplash==='function')hideSplash();
-    var again=await uiDialog({title:'تعذر فتح حسابك',icon:'info',text:'لم نستطع التأكد من حماية حسابك. تأكد من الإنترنت وحاول مرة أخرى.',okText:'حاول مرة أخرى',cancelText:'خروج من الحساب'});
-    if(!again){await tfaLeave();return 'stop'}
-    st=await tfaStatus();
-  }
+  if(!me&&Offline.opened()||Offline.on())return 'stop';     // it took too long, and the app is open without internet meanwhile
+  if(!st){noAnswer();return 'stop'}
   if(!st.on)return 'ok';
   if(st.ok){if(st.reset_at&&lsGet('ourchat_tfa_warned')!==String(st.reset_at)){setTimeout(function(){tfaCheckReset(st)},2500)}return 'ok'}
+  Offline.wipe();     // until it is entered here, this phone may not open the account without internet either
   return new Promise(function(res){_tfaWait=res;showTfaPage(st)});
 }
 function showTfaPage(st){
