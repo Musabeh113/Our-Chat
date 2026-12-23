@@ -1267,6 +1267,7 @@ async function signOutNow(deleted,localOnly){
   cleanGlobalCallCh();cleanPeerCallCh();
   me=null;myFriends=[];myGroups=[];namesByCode={};namesByUser={};realNamesByCode={};realNamesByUser={};nicknamesByCode={};friendEmojisByCode={};framesByCode={};userByCode={};codeByUser={};lastSeenByCode={};onlineCodes={};deletedCodes={};if(typeof stopLiveShareQuiet==='function')stopLiveShareQuiet();if(typeof clearLiveStore==='function')clearLiveStore();applyFrameToEl($('top-my-av-btn'),null);
   chatMeta={};unreadByChat={};updateNavUnreadBadge();
+  pendingPayloads={};   // what this person had not sent is never sent by the next one
   $('tgChatList').innerHTML='';
   showAuth();
 }

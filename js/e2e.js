@@ -108,6 +108,9 @@ var E2E=(function(){
   }
   function lockedErr(){var e=new Error('e2e_locked');e.e2eLocked=true;return e}
   function retryErr(){var e=new Error('e2e_peer_unknown');e.e2eRetry=true;return e}
+  // This phone's own key has not come yet. The message waits for it (chat.js: sealFailed); it never leaves unlocked.
+  function noKeyErr(){var e=new Error('e2e_no_key');e.e2eNoKey=true;return e}
+  function needKey(){if(state==='needs_key')throw lockedErr();if(state!=='ready')throw noKeyErr()}
 
   /* ---- lock / open one message ---- */
   async function seal(chatId,from,type,text){
@@ -115,14 +118,14 @@ var E2E=(function(){
     await started();
     // Another phone may have started fresh a while ago; look before locking with an old key.
     if(state==='ready'&&Date.now()-lastCheck>300000)await recheck().catch(function(){});
-    if(state==='unsupported'||state==='off')return text;
+    if(state==='unsupported')return text;
     var otherPub,otherFp;
-    if(p.self){if(state!=='ready'){if(state==='needs_key')throw lockedErr();return text}otherFp=ring.cur;otherPub=ring.keys[ring.cur].pub}
+    if(p.self){needKey();otherFp=ring.cur;otherPub=ring.keys[ring.cur].pub}
     else{
       var pe=await ensurePeer(p.code);
-      if(!pe||pe.err)throw retryErr();
-      if(!pe.pub)return text;
-      if(state!=='ready'){if(state==='needs_key')throw lockedErr();return text}
+      if(!pe||pe.err)throw state==='off'?noKeyErr():retryErr();
+      if(!pe.pub)return text;   // the friend's app has no key: this chat is not locked for anyone
+      needKey();
       otherFp=pe.fp;otherPub=pe.pub;
     }
     var myFp=ring.cur,k=await chatKey(chatId,myFp,otherFp,otherPub),iv=rnd(12);
@@ -299,18 +302,17 @@ var E2E=(function(){
   function stale(g){return g!==gen}
   // A start that got no answer is tried again by itself: after 15 seconds, then slower and slower, up to 5 minutes.
   // «online», opening a chat and sending a message do not wait for it.
-  var againT=null,againN=0;
+  var againT=null,againN=0,broke=0;
   function againLater(){
     if(againT)return;   // one is waiting already
     againT=setTimeout(function(){againT=null;againN++;if(me&&!isGuestMode&&!initP&&navigator.onLine!==false)init()},Math.min(15000*Math.pow(2,againN),300000));
   }
-  // Before a message is locked: wait for the start, and if the last one got no answer ask once more now,
-  // so nothing leaves unlocked only because nobody asked again.
+  // Before a message is locked: wait for the start, and if the last one got no answer ask once more now.
   function started(){return (initP||(state==='off'?init():Promise.resolve())).catch(function(){})}
   function init(){
     if(!me||isGuestMode){if(acct)reset();return Promise.resolve()}
     if(acct===me.user&&initP)return initP;
-    var keepRing=(acct===me.user)?ring:null,was=state;
+    var keepRing=(acct===me.user)?ring:null,was=state;if(acct!==me.user)broke=0;
     reset();acct=me.user;ring=keepRing;
     var g=gen;
     var p=(async function(){
@@ -345,11 +347,17 @@ var E2E=(function(){
         await useServerPub(g);if(stale(g))return;
       }
       lastCheck=Date.now();
-    })().catch(function(e){if(stale(g))return;console.warn('e2e init',e);state=(ring&&ring.cur&&serverPub===(ring.keys[ring.cur]||{}).pub)?'ready':'off';if(state==='off')initP=null});
+    })().catch(function(e){
+      if(stale(g))return;console.warn('e2e init',e);
+      if(ring&&ring.cur&&serverPub===(ring.keys[ring.cur]||{}).pub){state='ready';return}
+      // Not the internet (a silent server is handled above): something this browser cannot do. Asked three times, that is
+      // enough; its messages go as they always did there, instead of waiting for a key that will never come.
+      if(++broke>2)state='unsupported';else{state='off';initP=null}
+    });
     initP=p;
     p.then(function(){
       if(stale(g))return;
-      if(initP){clearTimeout(againT);againT=null;againN=0;changed();return}
+      if(initP){clearTimeout(againT);againT=null;againN=0;if(state!=='unsupported')broke=0;changed();return}
       // No answer, as before: there is nothing new to show. Telling the open screen made it ask again at once, without end.
       againLater();if(was!==state)changed();
     });
@@ -713,4 +721,5 @@ async function renderE2ESettings(){
 E2E.onChange(function(){
   if(activeChat&&E2E.peerOf(activeChat))renderE2EChatUi();
   var m=$('myProfileModal');if(m&&m.classList.contains('on'))renderE2ESettings();
+  onKeyState();
 });

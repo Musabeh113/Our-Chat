@@ -1609,3 +1609,5 @@ setTimeout(function(){
   if(typeof refreshStarsUI === 'function') refreshStarsUI();
   applyMyLook();
 }, 400);
+// على شبكة بطيئة يصل هذا الملف بعد الدخول، فلا يطلب أحد الرصيد من الخادم: نطلبه هنا (لا يفعل شيئًا قبل الدخول).
+walletInit();
