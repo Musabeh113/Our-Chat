@@ -46,6 +46,7 @@ async function enter(){
       applyAllNicknameOverlays();refreshMyAvatarUI();refreshAllViews();startGlobalUnreadSub();if(typeof loadStories==='function')loadStories();
     },function(){});
     if(typeof loadBlocks==='function')loadBlocks();if(typeof E2E!=='undefined')E2E.init();
+    Unsent.restore();
     return;
   }
   try{
@@ -66,6 +67,7 @@ async function enter(){
   startTempGroupsMonitor();
   setTimeout(function(){if(typeof resumeLiveShareFromStore==='function')resumeLiveShareFromStore()},1500);
   var fromInvite=handleStartupParams();
+  Unsent.restore();
   if(!fromInvite&&window.Shapes)Shapes.onReady(true);
   if(isNewUser){
     isNewUser=false;
@@ -530,6 +532,8 @@ function chatItemHTML(it){
     if(it.g.is_temp)tag='<span class="ci-tag">⏳ '+esc(formatRemainingTime(it.g.expires_at))+'</span>';
     onclick='openGroup('+jsq(it.id)+')';
   }
+  var stuck=!draft&&!isAct&&it.type!=='plugin'?Unsent.inChat(it.chatId):null;
+  if(stuck){prev='<span class="pv-l" style="color:var(--err);font-weight:600">لم تُرسل:</span> '+previewOf(Object.assign({},stuck,{from_user:''}),false,true);prevCls=''}
   if(draft){
     var dw=draft.replace(/\s+/g,' ');
     prev='<span class="pv-l" style="color:var(--err);font-weight:600">مسودة:</span> <span class="'+(wordsDir(dw)?'pv-w ':'')+'noi18n"'+dirAttr(dw)+'>'+esc(dw)+'</span>';prevCls='';
@@ -787,6 +791,7 @@ async function resyncAfterGap(){
   if(!me||!db)return;
   // A key may have changed on another phone while this one was away.
   if(!isGuestMode&&typeof E2E!=='undefined')await E2E.recheck(true).catch(function(){});
+  Unsent.restore();
   retryFailedSends();
   if(activeChat)loadMsgs({soft:true});
   if(isGuestMode)return;
@@ -1214,7 +1219,7 @@ async function doInstall(){
 
 /* ---------- Logout ---------- */
 async function doLogout(){
-  var ok=await uiConfirm('تسجيل الخروج؟','ستحتاج اسمك وكلمة المرور لكي تدخل مرة أخرى.','اخرج',true,'logout');
+  var ok=await uiConfirm('تسجيل الخروج؟',Unsent.count()?'لديك رسائل لم تُرسل بعد، وستُحذف إذا خرجت الآن.':'ستحتاج اسمك وكلمة المرور لكي تدخل مرة أخرى.','اخرج',true,'logout');
   if(!ok)return;
   await signOutNow(false);
 }
@@ -1265,6 +1270,7 @@ async function signOutNow(deleted,localOnly){
   if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}
   if(uiStatusTimer){clearInterval(uiStatusTimer);uiStatusTimer=null}
   cleanGlobalCallCh();cleanPeerCallCh();
+  if(me)Unsent.clear(me.user);
   me=null;myFriends=[];myGroups=[];namesByCode={};namesByUser={};realNamesByCode={};realNamesByUser={};nicknamesByCode={};friendEmojisByCode={};framesByCode={};userByCode={};codeByUser={};lastSeenByCode={};onlineCodes={};deletedCodes={};if(typeof stopLiveShareQuiet==='function')stopLiveShareQuiet();if(typeof clearLiveStore==='function')clearLiveStore();applyFrameToEl($('top-my-av-btn'),null);
   chatMeta={};unreadByChat={};updateNavUnreadBadge();
   pendingPayloads={};   // what this person had not sent is never sent by the next one

@@ -196,15 +196,17 @@
     var tmpId=newTmpId();
     var row={id:tmpId,chat_id:chatId,from_user:me.user,text:payload,msg_type:'checklist',delivered:false,created_at:new Date().toISOString(),_pending:true};
     pendingPayloads[tmpId]={kind:'checklist',text:payload,chat:chatId,row:row};
+    Unsent.keep(tmpId);
     if(chatId===activeChat)appendMsg(row,true);
     if(mustWait(tmpId))return;
     pingPresence();
     var sealed;
     try{sealed=await E2E.seal(chatId,me.user,'checklist',payload)}catch(e){sealFailed(tmpId,e);return}
+    Unsent.onWay(tmpId,sealed);
     var ins;
     try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'checklist'}).select().single()}catch(e){ins={error:e}}
     if(!pendingPayloads[tmpId])return;
-    if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins);return}
+    if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
     resolvePending(tmpId,E2E.adopt(ins.data,payload));
   }
   async function sendChecklist(){
