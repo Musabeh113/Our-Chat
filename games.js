@@ -3757,7 +3757,7 @@ var chEngineWorker = null, chEngineReq = 0, chEngineBroken = false;
 function chAskEngine(cb){
   if(chEngineBroken || typeof Worker === 'undefined') return false;
   try{
-    if(!chEngineWorker) chEngineWorker = new Worker('./js/chess-engine.js?v=' + (typeof APP_BUILD_VER !== 'undefined' ? APP_BUILD_VER : '1'));
+    if(!chEngineWorker) chEngineWorker = new Worker(fileUrl('js/chess-engine.js'));
   }catch(e){ chEngineBroken = true; return false; }
   var id = ++chEngineReq;
   var ms = (typeof isRocketMode === 'function' && isRocketMode()) ? 1000 : 1500;
