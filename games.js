@@ -20,7 +20,7 @@
 
   var storeCss = [
     '.store-list{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}',
-    '.store-app-card{border:1.5px solid var(--line);border-radius:18px;padding:14px;background:var(--surface-2);display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:right;width:100%}',
+    '.store-app-card{border:1.5px solid var(--line);border-radius:18px;padding:14px;background:var(--surface-2);display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:var(--start);width:100%}',
     '.store-app-card.selected{border-color:var(--accent);background:var(--accent-softer)}',
     '.store-app-title{font-weight:700;font-size:calc(16px*var(--fs))}',
     '.store-app-sub{font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px}',

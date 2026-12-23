@@ -19,7 +19,9 @@
   --shadow-2:0 10px 32px rgba(22,32,44,.18);
   --meet-dark:#1b1f25;--meet-card:#2a2f37;--meet-btn:#3a4049;--meet-pick:#86b2ff;--meet-pick-ink:#06204d;--meet-off:#ffd9d4;--meet-off-ink:#9c1c12;--meet-end:#ea4335;--meet-sub:#c0cad8;
   --tap:44px;
+  --start:right;--end:left; /* the side a line begins on, and the other one: Arabic here, English and Amharic just below */
 }
+html[dir=ltr]{--start:left;--end:right}
 html[data-fs="l"]{--fs:1.16}
 html[data-fs="xl"]{--fs:1.32}
 @media(prefers-color-scheme:dark){
@@ -163,12 +165,12 @@ html.is-join #guestWaitScreen{display:flex}
 @keyframes assemble2{from{transform:rotate(0) scale(.9);opacity:0}to{transform:rotate(45deg) scale(1);opacity:1}}
 .welcome-hero h1{font-size:calc(26px*var(--fs));margin:0 0 8px}
 .welcome-hero p{color:var(--sub);margin:0 auto 22px;font-size:calc(16px*var(--fs));max-width:320px}
-.privacy-note{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border-radius:16px;padding:12px 14px;margin-top:14px;font-size:calc(13.5px*var(--fs));color:var(--sub);text-align:right}
+.privacy-note{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border-radius:16px;padding:12px 14px;margin-top:14px;font-size:calc(13.5px*var(--fs));color:var(--sub);text-align:var(--start)}
 .privacy-note .svg-ic-sm{color:var(--ok);margin-top:2px}
 .del-acc-link{display:block;margin:14px auto 0;background:none;border:0;color:var(--err);font:inherit;font-size:calc(13.5px*var(--fs));text-decoration:underline;cursor:pointer;padding:6px}
 .del-acc-link:disabled{opacity:.5}
 .privacy-link{display:block;text-align:center;margin-top:12px;font-size:calc(13px*var(--fs));color:var(--sub);text-decoration:underline}
-.invite-banner{display:flex;gap:12px;align-items:center;background:var(--surface-2);border:1.5px solid var(--ok);border-radius:18px;padding:12px 14px;margin:0 0 16px;text-align:right;font-size:calc(15px*var(--fs))}
+.invite-banner{display:flex;gap:12px;align-items:center;background:var(--surface-2);border:1.5px solid var(--ok);border-radius:18px;padding:12px 14px;margin:0 0 16px;text-align:var(--start);font-size:calc(15px*var(--fs))}
 .invite-banner .ib-emoji{font-size:calc(28px*var(--fs));line-height:1}
 .invite-banner b{color:var(--ink)}
 .invite-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border-radius:999px;border:0;background:var(--ok);color:#fff;font:inherit;font-weight:600;font-size:calc(14px*var(--fs));cursor:pointer}
@@ -283,7 +285,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .home-card.warm .hc-text{color:var(--saffron-ink)}
 .hc-acts{display:flex;gap:8px;flex-wrap:wrap}
 .steps{display:flex;flex-direction:column;gap:6px}
-.step{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface);border:0;text-align:right;width:100%;font-size:calc(15px*var(--fs));font-weight:500;color:var(--ink)}
+.step{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface);border:0;text-align:var(--start);width:100%;font-size:calc(15px*var(--fs));font-weight:500;color:var(--ink)}
 .step .svg-ic{color:var(--line)}
 .step.done{color:var(--sub);text-decoration:line-through;text-decoration-color:var(--line)}
 .step.done .svg-ic{color:var(--ok)}
@@ -315,7 +317,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .action-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
 .action-tile{
   display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;border:1px solid var(--line);
-  background:var(--surface);text-align:right;color:var(--ink);transition:background .15s,transform .1s;
+  background:var(--surface);text-align:var(--start);color:var(--ink);transition:background .15s,transform .1s;
 }
 .action-tile:hover{background:var(--surface-2)}
 .action-tile:active{transform:scale(.98)}
@@ -405,6 +407,11 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .them .bub{background:var(--bub-them);color:var(--bub-them-ink);border-bottom-right-radius:6px}
 .mwrap.cont.me .bub{border-top-left-radius:6px}
 .mwrap.cont.them .bub{border-top-right-radius:6px}
+/* my messages stand on the other side in English and Amharic, and the small corner goes with them */
+[dir=ltr] .me .bub{border-bottom-left-radius:18px;border-bottom-right-radius:6px}
+[dir=ltr] .them .bub{border-bottom-right-radius:18px;border-bottom-left-radius:6px}
+[dir=ltr] .mwrap.cont.me .bub{border-top-left-radius:18px;border-top-right-radius:6px}
+[dir=ltr] .mwrap.cont.them .bub{border-top-right-radius:18px;border-top-left-radius:6px}
 .bub .sender{font-size:calc(13px*var(--fs));font-weight:700;margin-bottom:2px}
 .bub .txt{white-space:pre-wrap}
 /* people's words keep their own order on any screen: an English word inside an Arabic sentence, or the mark at its end */
@@ -672,7 +679,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 #dialogModal{z-index:700}
 .modal-card{
   background:var(--surface);border-radius:26px;max-width:440px;width:100%;padding:20px 20px 22px;
-  max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--shadow-2);text-align:right;
+  max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--shadow-2);text-align:var(--start);
   animation:popIn .22s cubic-bezier(.2,.9,.3,1.15);
 }
 .modal-card.center-txt{text-align:center}
@@ -705,7 +712,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .btn-pair .m-btn{flex:1;margin:0}
 .btn-pair.btn-stack{flex-direction:column}
 .dlg-body{color:var(--sub);font-size:calc(15.5px*var(--fs));line-height:1.65;margin:0 0 16px}
-.dlg-body ol{margin:6px 0 0;padding-right:22px;text-align:right}
+.dlg-body ol{margin:6px 0 0;padding-inline-start:22px;text-align:var(--start)}
 .dlg-body li{margin:4px 0;color:var(--ink)}
 .dlg-body b{color:var(--ink)}
 .prof-big-av{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;background:var(--accent-soft)}
@@ -769,7 +776,7 @@ details.edit-box[open] summary::after{content:'−'}
 
 /* Context menu, emoji, lightbox */
 .ctx-menu{position:fixed;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-2);z-index:300;min-width:190px;overflow:hidden;padding:6px;animation:popIn .14s ease-out}
-.ctx-item{padding:11px 12px;border-radius:10px;cursor:pointer;font-size:calc(15px*var(--fs));display:flex;align-items:center;gap:10px;border:0;background:none;width:100%;text-align:right;color:var(--ink)}
+.ctx-item{padding:11px 12px;border-radius:10px;cursor:pointer;font-size:calc(15px*var(--fs));display:flex;align-items:center;gap:10px;border:0;background:none;width:100%;text-align:var(--start);color:var(--ink)}
 .ctx-item:hover{background:var(--surface-2)}
 .ctx-item.danger{color:var(--err)}
 .emoji-panel{
@@ -1212,8 +1219,13 @@ html[data-look="flash"],.look-prev.lp-flash{--bg:#0a0a0a;--surface:#161616;--sur
 html[data-look="flash"] .me .bub{box-shadow:0 2px 12px rgba(255,138,31,.25)}
 html[data-look="meadow"],.look-prev.lp-meadow{--bg:#f5f7ef;--surface:#ffffff;--surface-2:#eaefdd;--ink:#1d2616;--sub:#5a6550;--line:#dbe3cb;--accent:#576f1a;--accent-hover:#465a12;--accent-ink:#ffffff;--accent-soft:#e6eed2;--accent-softer:#f3f7e8;--saffron:#d99a1e;--saffron-soft:#fff4da;--saffron-ink:#7a5000;--ok:#1b8a3d;--ok-ink:#ffffff;--ok-soft:#e3f4e8;--err:#c9302c;--err-ink:#ffffff;--err-soft:#fde8e7;--bub-me:#a4b759;--bub-me-ink:#1b2410;--bub-me-sub:#2f3b14;--bub-them:#ffffff;--bub-them-ink:#1d2616;--chat-bg:#e8edda;--chat-pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='84'%3E%3Cpath d='M16 34q1-9 7-14M20 34q0-8-4-13M24 34q3-6 8-8M62 76q1-9 7-14M66 76q0-8-4-13M70 76q3-6 8-8' fill='none' stroke='%23576f1a' stroke-opacity='.16' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");--chat-pattern-size:96px 84px;--toast-bg:#16202c;--toast-ink:#ffffff;--shadow-1:0 1px 2px rgba(22,32,44,.09);--shadow-2:0 10px 32px rgba(22,32,44,.18);color-scheme:light}
 html[data-look="sky"],.look-prev.lp-sky{--bg:#f2f4fa;--surface:#ffffff;--surface-2:#e6eaf5;--ink:#17223b;--sub:#56627c;--line:#d6dcea;--accent:#263f73;--accent-hover:#1b3060;--accent-ink:#ffffff;--accent-soft:#dfe5f3;--accent-softer:#f0f3fa;--saffron:#d99a1e;--saffron-soft:#fff4da;--saffron-ink:#7a5000;--ok:#1b8a3d;--ok-ink:#ffffff;--ok-soft:#e3f4e8;--err:#c9302c;--err-ink:#ffffff;--err-soft:#fde8e7;--bub-me:#c3cee8;--bub-me-ink:#17223b;--bub-me-sub:#3f4c70;--bub-them:#ffffff;--bub-them-ink:#17223b;--chat-bg:#e3e7f1;--chat-pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M-2 13L13-2M9 24L24 9' stroke='%23263f73' stroke-opacity='.06' stroke-width='1'/%3E%3C/svg%3E");--chat-pattern-size:22px 22px;--toast-bg:#16202c;--toast-ink:#ffffff;--shadow-1:0 1px 2px rgba(22,32,44,.09);--shadow-2:0 10px 32px rgba(22,32,44,.18);color-scheme:light}
-/* on these bubbles the shared play button cannot be seen */
+/* on these bubbles the shared play button cannot be seen: it takes the colour of the words, as the wave beside it does */
 [data-look="flash"] .me .vp-btn,[data-look="meadow"] .me .vp-btn{background:var(--bub-me-ink);color:var(--bub-me)}
+[data-look="desert"] .me .vp-btn,[data-look="ocean"] .me .vp-btn,[data-look="gamer"] .me .vp-btn,[data-look="blackgold"] .me .vp-btn{background:var(--bub-me-ink);color:var(--accent)}
+[data-look="sunset"] .me .vp-btn,[data-look="candy"] .me .vp-btn,[data-look="neon"] .me .vp-btn,[data-look="galaxy"] .me .vp-btn{background:var(--bub-me-ink);color:var(--accent-ink)}
+/* here a darker shade of its own colour is enough */
+[data-look="winter"] .me .vp-btn,[data-look="sakura"] .me .vp-btn{background:var(--accent-hover)}
+[data-look="sunset"] .them .vp-btn,[data-look="candy"] .them .vp-btn{color:var(--accent-hover)}
 
 /* ===== ثيم «بسيط»: واجهة نظيفة هادئة بأقل العناصر ===== */
 html[data-look="basic"],.look-prev.lp-basic{--bg:#f4f5f7;--surface:#ffffff;--surface-2:#eef0f3;--ink:#1c2430;--sub:#6b7580;--line:#e4e7ec;--accent:#2f6fe0;--accent-hover:#255ec4;--accent-ink:#ffffff;--accent-soft:#e7eefc;--accent-softer:#f3f6fd;--saffron:#c98a1a;--saffron-soft:#fbf2dd;--saffron-ink:#6b4a00;--ok:#1b8a3d;--ok-ink:#ffffff;--ok-soft:#e3f4e8;--err:#c9302c;--err-ink:#ffffff;--err-soft:#fde8e7;--bub-me:#dbe8fb;--bub-me-ink:#15335f;--bub-me-sub:#4a6690;--bub-them:#ffffff;--bub-them-ink:#1c2430;--chat-bg:#eceef1;--chat-pattern:none;--chat-pattern-size:auto;--toast-bg:#16202c;--toast-ink:#ffffff;--shadow-1:0 1px 1px rgba(22,32,44,.06);--shadow-2:0 6px 20px rgba(22,32,44,.12);color-scheme:light}

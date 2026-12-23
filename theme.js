@@ -141,11 +141,11 @@
     '.shop-price-tag.owned{background:var(--ok-soft);color:var(--ok)}',
     '.shop-price-tag.active{background:var(--accent);color:var(--accent-ink)}',
     '.shop-perks-list{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}',
-    '.shop-perk-card{border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--surface-2);display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:right;width:100%;color:var(--ink)}',
+    '.shop-perk-card{border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--surface-2);display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:var(--start);width:100%;color:var(--ink)}',
     '.shop-perk-card:hover{border-color:var(--accent-soft)}',
     '.missions-tbl-wrap{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}',
     '.missions-tbl{width:100%;border-collapse:collapse;font-size:calc(13.5px*var(--fs))}',
-    '.missions-tbl th{background:var(--surface-2);color:var(--sub);font-weight:700;padding:9px 8px;text-align:right;border-bottom:1px solid var(--line)}',
+    '.missions-tbl th{background:var(--surface-2);color:var(--sub);font-weight:700;padding:9px 8px;text-align:var(--start);border-bottom:1px solid var(--line)}',
     '.missions-tbl td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}',
     '.missions-tbl tr:last-child td{border-bottom:0}',
     '.m-prog{font-size:calc(11.5px*var(--fs));color:var(--sub);margin-top:2px}',
@@ -154,7 +154,7 @@
     '.m-lock-badge{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--sub);font-size:calc(12px*var(--fs));font-weight:600;white-space:nowrap}',
     '.missions-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}',
     '.shop-friend-pick{display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto;margin:8px 0 12px}',
-    '.shop-friend-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface-2);width:100%;text-align:right;color:var(--ink)}',
+    '.shop-friend-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface-2);width:100%;text-align:var(--start);color:var(--ink)}',
     '.shop-friend-item.selected{border-color:var(--accent);background:var(--accent-soft)}',
     '.shop-friend-item img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:0 0 auto}',
     '.shop-emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0 12px}',
@@ -250,7 +250,7 @@
     + '        <input id="i-shop-nick" maxlength="30" placeholder="مثال: أبو فلان…">'
     + '      </div>'
     + '      <div id="shopPhotoArea" class="hidden" style="text-align:center">'
-    + '        <div class="field-hint" style="text-align:right">٢) اختر الصورة البديلة لهذا الصديق (تظهر لك أنت فقط):</div>'
+    + '        <div class="field-hint" style="text-align:var(--start)">٢) اختر الصورة البديلة لهذا الصديق (تظهر لك أنت فقط):</div>'
     + '        <input type="file" id="i-shop-photo" accept="image/*" class="hidden" onchange="onShopPhotoSelected(this)">'
     + '        <img id="shopPhotoPreview" class="shop-photo-prev hidden" alt="">'
     + '        <button type="button" class="m-btn tonal full" onclick="document.getElementById(\'i-shop-photo\').click()">📷 اختيار صورة من الجهاز</button>'
@@ -1230,7 +1230,7 @@ function renderStoreMissions(){
     return '<tr>'
       + '<td><div style="font-weight:600">' + esc(m.title) + '</div>' + progTxt + '</td>'
       + '<td class="m-star-cell">⭐ ' + arDigits(m.stars) + '</td>'
-      + '<td style="text-align:left">' + actionHtml + '</td>'
+      + '<td style="text-align:var(--end)">' + actionHtml + '</td>'
       + '</tr>';
   }).join('');
 
@@ -1240,7 +1240,7 @@ function renderStoreMissions(){
     + '</div>';
 
   wrap.innerHTML = '<table class="missions-tbl">'
-    + '<thead><tr><th>المهمة</th><th>النجوم</th><th style="text-align:left">الحالة</th></tr></thead>'
+    + '<thead><tr><th>المهمة</th><th>النجوم</th><th style="text-align:var(--end)">الحالة</th></tr></thead>'
     + '<tbody>' + rows + '</tbody></table>' + foot;
   refreshStarsUI();
 }
