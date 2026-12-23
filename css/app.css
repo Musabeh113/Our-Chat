@@ -466,6 +466,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
   border:3.5px solid rgba(255,255,255,.9);border-top-color:transparent;animation:spin .8s linear infinite;
 }
 .fail-note{align-self:center;font-size:calc(13px*var(--fs));color:var(--err);font-weight:600;background:var(--surface);border:0;border-radius:12px;padding:5px 10px;margin:0 4px;box-shadow:var(--shadow-1)}
+.fail-note.wait{color:var(--sub)}   /* not a fault: it is waiting, and will go by itself */
 .day-sep{
   align-self:center;margin:12px 0 4px;padding:4px 14px;border-radius:12px;background:var(--surface);color:var(--sub);
   font-size:calc(13px*var(--fs));font-weight:600;box-shadow:var(--shadow-1);position:sticky;top:4px;z-index:2;
@@ -501,6 +502,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
   background:var(--surface);color:var(--ink);box-shadow:var(--shadow-2);display:flex;align-items:center;justify-content:center;
 }
 .jump-btn .jb-count{position:absolute;top:-6px;right:-4px}
+[dir=ltr] .jump-btn{left:auto;right:14px}   /* above the send button here too, not over the words of the other person */
 
 /* Voice player */
 .bub.voice-bub{min-width:min(250px,70vw);padding-bottom:18px}
@@ -741,6 +743,9 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .switch span::after{content:'';position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
 .switch input:checked+span{background:var(--accent)}
 .switch input:checked+span::after{transform:translateX(-22px)}
+/* on is the end of the line: the left in Arabic, the right in English and Amharic */
+[dir=ltr] .switch span::after{right:auto;left:3px}
+[dir=ltr] .switch input:checked+span::after{transform:translateX(22px)}
 details.edit-box{border:1px solid var(--line);border-radius:16px;padding:4px 14px;margin-top:6px}
 details.edit-box summary{cursor:pointer;font-weight:600;padding:10px 0;list-style:none;display:flex;align-items:center;justify-content:space-between}
 details.edit-box summary::-webkit-details-marker{display:none}
@@ -1289,6 +1294,12 @@ html[data-look="blackgold"]{--fail:#6b0008;--seen:#0a2380}
 .lp-in{position:absolute;left:0;right:0;bottom:0;height:18px;background:var(--surface);border-top:1px solid var(--line)}
 .lp-in i{position:absolute;left:5px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
 .lp-lock{position:absolute;top:24px;left:6px;font-size:13px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+/* the small pictures of the themes and the layouts show the sides people will really see */
+[dir=ltr] .lp-t1,[dir=ltr] .lp-t2{right:auto;left:7px}
+[dir=ltr] .lp-m1,[dir=ltr] .lp-m2{left:auto;right:7px}
+[dir=ltr] .lp-in i{left:auto;right:5px}
+[dir=ltr] .lp-lock{left:auto;right:6px}
+[dir=ltr] .shape-card .look-prev svg{transform:scaleX(-1)}
 .look-hint{font-size:calc(12.5px*var(--fs));color:var(--sub);margin:-4px 2px 6px}
 /* «أضف اللي جنبي» */
 .near-box{text-align:center}
@@ -1836,7 +1847,8 @@ html[data-shape="barq"] #msgs .vplayer{max-width:340px}
 html[data-shape="barq"] #msgs .vp-btn{width:40px;height:36px;border-radius:var(--q);background:var(--accent)!important;color:var(--accent-ink)!important}
 html[data-shape="barq"] #msgs .vp-bars.fg i{color:var(--accent)}
 html[data-shape="barq"] #msgs .reacts{position:static;margin:0 0 4px;border-radius:var(--q);box-shadow:none}
-html[data-shape="barq"] #msgs .fail-note{flex:0 0 auto;margin:0 0 4px;padding:4px 8px;border-radius:var(--q);box-shadow:inset 0 0 0 1px var(--err)}
+html[data-shape="barq"] #msgs .fail-note{flex:0 0 auto;max-width:100%;margin:0 0 4px;padding:4px 8px;border-radius:var(--q);box-shadow:inset 0 0 0 1px var(--err)}
+html[data-shape="barq"] #msgs .fail-note.wait{box-shadow:inset 0 0 0 1px var(--line)}
 .sh-pic{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin:2px 0;padding:6px 12px;border:1px dashed var(--soft,var(--sub));border-radius:var(--q,8px);background:none;color:var(--ink);font-size:calc(14px*var(--fs));font-weight:600;line-height:1.35;text-align:start}
 .sh-pic .svg-ic-sm{color:var(--accent)}
 html[data-shape="barq"] #msgs :is(.day-sep,.call-log,.e2e-note,.unread-sep){margin:0;border-radius:0;box-shadow:none;max-width:none;width:auto}

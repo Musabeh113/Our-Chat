@@ -2683,7 +2683,10 @@ var APP_TR_DICT={"أو":"or",
 "تنتهي الجولة عند صديقك أيضًا":"The round ends for your friend too",
 "أكمل اللعب":"Keep playing",
 "ترجع إلى اللعب العادي":"Go back to normal play",
-"تبدأ تحدي اليوم":"Start the daily challenge"};
+"تبدأ تحدي اليوم":"Start the daily challenge",
+"لا نستطيع تشفير رسالتك الآن. سنرسلها تلقائيًا عندما نستطيع":"We can't encrypt your message right now. We'll send it automatically when we can",
+"بانتظار التشفير":"Waiting for encryption",
+"لم تُرسل بعد، ولن تُرسل إذا حذفتها":"It hasn't been sent yet, and it won't be if you delete it"};
 var APP_TR_TPL=[["تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.","Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back."],
 ["طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.","Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password."],
 ["تُلغى كلمة المرور الإضافية في {s}. ارجع بعد هذا الوقت واضغط «نسيت كلمة المرور الإضافية؟» مرة أخرى.","Your extra password will be removed on {1}. Come back after that and tap «Forgot your extra password?» again."],

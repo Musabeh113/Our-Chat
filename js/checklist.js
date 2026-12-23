@@ -195,12 +195,12 @@
     var payload=JSON.stringify({t:c.t,items:c.items.slice(0,CL_MAX_ITEMS)});
     var tmpId=newTmpId();
     var row={id:tmpId,chat_id:chatId,from_user:me.user,text:payload,msg_type:'checklist',delivered:false,created_at:new Date().toISOString(),_pending:true};
-    pendingPayloads[tmpId]={kind:'checklist',text:payload,chat:chatId};
+    pendingPayloads[tmpId]={kind:'checklist',text:payload,chat:chatId,row:row};
     if(chatId===activeChat)appendMsg(row,true);
-    if(navigator.onLine===false){markFailed(tmpId,false);return}
+    if(mustWait(tmpId))return;
     pingPresence();
     var sealed;
-    try{sealed=await E2E.seal(chatId,me.user,'checklist',payload)}catch(e){if(pendingPayloads[tmpId]){markFailed(tmpId,!!(e&&e.e2eLocked));if(e&&e.e2eLocked)e2eLockedToast()}return}
+    try{sealed=await E2E.seal(chatId,me.user,'checklist',payload)}catch(e){sealFailed(tmpId,e);return}
     var ins;
     try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'checklist'}).select().single()}catch(e){ins={error:e}}
     if(!pendingPayloads[tmpId])return;
