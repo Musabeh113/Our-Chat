@@ -436,21 +436,18 @@
     /* XO Modal */
     + '<div id="xoPlayModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة إكس أو">'
-    + '    <div class="modal-hdr"><h3 id="xoTitle">إكس أو (X O)</h3><button type="button" class="m-icon-btn x-btn" onclick="exitXoGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + gmHead('xo', 'xoTitle', 'إكس أو (X O)', 'إعادة اللعب')
     + '    <div id="xoSubInfo" class="field-hint"></div>'
     + '    <div id="xoStatus" class="xo-status">دورك (X)</div>'
     + '    <div class="xo-board-wrap"><div id="xoBoard" class="xo-board"></div><svg id="xoWinSvg" class="xo-win-svg" viewBox="0 0 300 300"></svg></div>'
-    + '    <div class="btn-pair" style="margin-top:12px">'
-    + '      <button type="button" class="m-btn tonal" onclick="restartXoGame()">إعادة اللعب</button>'
-    + '      <button type="button" class="m-btn ghost" onclick="exitXoGame()">خروج</button>'
-    + '    </div>'
+    + gmEnd('xo', 'العب مرة أخرى')
     + '  </div>'
     + '</div>'
 
     /* Snakes & Ladders Modal */
     + '<div id="slPlayModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="السلم والثعبان">'
-    + '    <div class="modal-hdr"><h3 id="slTitle">السلم والثعبان</h3><button type="button" class="m-icon-btn x-btn" onclick="exitSlGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + gmHead('sl', 'slTitle', 'السلم والثعبان', 'إعادة اللعب')
     + '    <div id="slPlayersBar" class="gm-players-bar"></div>'
     + '    <div id="slStatus" class="xo-status">دورك — ارمِ النرد</div>'
     + '    <div class="sl-wrap"><div id="slGrid" class="sl-grid"></div><svg id="slSvg" class="sl-svg" viewBox="0 0 500 500"></svg><div id="slTokens" class="sl-tokens"></div></div>'
@@ -458,17 +455,14 @@
     + '      <div id="slDiceFace" class="sl-dice-face">🎲</div>'
     + '      <button type="button" class="m-btn lg" id="slRollBtn" onclick="onSlRollClick()">ارمِ النرد</button>'
     + '    </div>'
-    + '    <div class="btn-pair">'
-    + '      <button type="button" class="m-btn tonal sm" onclick="restartSlGame()">إعادة اللعب</button>'
-    + '      <button type="button" class="m-btn ghost sm" onclick="exitSlGame()">خروج</button>'
-    + '    </div>'
+    + gmEnd('sl', 'العب مرة أخرى')
     + '  </div>'
     + '</div>'
 
     /* UNO Modal */
     + '<div id="unoPlayModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة أونو">'
-    + '    <div class="modal-hdr"><h3 id="unoTitle">أونو (UNO)</h3><button type="button" class="m-icon-btn x-btn" onclick="exitUnoGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + gmHead('uno', 'unoTitle', 'أونو (UNO)', 'إعادة اللعب')
     + '    <div class="uno-top"><span class="ut-chip" id="unoPlayersCountLbl">٢ لاعبين</span><span class="ut-chip">اللون: <span id="unoColorBadge" class="uno-color-pill red">أحمر</span></span></div>'
     + '    <div id="unoFelt" data-color="red">'
     + '      <div id="unoOppsBar" style="display:contents" aria-label="الخصوم وأوراقهم"></div>'
@@ -493,48 +487,39 @@
     + '    </div>'
     + '    <div class="uno-hand-lbl"><span>أوراقك</span><span id="unoMyCount"></span></div>'
     + '    <div id="unoHand" class="uno-hand"></div>'
-    + '    <div class="btn-pair" style="margin-top:8px">'
-    + '      <button type="button" class="m-btn tonal sm" onclick="restartUnoGame()">إعادة اللعب</button>'
-    + '      <button type="button" class="m-btn ghost sm" onclick="exitUnoGame()">خروج</button>'
-    + '    </div>'
+    + gmEnd('uno', 'العب مرة أخرى')
     + '  </div>'
     + '</div>'
 
     /* Chess Modal (الشطرنج) */
     + '<div id="chessPlayModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة الشطرنج">'
-    + '    <div class="modal-hdr"><h3 id="chTitle">الشطرنج ♞</h3><button type="button" class="m-icon-btn x-btn" onclick="exitChessGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + gmHead('ch', 'chTitle', 'الشطرنج ♞', 'إعادة اللعب')
     + '    <div class="ch-info-bar"><span id="chSideInfo">أنت: الأبيض ⚪</span><span id="chTurnInfo">دور الأبيض</span></div>'
     + '    <div id="chStatus" class="xo-status">دورك — اختر قطعة لتحريكها</div>'
     + '    <div id="chCapTop" class="ch-cap-row"></div>'
     + '    <div id="chBoard" class="ch-board"></div>'
     + '    <div id="chCapBot" class="ch-cap-row"></div>'
-    + '    <div class="btn-pair" style="margin-top:8px">'
-    + '      <button type="button" class="m-btn tonal sm" onclick="restartChessGame()">إعادة اللعب</button>'
-    + '      <button type="button" class="m-btn ghost sm" onclick="exitChessGame()">خروج</button>'
-    + '    </div>'
+    + gmEnd('ch', 'العب مرة أخرى')
     + '  </div>'
     + '</div>'
 
     /* Sudoku Modal (سودوكو) */
     + '<div id="sudokuPlayModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة سودوكو">'
-    + '    <div class="modal-hdr"><h3 id="sdTitle">سودوكو</h3><button type="button" class="m-icon-btn x-btn" onclick="exitSudokuGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + gmHead('sd', 'sdTitle', 'سودوكو', 'لغز جديد')
     + '    <div class="sd-bar"><span id="sdMistakes">الأخطاء: ٠</span><span id="sdTimer">٠:٠٠</span></div>'
     + '    <div id="sdStatus" class="xo-status">اختر مربعاً وأدخل الرقم المناسب</div>'
     + '    <div id="sdBoard" class="sd-board"></div>'
     + '    <div id="sdPad" class="sd-pad"></div>'
-    + '    <div class="btn-pair" style="margin-top:8px">'
-    + '      <button type="button" class="m-btn tonal sm" onclick="restartSudokuGame()">لغز جديد</button>'
-    + '      <button type="button" class="m-btn ghost sm" onclick="exitSudokuGame()">خروج</button>'
-    + '    </div>'
+    + gmEnd('sd', 'لغز جديد')
     + '  </div>'
     + '</div>'
 
     /* Block Blast Modal (بلوك بلاست) */
     + '<div id="bbPlayModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة بلوك بلاست">'
-    + '    <div class="modal-hdr"><h3 id="bbTitle">بلوك بلاست 🧱</h3><button type="button" class="m-icon-btn x-btn" onclick="exitBlockBlastGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + gmHead('bb', 'bbTitle', 'بلوك بلاست 🧱', 'إعادة اللعب')
     + '    <div class="bb-bar"><span>النقاط: <span id="bbScore" class="bb-score-val">٠</span></span><span id="bbTimerWrap" class="bb-timer-pill hidden">⏱️ <span id="bbTimer">٠٢:٠٠</span></span><span id="bbBestWrap">الأعلى: <span id="bbBest" class="bb-best-val">٠</span> 🏆</span></div>'
     + '    <div id="bbVsBar" class="gm-players-bar hidden"></div>'
     + '    <div id="bbRankLine" class="bb-rank hidden"></div>'
@@ -543,10 +528,6 @@
     + '    <div class="bb-board-wrap"><div id="bbBoard" class="bb-board"></div><div id="bbPop" class="bb-pop"></div></div>'
     + '    <div id="bbOverCard" class="bb-over hidden"></div>'
     + '    <div id="bbTray" class="bb-tray"></div>'
-    + '    <div class="btn-pair" style="margin-top:8px">'
-    + '      <button type="button" class="m-btn tonal sm" id="btnRestartBb" onclick="restartBlockBlastGame()">إعادة اللعب</button>'
-    + '      <button type="button" class="m-btn ghost sm" onclick="exitBlockBlastGame()">خروج</button>'
-    + '    </div>'
     + '    <div id="bbExtraRow" class="bb-extra">'
     + '      <button type="button" class="bb-chip" id="btnBbDaily" onclick="toggleBbDailyMode()">📅 تحدي اليوم</button>'
     + '      <button type="button" class="bb-chip" onclick="toggleBbStats()">📊 إحصائياتي ومهامي</button>'
@@ -558,21 +539,18 @@
     /* Memory Game Modal (الذاكرة) */
     + '<div id="memoryPlayModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة الذاكرة">'
-    + '    <div class="modal-hdr"><h3 id="memTitle">الذاكرة 🧠</h3><button type="button" class="m-icon-btn x-btn" onclick="exitMemoryGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + gmHead('mem', 'memTitle', 'الذاكرة 🧠', 'إعادة اللعب')
     + '    <div id="memPlayersBar" class="gm-players-bar"></div>'
     + '    <div id="memStatus" class="xo-status">اقلب بطاقتين متشابهتين</div>'
     + '    <div id="memGrid" class="mem-grid"></div>'
-    + '    <div class="btn-pair" style="margin-top:10px">'
-    + '      <button type="button" class="m-btn tonal sm" onclick="restartMemoryGame()">إعادة اللعب</button>'
-    + '      <button type="button" class="m-btn ghost sm" onclick="exitMemoryGame()">خروج</button>'
-    + '    </div>'
+    + gmEnd('mem', 'العب مرة أخرى')
     + '  </div>'
     + '</div>'
 
     /* Number Tracking (تتبّع الأرقام) — a Schulte table: tap 1..N in order, positions reshuffle each round */
     + '<div id="numTrackModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة تتبّع الأرقام">'
-    + '    <div class="modal-hdr"><h3 id="ntHdrTitle">تتبّع الأرقام 🔢</h3><button type="button" class="m-icon-btn x-btn" onclick="exitNumTrackGame()" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + gmHead('nt', 'ntHdrTitle', 'تتبّع الأرقام 🔢', 'جولة جديدة')
     + '    <div class="nt-levels seg" id="ntLevels">'
     + '      <button type="button" data-n="4" onclick="numTrackSetLevel(4)">سهل 4×4</button>'
     + '      <button type="button" data-n="5" class="on" onclick="numTrackSetLevel(5)">5×5</button>'
@@ -582,10 +560,7 @@
     + '    <div class="nt-track"><div id="ntBarFill" class="nt-fill"></div></div>'
     + '    <div id="ntOpp" class="nt-opp hidden"></div>'
     + '    <div id="ntGrid" class="nt-grid"></div>'
-    + '    <div class="btn-pair" style="margin-top:10px">'
-    + '      <button type="button" class="m-btn tonal sm" onclick="restartNumTrackGame()">جولة جديدة</button>'
-    + '      <button type="button" class="m-btn ghost sm" onclick="exitNumTrackGame()">خروج</button>'
-    + '    </div>'
+    + gmEnd('nt', 'جولة جديدة')
     + '  </div>'
     + '</div>';
 
@@ -1555,7 +1530,7 @@ handleSig = async function(data){
   }
   if(data && data.type === 'game_exit'){
     if(xoMode === 'friend' && xoGameSessionId && data.sessionId === xoGameSessionId){
-      xoOver = true; $('xoStatus').textContent = 'غادر الطرف الآخر اللعبة.';
+      xoOver = true; $('xoStatus').textContent = 'غادر الطرف الآخر اللعبة.'; gameOtherLeft('xo');
     }
     return;
   }
@@ -1639,7 +1614,7 @@ handleSig = async function(data){
   }
   if(data && data.type === 'chess_exit'){
     if(chMode === 'friend' && chSessionId && data.sessionId === chSessionId){
-      chOver = true; $('chStatus').textContent = 'غادر الطرف الآخر اللعبة.';
+      chOver = true; $('chStatus').textContent = 'غادر الطرف الآخر اللعبة.'; gameOtherLeft('ch');
     }
     return;
   }
@@ -1760,6 +1735,7 @@ function renderXoBoard(){
   }).join('');
   drawXoWinLine(xoWinLine, xoWinnerSym);
   updateXoTurnStatusText();
+  gameBarSync('xo');
 }
 
 function onXoCellClick(idx){
@@ -1937,6 +1913,102 @@ function exitXoGame(){
   xoOver = true;
   hideModal('xoPlayModal');
 }
+
+/* ===== «إعادة اللعب» and X in every game =====
+   Both sit in the bar at the top, away from where the fingers play. While a round is on there is something to lose,
+   so a question comes first: for the two buttons, the phone's back button and Escape alike. Before the first move, and
+   once the round is over, they act at once. When a round ends, a big button for the next one shows at the bottom. */
+function gmHead(g, titleId, title, again){
+  return '    <div class="modal-hdr"><h3 id="' + titleId + '">' + title + '</h3><div class="game-acts">'
+    + '<button type="button" class="m-icon-btn x-btn" id="' + g + 'Again" onclick="gameAsk(\'' + g + '\', true)" aria-label="' + again + '" title="' + again + '"><i data-ic="replay"></i></button>'
+    + '<button type="button" class="m-icon-btn x-btn" onclick="gameAsk(\'' + g + '\')" aria-label="إغلاق"><i data-ic="close"></i></button></div></div>';
+}
+function gmEnd(g, txt){
+  return '    <div id="' + g + 'End" class="game-end hidden"><button type="button" class="m-btn success lg full" onclick="GAMES_BAR.' + g + '.again()">' + txt + '</button></div>';
+}
+/* friends: the players of a match with friends, 0 when you play alone or against the robot. begun: a move was made. over: the round ended. */
+var GAMES_BAR = {
+  xo: { win: 'xoPlayModal', friends: function(){ return xoMode === 'friend' ? 2 : 0; }, begun: function(){ return xoBoardState.some(function(x){ return x; }); }, over: function(){ return xoOver; }, sess: function(){ return xoGameSessionId; }, again: function(){ restartXoGame(); }, leave: function(){ exitXoGame(); } },
+  sl: { win: 'slPlayModal', friends: function(){ return slMode === 'friend' ? slPlayers.length : 0; }, begun: function(){ return slRolling || slPositions.some(function(p){ return p > 1; }); }, over: function(){ return slOver; }, sess: function(){ return slSessionId; }, again: function(){ restartSlGame(); }, leave: function(){ exitSlGame(); } },
+  uno: { win: 'unoPlayModal', friends: function(){ return unoMode === 'friend' ? unoPlayers.length : 0; }, begun: function(){ return unoDiscard.length > 1 || unoLog.length > 0; }, over: function(){ return unoOver; }, sess: function(){ return unoSessionId; }, again: function(){ restartUnoGame(); }, leave: function(){ exitUnoGame(); } },
+  ch: { win: 'chessPlayModal', friends: function(){ return chMode === 'friend' ? 2 : 0; }, begun: function(){ return !!chLastMove; }, over: function(){ return chOver; }, sess: function(){ return chSessionId; }, again: function(){ restartChessGame(); }, leave: function(){ exitChessGame(); } },
+  sd: { win: 'sudokuPlayModal', friends: function(){ return 0; }, begun: function(){ return sdUser.some(function(v, i){ return v && !sdGiven[i]; }); }, over: function(){ return sdOver; }, again: function(){ restartSudokuGame(); }, leave: function(){ exitSudokuGame(); }, waited: function(ms){ sdStartTs += ms; } },
+  bb: { win: 'bbPlayModal', friends: function(){ return bbMode === 'friend' ? bbPlayers.length : 0; }, begun: function(){ return bbScore > 0; }, over: function(){ return bbOver; }, again: function(){ restartBlockBlastGame(); }, leave: function(){ exitBlockBlastGame(); } },
+  mem: { win: 'memoryPlayModal', friends: function(){ return memMode === 'friend' ? 2 : 0; }, begun: function(){ return memMoves > 0 || memFlipped.length > 0; }, over: function(){ return memOver; }, sess: function(){ return memSessionId; }, again: function(){ restartMemoryGame(); }, leave: function(){ exitMemoryGame(); }, waited: function(ms){ memStartTs += ms; } },
+  /* alone, a round is a few seconds against the clock: a question would only cost time */
+  nt: { win: 'numTrackModal', friends: function(){ return ntMode === 'friend' ? 2 : 0; }, begun: function(){ return false; }, over: function(){ return ntMode === 'friend' ? ntDecided : (!ntRunning && ntNext > 1); }, sess: function(){ return ntSessionId; }, again: function(){ restartNumTrackGame(); }, leave: function(){ exitNumTrackGame(); } }
+};
+/* every way a game window closes gives the back button's step back (gameBack below) */
+Object.keys(GAMES_BAR).forEach(function(g){
+  var w = GAMES_BAR[g].win, old = modalHooks[w];
+  modalHooks[w] = function(){ dropLayer('game:' + g); if(old) old(); };
+});
+var gameLeftSess = null;   // the match the other player has left: nobody to play another round with
+var gameAsking = '';       // the game whose question the back button opened
+function gameLive(x){ return !x.over() && (x.friends() > 0 || x.begun()); }
+function gameLeft(x){ return !!(gameLeftSess && x.friends() && x.sess && x.sess() === gameLeftSess); }
+function gameAsk(g, again, byBack){
+  var x = GAMES_BAR[g]; if(!x) return;
+  if(!gameLive(x)){ if(again) x.again(); else x.leave(); return; }
+  var n = x.friends(), solo = g === 'sd' ? 'سيضيع ما حللته في هذا اللغز.' : 'ستضيع هذه الجولة.';
+  gameQuestion(g, again
+    ? { icon: 'replay', title: g === 'sd' ? 'تبدأ لغزًا جديدًا؟' : 'تبدأ الجولة من جديد؟', okText: g === 'sd' ? 'لغز جديد' : 'إعادة اللعب',
+        text: !n ? solo : (n > 2 ? 'تبدأ من جديد عند أصدقائك أيضًا.' : 'تبدأ من جديد عند صديقك أيضًا.') }
+    : { icon: 'games', title: 'تخرج من اللعبة؟', okText: 'خروج', danger: true, noLayer: byBack,
+        text: !n ? solo : (n > 2 ? 'يكمل أصدقاؤك اللعب من دونك.' : (g === 'bb' ? 'يكمل صديقك التحدي من دونك.' : 'تنتهي الجولة عند صديقك أيضًا.')) },
+    again ? x.again : x.leave);
+}
+function gameQuestion(g, o, yes){
+  var x = GAMES_BAR[g], t0 = Date.now(), ok = $('dlgOk');
+  o.cancelText = 'أكمل اللعب';
+  uiDialog(o).then(function(v){
+    ok.disabled = false; gameAsking = '';
+    if(!$(x.win).classList.contains('on')) return;
+    if(v) yes(); else{ if(x.waited) x.waited(Date.now() - t0); gameBarSync(g); }
+  });
+  /* it opens where the fingers play: the next tap of the game must not answer it */
+  ok.disabled = true;
+  setTimeout(function(){ ok.disabled = false; try{ $('dlgCancel').focus({ preventScroll: true }); }catch(e){} }, 500);
+}
+/* The phone's back button. While a round is on, the game keeps a step of its own in the history («game:»), made while the
+   person is playing: Chrome skips steps made without a tap, and two backs in a row would then leave the whole app.
+   The first back asks, a second one leaves the game. */
+function gameBack(layer){
+  for(var g in GAMES_BAR){
+    var x = GAMES_BAR[g]; if(layer !== 'game:' + g && layer !== 'modal:' + x.win) continue;
+    if(!$(x.win).classList.contains('on')) return true;
+    if(gameAsking === g) dlgAnswer(true);
+    else if(gameLive(x)){
+      if(layer !== 'game:' + g) pushLayer('modal:' + x.win);   // its own step was not made in time
+      gameAsk(g, false, true); gameAsking = g;
+    }
+    else x.leave();
+    return true;
+  }
+  return false;
+}
+/* Escape on a computer: asks, and in the question it means «keep playing» */
+function gameEscape(){
+  if(gameAsking){ dlgAnswer(false); return true; }
+  var top = uiLayers[uiLayers.length - 1] || '';
+  if(top.indexOf('game:') !== 0 || !gameLive(GAMES_BAR[top.slice(5)])) return false;
+  gameAsk(top.slice(5)); return true;
+}
+/* After each draw: keeps the back button's step while there is something to lose, and shows the big button once the round is over.
+   That one answers only after a moment, so the last tap of the round does not press it. */
+function gameBarSync(g){
+  var x = GAMES_BAR[g], el = $(g + 'End');
+  if(gameLive(x) && gameAsking !== g && uiLayers[uiLayers.length - 1] === 'modal:' + x.win) pushLayer('game:' + g);
+  if(!el) return;
+  var gone = gameLeft(x), end = x.over() && !gone;
+  $(g + 'Again').classList.toggle('hidden', gone);
+  if(end === !el.classList.contains('hidden')) return;
+  el.classList.toggle('hidden', !end);
+  if(!end) return;
+  var b = el.querySelector('button'); b.disabled = true;
+  setTimeout(function(){ b.disabled = false; }, 700);
+}
+function gameOtherLeft(g){ var x = GAMES_BAR[g]; gameLeftSess = x.sess ? x.sess() : null; gameBarSync(g); }
 
 /* =========================================================
    GAME 2: السلم والثعبان (1, 2, 3, or 4 Players — Solo, Bots, or Friends)
@@ -2191,6 +2263,7 @@ function renderSlBoardState(statusOverride){
   if(btn){
     btn.disabled = slOver || slRolling || (slMode !== 'solo' && slTurn !== slMyIdx);
   }
+  gameBarSync('sl');
 }
 
 function slRollNumber(forBot){
@@ -2291,6 +2364,7 @@ function slHandleRemotePlayerLeft(leftCode, leftName){
     }
   }
   slOver = true;
+  gameOtherLeft('sl');
   var winMsg = 'غادر ' + who + ' — مبروك! فزت بالانسحاب 🎉';
   renderSlBoardState(winMsg);
   if(typeof recordStoreGameWin === 'function' && slMode === 'friend') recordStoreGameWin('snakes', true, gmOpponentFrom(slPlayers));
@@ -2834,6 +2908,7 @@ function renderUnoUI(){
     unoFxDiscLen = dl;
     unoFxHandLen = hm;
   }
+  gameBarSync('uno');
 }
 
 function onUnoCardClick(idx){
@@ -3019,6 +3094,7 @@ function unoHandleRemotePlayerLeft(leftCode, leftName){
     }
   }
   unoOver = true;
+  gameOtherLeft('uno');
   unoPendingWildCardIdx = -1;
   renderUnoUI();
   if($('unoStatus')) $('unoStatus').textContent = 'غادر ' + who + ' — مبروك! فزت بالانسحاب 🎉';
@@ -3136,6 +3212,7 @@ function setupChessRealtimeChannel(sessId, isHost){
       }else if(d.type === 'chess_exit'){
         chOver = true;
         if($('chStatus')) $('chStatus').textContent = 'غادر الطرف الآخر اللعبة.';
+        gameOtherLeft('ch');
       }
     })
     .subscribe(function(st){
@@ -3482,6 +3559,7 @@ function renderChessUI(){
       $('chStatus').textContent = (isMine ? 'دورك' : 'بانتظار حركة الخصم…') + chkTxt;
     }
   }
+  gameBarSync('ch');
 }
 
 function onChessSquareClick(r, c){
@@ -3901,6 +3979,7 @@ function renderSudokuUI(){
     pHtml += '<button type="button" class="sd-key act" style="grid-column:span 5" onclick="onSudokuHint()">💡 تلميح لمربع محدد</button>';
     padEl.innerHTML = pHtml;
   }
+  gameBarSync('sd');
 }
 
 function onSudokuCellClick(idx){
@@ -4192,8 +4271,12 @@ function bbSetupDailyBoard(){
     placed++;
   }
 }
-function toggleBbDailyMode(){
+function toggleBbDailyMode(sure){
   if(bbMode === 'friend') return;
+  if(!sure && gameLive(GAMES_BAR.bb)){
+    gameQuestion('bb', { icon: 'games', title: bbDaily ? 'ترجع إلى اللعب العادي؟' : 'تبدأ تحدي اليوم؟', text: 'ستضيع هذه الجولة.', okText: bbDaily ? 'اللعب العادي' : 'تحدي اليوم' }, function(){ toggleBbDailyMode(true); });
+    return;
+  }
   bbDaily = !bbDaily;
   bbRand = bbDaily ? bbSeededRand(bbDailySeed()) : Math.random;
   bbSyncDailyUI();
@@ -4427,7 +4510,7 @@ function startBlockBlastGame(){
   if($('bbTimerWrap')) $('bbTimerWrap').classList.add('hidden');
   if($('bbBestWrap')) $('bbBestWrap').classList.remove('hidden');
   if($('bbVsBar')) $('bbVsBar').classList.add('hidden');
-  if($('btnRestartBb')) $('btnRestartBb').classList.remove('hidden');
+  if($('bbAgain')) $('bbAgain').classList.remove('hidden');
   hideModal('gamesModal');
   bbResetMatch();
   showModal('bbPlayModal');
@@ -4451,7 +4534,7 @@ function startFriendBlockBlastGame(sessId, isHost, roster){
   if($('bbTimerWrap')) $('bbTimerWrap').classList.remove('hidden');
   if($('bbBestWrap')) $('bbBestWrap').classList.add('hidden');
   if($('bbVsBar')) $('bbVsBar').classList.remove('hidden');
-  if($('btnRestartBb')) $('btnRestartBb').classList.add('hidden');
+  if($('bbAgain')) $('bbAgain').classList.add('hidden');
   bbResetMatch();
   showModal('bbPlayModal');
   bbEnsureGlobalDragListeners();
@@ -4656,6 +4739,7 @@ function renderBlockBlastUI(blastingMap){
   if(bbMode === 'friend') renderBbVsBar();
   renderBlockBlastBoard(blastingMap);
   renderBlockBlastTray();
+  gameBarSync('bb');
 }
 
 function bbAnchorForTap(piece, r, c){
@@ -5233,6 +5317,7 @@ function renderMemoryUI(){
     var isMine = (memTurn === memMyIdx);
     $('memStatus').textContent = isMine ? 'دورك — اقلب بطاقتين' : ('دور ' + (memPlayers[memTurn] ? memPlayers[memTurn].name : 'الخصم') + '…');
   }
+  gameBarSync('mem');
 }
 
 function onMemoryCardClick(idx){
@@ -5396,6 +5481,7 @@ function numTrackRender(){
   var bw = $('ntBestWrap'); if(bw) bw.classList.toggle('hidden', ntMode === 'friend');
   ntRenderOpp();
   ntPaintTimer(ntLimit());
+  gameBarSync('nt');
 }
 function ntRenderOpp(){
   var el = $('ntOpp'); if(!el) return;
@@ -5430,6 +5516,7 @@ function numTrackTimeout(){
   }else{
     ntStatusText('انتهى الوقت! جرّب مرة أخرى ⏱️');
   }
+  gameBarSync('nt');
 }
 function onNumTile(i){
   if(ntMode === 'friend'){ if(!ntRunning) return; }       // only during the race
@@ -5466,6 +5553,7 @@ function onNumTile(i){
       var bEl2 = $('ntBest'); if(bEl2) bEl2.textContent = ntFmt(ntGetBest(ntN)) + ' ث';
     }
   }
+  gameBarSync('nt');
 }
 function numTrackSetLevel(n){
   if(ntMode === 'friend') return;                         // level is host-fixed during a match
@@ -5579,6 +5667,7 @@ function ntHandlePkt(d){
       ntRunning = false; ntStopTimer(); if(ntCountInt){ clearInterval(ntCountInt); ntCountInt = null; }
       ntDecided = true;
       ntStatusText('غادر صاحبك اللعبة');
+      gameOtherLeft('nt');
       break;
   }
 }
@@ -5627,6 +5716,7 @@ function ntDecideIfDone(){
   else if(res === 'lose') ntStatusText('فاز صاحبك هذه الجولة');
   else ntStatusText('تعادل! 🤝');
   ntRenderOpp();
+  gameBarSync('nt');
 }
 function requestNtRematch(){
   if(ntMode !== 'friend') return;

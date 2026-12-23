@@ -1,5 +1,5 @@
 /* Our chat Service Worker — Network-First for App Shell + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-23-v115';
+var CACHE_NAME = 'ourchat-shell-2026-12-23-v116';
 /* قائمة الكتم: البرنامج يكتبها هنا عشان نطلع تنبيه المحادثة المكتومة بدون صوت */
 var PREFS_CACHE = 'ourchat-prefs';
 var CORE_ASSETS = ['./', './index.html', './manifest.json', './secretary.js', './theme.js', './games.js', './css/app.css', './js/core.js', './js/app.js', './js/chat.js', './js/timer.js', './js/family.js', './js/groups.js', './js/calls.js', './js/i18n.js', './js/stories.js', './js/backup.js', './js/speed.js', './js/wallpaper.js', './js/qrart.js', './js/vendor/qrcode.js', './js/chess-engine.js', './js/prayer.js', './js/block.js', './js/e2e.js', './js/security.js', './js/poll.js', './js/checklist.js', './js/board.js', './js/roomtools.js', './js/groupmap.js', './js/shapes.js', './icons/icon-192.png'];
