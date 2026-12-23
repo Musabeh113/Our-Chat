@@ -8,7 +8,7 @@
 (function(){try{var s=localStorage.getItem('ourchat_shape_cur');if(s&&/^[a-z]+$/.test(s)&&!/[?&]join=/.test(location.search))document.documentElement.setAttribute('data-shape',s)}catch(e){}})();
 var SURL='https://ssernjzfqktyeatnwvwa.supabase.co';
 var SKEY='sb_publishable_YD_REBJD6JwmfM0msnAEhQ_h9dUz4r2';
-var VAPID_PUBLIC_KEY='BBhLFC0AzBOPcrhK_8WBiqEJWAjtl5ouFYY8yiZRZGIIK_LTO3hqXNv-DVPhBsnjYtom4kNc4UiPI-BZQFGY0O0';
+var VAPID_PUBLIC_KEY='BDrsmBNXPnQw3sGJxzbDwJ4eq9XCPfSx2gp_mjbERtuZk2TqzafxKmEWT0Hrt6uAyOeI_n1En8GXTbCmwrw4Rfs';
 
 var GUEST_AVATAR="data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="60" fill="#e6eefc"/><circle cx="60" cy="44" r="19" fill="#1a5fd0"/><path d="M25 100c0-19 15.5-31 35-31s35 12 35 31" fill="#1a5fd0"/></svg>');
 var CALL_AVATAR="data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="34" fill="#1b8a3d"/><path d="M43.1 53.95a75.25 75.25 0 0032.95 32.95l11-11c1.35-1.35 3.35-1.8 5.1-1.2 5.6 1.85 11.65 2.85 17.85 2.85 2.75 0 5 2.25 5 5V100c0 2.75-2.25 5-5 5-46.95 0-85-38.05-85-85 0-2.75 2.25-5 5-5h17.5c2.75 0 5 2.25 5 5 0 6.25 1 12.25 2.85 17.85.55 1.75.15 3.7-1.25 5.1l-11 11z" transform="scale(0.62) translate(36, 36)" fill="#ffffff"/></svg>');
@@ -557,8 +557,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-23-v114';
-var APP_BUILD_AT='2026-12-23T23:13:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-23-v115';
+var APP_BUILD_AT='2026-12-23T23:31:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
