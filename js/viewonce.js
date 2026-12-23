@@ -41,15 +41,15 @@ function voSyncIndicator(){
 
 function voClearArmed(){ voArmed = false; voSyncIndicator(); }
 
-/* The bubble for a view-once message (replaces the normal render for it). */
+/* The bubble for a view-once message (replaces the normal render for it). «meta» is the time, with the room it needs before it. */
 function voMsgHTML(x, sender, meta, mine, eid){
   var body;
   if(x.vo_seen){
-    body = sender + '<span class="vo-note vo-gone">👁 <span>فُتحت مرة واحدة</span></span><span class="meta-sp"></span>' + meta;
+    body = sender + '<span class="vo-note vo-gone">👁 <span>فُتحت مرة واحدة</span></span>' + meta;
   }else if(mine){
-    body = sender + '<span class="vo-note vo-wait">👁 <span>رسالة تُعرض مرة واحدة · بانتظار فتحها</span></span><span class="meta-sp"></span>' + meta;
+    body = sender + '<span class="vo-note vo-wait">👁 <span>رسالة تُعرض مرة واحدة · بانتظار فتحها</span></span>' + meta;
   }else{
-    body = sender + '<button type="button" class="vo-open" data-id="' + eid + '" onclick="openViewOnce(this)">👁 <span>اضغط لعرضها مرة واحدة</span></button><span class="meta-sp"></span>' + meta;
+    body = sender + '<button type="button" class="vo-open" data-id="' + eid + '" onclick="openViewOnce(this)">👁 <span>اضغط لعرضها مرة واحدة</span></button>' + meta;
   }
   return '<div class="mwrap ' + (mine ? 'me' : 'them') + ' vo-wrap" data-id="' + eid + '" data-type="vo"><div class="bub vo-bub">' + body + '</div></div>';
 }
