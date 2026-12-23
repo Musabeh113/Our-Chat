@@ -44,15 +44,60 @@ var TOOLS=[
 ];
 var TOOL={};TOOLS.forEach(function(t){TOOL[t.id]=t});
 
-/* has: the parts of the page a shape changes. The rest of the app stays as it is. */
+/* has: the parts of the page a shape changes. The rest of the app stays as it is.
+     home     the page's name in the top bar, «الساحة», and a page for a new chat
+     tabs     three tabs, and one button for a new chat
+     filters  three quick views of the chat list
+     swipe    a message dragged sideways is answered
+     hold     the microphone records while it is held
+     command  no tabs: one line at the bottom finds people and pages
+     lines    messages as lines, and pictures only when asked for
+     resume   opens in the conversation it was closed in
+   «برق» also turns the fast mode on: see js/speed.js. */
 var SHAPES={
-  majlis:{id:'majlis',v:'1.1',name:'مجلس',has:{home:1,filters:1,swipe:1,hold:1},slots:{
+  majlis:{id:'majlis',v:'1.1',name:'مجلس',has:{home:1,tabs:1,filters:1,swipe:1,hold:1},slots:{
     'composer.primary':{inFieldStart:['emoji'],inFieldEnd:['more','camera'],primary:{active:'send',idle:'voice'}},
     'composer.secondary':[],
     'header.actions':['call.video','call.voice'],
     quickDrawer:['gallery','file','location','poll','checklist','game','once']
+  }},
+  barq:{id:'barq',v:'1.1',name:'برق',has:{home:1,command:1,lines:1,resume:1},slots:{
+    'composer.primary':{leading:['more'],primary:{active:'send',idle:'none'}},
+    'composer.secondary':[],
+    'header.actions':[],
+    quickDrawer:['voice','gallery','camera','file','call.voice','call.video','emoji','location','poll','checklist','game','once']
   }}
 };
+/* Ready arrangements, one tap in «حسابي». The hand counts for every shape, the others for the shape in use. */
+var READY=[
+  {id:'own',name:'المعتاد'},
+  {id:'right',name:'لليد اليمنى',hand:'right'},
+  {id:'left',name:'لليد اليسرى',hand:'left'},
+  {id:'few',name:'أزرار أقل',layout:{
+    'composer.primary':{leading:['more'],primary:{active:'send',idle:'voice'}},'composer.secondary':[],'header.actions':[],quickDrawer:[]
+  }}
+];
+/* What the menu holds and what the line of «برق» can open.
+   tab: «مجلس» has a tab or a button for it. typed: not in the menu, found by its name only. also: other words for it. */
+var PAGES=[
+  {id:'new',name:'محادثة جديدة',sub:'أصحابك، وكودك، وإضافة شخص',icon:'edit',go:"switchTab('friends')",tab:1,also:'جهات الاتصال صديق كود contacts friends'},
+  {id:'rooms',name:'الساحة',sub:'الحالات والمجموعات',icon:'plaza',go:"switchTab('rooms')",tab:1,also:'حالة ستوري قروب stories groups'},
+  {id:'games',name:'الألعاب',sub:'',icon:'games',go:'openGamesFromNav()',tab:1,also:'games'},
+  {id:'tools'},                                 /* «المساعد»، «مكالمة برابط»، and whatever the app adds to them */
+  {id:'stars',name:'نجومي ومهام اليوم',sub:'',emo:'⭐',go:"openStarsThemeModal('missions')",also:'المتجر stars store'},
+  {id:'me',name:'حسابي',sub:'صورتك وشكل التطبيق والأمان',emo:'👤',go:'toggleMyProfile(true)',also:'ملفي الإعدادات profile settings'},
+  {id:'help',name:'المساعدة',sub:'',icon:'help',go:'openHelp()',also:'help'},
+  {id:'look',name:'الشكل',sub:'شكل التطبيق وألوانه',emo:'🎨',go:"toggleMyProfile(true,'look')",typed:1,also:'ثيم خلفية theme layout'},
+  {id:'options',name:'الخيارات',sub:'الخط والتنبيهات والسرعة',emo:'⚙️',go:"toggleMyProfile(true,'settings')",typed:1,also:'لغة صوت options language'},
+  {id:'safe',name:'الأمان',sub:'',emo:'🔐',go:"toggleMyProfile(true,'security')",typed:1,also:'قفل كلمة المرور security lock'},
+  {id:'code',name:'كودي',sub:'',emo:'🪪',go:"toggleMyProfile(true,'code')",typed:1,also:'مربع qr code'},
+  {id:'add',name:'إضافة شخص',sub:'',icon:'personAdd',go:"openAddFriendModal('code')",typed:1,also:'صديق add'},
+  {id:'near',name:'أضف من بجانبي',sub:'',emo:'👋',go:"openAddFriendModal('near')",typed:1,also:'قريب near'},
+  {id:'group',name:'مجموعة دائمة',sub:'',icon:'people',go:"openCreateGrpModal('perm')",typed:1,also:'قروب جديد new group'},
+  {id:'temp',name:'مجموعة مؤقتة',sub:'',icon:'timer',go:"openCreateGrpModal('temp')",typed:1,also:'قروب temporary group'},
+  {id:'story',name:'أضف حالة',sub:'',icon:'camera',go:'pickStoryPhoto()',typed:1,also:'ستوري صورة story'},
+  {id:'invite',name:'ادعُ صديق',sub:'',icon:'share',go:'inviteFriends()',typed:1,also:'دعوة invite'}
+];
 
 /* ---------- 2. Engine ---------- */
 var POS=['leading','inFieldStart','inFieldEnd','trailing'],POS_MAX={leading:2,inFieldStart:1,inFieldEnd:2,trailing:1};
@@ -290,7 +335,7 @@ function keepRepaired(ov,shape,layout,now,chatId){
 var cur=null;                                   /* the shape in use; null is the original */
 var ov=null;                                    /* what this person changed */
 var filter='all',typing=false,open=false,view=null,plazaNow='';
-var moved=[],made=[],slot={},cardMark=null;
+var moved=[],made=[],kept=[],slot={},cardMark=null;
 
 ICONS.menu='M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z';
 ICONS.poll='M4 4h9v4H4zM4 10h16v4H4zM4 16h6v4H4z';
@@ -312,6 +357,9 @@ function has(k){return !!(cur&&cur.has[k])}
 function rtl(){return document.documentElement.getAttribute('dir')!=='ltr'}
 /* True when the chosen hand is on the side where a line starts, so the two ends of the row trade places. */
 function swapped(){return !!ov&&ov.thumbSide!=='auto'&&(ov.thumbSide==='right')===rtl()}
+function paintHand(){document.documentElement.classList.toggle('sh-swap',!!cur&&swapped())}
+/* Our own words in the language of the screen, for the few places the translator does not reach. */
+function tr(s){return (i18nOn&&i18nText(s))||s}
 function scale(){var f=document.documentElement.getAttribute('data-fs');return f==='xl'?1.32:f==='l'?1.16:1}
 
 /* Which tools fit this kind of chat. It cannot change while the chat is open, so the rest is simply not drawn. */
@@ -326,7 +374,7 @@ function can(id){
   return !room;                                 /* 'chat': anything but a call by link */
 }
 /* The app hides its call buttons for a blocked person or during a call. The same tool elsewhere follows them. */
-function ready(id){var el=TOOL[id].el;return !el||el.some(function(x){var b=$(x);return b&&!b.classList.contains('hidden')})}
+function usable(id){var el=TOOL[id].el;return !el||el.some(function(x){var b=$(x);return b&&!b.classList.contains('hidden')})}
 function hidden(){var h={};TOOLS.forEach(function(t){if(!can(t.id))h[t.id]=1});return h}
 function layoutNow(chatId){
   var r=resolve(cur,ov,chatId),fx=repair(r.layout,cur.slots,r.bad);
@@ -341,14 +389,20 @@ function make(html,parent,before){
   var t=document.createElement('div');t.innerHTML=html;var el=t.firstElementChild;
   made.push(el);parent.insertBefore(el,before||null);return el;
 }
+/* Attributes changed for a shape, with what they were. */
+function keep(el,set){for(var k in set){kept.push([el,k,el.getAttribute(k)]);el.setAttribute(k,set[k])}}
 function unbuild(){
+  kept.reverse().forEach(function(k){if(k[2]===null)k[0].removeAttribute(k[1]);else k[0].setAttribute(k[1],k[2])});kept=[];
+  if(has('command')){$('srchChats').value='';$('tgChatList').classList.remove('sh-found')}
+  $('msgs').classList.remove('sh-whole');
+  ['--sh-me','--sh-them'].forEach(function(v){$('msgs').style.removeProperty(v)});
   moved.reverse().forEach(function(m){m[1].parentNode.insertBefore(m[0],m[1]);m[1].parentNode.removeChild(m[1])});moved=[];
   made.forEach(function(el){if(el.parentNode)el.parentNode.removeChild(el)});made=[];slot={};plazaNow='';
   $('activeChatBox').classList.remove('sh-chipped');
   Array.prototype.forEach.call(document.querySelectorAll('.sh-off'),function(el){el.classList.remove('sh-off')});
   Array.prototype.forEach.call(document.querySelectorAll('.chat-hdr-acts>*'),function(el){el.style.order=''});
   var b=$('mainActBtn'),chats=$('tab-chats');
-  b.classList.remove('dim');b.removeAttribute('aria-disabled');delete b.dataset.mode;
+  b.classList.remove('dim');b.removeAttribute('aria-disabled');delete b.dataset.mode;delete b.dataset.idle;
   if(currentTab!=='chats'){chats.classList.remove('active');chats.removeAttribute('aria-current')}
   if(hasLayer('shape:new'))dropLayer('shape:new');
 }
@@ -366,14 +420,22 @@ function build(){
   make('<input type="file" id="shCam" class="hidden" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1">',bar).onchange=function(){sendFile(this)};
   make('<input type="file" id="shPics" class="hidden" accept="image/*,video/*" multiple aria-hidden="true" tabindex="-1">',bar).onchange=function(){sendFile(this)};
   if(!has('home'))return;
-  /* the home of «مجلس»: a bar with the page's name, three tabs, and one button for a new chat */
-  var brand=document.querySelector('#mainTopbar .brand'),acts=$('topBarActions');
+  var brand=document.querySelector('#mainTopbar .brand'),acts=$('topBarActions'),menu='<button type="button" class="m-icon-btn plain" id="shMenuBtn" data-sh="menu" aria-haspopup="dialog" aria-label="القائمة" title="القائمة">'+ic('menu')+'<span class="stars-dot hidden" id="shMenuDot"></span></button>';
   make('<button type="button" class="m-icon-btn plain sh-back hidden" id="shBack" data-sh="back" aria-label="رجوع" title="رجوع">'+ic('back')+'</button>',brand,brand.firstChild);
   make('<span class="sh-title" id="shTitle" role="heading" aria-level="1"></span>',brand);
-  make('<button type="button" class="m-icon-btn plain" id="shMenuBtn" data-sh="menu" aria-haspopup="dialog" aria-label="القائمة" title="القائمة">'+ic('menu')+'<span class="stars-dot hidden" id="shMenuDot"></span></button>',acts,$('top-my-av-btn'));
-  make('<span class="sh-lbl">الساحة</span>',$('tab-rooms'));
-  make('<span class="nt-ic sh-tab-ic">'+ic('plaza')+'<span class="stars-dot hidden" id="shPlazaDot"></span></span>',$('tab-rooms')); /* after the label: i18n.js counts the tab's children */
-  make('<button type="button" class="sh-fab" id="shFab" data-sh="new">'+ic('edit')+'<span>محادثة جديدة</span></button>',$('tgSidebar'));
+  if(has('tabs')){
+    make(menu,acts,$('top-my-av-btn'));
+    make('<span class="sh-lbl">الساحة</span>',$('tab-rooms'));
+    make('<span class="nt-ic sh-tab-ic">'+ic('plaza')+'<span class="stars-dot hidden" id="shPlazaDot"></span></span>',$('tab-rooms')); /* after the label: i18n.js counts the tab's children */
+    make('<button type="button" class="sh-fab" id="shFab" data-sh="new">'+ic('edit')+'<span>محادثة جديدة</span></button>',$('tgSidebar'));
+  }
+  if(has('command')){
+    make('<button type="button" class="m-icon-btn plain" id="shNew" data-sh="new" aria-label="محادثة جديدة" title="محادثة جديدة">'+ic('edit')+'</button>',acts,$('top-my-av-btn'));
+    var cmd=make('<div class="sh-cmd" id="shCmd"><span class="sr-only" id="shCount" role="status"></span></div>',$('app'),$('mainNav'));
+    move(document.querySelector('#tgSidebar .sb-search'),cmd);
+    keep($('srchChats'),{'aria-label':'ابحث عن شخص أو صفحة',placeholder:$('srchChats').placeholder,enterkeyhint:'go',autocomplete:'off',autocapitalize:'off',spellcheck:'false'});
+    make(menu,cmd);
+  }
   if(has('filters'))make('<div class="sh-filters" id="shFilters" role="group" aria-label="تصفية المحادثات">'
     +[['all','الكل'],['wait','بانتظار ردّي'],['groups','المجموعات']].map(function(x){return '<button type="button" data-sh="filter" data-a="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>',$('tgSidebar'),$('tgChatList'));
   f=document.querySelector('#roomsView .page-inner');
@@ -382,16 +444,23 @@ function build(){
   cardMark=mark($('myCodeCard'));
 }
 
-/* The first message in view and how far it is from the top: bubbles change height with the shape, messages do not. */
+/* The first message that is whole on the screen (or the one that fills it) and how far it is from the top:
+   messages change height with the shape, their order does not. */
 function whereAmI(){
   if(!activeChat||isNearBottom())return null;
-  var top=$('msgsScroll').getBoundingClientRect().top,els=$('msgs').querySelectorAll('[data-id]');
-  for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if(r.bottom>top)return {id:els[i].getAttribute('data-id'),off:r.top-top}}
-  return null;
+  var box=$('msgsScroll').getBoundingClientRect(),els=$('msgs').querySelectorAll('[data-id]'),part=null;
+  for(var i=0;i<els.length;i++){
+    var r=els[i].getBoundingClientRect();if(r.bottom<=box.top)continue;
+    var at={id:els[i].getAttribute('data-id'),off:r.top-box.top};
+    if(r.top>=box.top)return r.top<box.bottom||!part?at:part;
+    part=at;
+  }
+  return part;
 }
 function goBackTo(w){
   if(!activeChat)return;
   var el=w&&msgEl(w.id);if(!el){scrollToBottom(false);return}
+  wake();
   var sc=$('msgsScroll');sc.scrollTop+=el.getBoundingClientRect().top-sc.getBoundingClientRect().top-w.off;updateJumpBtn();
 }
 function apply(id){
@@ -401,6 +470,8 @@ function apply(id){
   cur=next;filter='all';typing=open=false;view=null;
   if(cur)d.setAttribute('data-shape',cur.id);else d.removeAttribute('data-shape');
   if(cur){lsSet('ourchat_shape_cur',cur.id);build()}else lsDel('ourchat_shape_cur');
+  paintHand();names();applySpeed();renderSpeedSection();
+  if(!has('lines'))Array.prototype.forEach.call($('msgs').querySelectorAll('.sh-pic'),function(b){e2mRerender(b.getAttribute('data-a'))});
   updateMainAct();
   refreshAllViews();onTab(currentTab);
   if(activeChat){onChat();autoGrowComposer();goBackTo(was)}
@@ -411,19 +482,55 @@ function set(id,quiet){
   var before=cur?cur.id:'original';if(id===before||!me||isGuestMode)return;
   lsSet('ourchat_shape_'+me.user,id);
   if(!ov)ov=readOv();
-  apply(id);
+  watching=true;apply(id);
   if(typeof renderShapeSection==='function')renderShapeSection();
   if(!quiet)toast('صار شكل التطبيق «'+shapeLabel(id)+'»','ok',{action:'تراجع',onAction:function(){set(before,true)}});
 }
 function start(id){ov=readOv();cur=null;apply(id)}
-function stop(){if(cur)apply('');ov=null}
+function stop(){up=watching=false;if(cur)apply('');ov=null}
+/* --- ready arrangements --- */
+function readyOn(r){
+  if(r.hand)return ov.thumbSide===r.hand;
+  if(r.layout)return same(layoutNow(null),r.layout);
+  return ov.thumbSide==='auto'&&!ov.scopes['shell:'+cur.id];
+}
+/* «برق» starts with fewer buttons than that already. */
+function ready(){return !cur?[]:READY.filter(function(r){return !r.layout||!has('command')}).map(function(r){return {id:r.id,name:r.name,on:readyOn(r)}})}
+function pick(id){
+  var r=READY.filter(function(x){return x.id===id})[0],was=clone(ov);if(!cur||!r||readyOn(r))return;
+  if(r.hand)ov.thumbSide=r.hand;
+  else if(r.layout)ov=saveEdit(ov,cur,'shell:'+cur.id,r.layout,nowIso());
+  else{ov.thumbSide='auto';delete ov.scopes['shell:'+cur.id]}
+  function show(){saveOv();paintHand();draw();if(typeof renderShapeSection==='function')renderShapeSection()}
+  show();toast('صار ترتيب الأزرار «'+r.name+'»','ok',{action:'تراجع',onAction:function(){ov=was;show()}});
+}
+/* --- opens where it was left --- */
+var up=false,watching=false,noted=null;
+function note(){
+  if(!watching||!has('resume')||!me)return;
+  var k='ourchat_open_'+me.user,v=activeChat||'';if(k+v!==noted){noted=k+v;lsSet(k,v)}
+}
+/* enter() calls when the names are here. Behind the lock nothing opens, so nobody is told that a message was seen;
+   security.js calls again when the lock is gone. A call by link is never joined again by itself. */
+function onReady(app){
+  if(app)up=true;
+  if(!up||!has('home')||appLocked||watching)return;
+  watching=true;
+  if(has('resume')&&!activeChat){
+    var id=lsGet('ourchat_open_'+me.user);
+    var f=id&&myFriends.filter(function(c){return cid(me.code,c)===id})[0],g=id&&!f&&myGroups.filter(function(x){return 'group_'+x.id===id&&!isCallCode(x.code)})[0];
+    if(f)openChat(f);else if(g)openGroup(g.id);
+  }
+  note();
+  if(has('command')&&!activeChat&&!isTouch())$('srchChats').focus();
+}
 
 /* --- the conversation --- */
 function draw(){
   if(!cur||!activeChat)return;
   var w=$('activeChatBox').clientWidth||window.innerWidth,l=layoutNow(activeChat);
   var f=view=fit(l,{width:w,scale:scale(),typing:typing&&!open&&w<600,hidden:hidden()});
-  $('shRow').classList.toggle('swap',swapped());
+  paintHand();
   POS.forEach(function(p){
     var ids=f.typing?f.row[p].filter(function(id){return f.typing.kept.indexOf(id)>=0}):f.row[p];
     slot[p].innerHTML=ids.map(function(id){return toolBtn(id,'sh-tool')}).join('')
@@ -443,14 +550,15 @@ function draw(){
 }
 /* The send button while the field is empty: record (the app's own way), open the camera, or rest. */
 function paintMain(idle){
-  var b=$('mainActBtn'),rest=!$('i-msg').value.trim()&&idle!=='voice';
+  var b=$('mainActBtn'),empty=!$('i-msg').value.trim();
   if(idle==='camera'&&!isTouch())idle='none';
+  var rest=empty&&idle==='none';
   b.dataset.idle=idle;
-  b.classList.toggle('dim',rest&&idle==='none');
-  if(rest&&idle==='none')b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
-  if(!rest)return;
-  $('voiceBtn').innerHTML=idle==='camera'?ic('camera'):ic('send','svg-ic flip-x');
-  b.setAttribute('aria-label',idle==='camera'?'الكاميرا':'إرسال الرسالة');
+  b.classList.toggle('dim',rest);
+  if(rest)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
+  if(!empty)return;
+  $('voiceBtn').innerHTML=idle==='voice'?ic('mic'):idle==='camera'?ic('camera'):ic('send','svg-ic flip-x');
+  b.setAttribute('aria-label',idle==='voice'?'تسجيل رسالة صوتية':idle==='camera'?'الكاميرا':'إرسال الرسالة');
 }
 /* Called by onMainAct() when the field is empty. True: the shape handled the tap. */
 function onMain(){
@@ -461,7 +569,8 @@ function onMain(){
 }
 function onChat(){
   if(!cur)return;
-  open=false;typing=!!$('i-msg').value.trim();draw();
+  if(has('command')&&$('srchChats').value)done();
+  $('msgs').classList.remove('sh-whole');names();open=false;typing=!!$('i-msg').value.trim();draw();
 }
 function onType(on){
   if(!cur||!activeChat)return;
@@ -473,6 +582,34 @@ function run(id,e){
   if(id==='more'){openDrawer();return}
   if(id!=='emoji')hideEmoji();
   if(t.run)t.run(e);
+}
+
+/* --- messages as lines: who is speaking stands above each run of lines, and a picture waits to be asked for ---
+   In a group the app already writes the name of everyone but me. */
+function names(){
+  if(!has('lines'))return;
+  var st=$('msgs').style;
+  function say(t){return JSON.stringify(String(t).replace(/[\u0000-\u001f\u007f\u2028\u2029]/g,' '))}
+  st.setProperty('--sh-me',say(tr('أنت')));
+  st.setProperty('--sh-them',activeIsGroup||!activeChat?'none':say($('chat-title').textContent));
+}
+/* «برق» does not draw old messages until they come near (see app.css). Finding one of them needs its real place,
+   so from then on this conversation is drawn whole. */
+function wake(){if(has('lines'))$('msgs').classList.add('sh-whole')}
+new MutationObserver(names).observe($('chat-title'),{childList:true,characterData:true,subtree:true});
+var shown={};                                   /* pictures already asked for, and the ones just sent */
+function picOff(x){return has('lines')&&!x._pending&&!x._failed&&!shown[x.id]}
+function picHTML(x){
+  var v=x.msg_type==='video';
+  return '<button type="button" class="sh-pic" data-sh="pic" data-a="'+esc(x.id)+'">'+ic(v?'video':'image','svg-ic-sm')+'<span>'+(v?'اضغط لعرض الفيديو':'اضغط لعرض الصورة')+'</span></button>';
+}
+function onSent(x){shown[x.id]=1}
+function showPic(id){
+  shown[id]=1;e2mRerender(id);
+  var w=msgEl(id),b=w&&w.querySelector('.img-open,.e2m-video'),v=w&&w.querySelector('video');
+  if(b&&b.classList.contains('e2m-video'))e2mOpenVideo(b);
+  if(v)v.play().catch(function(){});
+  if((b||v)&&!isTouch())try{(b||v).focus({preventScroll:true})}catch(e){}
 }
 
 /* --- windows: the same sheet as the rest of the app; focus goes in and comes back --- */
@@ -501,7 +638,7 @@ function tile(id){
 function openDrawer(){
   if(!cur||!activeChat)return;hideEmoji();
   var l=layoutNow(activeChat),off=hidden();
-  function ok(id){return !off[id]&&ready(id)}
+  function ok(id){return !off[id]&&usable(id)}
   var main=view.folded.concat(view.over,l[D]).filter(ok),rest=unplaced(l).filter(ok);
   /* the assistant's own options come first in its chat, taken from the menu secretary.js made */
   var help=isSavedChat(activeChat)?Array.prototype.map.call(document.querySelectorAll('#secPlusMenu .sec-menu-btn'),function(b){
@@ -511,19 +648,28 @@ function openDrawer(){
     +(rest.length?'<div class="shop-sub-h">أدوات أخرى</div><div class="sh-grid">'+rest.map(tile).join('')+'</div>':'')
     +'<button type="button" class="m-btn ghost full" data-sh="edit" data-a="chat">'+ic('sliders','svg-ic-sm')+'<span>تخصيص الأزرار</span></button>');
 }
+/* The pages as they are now: how many stars, what is new. */
+function pages(){
+  var claim=typeof countClaimableMissions==='function'?countClaimableMissions():0,stars=typeof getUserStars==='function'?getUserStars():0,l=[];
+  function dot(on,why){return on?'<span class="sh-dot" title="'+why+'"></span>':''}
+  PAGES.forEach(function(p){
+    if(p.id==='tools'){
+      menuTools().forEach(function(it){
+        var n=unreadByChat[it.chatId]||0;
+        l.push({name:it.name,sub:it.subtitle,go:it.onclick||'',pic:'<img class="sh-mi" src="'+esc(it.avatar||letterAvatar(it.name,it.id,true))+'" alt="">',mark:n?'<span class="unread-badge">'+(n>99?'99+':n)+'</span>':''});
+      });
+      return;
+    }
+    l.push({name:p.name,sub:p.id==='stars'?'رصيدك '+arDigits(stars)+' نجمة':p.sub,go:p.go,pic:p.emo||ic(p.icon),tab:p.tab,typed:p.typed,also:p.also,
+      mark:p.id==='stars'?dot(claim,'مكافأة بانتظارك'):p.id==='rooms'?dot(newStories(),'حالات جديدة'):''});
+  });
+  return l;
+}
+function newStories(){return storyQueue().some(function(c){return !storyAllSeen(c)})}
 function openMenu(){
-  var claim=typeof countClaimableMissions==='function'?countClaimableMissions():0,stars=typeof getUserStars==='function'?getUserStars():0;
-  function item(icon,title,sub,click,mark){
-    return '<button type="button" class="timer-opt" onclick="hideModal(\'shMenu\');'+click+'"><span class="cm-ic">'+icon+'</span><span class="to-txt"><b>'+esc(title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+(mark||'')+'</button>';
-  }
-  var html=menuTools().map(function(it){
-    var n=unreadByChat[it.chatId]||0;
-    return item('<img class="sh-mi" src="'+esc(it.avatar||letterAvatar(it.name,it.id,true))+'" alt="">',it.name,it.subtitle,it.onclick||'',n?'<span class="unread-badge">'+(n>99?'99+':n)+'</span>':'');
-  }).join('')
-    +item('⭐','نجومي ومهام اليوم','رصيدك '+arDigits(stars)+' نجمة',"openStarsThemeModal('missions')",claim?'<span class="sh-dot" title="مكافأة بانتظارك"></span>':'')
-    +item('👤','حسابي','صورتك وشكل التطبيق والأمان','toggleMyProfile(true)')
-    +item('❔','المساعدة','','openHelp()');
-  sheet('shMenu','القائمة','<div class="timer-opts">'+html+'</div>');
+  sheet('shMenu','القائمة','<div class="timer-opts">'+pages().filter(function(p){return !p.typed&&(!p.tab||has('command'))}).map(function(p){
+    return '<button type="button" class="timer-opt" onclick="hideModal(\'shMenu\');'+p.go+'"><span class="cm-ic">'+p.pic+'</span><span class="to-txt"><b>'+esc(p.name)+'</b>'+(p.sub?'<small>'+esc(p.sub)+'</small>':'')+'</span>'+p.mark+'</button>';
+  }).join('')+'</div>');
 }
 function menuTools(){return chatListItems().filter(function(it){return it.type==='plugin'&&it.id!=='games_store_entry'})}
 var ACT={
@@ -538,6 +684,7 @@ var ACT={
   story:function(a){openStories(a,true)},
   myStory:function(){if(hasStory(me.code))openStories(me.code);else pickStoryPhoto()},
   addStory:function(){pickStoryPhoto()},
+  pic:showPic,
   edit:function(a){hideModal('shDrawer');edit(a==='chat'?activeChat:null)}
 };
 function act(e){
@@ -551,11 +698,12 @@ $('app').addEventListener('click',act);
 var TITLES={chats:'المحادثات',rooms:'الساحة',friends:'محادثة جديدة'};
 function onTab(tab){
   if(!has('home'))return;
-  var fresh=tab==='friends',c=$('tab-chats');
+  var fresh=tab==='friends',c=$('tab-chats'),inside=fresh||(!has('tabs')&&tab==='rooms');
   $('shTitle').textContent=TITLES[tab]||TITLES.chats;
-  $('shBack').classList.toggle('hidden',!fresh);
-  if(!fresh){if(hasLayer('shape:new'))dropLayer('shape:new');return}
-  c.classList.add('active');c.setAttribute('aria-current','true');pushLayer('shape:new');
+  $('shBack').classList.toggle('hidden',!inside);
+  if(!inside){if(hasLayer('shape:new'))dropLayer('shape:new');return}
+  pushLayer('shape:new');if(!fresh)return;
+  c.classList.add('active');c.setAttribute('aria-current','true');
   /* people first once there are some; before that, the code to share */
   var card=$('myCodeCard'),box=card.parentNode;
   if(myFriends.length)box.appendChild(card);else box.insertBefore(card,cardMark);
@@ -564,9 +712,11 @@ function onBack(){switchTab('chats')}
 /* The list of chats, before it is drawn. */
 function onList(items){
   if(!has('home'))return items;
-  Array.prototype.forEach.call($('shFilters').children,function(b){b.setAttribute('aria-pressed',b.getAttribute('data-a')===filter?'true':'false')});
+  names();note();
   var n=(typeof countClaimableMissions==='function'?countClaimableMissions():0)+menuTools().reduce(function(s,it){return s+(unreadByChat[it.chatId]||0)},0);
-  $('shMenuDot').classList.toggle('hidden',!n);
+  $('shMenuDot').classList.toggle('hidden',!n&&!(has('command')&&newStories()));
+  if(!has('filters'))return items;
+  Array.prototype.forEach.call($('shFilters').children,function(b){b.setAttribute('aria-pressed',b.getAttribute('data-a')===filter?'true':'false')});
   if(filter==='all')return items;
   return items.filter(function(it){
     if(filter==='groups')return it.type==='group';
@@ -590,7 +740,7 @@ function onRooms(){
       :'<div class="look-hint">أضف صورة لحالتك، تختفي بعد ٢٤ ساعة ولا يراها إلا أصحابك</div>');
   /* drawn only when something changed: the groups are redrawn with every message, the pictures need not be */
   if(html!==plazaNow){plazaNow=html;$('shPlaza').innerHTML=html}
-  $('shPlazaDot').classList.toggle('hidden',!codes.some(function(c){return !storyAllSeen(c)}));
+  if(has('tabs'))$('shPlazaDot').classList.toggle('hidden',!newStories());
 }
 /* The phone's own bar takes the colour of the top bar. */
 function onLook(){
@@ -600,33 +750,112 @@ function onLook(){
   setThemeColorMeta('rgb('+p[0]+','+p[1]+','+p[2]+')');
 }
 
-/* --- fingers: drag a message to answer it, hold the microphone to record ---
+/* --- the line of «برق»: people, groups and pages in one place ---
+   The best answer is the last one, right above the finger, and it stays there however many there are. Enter opens it. */
+/* Letters that people type in more than one way count as one. */
+function plain(t){return String(t||'').toLowerCase().replace(/[\u064b-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim()}
+/* 3: starts with it. 2: one of its words does. 1: it is inside a word. 0: not there. */
+function fits(name,q){
+  var n=plain(name),i=n.indexOf(q),best=0;
+  for(;i>=0;i=n.indexOf(q,i+1)){
+    var cut=n.slice(0,i).replace(/(^|\s)ال$/,'$1');
+    best=Math.max(best,cut===''?3:/\s$/.test(cut)?2:1);
+  }
+  return best;
+}
+/* Called by renderChatSidebar() before it draws. True: the answers are on the screen. */
+function onFind(all,typed){
+  if(!has('command'))return false;
+  var el=$('tgChatList'),inp=$('srchChats'),q=plain(typed),l=[],hint=tr('ابحث، أو اكتب اسم صفحة');
+  if(inp.placeholder!==hint)inp.placeholder=hint;
+  /* the list is drawn again with every message: someone moving in it with the arrows stays on the same row */
+  var at=document.activeElement,row=at&&at.closest('#tgChatList .chat-item'),go=row&&row.getAttribute('onclick');
+  if(go)Promise.resolve().then(function(){
+    var same=!row.isConnected&&Array.prototype.filter.call(el.querySelectorAll('.chat-item'),function(x){return x.getAttribute('onclick')===go})[0];
+    if(same)same.focus({preventScroll:true});
+  });
+  el.classList.toggle('sh-found',!!q);
+  if(!q){$('shCount').textContent='';return false}
+  if(currentTab!=='chats'){switchTab('chats');return true}
+  /* one letter is inside almost every name, so it counts only where a word starts */
+  function add(score,html){if(score>(q.length<2?3:0))l.push({s:score,h:html})}
+  all.forEach(function(it){var n=it.type==='plugin'?0:fits(it.name,q);add(n&&n*2+1,chatItemHTML(it))}); /* a person comes before a page */
+  pages().forEach(function(p){
+    add(Math.max(fits(p.name,q),fits(tr(p.name),q))*2||(fits(p.also||'',q)>1?1:0),
+      '<div class="chat-item sh-page" role="button" tabindex="0" onclick="Shapes.done();'+p.go+'"><span class="sh-ic">'+p.pic+'</span><div class="ci-main"><div class="ci-row1"><span class="ci-name">'+esc(tr(p.name))+'</span></div>' /* the translator leaves the names in this list alone */
+      +(p.sub?'<div class="ci-row2"><span class="ci-prev">'+esc(tr(p.sub))+'</span></div>':'')+'</div>'+p.mark+'</div>');
+  });
+  l.sort(function(a,b){return b.s-a.s}).reverse();
+  el.innerHTML=l.map(function(x){return x.h}).join('')||'<div class="list-note">لا أحد ولا صفحة بهذا الاسم.</div>';
+  if(l.length){el.lastElementChild.classList.add('sh-best');el.lastElementChild.insertAdjacentHTML('beforeend','<kbd class="sh-key noi18n" aria-hidden="true">Enter</kbd>')}
+  $('shCount').textContent='النتائج: '+arDigits(l.length);
+  el.scrollTop=el.scrollHeight;
+  return true;
+}
+function done(){$('srchChats').value='';renderChatSidebar();$('tgChatList').scrollTop=0}
+$('srchChats').addEventListener('keydown',function(e){
+  if(!has('command')||e.isComposing||e.keyCode===229)return;
+  var l=$('tgChatList').querySelectorAll('.chat-item'),q=this.value.trim(),best=l[q?l.length-1:0];
+  if(e.key==='Enter'){if(q){e.preventDefault();if(best)best.click()}}
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();if(best)best.focus()}
+  else if(e.key==='Escape'&&q){e.stopPropagation();done()}
+});
+$('tgChatList').addEventListener('keydown',function(e){
+  var up=e.key==='ArrowUp',it=e.target.closest('.chat-item');if(!has('command')||!it||(!up&&e.key!=='ArrowDown'))return;
+  var l=Array.prototype.slice.call(this.querySelectorAll('.chat-item')),to=l[l.indexOf(it)+(up?-1:1)];
+  e.preventDefault();if(to)to.focus();else if(!up)$('srchChats').focus();
+});
+/* Ctrl+K (⌘K) goes to the line from anywhere; Escape leaves the conversation. What was written stays. */
+document.addEventListener('keydown',function(e){
+  if(!has('command')||!me||isGuestMode||appLocked)return;
+  var top=uiLayers[uiLayers.length-1],k=(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.code==='KeyK'||e.key==='k');
+  if(k)e.preventDefault();
+  else if(e.key!=='Escape'||top!=='chat'||e.isComposing||!$('emojiPanel').classList.contains('hidden')||!$('ctxMenu').classList.contains('hidden'))return;
+  if(top&&top!=='chat'&&top!=='shape:new')return;
+  if(isRec)return;
+  if(!k&&editingMsg){cancelEdit();return}
+  if(!k&&pendingReply){clearReply();return}
+  if(activeChat)closeChat();
+  if(currentTab!=='chats')switchTab('chats');
+  $('srchChats').focus();$('srchChats').select();
+},true);
+
+/* --- fingers ---
    The listeners never block scrolling: touch-action in app.css keeps the moves we need. */
-var sw=null,hold=null;
-$('msgs').addEventListener('touchstart',function(e){
-  sw=null;
-  if(!has('swipe')||e.touches.length>1)return;
-  var w=e.target.closest('.mwrap'),t=e.touches[0];
-  if(!w||w.dataset.pending||w.dataset.failed||['vo','call','timer','clear'].indexOf(w.dataset.type)>=0||isNaN(Number(w.dataset.id)))return;
-  if(e.target.closest('.vp-wave,video,input')||t.clientX<24||t.clientX>window.innerWidth-24)return; /* the edges belong to the phone's own back gesture */
-  sw={w:w,b:w.querySelector('.bub'),x:t.clientX,y:t.clientY,go:false,d:0};
-},{passive:true});
-$('msgs').addEventListener('touchmove',function(e){
-  if(!sw)return;
-  var t=e.touches[0],dx=(t.clientX-sw.x)*(rtl()?-1:1),dy=Math.abs(t.clientY-sw.y);
-  if(!sw.go){if(dy>10||dx<-10){sw=null;return}if(dx<14)return;sw.go=true;sw.w.classList.add('sh-drag')}
-  var d=Math.max(0,Math.min(76,dx-14)),on=d>=56;
-  if(on&&sw.d<56)try{if(navigator.vibrate)navigator.vibrate(12)}catch(x){}
-  sw.d=d;sw.b.style.transform='translateX('+(rtl()?-d:d)+'px)';sw.w.classList.toggle('sh-ready',on);
-},{passive:true});
-['touchend','touchcancel'].forEach(function(ev){$('msgs').addEventListener(ev,function(){
-  if(!sw)return;var s=sw;sw=null;
-  s.b.style.transform='';s.w.classList.remove('sh-drag','sh-ready');
-  if(ev==='touchend'&&s.go&&s.d>=56)startReply(s.w.dataset.id);
-},{passive:true})});
+/* One sideways drag, towards the end of the line. from() says what is under the finger; go() runs when it was pulled far enough. */
+function pull(box,from,go){
+  var s=null;
+  box.addEventListener('touchstart',function(e){
+    s=null;var t=e.touches[0];
+    if(e.touches.length>1||t.clientX<24||t.clientX>window.innerWidth-24)return; /* the edges belong to the phone's own back gesture */
+    var el=from(e);if(el)s={el:el,x:t.clientX,y:t.clientY,on:false,d:0};
+  },{passive:true});
+  box.addEventListener('touchmove',function(e){
+    if(!s)return;
+    var t=e.touches[0],dx=(t.clientX-s.x)*(rtl()?-1:1),dy=Math.abs(t.clientY-s.y);
+    if(!s.on){if(dy>10||dx<-10){s=null;return}if(dx<14)return;s.on=true;s.el.classList.add('sh-drag')}
+    var d=Math.max(0,Math.min(76,dx-14)),far=d>=56;
+    if(far&&s.d<56&&!isRocketMode())try{if(navigator.vibrate)navigator.vibrate(12)}catch(x){}
+    s.d=d;s.el.style.setProperty('--dx',(rtl()?-d:d)+'px');s.el.classList.toggle('sh-ready',far);
+  },{passive:true});
+  ['touchend','touchcancel'].forEach(function(ev){box.addEventListener(ev,function(){
+    if(!s)return;var x=s;s=null;
+    x.el.style.removeProperty('--dx');x.el.classList.remove('sh-drag','sh-ready');
+    if(ev==='touchend'&&x.d>=56)go(x.el);
+  },{passive:true})});
+}
+/* «مجلس»: a message dragged sideways is answered. */
+pull($('msgs'),function(e){
+  var w=has('swipe')&&e.target.closest('.mwrap');
+  if(!w||w.dataset.pending||w.dataset.failed||['vo','call','timer','clear'].indexOf(w.dataset.type)>=0||isNaN(Number(w.dataset.id)))return null;
+  return e.target.closest('.vp-wave,video,input')?null:w;
+},function(w){startReply(w.dataset.id)});
+/* «برق»: a chat dragged sideways asks for how long to mute it. The same is in the menu of the chat. */
+pull($('tgChatList'),function(e){return has('command')&&e.target.closest('.chat-item[data-chat]')},function(w){openMutePicker(w.dataset.chat)});
 
 /* Hold: records while the finger is down and sends when it is lifted. Far from the button cancels, up keeps recording.
    A short tap still works as before: it starts a recording with «إلغاء» and «إرسال». */
+var hold=null;
 function holdSay(on){$('recBar').classList.toggle('sh-hold',on);document.querySelector('#recBar .rec-hint').textContent=on?'أفلت للإرسال، واسحب بعيدًا للإلغاء':'يسجّل…'}
 function holdEnd(){if(!hold)return;clearTimeout(hold.t);if(hold.on)holdSay(false);hold=null}
 $('mainActBtn').addEventListener('touchstart',function(e){
@@ -702,7 +931,7 @@ function edDraw(){
     +'<div class="ed-chat"><div class="ed-h"><span class="ed-who"><i></i><i></i></span>'+edZone(H,'',l[H],false)+'</div>'
     +'<div class="ed-msgs"><i></i><i></i></div>'
     +edZone(C,'',l[C],true,'ed-chips')
-    +'<div class="ed-row'+(swapped()?' swap':'')+'">'+z('leading')+'<div class="ed-field">'+z('inFieldStart')+'<span class="ed-txt">رسالتك</span>'+z('inFieldEnd')+'</div>'+z('trailing')
+    +'<div class="ed-row">'+z('leading')+'<div class="ed-field">'+z('inFieldStart')+'<span class="ed-txt">رسالتك</span>'+z('inFieldEnd')+'</div>'+z('trailing')
     +'<button type="button" class="ed-main" data-sh="askMain" aria-label="زر الإرسال: ماذا يفعل والحقل فارغ">'+ic(idle==='camera'?'camera':idle==='none'?'send':'mic',idle==='none'?'svg-ic flip-x':'svg-ic')+'</button></div></div>'
     +'<div class="shop-sub-h">نافذة الأدوات +</div>'+edZone(D,'',l[D],true,'ed-grid')
     +'<div class="shop-sub-h">أدوات أخرى</div>'+edZone('out','',unplaced(l),true,'ed-grid')
@@ -820,9 +1049,10 @@ function edListen(m){
 }
 
 return {
-  has:has,set:set,start:start,stop:stop,edit:function(){edit(null)},current:function(){return cur?cur.id:'original'},
-  onTab:onTab,onChat:onChat,onType:onType,onMain:onMain,onList:onList,emptyList:emptyList,onRooms:onRooms,onLook:onLook,onBack:onBack,redraw:draw,
+  has:has,set:set,start:start,stop:stop,edit:function(){edit(null)},current:function(){return cur?cur.id:'original'},ready:ready,pick:pick,done:done,
+  onReady:onReady,onTab:onTab,onChat:onChat,onType:onType,onMain:onMain,onList:onList,onFind:onFind,emptyList:emptyList,onRooms:onRooms,onLook:onLook,onBack:onBack,redraw:draw,
+  picOff:picOff,picHTML:picHTML,onSent:onSent,wake:wake,
   /* for tools/shapes/check.js */
-  engine:{TOOLS:TOOLS,SHAPES:SHAPES,resolve:resolve,normalize:normalize,repair:repair,fit:fit,place:place,remove:remove,setIdle:setIdle,saveEdit:saveEdit,keepRepaired:keepRepaired,placeOf:placeOf,unplaced:unplaced}
+  engine:{TOOLS:TOOLS,SHAPES:SHAPES,READY:READY,PAGES:PAGES,resolve:resolve,normalize:normalize,repair:repair,fit:fit,place:place,remove:remove,setIdle:setIdle,saveEdit:saveEdit,keepRepaired:keepRepaired,placeOf:placeOf,unplaced:unplaced}
 };
 })();

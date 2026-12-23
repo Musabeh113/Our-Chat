@@ -1,4 +1,4 @@
-/* Checks the shapes of the app without opening it. Run after editing TOOLS or SHAPES in js/shapes.js:
+/* Checks the shapes of the app without opening it. Run after editing TOOLS, SHAPES, READY or PAGES in js/shapes.js:
      node tools/shapes/check.js
    It reads js/shapes.js as it is, makes thousands of random changes the way a person could, and looks
    at the rules that must never break: the send button and «الأدوات» are always there, every tool is in
@@ -8,7 +8,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..','..');
 /* a page made of nothing: enough for the file to load, no more */
 const nothing=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':nothing(),apply:()=>nothing(),set:()=>true});
-const page={ICONS:{},$:nothing,document:nothing(),window:{innerWidth:390,addEventListener(){}}};
+const page={ICONS:{},$:nothing,document:nothing(),window:{innerWidth:390,addEventListener(){}},MutationObserver:nothing()};
 vm.runInNewContext(fs.readFileSync(path.join(root,'js','shapes.js'),'utf8'),page);
 const E=page.Shapes.engine,P='composer.primary',H='header.actions',C='composer.secondary',D='quickDrawer',POS=['leading','inFieldStart','inFieldEnd','trailing'];
 const plain=v=>JSON.parse(JSON.stringify(v)),keys=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().map(k=>[k,keys(v[k])]):v,same=(a,b)=>JSON.stringify(keys(a))===JSON.stringify(keys(b)); /* the order of keys says nothing */
@@ -16,7 +16,12 @@ let bad=0;const fail=(what,l)=>{if(bad++<10)console.log('✗ '+what,l?JSON.strin
 const by={};E.TOOLS.forEach(t=>by[t.id]=t);
 const lines=f=>new Set(fs.readFileSync(path.join(root,'tools','i18n',f),'utf8').split('\n').map(l=>l.split('\t')[0]));
 const en=lines('en.tsv'),am=lines('am.tsv');
-for(const t of [...E.TOOLS,...Object.values(E.SHAPES)])for(const [n,d] of [['English',en],['Amharic',am]])if(!d.has(t.name))fail('no '+n+' line for '+t.name);
+const words=[...E.TOOLS,...Object.values(E.SHAPES),...E.READY,...E.PAGES].flatMap(t=>[t.name,t.sub]).filter(Boolean);
+for(const w of words)for(const [n,d] of [['English',en],['Amharic',am]])if(!d.has(w))fail('no '+n+' line for '+w);
+/* a ready arrangement must need no repair in any shape, and leave no tool behind */
+for(const shape of Object.values(E.SHAPES))for(const r of E.READY)if(r.layout){
+  const l=E.repair(plain(r.layout),shape.slots);if(l.notes.length)fail(r.id+' in '+shape.id+' needs repair ('+l.notes+')');
+}
 const all=l=>POS.flatMap(p=>l[P][p]||[]).concat(l[H],l[C],l[D],l[P].primary.idle==='none'?[]:[l[P].primary.idle]);
 function rules(l,where){
   const ids=all(l);

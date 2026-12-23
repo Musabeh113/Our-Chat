@@ -479,7 +479,7 @@ function msgHTML(x,cont,isNew){
   if(t==='clear')return clearLogHTML(x);
   var sender='';
   if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(namesByUser[x.from_user]||x.from_user)+'</div>';
-  var meta='<span class="meta">'+(x.edited_at?'<span class="mt mt-ed">معدّلة · </span>':'')+'<span class="mt">'+esc(fmtTime(x.created_at))+'</span>'+(mine?tickHTML(x):'')+'</span>';
+  var meta='<span class="meta">'+(x.edited_at?'<span class="mt mt-ed">معدّلة<span> · </span></span>':'')+'<span class="mt">'+esc(fmtTime(x.created_at))+'</span>'+(mine?tickHTML(x):'')+'</span>';
   var bcls='bub',body,url=safeUrl(x.attachment_url);
   // A locked photo, video, voice note or file: shown from a copy opened on this phone.
   var isMedia=t==='image'||t==='video'||t==='file'||t==='voice',enc=isMedia&&!!x._mk,eid=esc(x.id);
@@ -491,6 +491,8 @@ function msgHTML(x,cont,isNew){
   }
   if(isMedia&&x._mkFail){
     body=sender+'<span class="e2e-fail">🔒 ملف مشفر لا يُفتح على هذا الجهاز</span><span class="meta-sp"></span>'+meta;
+  }else if((t==='image'||t==='video')&&(url||enc)&&shapeHas('lines')&&Shapes.picOff(x)){
+    body=sender+Shapes.picHTML(x)+capHTML+meta;
   }else if(t==='image'&&enc&&!url){
     bcls+=' img-bub e2m-wait'+(x.text?'':' no-cap');
     body=sender+'<button type="button" class="img-open" onclick="openLightbox(this)" data-src="" data-e2m="'+eid+'" aria-label="فتح الصورة"><img alt="صورة" onload="onMsgImgLoad(this)"></button>'+capHTML+meta;
@@ -771,6 +773,7 @@ function onMsgInsert(row){
       pendingPayloads[tmpId].adopted=row.id;
       var el=msgEl(tmpId);
       msgRows[row.id]=row;delete msgRows[tmpId];
+      if(window.Shapes)Shapes.onSent(row);
       if(el)el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);else appendMsg(row,true);
       if(lastRow&&lastRow.id===tmpId)lastRow=row;
       setChatMeta(activeChat,row);
@@ -833,6 +836,7 @@ function resolvePending(tmpId,row){
   if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id,row)){var te=msgEl(tmpId);if(te)te.remove();delete msgRows[tmpId];if(lastRow&&lastRow.id===tmpId)recomputeLastRow();return}
   var tmpEl=msgEl(tmpId),realEl=msgEl(row.id);
   msgRows[row.id]=row;delete msgRows[tmpId];
+  if(window.Shapes)Shapes.onSent(row);
   if(realEl){if(tmpEl&&tmpEl!==realEl)tmpEl.remove();if(lastRow&&lastRow.id===tmpId)recomputeLastRow();return}
   if(tmpEl)tmpEl.outerHTML=msgHTML(row,tmpEl.classList.contains('cont'),false);
   else appendMsg(row,false);
@@ -980,6 +984,7 @@ async function doEditSend(em,v){
 function jumpToMsg(id){
   var el=msgEl(id);
   if(!el){toast('الرسالة الأصلية غير ظاهرة الآن','');return}
+  if(window.Shapes)Shapes.wake();
   try{el.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){el.scrollIntoView()}
   var b=el.querySelector('.bub');if(b){b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')}
 }

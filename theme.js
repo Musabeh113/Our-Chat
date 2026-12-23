@@ -471,7 +471,8 @@ async function onLookClick(id){
    ========================================================= */
 var APP_SHAPES = [
   { id: 'original', label: 'الأصلي', sub: 'الشكل الذي تعرفه' },
-  { id: 'majlis',   label: 'مجلس',   sub: 'ثلاثة أقسام، والأدوات بجانب الكتابة' }
+  { id: 'majlis',   label: 'مجلس',   sub: 'ثلاثة أقسام، والأدوات بجانب الكتابة' },
+  { id: 'barq',     label: 'برق',    sub: 'سطر واحد للبحث والتنقل، وبلا حركات' }
 ];
 function shapeLabel(id){ var s = APP_SHAPES.find(function(x){ return x.id === id; }); return s ? s.label : ''; }
 /* رسم صغير لكل شكل، بألوان ثيمك الحالي */
@@ -482,6 +483,11 @@ function shapeSketch(id){
     return '<svg viewBox="0 0 100 138" aria-hidden="true" style="--sk-bar:var(--surface)"><rect width="100" height="138" fill="var(--surface)"/>' + bar
       + '<rect x="62" y="6" width="28" height="5" rx="2.5" fill="var(--ink)"/><path d="M0 17h100M0 121h100" stroke="var(--line)"/><circle cx="87" cy="28" r="5" fill="var(--accent)"/><circle cx="72" cy="28" r="5" fill="var(--accent-soft)"/><circle cx="57" cy="28" r="5" fill="var(--accent-soft)"/>' + rows
       + '<rect x="79" y="125" width="16" height="8" rx="4" fill="var(--accent-soft)"/><circle cx="87" cy="129" r="2.5" fill="var(--accent)"/><circle cx="62" cy="129" r="2.5" fill="var(--sub)"/><circle cx="38" cy="129" r="2.5" fill="var(--sub)"/><circle cx="13" cy="129" r="2.5" fill="var(--sub)"/></svg>';
+  if(id === 'barq'){
+    for(rows = '', i = 0; i < 6; i++) rows += '<rect x="82" y="' + (24 + i * 15) + '" width="9" height="9" rx="1.5" fill="var(--accent-soft)"/><rect x="44" y="' + (25 + i * 15) + '" width="33" height="3.4" fill="var(--ink)" opacity=".7"/><rect x="28" y="' + (31 + i * 15) + '" width="49" height="2.4" fill="var(--sub)" opacity=".5"/><path d="M9 ' + (36.5 + i * 15) + 'h82" stroke="var(--line)" stroke-width=".8"/>';
+    return '<svg viewBox="0 0 100 138" aria-hidden="true"><rect width="100" height="138" fill="var(--surface)"/><rect x="62" y="8" width="28" height="5" fill="var(--ink)"/><circle cx="13" cy="10.5" r="4" fill="var(--accent-soft)"/><path d="M0 18h100" stroke="var(--line)"/>' + rows
+      + '<path d="M0 115h100" stroke="var(--accent)" stroke-width="1.6"/><rect x="24" y="120" width="70" height="13" rx="2" fill="var(--surface-2)"/><rect x="62" y="125" width="25" height="3.2" fill="var(--ink)"/><path d="M59 122.5v8" stroke="var(--accent)" stroke-width="1.4"/><path d="M8 123h9M8 126.5h9M8 130h9" stroke="var(--ink)" stroke-width="1.3"/></svg>';
+  }
   return '<svg viewBox="0 0 100 138" aria-hidden="true" style="--sk-bar:var(--accent)"><rect width="100" height="138" fill="var(--surface)"/>' + bar
     + '<rect x="58" y="6" width="32" height="5" rx="2.5" fill="var(--accent-ink)"/><path d="M8 6h9M8 9h9M8 12h9" stroke="var(--accent-ink)" stroke-width="1.2"/><rect x="74" y="24" width="18" height="8" rx="4" fill="var(--accent-soft)"/><rect x="50" y="24" width="20" height="8" rx="4" fill="var(--surface-2)"/><rect x="26" y="24" width="20" height="8" rx="4" fill="var(--surface-2)"/>' + rows
     + '<path d="M0 121h100" stroke="var(--line)"/><rect x="6" y="105" width="34" height="11" rx="5.5" fill="var(--accent)"/><rect x="80.8" y="118.8" width="4.4" height="4.4" fill="var(--saffron)" transform="rotate(45 83 121)"/><circle cx="83" cy="130" r="2.8" fill="var(--accent)"/><circle cx="50" cy="130" r="2.8" fill="var(--sub)"/><circle cx="17" cy="130" r="2.8" fill="var(--sub)"/></svg>';
@@ -495,7 +501,10 @@ function renderShapeSection(){
       + '<span class="look-prev">' + shapeSketch(s.id) + '</span><span class="lk-name">' + esc(s.label) + '</span><span class="sp-sub">' + esc(s.sub) + '</span>'
       + (on ? '<span class="shop-price-tag active">مفعّل ✓</span>' : '') + '</button>';
   }).join('');
-  $('shapeEditBtn').classList.toggle('hidden', cur === 'original');
+  $('shapeOrder').classList.toggle('hidden', cur === 'original');
+  if(cur !== 'original') $('shapeReady').innerHTML = Shapes.ready().map(function(r){
+    return '<button type="button" onclick="Shapes.pick(' + jsq(r.id) + ')" aria-pressed="' + r.on + '">' + esc(r.name) + '</button>';
+  }).join('');
 }
 var _shapeBusy = false;
 async function onShapeClick(id){

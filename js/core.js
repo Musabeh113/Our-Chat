@@ -534,8 +534,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-23-v105';
-var APP_BUILD_AT='2026-12-23T12:00:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-23-v106';
+var APP_BUILD_AT='2026-12-23T13:12:00+04:00'; /* set by tools/bump.sh with every update */
 /* "Last update" line in Help: a short stamp of when this version was made,
    day month year hour minute in UAE time, e.g. 131220261034. Same for everyone. */
 function appUpdatedLabel(){
@@ -747,7 +747,7 @@ function setupIosViewport(){
   var upd=function(){
     document.documentElement.style.setProperty('--app-h',Math.round(window.visualViewport.height)+'px');
     var a=document.activeElement;
-    if(a&&(a.id==='i-msg')&&window.scrollY)window.scrollTo(0,0);
+    if(a&&(a.id==='i-msg'||(a.id==='srchChats'&&shapeHas('command')))&&window.scrollY)window.scrollTo(0,0);
   };
   window.visualViewport.addEventListener('resize',upd);
   window.visualViewport.addEventListener('scroll',upd);
