@@ -644,7 +644,11 @@ function openDrawer(){
   var help=isSavedChat(activeChat)?Array.prototype.map.call(document.querySelectorAll('#secPlusMenu .sec-menu-btn'),function(b){
     var x=b.children;return '<button type="button" class="sh-tile" onclick="hideModal(\'shDrawer\');'+esc(b.getAttribute('onclick'))+'"><span class="sh-ic">'+x[0].innerHTML+'</span><span>'+x[1].innerHTML+'</span></button>';
   }).join(''):'';
+  var added=Addons.items('attach').map(function(x){
+    return '<button type="button" class="sh-tile" onclick="hideModal(\'shDrawer\');Addons.open('+jsq(x.addon)+',\'attach\')"><span class="sh-ic">'+x.pic+'</span><span>'+esc(x.label)+'</span></button>';
+  }).join('');
   sheet('shDrawer','الأدوات',(help?'<div class="sh-grid">'+help+'</div>':'')+(main.length?'<div class="sh-grid">'+main.map(tile).join('')+'</div>':'')
+    +(added?'<div class="sh-grid">'+added+'</div>':'')
     +(rest.length?'<div class="shop-sub-h">أدوات أخرى</div><div class="sh-grid">'+rest.map(tile).join('')+'</div>':'')
     +'<button type="button" class="m-btn ghost full" data-sh="edit" data-a="chat">'+ic('sliders','svg-ic-sm')+'<span>تخصيص الأزرار</span></button>');
 }

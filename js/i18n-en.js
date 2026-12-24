@@ -2717,7 +2717,9 @@ var APP_TR_DICT={"أو":"or",
 "أضف صديقًا أولًا، ثم شارك الملف معه":"Add a friend first, then share the file with them",
 "نرسل أول {n} ملفًا فقط. شارك الباقي بعدها":"We'll send only the first {n} files. Share the rest after that",
 "كيف أرسل صورة أو ملفًا من برنامج آخر":"How do I send a photo or a file from another app",
-"افتح الصورة أو الملف واضغط (مشاركة)، ثم اختر (دردشتنا) وحدّد من تُرسل إليه واضغط (إرسال). يظهر البرنامج بين خيارات المشاركة في هواتف أندرويد بعد تثبيته على الشاشة الرئيسية، ولا يتيح الآيفون ذلك":"Open the photo or file and tap (Share), then choose this app, pick who to send it to and tap (Send). The app shows up in the share menu of Android phones once it is installed on the home screen. iPhones don't allow this"};
+"افتح الصورة أو الملف واضغط (مشاركة)، ثم اختر (دردشتنا) وحدّد من تُرسل إليه واضغط (إرسال). يظهر البرنامج بين خيارات المشاركة في هواتف أندرويد بعد تثبيته على الشاشة الرئيسية، ولا يتيح الآيفون ذلك":"Open the photo or file and tap (Share), then choose this app, pick who to send it to and tap (Send). The app shows up in the share menu of Android phones once it is installed on the home screen. iPhones don't allow this",
+"تعذّر فتح الإضافة. تأكد من الإنترنت وحاول مرة أخرى":"Couldn't open the add-on. Check your internet and try again",
+"حدّث التطبيق لعرض هذه الرسالة كاملة":"Update the app to see the whole message"};
 var APP_TR_TPL=[["تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.","Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back."],
 ["طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.","Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password."],
 ["تُلغى كلمة المرور الإضافية في {s}. ارجع بعد هذا الوقت واضغط «نسيت كلمة المرور الإضافية؟» مرة أخرى.","Your extra password will be removed on {1}. Come back after that and tap «Forgot your extra password?» again."],

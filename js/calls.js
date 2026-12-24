@@ -65,6 +65,7 @@ async function joinRoomCall(fromUserTap,overAll){
   window._roomJoining=true;
   try{
     var rawStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    rawStream=await Addons.pipe('mic',rawStream,{where:'room'});
     /* The user may have opened another chat while the mic prompt was up; if so,
        drop this stream so we don't bind the call state to the wrong room. */
     if(!sameId(activeGrpId,requestRoomId)){
@@ -1014,6 +1015,7 @@ async function startCall(withVideo){
   logCallInChat(activeCallPeerCode,isVideoCall).then(function(id){callLogId=id;if(!inCall&&id)finalizeCallLog()});
   try{
     localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:isVideoCall?{facingMode:'user'}:false});
+    localStream=await Addons.pipe('mic',localStream,{where:'call'});
   }catch(e){
     stopRingtone();callEndReason='cancel';endCall(true);
     mediaErrorHelp(e,isVideoCall?'cam':'mic');return;
@@ -1191,11 +1193,13 @@ async function acceptCall(withVideo){
   $('callStatus').textContent='جاري الربط…';
   try{
     localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:isVideoCall?{facingMode:'user'}:false});
+    localStream=await Addons.pipe('mic',localStream,{where:'call'});
   }catch(e){
     sendSigTo(data.fromCode,{type:'reject'});
     endCall(true);
     mediaErrorHelp(e,isVideoCall?'cam':'mic');return;
   }
+  if(!callAccepted){localStream.getTracks().forEach(function(t){t.stop()});localStream=null;return}     // the caller hung up meanwhile
   try{
     setupLocalVideoPreview();
     pc=makePc();
