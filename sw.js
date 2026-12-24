@@ -288,7 +288,7 @@ function showPush(d, prefs, windows, old) {
     body: w[1], tag: pushTag(d), icon: './icons/icon-192.png', badge: './icons/badge-96.png', lang: lang, dir: lang === 'ar' ? 'rtl' : 'ltr',
     timestamp: d.at || now, silent: muted || told || open,
     renotify: !muted && !told && !open && (ring || !(now - was.at < 10000)),     /* ten messages in a row do not buzz ten times */
-    data: { k: d.k, chat: d.chat, group: d.group, code: d.code, n: n, at: now }
+    data: { k: d.k, chat: d.chat, group: d.group, code: d.code, n: n, at: now, sent: d.at }
   };
   if (ring && !o.silent) { o.vibrate = [500, 250, 500, 250, 500]; o.requireInteraction = true; }
   return self.registration.showNotification(w[0], o).then(function() {
@@ -306,7 +306,7 @@ function keepRing(d, now) {
 function clearPush(d) {
   var tags = (Array.isArray(d.tags) ? d.tags : []).map(String), reg = self.registration;
   return Promise.all([readPrefs(), self.clients.matchAll({ type: 'window', includeUncontrolled: true }), reg.getNotifications(), dropRing(tags)]).then(function(r) {
-    var ours = r[2], gone = ours.filter(function(n) { return tags.indexOf(n.tag) >= 0; });
+    var ours = r[2], gone = ours.filter(function(n) { return tags.indexOf(n.tag) >= 0 && !(n.data && n.data.sent > d.at); });     /* not one that is newer than this */
     var free = ours.length > gone.length || r[1].some(function(c) { return c.visibilityState === 'visible'; });
     var last = free ? null : gone.shift(), lang = r[0] && SAY[r[0].lang] ? r[0].lang : 'ar', tag = last ? last.tag : 'ourchat-done';
     gone.forEach(function(n) { n.close(); });

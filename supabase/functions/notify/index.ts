@@ -137,9 +137,10 @@ Deno.serve(async (req) => {
       if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return reply({ ok: false, error: "bad_request" }, 400);
       await later(async () => {
         await sleep(AWAKE);
+        const at = Date.now(); // an alert that goes out after this is about something new. It stays, whichever of the two arrives first
         const { data, error } = await admin.rpc("push_clear_targets", { p_id: id, p_key: key });
         if (error) throw error;
-        await send((data || []) as Device[], "clear", (d) => ({ tags: (d as Device & { tags: string[] }).tags }));
+        await send((data || []) as Device[], "clear", (d) => ({ at, tags: (d as Device & { tags: string[] }).tags }));
       });
       return reply({ ok: true });
     }

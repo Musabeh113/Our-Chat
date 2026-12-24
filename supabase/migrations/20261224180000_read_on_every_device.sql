@@ -105,7 +105,7 @@ create index if not exists push_clear_auth on public.push_clear (auth_id, at);
 alter table public.push_clear enable row level security;
 revoke all on public.push_clear from anon, authenticated;
 
--- Is there anything in this chat that this person has not read?
+-- Is there anything in this chat that this person has not read? (Calls, a cleared chat and the timer never have an alert, see messages_push.)
 create or replace function public._chat_waits(p_uid uuid, p_user text, p_chat text)
 returns boolean
 language sql stable security definer set search_path to 'public'
@@ -113,6 +113,7 @@ as $function$
   select exists (
     select 1 from public.messages m
      where m.chat_id = p_chat and m.from_user is distinct from p_user and (m.expires_at is null or m.expires_at > now())
+       and coalesce(m.msg_type, 'text') not in ('call', 'clear', 'timer')
        and m.created_at > coalesce((select r.read_at from public.chat_reads r where r.auth_id = p_uid and r.chat_id = p_chat), '-infinity'))
 $function$;
 
@@ -171,6 +172,7 @@ as $function$
   update public.push_devices d
      set told = '{}', clears = coalesce(p_clears, false) and d.endpoint !~ '^https://[a-z0-9.-]*apple[.]com/'
    where d.auth_id = public.tfa_uid() and d.session_id = public._jwt_sid()
+     and (d.told <> '{}' or d.clears is distinct from (coalesce(p_clears, false) and d.endpoint !~ '^https://[a-z0-9.-]*apple[.]com/'))
 $function$;
 
 -- The app is open on this device behind something else, and took these alerts down by itself.
@@ -219,7 +221,8 @@ as $function$
    where x.endpoint = any (p_endpoints) and x.clears
 $function$;
 
--- Which alerts have to leave which devices, for the line p_id of push_clear. It answers once.
+-- Which alerts have to leave which devices, for the line p_id of push_clear. It answers once. Of the calls only those that rang before
+-- this one was answered: someone may call again right after that. (Two seconds more, because the note of push_rang may come late.)
 create or replace function public.push_clear_targets(p_id uuid, p_key text)
 returns table (endpoint text, sub jsonb, sender text, tags text[])
 language plpgsql security definer set search_path to 'public'
@@ -237,7 +240,8 @@ begin
         join public.accounts a on a.auth_id = d.auth_id
         cross join lateral jsonb_object_keys(d.told) t
        where d.auth_id = c.auth_id and d.session_id is distinct from c.session_id
-         and (t = any (c.tags) or t like 'chat-%' and not public._chat_waits(a.auth_id, a."user", substring(t from 6)))
+         and (t = any (c.tags) and (d.told ->> t)::numeric < extract(epoch from c.at) * 1000 + 2000
+           or t like 'chat-%' and not public._chat_waits(a.auth_id, a."user", substring(t from 6)))
        group by d.endpoint
     )
     update public.push_devices x set told = x.told - g.tags
