@@ -20,7 +20,8 @@ var E2E=(function(){
   var S=(window.crypto&&window.crypto.subtle)||null;
   var PASS_ITER=600000,LINK_ITER=300000,LINK_MIN=9;
   var acct=null,ring=null,state='off',serverPub=null,initP=null,lastCheck=0,gen=0;
-  var pubs={},seen={},peer={},chatKeys={},plain={},chains={};
+  var ringP=null;                    // this phone's own keys are here: enough to read, whatever the server says
+  var pubs={},seen={},peer={},asks={},chatKeys={},plain={},chains={};
   var backup={known:false,has:false,fp:null},backupP=null;
   var listeners=[];
 
@@ -37,6 +38,13 @@ var E2E=(function(){
   async function idbGet(k){if(memMode())return mem[k]||null;var d=await idb();return new Promise(function(res,rej){var t=d.transaction('ring','readonly').objectStore('ring').get(k);t.onsuccess=function(){res(t.result||null)};t.onerror=function(){rej(t.error)}})}
   async function idbPut(k,v){if(memMode()){mem[k]=v;return}var d=await idb();return new Promise(function(res,rej){var tx=d.transaction('ring','readwrite');tx.objectStore('ring').put(v,k);tx.oncomplete=function(){res()};tx.onerror=function(){rej(tx.error)}})}
   function saveRing(){return idbPut('ring_'+acct,ring).catch(function(){})}
+  // The app opens from this phone, so the keys are asked for as soon as this file is read.
+  var ahead={};
+  (function(){var u=Offline.noted();if(u&&!memMode()&&window.indexedDB){ahead[u]=idbGet('ring_'+u);ahead[u].catch(function(){})}})();
+  function myRing(){
+    var a=ahead[acct],now=function(){return idbGet('ring_'+acct)};delete ahead[acct];if(!a)return now();
+    return Promise.race([a,new Promise(function(ok,no){setTimeout(no,2500)})]).catch(now);
+  }
   // For a recovered key: it must really be kept on this phone before we say it worked.
   async function saveRingStrict(){
     try{await idbPut('ring_'+acct,ring);var back=await idbGet('ring_'+acct);if(!back||!back.keys||Object.keys(ring.keys).some(function(f){return !back.keys[f]}))throw 0}
@@ -79,9 +87,19 @@ var E2E=(function(){
     if(p[1]===me.code&&p[0])return {code:p[0]};
     return null;
   }
-  async function ensurePeer(code,fresh){
+  // Many messages may need the same key at once, so they share one question. «fresh» means not older than five seconds, and nobody waits
+  // longer than that for a question that got no answer: the line may have changed meanwhile.
+  function ensurePeer(code,fresh){
+    var c=peer[code],now=Date.now(),q=asks[code];
+    if(c&&now-c.at<(fresh?5000:120000))return Promise.resolve(c);
+    if(!q||now-q.at>5000){
+      q=asks[code]={at:now,p:askPeer(code)};
+      var fin=function(){if(asks[code]===q)delete asks[code]};q.p.then(fin,fin);
+    }
+    return q.p;
+  }
+  async function askPeer(code){
     var c=peer[code];
-    if(c&&!fresh&&Date.now()-c.at<120000)return c;
     var r;try{r=await db.from('accounts').select('code,e2e_pub').eq('code',code).maybeSingle()}catch(e){r={error:e}}
     if(r.error){
       if(c)return c;
@@ -103,7 +121,7 @@ var E2E=(function(){
     if(state==='unsupported'||state==='off')return 'plain';
     if(!p.self){
       var pe=peer[p.code];
-      if(pe?!pe.pub:!pubs[seen[p.code]])return pe||!isOffline()?'plain':'none';     // not asked yet: the key we saw last time counts
+      if(pe?!pe.pub:!pubs[seen[p.code]])return pe?'plain':'none';     // not asked yet: the key we saw last time counts, and without one nothing is said
     }
     if(state==='ready')return 'e2e';
     if(state==='needs_key')return 'locked';
@@ -145,7 +163,7 @@ var E2E=(function(){
   // Opens one locked string (a message's words or a file's key) for this chat and sender.
   async function openSealed(chatId,from,type,raw){
     var parts=String(raw).split('.');if(parts.length!==4)throw 0;
-    if(initP)await initP.catch(function(){});
+    if(ringP)await ringP;
     if(!ring||!me)throw 0;
     var mine=from===me.user,myFp=mine?parts[1]:parts[2],otherFp=mine?parts[2]:parts[1];
     if(!ring.keys[myFp])throw 0;
@@ -306,7 +324,7 @@ var E2E=(function(){
   function dropMedia(){for(var b in mediaCache){try{URL.revokeObjectURL(mediaCache[b].url)}catch(e){}}mkCache={};mediaCache={};mediaOrder=[];mediaBytes=0;mediaLoads={}}
 
   /* ---- start, per account ---- */
-  function reset(){dropMedia();gen++;acct=null;ring=null;state='off';serverPub=null;initP=null;pubs={};seen={};peer={};chatKeys={};plain={};chains={};backup={known:false,has:false,fp:null};backupP=null;lastCheck=0}
+  function reset(){dropMedia();gen++;acct=null;ring=null;state='off';serverPub=null;initP=ringP=null;pubs={};seen={};peer={};asks={};chatKeys={};plain={};chains={};backup={known:false,has:false,fp:null};backupP=null;lastCheck=0}
   // Each async step checks it still belongs to the same signed-in account.
   function stale(g){return g!==gen}
   // A start that got no answer is tried again by itself: after 15 seconds, then slower and slower, up to 5 minutes.
@@ -323,12 +341,15 @@ var E2E=(function(){
     if(acct===me.user&&initP)return initP;
     var keepRing=(acct===me.user)?ring:null,was=state;if(acct!==me.user)broke=0;
     reset();acct=me.user;ring=keepRing;
-    var g=gen;
+    var g=gen,here;
+    ringP=new Promise(function(ok){here=ok});
     var p=(async function(){
       if(!S||!(window.indexedDB||window.__E2E_MEM)||!window.TextEncoder){state='unsupported';return}
       pubs=lsObj('ourchat_e2e_pubs_'+acct);seen=lsObj('ourchat_e2e_seen_'+acct);
-      if(!ring){var got=null;try{got=await idbGet('ring_'+acct)}catch(e){got=null}if(stale(g))return;ring=got}
+      if(!ring){var got=null;try{got=await myRing()}catch(e){got=null}if(stale(g))return;ring=got}
       if(!ring)ring={cur:null,keys:{},bk:null};
+      if(ring.cur&&ring.keys[ring.cur])state='ready';     // as far as this phone knows. Nothing is locked before the server says so too (started)
+      here();
       var r;try{r=await db.from('accounts').select('e2e_pub').eq('code',me.code).maybeSingle()}catch(e){r={error:e}}
       if(stale(g))return;
       if(r.error){
@@ -363,7 +384,7 @@ var E2E=(function(){
       // enough; its messages go as they always did there, instead of waiting for a key that will never come.
       if(++broke>2)state='unsupported';else{state='off';initP=null}
     });
-    initP=p;
+    initP=p;p.then(here);
     p.then(function(){
       if(stale(g))return;
       if(initP){clearTimeout(againT);againT=null;againN=0;if(state!=='unsupported')broke=0;changed();return}
@@ -558,7 +579,7 @@ function e2eLockedToast(){toast('رسائلك المشفرة مقفلة على �
 async function renderE2EChatUi(){
   var chatId=activeChat,lock=$('e2eLock'),bar=$('e2eBannerBar'),kb=$('e2eKeyBar');
   var p=E2E.peerOf(chatId);
-  if(!p){if(lock)lock.classList.add('hidden');if(bar)bar.classList.add('hidden');if(kb)kb.classList.add('hidden');var n0=$('e2eNote');if(n0)n0.remove();return}
+  if(!p){if(lock)lock.classList.add('hidden');if(bar)bar.classList.add('hidden');if(kb)kb.classList.add('hidden');drawTop();return}
   paint();
   await E2E.init();
   if(p.code)await E2E.ensurePeer(p.code,true);
@@ -570,10 +591,7 @@ async function renderE2EChatUi(){
     if(lock)lock.classList.toggle('hidden',md!=='e2e');
     if(bar)bar.classList.toggle('hidden',md!=='locked');
     if(kb){var ch=p.code&&md==='e2e'&&E2E.peerChanged(p.code);kb.classList.toggle('hidden',!ch)}
-    var el=$('msgs');if(!el)return;
-    var old=$('e2eNote'),html=e2eNoteHTML(chatId);
-    if(old){if(html)old.outerHTML=html;else old.remove()}
-    else if(html&&!el.querySelector('.older-wrap')&&!el.querySelector('.msgs-loading'))el.insertAdjacentHTML('afterbegin',html);
+    drawTop();
   }
 }
 function e2eNoteHTML(chatId){

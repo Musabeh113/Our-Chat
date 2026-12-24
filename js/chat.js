@@ -39,9 +39,12 @@ function setupComposer(){
     if(imgs.length){e.preventDefault();imgs.slice(0,6).forEach(function(f){sendOneFile(f)})}
   });
   var sc=$('msgsScroll'),raf=0;
+  [['touchstart',true],['touchend',false],['touchcancel',false]].forEach(function(e){sc.addEventListener(e[0],function(){readerHolds=e[1]},{passive:true})});
   sc.addEventListener('scroll',function(){
+    var own=Math.abs(sc.scrollTop-ownTop)<=1;     // we moved it (drawMsgs), not the reader
+    if(!own){movedAt=Date.now();didMove()}
     if(raf)return;
-    raf=requestAnimationFrame(function(){raf=0;updateJumpBtn();var cm=$('ctxMenu');if(!cm.classList.contains('hidden'))cm.classList.add('hidden')});
+    raf=requestAnimationFrame(function(){raf=0;updateJumpBtn();var cm=$('ctxMenu');if(!own&&!cm.classList.contains('hidden'))cm.classList.add('hidden')});
   },{passive:true});
   setupLongPress();setupDoubleTapReact();
   updateMainAct();
@@ -75,7 +78,7 @@ function leaveCurrentChatState(){
   if(typeof voClearArmed==='function')voClearArmed();
   if(typeof voClose==='function')voClose();
   typingUsers={};clearTimeout(typingTimer);
-  newBelowCount=0;$('jumpBtn').classList.add('hidden');
+  newBelowCount=0;$('jumpBtn').classList.add('hidden');above=[];shownChat=null;
   if(msgSub){db.removeChannel(msgSub);msgSub=null}
   clearStoryReply();
   if(typeof clearReply==='function')clearReply();
@@ -307,10 +310,22 @@ function renderTypingStatus(){
 }
 
 /* ---------- Loading & rendering messages ---------- */
-function isNearBottom(){var sc=$('msgsScroll');return sc.scrollHeight-sc.scrollTop-sc.clientHeight<160}
+/* What this phone keeps of a chat (kept.js) is on the screen at once, and what the server says is then laid over it: only what is
+   different changes, so nothing moves under the reader's eyes and what plays goes on. The newest messages are drawn first, and those
+   before them a few at a time, so a long chat opens as quickly as a short one. */
+var FIRST=40;               // how many are drawn at a time
+var above=[];               // the ids of those that still wait to be drawn above the others, oldest first
+var shownChat=null;         // the chat whose messages are on the screen: not the open one while they are on their way
+var cameAt={},goneAt={};    // when a message came, changed or left here: what the server was asked before that does not know it
+var readerMoved=false,readerHolds=false,movedAt=0,ownTop=-1;     // did the reader move since the chat was opened, is a finger on it, when it moved last, where we put it
+function fromEnd(){var sc=$('msgsScroll');return sc.scrollHeight-sc.scrollTop-sc.clientHeight}
+function isNearBottom(){return fromEnd()<160}
+function didMove(){if(readerHolds||Math.abs($('msgsScroll').scrollTop-ownTop)>4)readerMoved=true;return readerMoved}
+function scrollSelf(top){var sc=$('msgsScroll');sc.scrollTop=top;ownTop=sc.scrollTop}
 function scrollToBottom(smooth){
   var sc=$('msgsScroll');
-  try{sc.scrollTo({top:sc.scrollHeight,behavior:smooth?'smooth':'auto'})}catch(e){sc.scrollTop=sc.scrollHeight}
+  if(!smooth)scrollSelf(sc.scrollHeight);
+  else try{sc.scrollTo({top:sc.scrollHeight,behavior:'smooth'})}catch(e){scrollSelf(sc.scrollHeight)}
   newBelowCount=0;updateJumpBtn(true);
 }
 function updateJumpBtn(forceHide){
@@ -324,37 +339,37 @@ function updateJumpBtn(forceHide){
 async function loadMsgs(opts){
   opts=opts||{};
   var curChat=activeChat;if(!curChat)return;
-  var seq=++loadSeq,soft=!!opts.soft,shown=false,came=false;
+  var seq=++loadSeq,soft=!!opts.soft,came=false,here=null;
   var still=function(){return !came&&curChat===activeChat&&seq===loadSeq};
-  var unreadBefore=soft?0:(unreadByChat[curChat]||0);
-  if(!soft){$('msgs').innerHTML='<div class="msgs-loading"><i></i><i></i><i></i><i></i></div>';msgRows={};lastRow=null}
-  markChatAsRead(curChat);
+  var unread=soft?0:(unreadByChat[curChat]||0);
+  if(!soft)clearMsgs(still);
+  markChatAsRead(curChat,true);
+  if(!soft||Offline.on())here=showKept(curChat,still,unread,soft);
   if(Offline.on()){
-    if(!await showKept(curChat,still,unreadBefore,soft)&&!soft&&still()){$('msgs').innerHTML=noNetHTML();showUnsent()}
+    if(!await here&&!soft&&still())sayInstead(noNetHTML());
     return;
   }
-  // While the server is slow, what this phone keeps is there to read.
-  var late=soft?0:setTimeout(function(){showKept(curChat,still,unreadBefore).then(function(ok){shown=ok})},3000);
+  // As many as are on the screen, so what was deleted among the older ones leaves too.
+  var want=soft?Math.min(1000,Math.max(PAGE,Object.keys(msgRows).length+20)):PAGE;
   var r,asked=Kept.asking();
   var ca=typeof chatClearedAt==='function'?chatClearedAt(curChat):null;
-  try{var q=db.from('messages').select('*').eq('chat_id',curChat);if(ca)q=q.gt('created_at',ca);r=await q.order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
-  clearTimeout(late);
-  if(r.data){Kept.page(curChat,r.data,r.data.length<PAGE,asked);await E2E.openRows(r.data)}
+  try{var q=db.from('messages').select('*').eq('chat_id',curChat);if(ca)q=q.gt('created_at',ca);r=await q.order('created_at',{ascending:false}).limit(want)}catch(e){r={error:e}}
+  if(r.data){Kept.page(curChat,r.data,r.data.length<want,asked);await E2E.openRows(r.data)}
   if(!still())return;
   if(r.error){
     if(soft)return;
-    if(!shown)shown=await showKept(curChat,still,unreadBefore);
-    if(!still())return;
-    if(isOffline()){if(!shown){$('msgs').innerHTML=noNetHTML();showUnsent()}}
+    var shown=await here;if(!still())return;
+    if(isOffline()){if(!shown)sayInstead(noNetHTML())}
     else if(shown)toast('تعذر جلب الرسائل.','err',{action:'إعادة المحاولة',onAction:function(){if(curChat===activeChat)loadMsgs({soft:true})}});
-    else{$('msgs').innerHTML='<div class="msgs-err">تعذر جلب الرسائل.<br><button type="button" class="m-btn tonal sm" style="margin-top:10px" onclick="loadMsgs()">إعادة المحاولة</button></div>';showUnsent()}
+    else sayInstead('<div class="msgs-err">تعذر جلب الرسائل.<br><button type="button" class="m-btn tonal sm" style="margin-top:10px" onclick="loadMsgs()">إعادة المحاولة</button></div>');
     return;
   }
   came=true;
-  var data=r.data||[],rows=data.slice().reverse();
-  hasOlderMsgs=data.length>=PAGE;
-  oldestLoadedTs=rows.length?rows[0].created_at:null;
-  renderMsgs(rows,unreadBefore,soft||shown);
+  // The answer was here before what this phone keeps, so nobody counted yet what is new.
+  if(!soft&&shownChat!==curChat&&me&&!isGuestMode)unread=Math.max(unread,r.data.filter(function(m){return m.from_user!==me.user&&isUnreadMsg(m)}).length);
+  var rows=drawMsgs(r.data.slice().reverse(),{all:r.data.length<want,asked:asked.at,unread:unread,soft:soft});
+  if(soft)e2mAgain();
+  askedAt=asked.at;missedHere();
   markChatAsRead(curChat);
   if(rows.length)setChatMeta(curChat,rows[rows.length-1]);
   if(!activeIsGroup&&me&&!isGuestMode&&document.visibilityState==='visible'){
@@ -362,13 +377,21 @@ async function loadMsgs(opts){
     if(undel.length){try{await db.from('messages').update({delivered:true}).in('id',undel)}catch(e){}}
   }
 }
-// What this phone keeps of the chat (kept.js), when the server does not answer. false: nothing, or it is not needed any more.
+// Another chat opens: nothing of the one before stays. If it takes a moment, grey bubbles say that something is coming.
+function clearMsgs(still){
+  above=[];shownChat=null;msgRows={};lastRow=null;cameAt={};goneAt={};readerHolds=false;askedAt=0;
+  $('msgs').innerHTML='';
+  setTimeout(function(){if(still()&&shownChat!==activeChat&&!$('msgs').firstChild)$('msgs').innerHTML='<div class="msgs-loading"><i></i><i></i><i></i><i></i></div>'},150);
+}
+function sayInstead(html){$('msgs').innerHTML=html;showUnsent()}
+// What this phone keeps of the chat. false: nothing, or it is not needed any more.
 async function showKept(chat,still,unread,soft){
-  var k=await Kept.read(chat);
+  var now=Date.now(),k=await Kept.read(chat);
   await E2E.openRows(k.rows);
   if(!still()||!k.rows.length&&!k.whole)return false;
-  hasOlderMsgs=!k.whole;oldestLoadedTs=k.rows.length?k.rows[0].created_at:null;
-  renderMsgs(k.rows,unread,soft,true);
+  var pin=k.rows.filter(function(r){return r.pinned})[0];
+  if(pin&&$('pinnedBar').classList.contains('hidden'))showPinned(Object.assign({},pin));     // its bar takes room from the messages, so it comes first
+  drawMsgs(k.rows,{all:k.whole,asked:now,unread:unread,soft:soft});
   if(isOffline())refreshPinnedBar(chat);
   startLiveSweep();     // a live location that nobody updates ends
   return true;
@@ -385,26 +408,11 @@ async function loadOlderMsgs(btn){
   setBusy(btn,false);
   if(curChat!==activeChat||seq!==loadSeq)return;
   if(r.error){toast('تعذر جلب الرسائل الأقدم.','err');return}
-  var older=(r.data||[]).slice().reverse();
-  if(!older.length){hasOlderMsgs=false;var w=btn.closest('.older-wrap');if(w)w.remove();return}
-  var sc=$('msgsScroll'),prevH=sc.scrollHeight,prevTop=sc.scrollTop;
-  var html='',prev=null;
-  older.forEach(function(x){
-    msgRows[x.id]=x;
-    if(!prev||dayKeyOf(prev)!==dayKeyOf(x))html+=daySepHTML(x.created_at);
-    html+=msgHTML(x,isCont(prev,x));prev=x;
-  });
-  hasOlderMsgs=(r.data||[]).length>=PAGE;
-  oldestLoadedTs=older[0].created_at;
-  var wrap=btn.closest('.older-wrap');
-  var firstSep=$('msgs').querySelector('.day-sep');
-  if(firstSep&&prev&&dayKeyOf(prev)===dayKeyOf({created_at:firstSepIso(firstSep)}))firstSep.remove();
-  var tmp=document.createElement('div');tmp.innerHTML=(hasOlderMsgs?'<div class="older-wrap"><button type="button" class="m-btn tonal sm" onclick="loadOlderMsgs(this)">عرض الرسائل الأقدم</button></div>':'')+html;
-  var frag=document.createDocumentFragment();while(tmp.firstChild)frag.appendChild(tmp.firstChild);
-  wrap.parentNode.replaceChild(frag,wrap);
-  sc.scrollTop=prevTop+(sc.scrollHeight-prevH);
+  hasOlderMsgs=r.data.length>=PAGE;
+  if(r.data.length)oldestLoadedTs=r.data[r.data.length-1].created_at;
+  above=r.data.filter(function(x){return !msgRows[x.id]}).sort(inTurn).map(function(x){msgRows[x.id]=x;return String(x.id)});
+  drawAbove(FIRST);
 }
-function firstSepIso(el){return el.getAttribute('data-day')||''}
 function daySepHTML(iso){return '<div class="day-sep" data-day="'+esc(iso)+'">'+esc(dayLabel(iso))+'</div>'}
 function isCont(prev,x){
   if(!prev||!x)return false;
@@ -426,49 +434,162 @@ function sendQuick(t){dismissChatFirstHint();sendTextMessage(t)}
 function showUnsent(){
   Object.keys(pendingPayloads).forEach(function(k){var p=pendingPayloads[k];if(p.chat===activeChat&&p.row&&!p.adopted&&!msgEl(k))appendMsg(p.row)});
 }
-// The first message in view and its distance from the top, so the messages can be drawn again without moving under the reader's eyes.
+// The first message in view and its distance from the top, so the messages can change without moving under the reader's eyes.
 function inView(sc){
   var top=sc.getBoundingClientRect().top,l=$('msgs').querySelectorAll('[data-id]'),b;
   for(var i=0;i<l.length;i++){b=l[i].getBoundingClientRect();if(b.bottom>top)return {id:l[i].dataset.id,y:b.top-top}}
   return null;
 }
-function renderMsgs(rows,unreadCount,soft,kept){     // kept: they are from this phone, and the older ones cannot be asked for now
-  var el=$('msgs'),sc=$('msgsScroll');
-  var near=isNearBottom(),prevTop=sc.scrollTop,seen=soft&&!near?inView(sc):null;
-  var keep=soft?Array.prototype.slice.call(el.querySelectorAll('.mwrap[data-pending],.mwrap[data-failed]')):[];
-  var keepRows={};keep.forEach(function(k){if(msgRows[k.dataset.id])keepRows[k.dataset.id]=msgRows[k.dataset.id]});
-  msgRows=keepRows;
-  var html='';
-  if(!hasOlderMsgs&&typeof e2eNoteHTML==='function')html+=e2eNoteHTML(activeChat);
-  if(hasOlderMsgs&&kept)html+='<div class="older-wrap older-net">'+ic('cloudOff','svg-ic-sm')+'<span>الرسائل الأقدم تظهر عندما يعود الإنترنت.</span></div>';
-  else if(hasOlderMsgs)html+='<div class="older-wrap"><button type="button" class="m-btn tonal sm" onclick="loadOlderMsgs(this)">عرض الرسائل الأقدم</button></div>';
-  var unreadIdx=-1;
-  if(unreadCount>0){
-    var cnt=0;
-    for(var i=rows.length-1;i>=0;i--){if(rows[i].from_user!==me.user){cnt++;if(cnt===unreadCount){unreadIdx=i;break}}}
+function isReal(id){return /^\d+$/.test(id)}      // the server knows it: not one that is still on its way
+function inTurn(a,b){return Date.parse(a.created_at)-Date.parse(b.created_at)||a.id-b.id}
+/* Makes the open chat show these messages, oldest first, and touches only what is different. Gives what is shown then.
+   o.all: there are none before them. o.asked: when they were asked for; what came, changed or left here since then stays as it is here.
+   o.unread: how many of them were not read when the chat was opened. o.soft: it was open already, so there is no such line. */
+function drawMsgs(rows,o){
+  var box=$('msgs'),sc=$('msgsScroll'),had=msgRows,first=shownChat!==activeChat,moved=didMove(),end=fromEnd()<4,near=isNearBottom(),seen=first||end?null:inView(sc);
+  var from=rows.length&&!o.all?Date.parse(rows[0].created_at):-Infinity,by={},joins=false,older=false,newest=null,changed=false,more=0;
+  rows=rows.filter(function(r){by[r.id]=1;joins=joins||!!had[r.id];return !(goneAt[r.id]>=o.asked)}).map(function(r){return had[r.id]&&cameAt[r.id]>=o.asked?had[r.id]:r});
+  Object.keys(had).forEach(function(id){
+    var r=had[id];if(!isReal(id))return;
+    if(!newest||inTurn(r,newest)>0)newest=r;
+    if(by[id])return;
+    if(cameAt[id]>=o.asked)rows.push(r);
+    else if(joins&&Date.parse(r.created_at)<from){rows.push(r);older=true}     // the reader brought it before, and the answer does not go back that far
+  });
+  rows.sort(inTurn);
+  if(!older)hasOlderMsgs=!o.all;
+  oldestLoadedTs=rows.length?rows[0].created_at:null;
+  var at={};rows.forEach(function(r,i){at[r.id]=i;if(!had[r.id]&&r.from_user!==me.user&&(newest?inTurn(r,newest)>0:!first))more++});
+  // The line above what is new: where it stands, or before the first of those that were not read or that this phone did not know.
+  var line=$('unreadSep'),mark=null,n=line,i;
+  if(line){while(n&&!(n.dataset.id in at))n=n.nextElementSibling;if(n)mark=n.dataset.id}
+  else if(!o.soft)for(n=(o.unread||0)+more,i=rows.length;n>0&&i--;)if(rows[i].from_user!==me.user&&!--n)mark=String(rows[i].id);
+  // From which one on they are drawn now. What is drawn already stays, and those before it wait above.
+  var kids=Array.prototype.slice.call(box.children),top=kids.filter(function(el){return el.classList.contains('older-wrap')||el.id==='e2eNote'})[0];
+  var wait=kids.filter(function(el){return el.dataset.pending||el.dataset.failed}),els={},seps={},start=-1;
+  kids.forEach(function(el){
+    var id=el.dataset.id,d=el.dataset.day;
+    if(id in at){els[id]=el;if(start<0)start=at[id]}
+    else if(d){d=dayKeyOf({created_at:d});if(!seps[d])seps[d]=el}
+  });
+  start=Math.min(start<0?rows.length:start,Math.max(0,rows.length-FIRST),mark===null?rows.length:Math.max(0,at[mark]-10));
+  above=rows.slice(0,start).map(function(r){return String(r.id)});
+  msgRows={};wait.forEach(function(el){if(had[el.dataset.id])msgRows[el.dataset.id]=had[el.dataset.id]});
+  rows.forEach(function(r){msgRows[r.id]=r});
+  // One after the other: what is there already and right is passed by, what is new is put in, and what should not be there is taken away.
+  var stop=wait[0]||null,blank=box.querySelector(':scope>.chat-empty'),html='',prev=null;
+  if(stop&&kids.indexOf(stop)+wait.length!==kids.length)wait.forEach(function(el){box.appendChild(el)});     // those on their way stand at the end
+  var cur=top?top.nextElementSibling:box.firstElementChild;if(cur===stop)cur=null;
+  function put(before){if(!html)return;if(before)before.insertAdjacentHTML('beforebegin',html);else box.insertAdjacentHTML('beforeend',html);html='';changed=true}
+  function upTo(el){while(cur&&cur!==el){var x=cur.nextElementSibling;cur.remove();changed=true;cur=x===stop?null:x}}
+  function pass(el){     // true: it stands where it should
+    if(!el||!cur||cur!==el&&(cur.compareDocumentPosition(el)&5)!==4)return false;     // not there, or not further on
+    upTo(el);put(el);cur=el.nextElementSibling;if(cur===stop)cur=null;return true;
   }
-  var prev=null;
-  rows.forEach(function(x,i){
-    msgRows[x.id]=x;
-    if(!prev||dayKeyOf(prev)!==dayKeyOf(x))html+=daySepHTML(x.created_at);
-    if(i===unreadIdx)html+='<div class="unread-sep" id="unreadSep"><span>رسائل جديدة</span></div>';
-    html+=msgHTML(x,isCont(prev,x));
+  function day(x){if(!pass(seps[dayKeyOf(x)]))html+=daySepHTML(x.created_at)}
+  rows.slice(start).forEach(function(x){
+    var cont=isCont(prev,x),id=String(x.id);
+    if(!prev||dayKeyOf(prev)!==dayKeyOf(x))day(x);
+    if(id===mark&&!pass(line))html+='<div class="unread-sep" id="unreadSep"><span>رسائل جديدة</span></div>';
+    if(!pass(els[id]))html+=msgHTML(x,cont);else if(freshen(els[id],had[id],x,cont))changed=true;
     prev=x;
   });
-  if(!rows.length&&!keep.length)html+=emptyChatHTML();
-  el.innerHTML=html;
-  lastRow=prev;
-  keep.forEach(function(k){if(!msgEl(k.dataset.id))el.appendChild(k)});
-  if(!soft)showUnsent();
-  newBelowCount=0;
-  if(soft&&!near){
-    var at=seen&&msgEl(seen.id);
-    sc.scrollTop=prevTop;if(at)sc.scrollTop+=at.getBoundingClientRect().top-sc.getBoundingClientRect().top-seen.y;
-    updateJumpBtn();return;
+  var w=wait[0]&&msgRows[wait[0].dataset.id];
+  if(w&&(!prev||dayKeyOf(prev)!==dayKeyOf(w)))day(w);
+  if(!rows.length&&!wait.length&&!pass(blank))html+=emptyChatHTML();
+  upTo(null);put(stop);
+  shownChat=activeChat;sayDays();if(drawTop(true))changed=true;recomputeLastRow();
+  if(!o.soft)showUnsent();
+  // Where the reader is now
+  if(!o.soft&&(first||!moved||more&&(end||near))){readerMoved=false;movedAt=0;goToNew()}
+  else if(!changed){}
+  else if(end||near&&(more||first))scrollToBottom(false);
+  else{
+    var a=seen&&msgEl(seen.id);if(a)scrollSelf(sc.scrollTop+a.getBoundingClientRect().top-sc.getBoundingClientRect().top-seen.y);
+    newBelowCount+=more;updateJumpBtn();
   }
-  var sep=$('unreadSep');
-  if(sep&&!soft)requestAnimationFrame(function(){try{sep.scrollIntoView({block:'center'})}catch(e){}updateJumpBtn()});
-  else scrollToBottom(false);
+  if(above.length)aboveSoon();
+  return rows;
+}
+// A chat opens at the line above what is new, otherwise at its end.
+function goToNew(){
+  var l=$('unreadSep'),sc=$('msgsScroll');if(!l){scrollToBottom(false);return}
+  var a=l.getBoundingClientRect(),b=sc.getBoundingClientRect();
+  scrollSelf(sc.scrollTop+a.top-b.top-(b.height-a.height)/2);newBelowCount=0;updateJumpBtn();
+}
+// The same message as the server has it now. true: it looks different.
+function freshen(el,old,row,cont){
+  var was=el.classList.contains('cont'),h;
+  if(was===cont&&(old===row||JSON.stringify(old)===JSON.stringify(row)))return false;
+  h=old?msgHTML(old,was):'';
+  if(msgHTML(row,cont)===h||typeof pollBusy==='object'&&pollBusy[row.id])return false;
+  var t=el.querySelector('.meta .tick');
+  if(t&&h&&was===cont&&msgHTML(Object.assign({},row,{delivered:old.delivered,reactions:old.reactions}),cont)===h){     // seen, or a reaction: the rest stays, it may be playing
+    t.outerHTML=tickHTML(row);refreshReacts(row.id);
+  }else el.outerHTML=msgHTML(row,cont,false);
+  return true;
+}
+// The next ones above, and what is being read stays where it is.
+function drawAbove(n){
+  var box=$('msgs'),sc=$('msgsScroll'),rows=above.splice(-n).map(function(id){return msgRows[id]}).filter(Boolean),h=sc.scrollHeight,t=sc.scrollTop,end=fromEnd()<4;
+  var top=box.querySelector(':scope>.older-wrap,:scope>#e2eNote'),html='',prev=null;didMove();
+  if(rows.length){
+    if(top)top.remove();
+    rows.forEach(function(x){
+      if(!prev||dayKeyOf(prev)!==dayKeyOf(x))html+=daySepHTML(x.created_at);
+      html+=msgHTML(x,isCont(prev,x));prev=x;
+    });
+    // the first one that stood there may go on from the last of these
+    var sep=box.querySelector(':scope>.day-sep'),el=box.querySelector(':scope>[data-id]'),x=el&&msgRows[el.dataset.id];
+    if(x&&dayKeyOf(prev)===dayKeyOf(x)){
+      if(sep)sep.remove();
+      if(isCont(prev,x)!==el.classList.contains('cont'))el.outerHTML=msgHTML(x,isCont(prev,x),false);
+    }
+    box.insertAdjacentHTML('afterbegin',html);
+  }
+  if(!above.length)drawTop(true);
+  scrollSelf(end?sc.scrollHeight:t+sc.scrollHeight-h);
+  if(above.length)aboveSoon();
+}
+// First the screen is painted, then the next ones come; not while it is being moved, unless their place is nearly reached.
+var aboveN=0;
+function aboveSoon(){
+  var n=++aboveN;
+  requestAnimationFrame(function(){setTimeout(function go(){
+    if(n!==aboveN||!above.length)return;
+    if((readerHolds||Date.now()-movedAt<150)&&$('msgsScroll').scrollTop>800)setTimeout(go,100);else drawAbove(FIRST);
+  },0)});
+}
+// What stands above the oldest message: a button for those before it, or a line about the encryption. Not while some still wait to be drawn.
+function drawTop(quiet){
+  if(shownChat!==activeChat)return false;
+  var box=$('msgs'),sc=$('msgsScroll'),old=box.querySelector(':scope>.older-wrap,:scope>#e2eNote'),html='';
+  if(above.length){}
+  else if(!hasOlderMsgs)html=e2eNoteHTML(activeChat);
+  else if(isOffline())html='<div class="older-wrap older-net">'+ic('cloudOff','svg-ic-sm')+'<span>الرسائل الأقدم تظهر عندما يعود الإنترنت.</span></div>';
+  else html='<div class="older-wrap"><button type="button" class="m-btn tonal sm" onclick="loadOlderMsgs(this)">عرض الرسائل الأقدم</button></div>';
+  if(old?old._is===html:!html)return false;
+  var h=quiet?0:sc.scrollHeight,t=quiet?0:sc.scrollTop,end=!quiet&&fromEnd()<4;
+  if(old)old.remove();
+  if(html){box.insertAdjacentHTML('afterbegin',html);box.firstElementChild._is=html}
+  if(!quiet)scrollSelf(end?sc.scrollHeight:t+sc.scrollHeight-h);
+  return true;
+}
+// «today» is «yesterday» once midnight has passed
+var daysSaid='';
+function sayDays(){
+  var d=dayKeyOf({created_at:new Date()}),was=daysSaid;daysSaid=d;
+  if(was&&was!==d)Array.prototype.forEach.call($('msgs').querySelectorAll('.day-sep'),function(el){el.textContent=dayLabel(el.dataset.day)});
+}
+// The names may have come after the messages: in a group it says who wrote them.
+function sayNames(){
+  if(!activeIsGroup)return;
+  var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
+  if(g&&!isCallCode(g.code)){$('chat-title').textContent=g.name;$('chat-av').src=groupAvatar(g)}
+  Array.prototype.forEach.call($('msgs').querySelectorAll('[data-id] .sender'),function(el){
+    var r=msgRows[el.closest('[data-id]').dataset.id],n=r&&(namesByUser[r.from_user]||r.from_user);
+    if(n&&el.textContent!==n)el.textContent=n;
+  });
 }
 function recomputeLastRow(){
   var els=$('msgs').querySelectorAll('[data-id]');
@@ -478,14 +599,15 @@ function recomputeLastRow(){
 function appendMsg(x,isNew){
   var el=$('msgs');if(!el)return;
   var emp=el.querySelector('.chat-empty');if(emp)emp.remove();
-  var near=isNearBottom();
+  var near=isNearBottom(),mine=x.from_user===(me&&me.user);
+  if(mine)readerMoved=true;
   msgRows[x.id]=x;
   var html='';
   if(!lastRow||dayKeyOf(lastRow)!==dayKeyOf(x))html+=daySepHTML(x.created_at);
   html+=msgHTML(x,isCont(lastRow,x),isNew);
   el.insertAdjacentHTML('beforeend',html);
   lastRow=x;
-  if(near||x.from_user===(me&&me.user))scrollToBottom(true);
+  if(near||mine)scrollToBottom(true);
   else{newBelowCount++;updateJumpBtn()}
 }
 // Beside a message that has not gone: what it is waiting for, or a button to send it again.
@@ -798,14 +920,23 @@ function vpSeek(e,wave){
 /* ---------- Realtime for the open chat ---------- */
 function listenMsgs(){
   if(msgSub){db.removeChannel(msgSub);msgSub=null}
+  newsAt=0;
   var chatId=activeChat;if(!chatId||Offline.on())return;
   msgSub=db.channel('msgs_'+chatId,{config:{broadcast:{self:false}}})
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){Kept.put(p.new,true);E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgInsert(row)})})
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){Kept.put(p.new);if(p.new&&p.new.view_once&&p.new.vo_seen){if(activeChat===chatId)onMsgUpdate(p.new);return}E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgUpdate(row)})})
-    .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){E2E.queue('c'+chatId,function(){if(activeChat===chatId&&p.old&&p.old.id!=null&&msgRows[p.old.id])removeMsgEl(p.old.id)})})
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){E2E.queue('c'+chatId,function(){if(activeChat!==chatId||!p.old||p.old.id==null)return;goneAt[p.old.id]=Date.now();if(msgRows[p.old.id])removeMsgEl(p.old.id)})})
     .on('broadcast',{event:'typing'},function(p){if(activeChat===chatId)onTypingSignal(p.payload)})
+    .on('system',{},function(s){if(activeChat===chatId&&newsBegan(s)){newsAt=Date.now();missedHere()}})
     .subscribe();
   startLiveViewer(chatId);
+}
+// The open chat: its messages were asked for before its live news began. Is there one that nobody told us about? (app.js: lookForMissed)
+var newsAt=0,askedAt=0;
+async function missedHere(){
+  var chat=activeChat;if(!askedAt||askedAt>newsAt||shownChat!==chat||Offline.on())return;
+  askedAt=Date.now();
+  if(await anyNewer([chat],newestOf(Object.keys(msgRows).map(function(id){return msgRows[id]})))&&chat===activeChat)loadMsgs({soft:true});
 }
 function findPendingMatch(row){
   var keys=Object.keys(pendingPayloads);
@@ -819,6 +950,7 @@ function findPendingMatch(row){
 }
 function onMsgInsert(row){
   if(!row||!row.id)return;
+  cameAt[row.id]=Date.now();
   if(row.msg_type==='timer')onTimerMsg(row);
   if(row.msg_type==='clear')onClearMsg(row);
   if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id||activeChat,row))return;
@@ -855,6 +987,7 @@ function stayedSame(row,old){
 }
 function onMsgUpdate(row){
   if(!row||!row.id)return;
+  cameAt[row.id]=Date.now();
   if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id||activeChat,row))return;
   var old=msgRows[row.id];
   if(old)stayedSame(row,old);
@@ -878,7 +1011,7 @@ function onMsgUpdate(row){
   el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);
 }
 function takeMsgEl(id){
-  Kept.gone(id);
+  Kept.gone(id);goneAt[id]=Date.now();
   var el=msgEl(id);
   if(el){
     var prevEl=el.previousElementSibling,nextEl=el.nextElementSibling;
@@ -905,6 +1038,7 @@ function resolvePending(tmpId,row){
   if(row.chat_id!==activeChat)return;
   if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id,row)){var te=msgEl(tmpId);if(te)te.remove();delete msgRows[tmpId];if(lastRow&&lastRow.id===tmpId)recomputeLastRow();return}
   var tmpEl=msgEl(tmpId),realEl=msgEl(row.id);
+  cameAt[row.id]=Date.now();
   msgRows[row.id]=row;delete msgRows[tmpId];
   if(window.Shapes)Shapes.onSent(row);
   if(realEl){if(tmpEl&&tmpEl!==realEl)tmpEl.remove();if(lastRow&&lastRow.id===tmpId)recomputeLastRow();return}
@@ -1060,12 +1194,14 @@ async function refreshPinnedBar(chatId){
   var row=(r&&!r.error&&r.data&&r.data[0])||null;
   if(!row){bar.classList.add('hidden');pinnedMsgId=null;return}
   if(typeof E2E!=='undefined'){try{await E2E.openRows([row])}catch(e){}}
-  if(chatId!==activeChat)return;
+  if(chatId===activeChat)showPinned(row);
+}
+function showPinned(row){
+  var bar=$('pinnedBar'),tx=$('pinnedBarTxt'),sn=replySnipOf(row),stay=bar.classList.contains('hidden')&&isNearBottom();
   pinnedMsgId=row.id;
-  var tx=$('pinnedBarTxt'),near=isNearBottom();
-  if(tx){var sn=replySnipOf(row);tx.classList.toggle('noi18n',!!sn);setWords(tx,sn||'رسالة مثبّتة')}
+  tx.classList.toggle('noi18n',!!sn);setWords(tx,sn||'رسالة مثبّتة');
   bar.classList.remove('hidden');
-  if(near)scrollToBottom(false); /* the bar takes room from the messages: keep the last one in view */
+  if(stay)scrollToBottom(false); /* the bar takes room from the messages: keep the last one in view */
 }
 function jumpToPinned(){if(pinnedMsgId)jumpToMsg(pinnedMsgId)}
 async function unpinCurrent(){
@@ -1114,6 +1250,8 @@ async function doEditSend(em,v){
   toast('عُدّلت الرسالة ✓','ok');
 }
 function jumpToMsg(id){
+  if(above.indexOf(String(id))>=0)drawAbove(above.length);
+  readerMoved=true;
   var el=msgEl(id);
   if(!el){toast('الرسالة الأصلية غير ظاهرة الآن','');return}
   if(window.Shapes)Shapes.wake();
@@ -1833,11 +1971,20 @@ function e2mHydrate(){
       });
     },function(){
       document.querySelectorAll('.img-open'+e2mSel(id)).forEach(function(el){
-        el.setAttribute('data-e2m-st','x');var bub=el.closest('.bub'),net=isOffline();if(bub)bub.classList.add(net?'e2m-net':'e2m-bad');
-        if(net&&!el.querySelector('.e2m-note'))el.insertAdjacentHTML('beforeend','<span class="e2m-note">'+ic('cloudOff')+'<span>تظهر الصورة عندما يعود الإنترنت</span></span>');
+        el.setAttribute('data-e2m-st','x');var bub=el.closest('.bub'),net=isOffline(),n=el.querySelector('.e2m-note');
+        if(bub){bub.classList.toggle('e2m-net',net);bub.classList.toggle('e2m-bad',!net)}
+        if(n&&!net)n.remove();
+        if(net&&!n)el.insertAdjacentHTML('beforeend','<span class="e2m-note">'+ic('cloudOff')+'<span>تظهر الصورة عندما يعود الإنترنت</span></span>');
       });
     });
   });
+}
+// What could not come while there was no internet is asked for once more.
+function e2mAgain(){
+  var all=function(q,fn){Array.prototype.forEach.call($('msgs').querySelectorAll(q),fn)};
+  all('.img-open[data-e2m-st="x"]',function(b){b.removeAttribute('data-e2m-st')});e2mHydrateSoon();
+  all('img[src]',function(im){if(im.complete&&!im.naturalWidth)im.src=im.getAttribute('src')});
+  all('video',function(v){if(v.error)v.load()});
 }
 function e2mRerender(id){
   var el=msgEl(id),row=msgRows[id];if(!el||!row)return;

@@ -47,7 +47,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" id="fontMain" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" media="print" onload="if(!document.documentElement.classList.contains('rocket'))this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=6bdcca95de64">
+<link rel="stylesheet" href="./css/app.css?v=f9981977e7ae">
 </head>
 <body>
 <script>
@@ -983,12 +983,12 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=1084db418b32"></script>
-<script src="./js/app.js?v=cf3753bf5cd5"></script>
-<script src="./js/chat.js?v=79684c386ff2"></script>
+<script src="./js/core.js?v=3444b456f6ce"></script>
+<script src="./js/app.js?v=a5e2ac89024e"></script>
+<script src="./js/chat.js?v=eae6b6670f98"></script>
 <script src="./js/unsent.js?v=60b38f22b64d"></script>
-<script src="./js/offline.js?v=6618e2c19ef0"></script>
-<script src="./js/kept.js?v=bcc7b5f19d6e"></script>
+<script src="./js/offline.js?v=e182b58f62d2"></script>
+<script src="./js/kept.js?v=f7a0d94aba55"></script>
 <script src="./js/timer.js?v=26ded16eaf1e"></script>
 <script src="./js/family.js?v=675614dd6bce"></script>
 <script src="./js/groups.js?v=994238e46491"></script>
@@ -1000,9 +1000,9 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/wallpaper.js?v=4e3ffde6d47f"></script>
 <script src="./js/qrart.js?v=6cc0a2c3f8a9"></script>
 <script src="./js/prayer.js?v=640adf0836bb"></script>
-<script src="./js/block.js?v=f8226c0bec34"></script>
-<script src="./js/e2e.js?v=e7d1a232858b"></script>
-<script src="./js/security.js?v=ca5bda20cf6e"></script>
+<script src="./js/block.js?v=b56a09e52de5"></script>
+<script src="./js/e2e.js?v=911c03410735"></script>
+<script src="./js/security.js?v=3e9a47c80531"></script>
 <script src="./js/poll.js?v=b8438ca44512"></script>
 <script src="./js/checklist.js?v=3cc7dc1583b4"></script>
 <script src="./js/viewonce.js?v=03d825ae9f69"></script>
@@ -1012,10 +1012,9 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/vendor/supabase.js?v=2e557c6c1caa"></script>
 <script>
 if(document.documentElement.hasAttribute('data-shape'))loadShapes();
+loadFirst();
 initDB();
-loadScript([fileUrl('secretary.js')]);
-loadScript([fileUrl('theme.js')]);
-loadScript([fileUrl('games.js')]);
+Offline.later(function(){loadScript([fileUrl('games.js')])});
 </script>
 
 </body></html>
