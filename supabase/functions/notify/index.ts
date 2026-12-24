@@ -79,7 +79,7 @@ async function send(devices: Device[], kind: string, alert: (d: Device) => Alert
   const done = await Promise.all(devices.map(async (d) => {
     try {
       await webpush.sendNotification(d.sub, JSON.stringify({ k: kind, at: Date.now(), from: d.sender, ...alert(d) }), {
-        TTL: LIFE[kind] ?? 3600, urgency: kind === "clear" ? "normal" : "high", timeout: 8000,
+        TTL: LIFE[kind] ?? 3600, urgency: "high", timeout: 8000, // «clear» too: they may be picking up the other phone this very moment
       });
       return true;
     } catch (e) {
