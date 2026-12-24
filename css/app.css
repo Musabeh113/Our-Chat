@@ -183,7 +183,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 #app.on{display:flex}
 .topbar{
   flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));
+  padding:10px 16px;padding-top:calc(10px + var(--top,env(safe-area-inset-top)));
   background:var(--surface);border-bottom:1px solid var(--line);z-index:5;
 }
 .brand{display:flex;align-items:center;gap:10px}
@@ -227,6 +227,15 @@ html.guest-mode #inviteFriendsBtn{display:none}
   min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;line-height:1;
 }
 .net-bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;justify-content:center;background:var(--saffron-soft);color:var(--saffron-ink);font-size:calc(13.5px*var(--fs));font-weight:600;padding:8px 14px}
+/* The strip above everything (showStrip in js/core.js). It takes the place under the phone's clock, so what comes after it does not leave room for that again.
+   --strip is its height: short messages and the small call window go below it */
+.top-strip{order:-3;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-bottom:1px solid var(--line);padding:5px 14px;padding-top:calc(5px + env(safe-area-inset-top));background:var(--accent-soft);color:var(--accent);font-size:calc(13.5px*var(--fs));font-weight:600;line-height:1.5;white-space:nowrap}
+.top-strip b{min-width:4.4em;font-variant-numeric:tabular-nums}
+.top-strip b:empty{display:none}
+.top-strip b~span{font-weight:400}
+.top-strip b+span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.has-strip{--strip:calc(11px + 20.25px*var(--fs))}
+.has-strip #app{--top:0px}
 .mini-call-bar{
   flex:0 0 auto;background:var(--ok);color:var(--ok-ink);padding:8px 14px;font-size:calc(14px*var(--fs));font-weight:600;
   display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;
@@ -368,7 +377,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
   flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:8px 10px;
   background:var(--surface);border-bottom:1px solid var(--line);z-index:4;
 }
-@media(max-width:759px){.chat-hdr{padding-top:calc(8px + env(safe-area-inset-top))}}
+@media(max-width:759px){.chat-hdr{padding-top:calc(8px + var(--top,env(safe-area-inset-top)))}}
 .chat-peer{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;border-radius:14px;padding:2px 4px}
 .chat-peer img{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:0 0 auto}
 .chat-peer img.sq{border-radius:13px}
@@ -728,13 +737,13 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .prof-av-btn{position:relative;border:0;padding:0;background:none;border-radius:50%}
 .prof-av-edit{position:absolute;bottom:2px;left:2px;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;border:3px solid var(--surface)}
 .prof-name{font-size:calc(19px*var(--fs));font-weight:700}
-.prof-sec{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.prof-sec{border-top:1px solid var(--line);padding-top:14px;margin-top:14px;scroll-margin-top:calc(45px + 32px*var(--fs))} /* below the tabs, which stay in sight */
 .mp-tabs{position:sticky;top:0;z-index:3;display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:999px;margin:12px 0 4px;box-shadow:0 6px 10px -8px rgba(0,0,0,.25)}
 .mp-tab{flex:1;min-width:0;border:0;border-radius:999px;padding:8px 4px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:transparent;color:var(--sub);font-size:calc(12.5px*var(--fs));font-weight:700;line-height:1.2;transition:background .15s,color .15s}
 .mp-tab .mp-tab-ic{font-size:calc(17px*var(--fs));line-height:1}
 .mp-tab.active{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-1)}
 .mp-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.mp-pane>.prof-sec:first-child,.mp-pane>.prof-sec.hidden+.prof-sec{border-top:0;margin-top:6px;padding-top:6px}
+.mp-pane>.prof-sec:first-child,.mp-pane>.prof-sec.hidden+.prof-sec,#axProfile:empty+.prof-sec{border-top:0;margin-top:6px;padding-top:6px}
 .mp-speed{padding:4px 0 8px}
 .sec-h{font-size:calc(14px*var(--fs));font-weight:700;color:var(--sub);margin-bottom:8px}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
@@ -805,7 +814,7 @@ details.edit-box[open] summary::after{content:'−'}
 .lb-stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
 
 /* Toasts */
-.toast-wrap{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:800;display:flex;flex-direction:column;gap:8px;width:min(94vw,440px);pointer-events:none}
+.toast-wrap{position:fixed;top:calc(12px + var(--strip,0px) + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:800;display:flex;flex-direction:column;gap:8px;width:min(94vw,440px);pointer-events:none}
 .toast{
   pointer-events:auto;display:flex;align-items:center;gap:10px;background:var(--toast-bg);color:var(--toast-ink);
   padding:12px 14px;border-radius:16px;box-shadow:var(--shadow-2);font-size:calc(15px*var(--fs));font-weight:500;line-height:1.45;
@@ -997,7 +1006,7 @@ details.edit-box[open] summary::after{content:'−'}
 /* Draggable Floating Call Mini-Box (when Chat or Games are open during any call) */
 .call-overlay.minimized{display:none!important}
 .floating-call-pip{
-  position:fixed;top:calc(66px + env(safe-area-inset-top));left:14px;width:168px;
+  position:fixed;top:calc(66px + var(--strip,0px) + env(safe-area-inset-top));left:14px;width:168px;
   background:var(--meet-dark);color:#fff;border-radius:20px;border:2px solid #86b2ff;
   box-shadow:0 12px 32px rgba(0,0,0,.55);z-index:460;overflow:hidden;
   display:none;flex-direction:column;touch-action:none;cursor:grab;user-select:none;
@@ -1394,19 +1403,6 @@ html.rocket *,html.rocket *::before,html.rocket *::after{animation-duration:.001
 html.rocket .btn-spin,html.rocket .spinner,html.rocket .rec-dot{animation-duration:.9s!important;animation-iteration-count:infinite!important}
 html.rocket .mwrap[data-pending] .img-open::after{animation-duration:.8s!important;animation-iteration-count:infinite!important}
 
-/* ===== تنبيه الصلاة ===== */
-.pr-next{display:inline-block;margin:2px 0 8px;padding:6px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:calc(13.5px*var(--fs))}
-.pr-city{width:auto;min-width:140px;margin:0;padding:8px 12px;border-radius:12px}
-.pr-table{display:flex;flex-direction:column;gap:2px;background:var(--surface-2);border-radius:16px;padding:6px 10px;margin:4px 0}
-.pr-row{display:grid;grid-template-columns:4.2em 1fr 1.25fr auto;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);font-size:calc(14px*var(--fs))}
-.pr-row:last-child{border-bottom:0}
-.pr-row .pr-name{font-weight:700}
-.pr-row .pr-time{font-weight:700;color:var(--ink)}
-.pr-row .pr-iq{color:var(--sub);font-size:calc(12.5px*var(--fs))}
-.pr-row.sun{opacity:.7}
-.pr-row.next .pr-name,.pr-row.next .pr-time{color:var(--accent)}
-.pr-iqsel{width:auto;margin:0;padding:4px 6px;border-radius:10px;font-size:calc(12.5px*var(--fs))}
-
 /* Disappearing messages */
 .chat-banner.timer{background:var(--accent-soft);color:var(--accent);cursor:pointer;padding:6px 14px}
 .chat-banner.timer .txt-btn{font-weight:700;text-decoration:underline;text-underline-offset:3px}
@@ -1777,14 +1773,14 @@ html[data-shape="barq"]{--font:'Noto Sans Arabic',system-ui,-apple-system,'Segoe
 html[data-shape="barq"] #app{max-width:760px;margin-inline:auto;background:var(--surface)}
 @media(min-width:761px){html[data-shape="barq"] #app{box-shadow:0 0 0 1px var(--line)}}
 html[data-shape="barq"] .bottom-nav,html[data-shape="barq"] .topbar .star-mark{display:none}
-html[data-shape="barq"] .topbar{min-height:52px;padding:4px 8px 4px 8px;padding-top:calc(4px + env(safe-area-inset-top));padding-inline-start:14px}
+html[data-shape="barq"] .topbar{min-height:52px;padding:4px 8px 4px 8px;padding-top:calc(4px + var(--top,env(safe-area-inset-top)));padding-inline-start:14px}
 html[data-shape="barq"] .topbar :is(.m-icon-btn,.avatar-btn){width:40px;height:40px}
 html[data-shape="barq"] .sh-title{font-size:calc(18px*var(--fs))}
 html[data-shape="barq"] .sh-back:not(.hidden){margin-inline-start:-8px}
 /* one column at every width: the list or the conversation */
 html[data-shape="barq"] .tg-sidebar{width:100%;border:0}
 html[data-shape="barq"] #chatsHubView.has-active .tg-sidebar,html[data-shape="barq"] #chatsHubView:not(.has-active) .tg-pane,html[data-shape="barq"] #app.in-chat :is(.topbar,.sh-cmd){display:none}
-html[data-shape="barq"] .chat-hdr{padding-top:calc(4px + env(safe-area-inset-top))}
+html[data-shape="barq"] .chat-hdr{padding-top:calc(4px + var(--top,env(safe-area-inset-top)))}
 /* the line */
 .sh-cmd{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--surface);border-top:2px solid var(--line);z-index:5}
 .sh-cmd:focus-within{border-top-color:var(--accent)}

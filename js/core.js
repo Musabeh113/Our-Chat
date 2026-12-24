@@ -363,6 +363,31 @@ function toast(msg,type,opts){
   return remove;
 }
 
+/* ---------- The strip above everything ----------
+   What should stay in sight on every screen and in every chat: words, the time left to a moment, and where and when that is. An add-on asks
+   for it (addons/prayer: the time left to Maghrib) and says what comes next. When the moment is there it says «done», for as long as «stay».
+   It is kept on the phone, so it is there at once when the app opens again (showApp). */
+var stripT=null,stripTick=function(){};
+function stripKey(){return 'ourchat_strip_'+(me?me.user:'')}
+function showStrip(s){
+  var b=$('topStrip'),k=b.children,since=Date.now(),said='';
+  clearTimeout(stripT);stripTick=function(){};
+  b.classList.toggle('hidden',!s);document.documentElement.classList.toggle('has-strip',!!s);
+  if(!s){lsDel(stripKey());return}
+  lsSet(stripKey(),JSON.stringify(s));
+  b.dataset.by=s.by;k[2].textContent=s.where;k[3].textContent=s.at;
+  stripTick=function(){
+    clearTimeout(stripT);
+    var now=Date.now(),left=s.to-now,late=-left-s.stay,x=Math.ceil(left/1000),two=function(n){return (n<10?':0':':')+n},w=left<=0&&late<=60000?s.done:s.words;
+    if(late>60000&&now-since>8000){showStrip();return}     // nobody said what comes next
+    if(said!==w){said=w;k[0].textContent=w}
+    k[1].textContent=left>0?arDigits(Math.floor(x/3600)+two(Math.floor(x/60)%60)+two(x%60)):'';
+    if(document.visibilityState==='visible')stripT=setTimeout(stripTick,left>0?left%1000+5:1000);
+  };
+  stripTick();
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')stripTick()});
+
 /* ---------- History layers: the phone's back button closes things instead of leaving the app ---------- */
 var uiLayers=[],ignorePops=0,pendingBacks=0,backTimer=null;
 function pushLayer(name){
@@ -581,11 +606,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-24-v126';
-var APP_BUILD_AT='2026-12-24T20:30:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-24-v127';
+var APP_BUILD_AT='2026-12-24T23:48:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'727b6b3b2127','games.js':'4b2c9e1ce1d2','js/shapes.js':'01a2886d224c','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'d00297f84be4','js/i18n-am.js':'5da9682a6906'};
+var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'b9095c781920','games.js':'4b2c9e1ce1d2','js/shapes.js':'01a2886d224c','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'42bbeb72c4f0','js/i18n-en.js':'88593faa4b36','js/i18n-am.js':'97c978b8b591'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){

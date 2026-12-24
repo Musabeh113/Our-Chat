@@ -569,6 +569,7 @@ function openStarsThemeModal(section){
   if(shopDet) shopDet.open = (section !== 'missions');
   if(missDet) missDet.open = (section === 'missions');
   renderStoreShop();
+  renderStoreAddons();
   renderStoreMissions();
   refreshStarsUI();
   showThemeStep('main');
@@ -1130,6 +1131,51 @@ window.refreshStarsUI = function(){
   }
 };
 
+/* ===== الإضافات ===== ما في الفهرس (addons/catalog.json)، ويشغّلها js/addons.js */
+window.renderStoreAddons = function(){
+  var put = function(html){ ['storeAddonsList','storeFeaturesList'].forEach(function(id){ var box = $(id); if(box) box.innerHTML = html; }); };
+  Addons.catalog().then(function(list){
+    put(list.map(function(m){
+      return '<div class="shop-perk-card" style="cursor:default">'
+        + '<div style="display:flex;align-items:center;gap:10px;min-width:0">'
+        + '<span style="font-size:calc(24px*var(--fs));flex:0 0 auto">' + esc(m.icon) + '</span>'
+        + '<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">' + esc(m.name) + '</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">' + esc(m.about) + '</div></div>'
+        + '</div>'
+        + (Addons.state().on[m.id]
+            ? '<span style="display:flex;gap:6px;flex:0 0 auto"><button type="button" class="m-btn tonal sm" onclick="openAddon(' + jsq(m.id) + ')">افتح</button><button type="button" class="m-btn ghost sm" onclick="removeAddon(' + jsq(m.id) + ')">أزل</button></span>'
+            : '<button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="addAddon(' + jsq(m.id) + ',this)">أضف (مجاني)</button>')
+        + '</div>';
+    }).join(''));
+  }, function(){ put('<div class="list-note">تعذّر فتح الإضافة. تأكد من الإنترنت وحاول مرة أخرى.</div>'); });
+};
+function findAddon(id){ return Addons.catalog().then(function(list){ return list.find(function(m){ return m.id === id; }); }); }
+window.addAddon = async function(id, btn){
+  setBusy(btn, true);
+  try{
+    var m = await findAddon(id);
+    await Addons.install(m);
+    toast(m.say.added, 'ok', { action:'افتح', onAction:function(){ openAddon(id); } });
+  }catch(e){
+    console.error('addon ' + id, e);
+    toast('تعذّر فتح الإضافة. تأكد من الإنترنت وحاول مرة أخرى.', 'err');
+  }
+  setBusy(btn, false);
+  renderStoreAddons();
+};
+window.removeAddon = async function(id){
+  var m = await findAddon(id);
+  if(!await uiConfirm(m.say.ask, m.say.after, 'أزله', true, 'close')) return;
+  await Addons.remove(id);
+  renderStoreAddons();
+  toast(m.say.removed, 'ok');
+};
+/* إعداداتها في «حسابي» */
+window.openAddon = function(id){
+  hideModal('starsThemeModal'); hideModal('gamesModal');
+  toggleMyProfile(true, 'settings');
+  setTimeout(function(){ var s = document.querySelector('#axProfile [data-addon="' + id + '"]'); if(s) s.scrollIntoView({ behavior:'smooth', block:'start' }); }, 250);
+};
+
 window.renderStoreShop = function(){
   var fGrid = $('storeFramesGrid');
   if(fGrid && typeof me !== 'undefined' && me){
@@ -1152,7 +1198,6 @@ window.renderStoreShop = function(){
     }).join('');
   }
 
-  if(typeof renderStoreAddons === 'function') renderStoreAddons();
   var pList = $('storePerksList');
   if(pList){
     pList.innerHTML = STORE_FRIEND_PERKS.map(function(pk){
