@@ -966,8 +966,11 @@ function _buildChainMissions(chainCfg, curVal, claimedMap){
 function getStoreMissionsList(){
   var claimed = getClaimedMissionsMap();
   var friendsCnt = (typeof myFriends !== 'undefined' && Array.isArray(myFriends)) ? myFriends.length : 0;
+  // المجموعة تُحسب إذا كان فيها 3 حسابات على الأقل، وأنت منهم. الضيوف لا يُحسبون
   var groupsCnt = (typeof myGroups !== 'undefined' && Array.isArray(myGroups))
-    ? myGroups.filter(function(g){ return typeof isCallCode === 'function' ? !isCallCode(g.code) : true; }).length
+    ? myGroups.filter(function(g){
+        return !isCallCode(g.code) && (g.members || []).filter(function(u){ return !isGuestName(u); }).length >= 3;
+      }).length
     : 0;
   var hasAv = !!(typeof me !== 'undefined' && me && (me.avatar_url || (typeof avatarsByCode !== 'undefined' && avatarsByCode[me.code])));
   var wins = getGamesWonCount();
@@ -1071,12 +1074,12 @@ function getStoreMissionsList(){
     prefix: 'grp_',
     step: 5,
     starStep: 40,
-    fmtTitle: function(n){ return 'انضم إلى ' + arDigits(n) + ' مجموعات'; },
+    fmtTitle: function(n){ return 'انضم إلى ' + arDigits(n) + ' مجموعة، في كل منها ' + arDigits(3) + ' أعضاء أو أكثر'; },
     presets: [
-      { id:'grp_1',  target:1,  stars:15, title:'أنشئ أو انضم لمجموعة' },
-      { id:'grp_3',  target:3,  stars:30, title:'انضم إلى 3 مجموعات' },
-      { id:'grp_5',  target:5,  stars:50, title:'انضم إلى 5 مجموعات' },
-      { id:'grp_10', target:10, stars:90, title:'انضم إلى 10 مجموعات' }
+      { id:'grp_1',  target:1,  stars:15, title:'أنشئ أو انضم لمجموعة فيها 3 أعضاء أو أكثر' },
+      { id:'grp_3',  target:3,  stars:30, title:'انضم إلى 3 مجموعات، في كل منها 3 أعضاء أو أكثر' },
+      { id:'grp_5',  target:5,  stars:50, title:'انضم إلى 5 مجموعات، في كل منها 3 أعضاء أو أكثر' },
+      { id:'grp_10', target:10, stars:90, title:'انضم إلى 10 مجموعات، في كل منها 3 أعضاء أو أكثر' }
     ]
   }, groupsCnt, claimed));
 
