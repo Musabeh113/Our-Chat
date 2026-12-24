@@ -369,6 +369,7 @@ async function showKept(chat,still,unread,soft){
   if(!still()||!k.rows.length&&!k.whole)return false;
   hasOlderMsgs=!k.whole;oldestLoadedTs=k.rows.length?k.rows[0].created_at:null;
   renderMsgs(k.rows,unread,soft,true);
+  markChatAsRead(chat);
   if(isOffline())refreshPinnedBar(chat);
   startLiveSweep();     // a live location that nobody updates ends
   return true;

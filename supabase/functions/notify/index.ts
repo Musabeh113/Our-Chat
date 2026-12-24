@@ -1,10 +1,13 @@
 // Our chat: "notify" Edge Function
 // Tells a phone that something happened while the app is closed (Web Push).
 //
-// Two ways in:
+// Three ways in:
 //   1. { mid } from the database itself, right after a message is saved (trigger messages_push).
-//      It needs no sign-in: the database says who to tell, once for each message.
-//   2. { kind, target_codes, ... } from a signed-in person who calls or invites. Only friends and
+//      It needs no sign-in: the database says who to tell, once for each message. Someone who has the app open
+//      in front of them gets a few seconds to read it there, before their other devices are told.
+//   2. { clear } from the database too: something was read or answered on one device, so its alert leaves
+//      this person's others (ring_taken and mark_read). The database says which, once for each number.
+//   3. { kind, target_codes, ... } from a signed-in person who calls or invites. Only friends and
 //      people who share a group with them, and a few times a minute at most.
 //
 // What goes out says what happened and who did it, never what a message says. The phone puts it into
@@ -12,6 +15,7 @@
 //
 // The key that signs the alerts is made here the first time, and kept in the database's vault
 // (see migration 20261223200000). There is no secret to set by hand.
+// Which device may still show which alert is kept in push_devices.told (see migration 20261224180000).
 //
 // Deploy with JWT verification OFF (the app uses the publishable key):
 //   supabase functions deploy notify --no-verify-jwt
@@ -40,7 +44,18 @@ type Device = { endpoint: string; sub: webpush.PushSubscription; sender: string 
 type Alert = Record<string, unknown>;
 
 // How long an alert is worth delivering if the phone is off (seconds). A call from an hour ago should not ring.
-const LIFE: Record<string, number> = { call: 35, vcall: 35, gcall: 60, game: 60, chal: 60, ginv: 86400, msg: 86400, test: 60, note: 3600 };
+const LIFE: Record<string, number> = { call: 35, vcall: 35, gcall: 60, game: 60, chal: 60, ginv: 86400, msg: 86400, test: 60, note: 3600, clear: 86400 };
+const READING = 4000; // for someone who may be reading it now. Longer than the breath in messages_push (3 seconds)
+const AWAKE = 3000; // an app that is open behind something else takes its alert down by itself meanwhile (push_took)
+
+const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+// Goes on after the answer was given. (EdgeRuntime is there on Supabase only.)
+async function later(job: () => Promise<unknown>) {
+  const p = job().catch((e) => console.error("notify error", (e as Error)?.message || e));
+  const edge = (globalThis as unknown as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  if (edge) edge.waitUntil(p);
+  else await p;
+}
 
 let ready: Promise<string> | null = null;
 function serverKey(): Promise<string> {
@@ -64,7 +79,7 @@ async function send(devices: Device[], kind: string, alert: (d: Device) => Alert
   const done = await Promise.all(devices.map(async (d) => {
     try {
       await webpush.sendNotification(d.sub, JSON.stringify({ k: kind, at: Date.now(), from: d.sender, ...alert(d) }), {
-        TTL: LIFE[kind] ?? 3600, urgency: "high", timeout: 8000,
+        TTL: LIFE[kind] ?? 3600, urgency: kind === "clear" ? "normal" : "high", timeout: 8000,
       });
       return true;
     } catch (e) {
@@ -97,14 +112,39 @@ Deno.serve(async (req) => {
       const { data, error } = await admin.rpc("push_targets", { p_mid: mid, p_key: key });
       if (error) throw error;
       const rows = (data || []) as (Device & { chat: string; group_name: string | null })[];
-      const sent = await send(rows, "msg", (d) => {
+      if (!rows.length) return reply({ ok: true, sent: 0 });
+      const tell = (list: typeof rows) => send(list, "msg", (d) => {
         const r = d as typeof rows[number];
         return { chat: r.chat, ...(r.group_name ? { gname: r.group_name } : {}) };
       });
-      return reply({ ok: true, sent });
+      // Which of them now, and which after a moment. If that cannot be asked, everybody is told at once: better twice than never.
+      const ask = async (list: typeof rows, late: boolean) => {
+        const a = await admin.rpc("push_tell", { p_mid: mid, p_endpoints: list.map((r) => r.endpoint), p_late: late });
+        if (a.error) console.error("push_tell", a.error.message);
+        const who = new Map(((a.data || []) as { endpoint: string; later: boolean }[]).map((x) => [x.endpoint, x.later]));
+        const pick = (l: boolean) => a.error ? (l ? [] : list) : list.filter((r) => who.get(r.endpoint) === l);
+        return { now: pick(false), wait: pick(true) };
+      };
+      const { now, wait } = await ask(rows, false);
+      const sent = await tell(now);
+      if (wait.length) await later(async () => { await sleep(READING); await tell((await ask(wait, true)).now); });
+      return reply({ ok: true, sent, wait: wait.length });
     }
 
-    // 2. A call or an invitation
+    // 2. Something was read or answered on one device: its alert leaves the others
+    if (body.clear !== undefined) {
+      const id = String(body.clear);
+      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return reply({ ok: false, error: "bad_request" }, 400);
+      await later(async () => {
+        await sleep(AWAKE);
+        const { data, error } = await admin.rpc("push_clear_targets", { p_id: id, p_key: key });
+        if (error) throw error;
+        await send((data || []) as Device[], "clear", (d) => ({ tags: (d as Device & { tags: string[] }).tags }));
+      });
+      return reply({ ok: true });
+    }
+
+    // 3. A call or an invitation
     const auth = req.headers.get("Authorization") || "";
     if (!/^Bearer\s+\S+/.test(auth)) return reply({ ok: false, error: "not_signed_in" }, 401);
     const user = createClient(SUPABASE_URL, ANON_KEY, {
@@ -159,7 +199,13 @@ Deno.serve(async (req) => {
       ...(/^[a-z]{2,12}$/.test(String(body.game ?? "")) ? { game: body.game } : {}),
       ...(!kind && title ? { note: title } : {}),
     };
-    const sent = await send(devices, kind || (title ? "note" : "call"), () => extra);
+    // Under which name the phone keeps it (pushTag in sw.js), so it can be taken away once it was answered elsewhere
+    const tag = kind === "call" || kind === "vcall" ? `call-${extra.code}` : kind === "game" || kind === "chal" ? `game-${extra.code}`
+      : (kind === "gcall" || kind === "ginv") && group ? `${kind}-${group}` : "";
+    const [sent] = await Promise.all([
+      send(devices, kind || (title ? "note" : "call"), () => extra),
+      tag ? admin.rpc("push_rang", { p_endpoints: devices.map((d) => d.endpoint), p_tag: tag }).then((r) => { if (r.error) console.error("push_rang", r.error.message); }) : null,
+    ]);
     return reply(sent ? { ok: true, sent } : { ok: false, error: "push_failed" }, sent ? 200 : 502);
   } catch (e) {
     console.error("notify error", (e as Error)?.message || e);
