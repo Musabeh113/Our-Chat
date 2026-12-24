@@ -38,7 +38,7 @@ function pollBodyHTML(x,sender,meta){
 var pollBusy={};
 async function pollVote(id,i){
   var row=msgRows[id],p=pollOf(row);
-  if(!row||!p||!me||p.closed||row._pending||isNaN(Number(id))||pollBusy[id])return;
+  if(!row||!p||!me||p.closed||row._pending||isNaN(Number(id))||pollBusy[id]||needsNet())return;
   var prev=pollVotes(row),cur=Array.isArray(prev[me.user])?prev[me.user].slice():[],next;
   if(p.m){var at=cur.indexOf(i);if(at>=0)cur.splice(at,1);else cur.push(i);cur.sort(function(a,b){return a-b});next=cur}
   else next=(cur.length===1&&cur[0]===i)?[]:[i];
@@ -74,7 +74,7 @@ function pollShowVoters(id){
 
 /* end the poll (its maker or the group owner): nobody can vote after, the result stays */
 async function pollClose(id){
-  var row=msgRows[id];if(!row||!pollOf(row))return;
+  var row=msgRows[id];if(!row||!pollOf(row)||needsNet())return;
   if(!(await uiConfirm('هل تنهي التصويت؟','لن يستطيع أحد التصويت بعد الآن، وتبقى النتيجة ظاهرة للجميع.','أنهِ التصويت',false,'check')))return;
   var r;try{r=await db.rpc('close_poll',{p_id:Number(id)})}catch(e){r={error:e}}
   if(r.error||!r.data){toast('لم أستطع إنهاء التصويت، حاول مرة أخرى','err');return}
@@ -83,7 +83,7 @@ async function pollClose(id){
 
 /* making a poll */
 function openPollCreator(){
-  if(!activeChat||!activeIsGroup||!me||isGuestMode)return;
+  if(!activeChat||!activeIsGroup||!me||isGuestMode||needsNet())return;
   $('pollQ').value='';$('pollOpts').innerHTML='';$('pollMulti').checked=false;
   pollAddOpt();pollAddOpt();
   showModal('pollModal');

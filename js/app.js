@@ -85,7 +85,7 @@ async function startMine(back){
   setupTempRoomsListeners();
   startTempGroupsMonitor();
   setTimeout(function(){if(typeof resumeLiveShareFromStore==='function')resumeLiveShareFromStore()},1500);
-  if(back&&activeChat){loadMsgs();listenMsgs();updateActiveChatStatus()}
+  if(back&&activeChat){loadMsgs({soft:!$('msgs').querySelector('.no-net')});listenMsgs();updateActiveChatStatus()}     // what is being read stays in its place
   var fromInvite=handleStartupParams();
   Unsent.restore();
   if(back)E2E.recheck(true).catch(function(){}).then(retryFailedSends);     // a key may have changed on another phone meanwhile
@@ -346,28 +346,64 @@ function setChatMeta(chatId,row){
   var cur=chatMeta[chatId];
   if(!cur||new Date(row.created_at).getTime()>=new Date(cur.created_at).getTime())chatMeta[chatId]=row;
 }
-/* When a chat was last used. Without internet the message itself is not here, only its time (offline.js). */
+/* When a chat was last used. Without internet there may be only its time (offline.js), and not the message itself. */
 function lastAt(id){var m=chatMeta[id];return m?m.created_at:notedAt[id]}
 async function loadChatMeta(){
   if(!me||isGuestMode)return;
-  var ids=allMyChatIds();
+  if(Offline.on())return keptChatMeta();
+  var ids=allMyChatIds(),asked=Kept.asking();
   var unread={};
   if(ids.length){
     try{
-      var r=await db.from('messages').select('id,chat_id,from_user,text,msg_type,created_at,delivered,expires_at').in('chat_id',ids).order('created_at',{ascending:false}).limit(500);
-      if(r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
+      var r=await db.from('messages').select('*').in('chat_id',ids).order('created_at',{ascending:false}).limit(500);
       if(r.data){
+        Kept.pages(ids,r.data,r.data.length<500,asked);
+        await E2E.openRows(r.data);
+        var from=r.data.length<500?0:Date.parse(r.data[499].created_at);     // what is older is not in this answer
         notedAt={};
+        Object.keys(chatMeta).forEach(function(c){if(chatMeta[c]._kept&&Date.parse(chatMeta[c].created_at)>=from)delete chatMeta[c]});
         r.data.forEach(function(m){
           if(typeof isClearedRow==='function'&&isClearedRow(m.chat_id,m))return;
           setChatMeta(m.chat_id,m);
           if(m.from_user!==me.user&&isUnreadMsg(m))unread[m.chat_id]=(unread[m.chat_id]||0)+1;
         });
         unreadByChat=unread;
+        if(from){keptChatMeta(true).then(renderChatSidebarSoon);fillKeptSoon(from)}
       }
     }catch(e){}
   }else unreadByChat={};
   if(activeChat)delete unreadByChat[activeChat];
+  updateNavUnreadBadge();
+}
+/* That answer holds the newest messages of all chats together. Those that were quiet meanwhile are asked for one after the other, so they
+   can be read without internet too: once, and then every few days or after a long time away. */
+var fillT=null;
+function fillKeptSoon(from){clearTimeout(fillT);fillT=setTimeout(function(){fillKept(from).catch(function(){})},4000)}
+async function fillKept(from){
+  var who=me,l=await Kept.thin(allMyChatIds(),from),i,q,ca,asked,r;
+  for(i=0;i<l.length&&i<40&&me&&me===who&&!isOffline()&&document.visibilityState==='visible';i++){
+    ca=chatClearedAt(l[i]);asked=Kept.asking();
+    q=db.from('messages').select('*').eq('chat_id',l[i]);if(ca)q=q.gt('created_at',ca);
+    r=await q.order('created_at',{ascending:false}).limit(PAGE);if(!r.data)return;
+    Kept.page(l[i],r.data,r.data.length<PAGE,asked);
+    await new Promise(function(ok){setTimeout(ok,250)});
+  }
+  if(i&&me===who)keptChatMeta(true).then(renderChatSidebarSoon);     // their last words, for the list
+}
+/* Without internet: the last message of each chat as this phone keeps it (kept.js), and how many were not read.
+   others: with internet, only for the chats that were not in the answer. */
+async function keptChatMeta(others){
+  var l=await Kept.tops(),unread;
+  if(others)l=l.filter(function(x){return !chatMeta[x.row.chat_id]});
+  await E2E.openRows(l.map(function(x){return x.row}));
+  if(!me||!others&&!Offline.on())return;
+  unread=others?unreadByChat:{};
+  l.forEach(function(x){
+    var m=x.row,c=m.chat_id,n=x.others.filter(function(o){var y={chat_id:c,created_at:o[0],delivered:!!o[1]};return !isClearedRow(c,y)&&isUnreadMsg(y)}).length;
+    m._kept=true;setChatMeta(c,m);
+    if(n&&c!==activeChat)unread[c]=n;
+  });
+  unreadByChat=unread;
   updateNavUnreadBadge();
 }
 function updateNavUnreadBadge(){
@@ -566,6 +602,7 @@ function chatItemHTML(it){
     var st=formatPresence(it.id);
     if(st.online)dot='<span class="av-dot" title="متصل الآن"></span>';
     if(it.meta){prev=previewOf(it.meta,false,true)}
+    else if(it.at)prev='&nbsp;';     // they did talk, but the words are not here
     else{prev=st.online?'متصل الآن، سلّم عليه 👋':'اضغط وابدأ الدردشة';prevCls=st.online?' online':''}
     onclick='openChat('+jsq(it.id)+')';
   }else{
@@ -913,8 +950,11 @@ function startGlobalUnreadSub(){
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},function(p){
       var m0=p.new;
       if(!m0||!m0.chat_id||!isMyChatId(m0.chat_id))return;
+      Kept.put(m0,true);
       E2E.after('g',m0,onGlobalMsgInsert);
-    }).subscribe();
+    })
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){if(p.old)Kept.gone(p.old.id)})
+    .subscribe();
 }
 function onGlobalMsgInsert(m){
       if(!me)return;

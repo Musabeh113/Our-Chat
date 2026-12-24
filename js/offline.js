@@ -1,10 +1,11 @@
 /* =========================================================
    Opening without internet
    While there is internet this phone keeps a note of the account: who you are, your friends and groups, their names, and when each
-   chat was last used. Nothing that anyone wrote is in it. When the app is opened and the server does not answer, it opens from that
-   note: the games you play alone, the prayer times, the reminders and the looks work, and what you write is kept (unsent.js) and
-   goes by itself. The server is asked again and again, and once it answers the app goes on as usual, without closing what is open.
-   Signing out wipes the note. After 30 days without the server it is not used any more: a phone with no internet cannot know that
+   chat was last used. Nothing that anyone wrote is in it: the messages are kept apart, locked (kept.js). When the app is opened and
+   the server does not answer, it opens from that note: you read your chats, the games you play alone, the prayer times, the reminders
+   and the looks work, and what you write is kept (unsent.js) and goes by itself. The server is asked again and again, and once it
+   answers the app goes on as usual, without closing what is open.
+   Signing out wipes all of it. After 30 days without the server it is not used any more: a phone with no internet cannot know that
    it was signed out from another one.
    ========================================================= */
 var notedAt={};     // when each chat was last used, until the real lists are here (app.js: lastAt)
@@ -22,6 +23,7 @@ var Offline=(function(){
   function read(k){try{return JSON.parse(lsGet(k)||'null')}catch(e){return null}}
   // Whose phone this is. The library keeps the sign-in here; without internet it cannot renew it, but it does not need to.
   function signedIn(){var s=read(SIGNIN);return s&&s.refresh_token&&s.user&&s.user.id&&!s.user.is_anonymous?s.user.id:''}
+  function mine(){return !!me&&!isGuestMode&&!!me.auth_id&&signedIn()===me.auth_id}     // and not signed out in another window
   function note(){var n=read(NOTE),u=signedIn();return n&&u&&n.uid===u&&n.me&&n.me.user&&n.me.code?n:null}
   function tooOld(n){var d=Date.now()-n.at;return !(d<=DAYS*DAY&&d>=-DAY)}     // or the phone's clock was turned back
   function old(){var n=note();return !!n&&tooOld(n)}
@@ -43,6 +45,7 @@ var Offline=(function(){
     var s=JSON.stringify(n);if(s===last&&Date.now()-lastT<3600000)return;     // nothing new
     last=s;lastT=n.at=Date.now();
     lsSet(NOTE,JSON.stringify(n));
+    Kept.only(allMyChatIds());
   }
   // The names and the lists as they were. With internet it is only a start: what the server says then takes its place.
   function fill(){
@@ -91,8 +94,9 @@ var Offline=(function(){
     if(!asleep)try{db.auth.stopAutoRefresh();stopped=true}catch(e){}
     me=Object.assign({email:''},n.me);myFriends=me.friends||[];
     fill();
-    showApp().then(function(){
-      refreshAllViews();showNetBar();
+    var shown=showApp(),lists=loadChatMeta();     // the last messages, from this phone
+    shown.then(function(){
+      refreshAllViews();showNetBar();lists.then(refreshAllViews);
       if(alertTap||/[?&](chat|call_from)=/.test(location.search))handleStartupParams();   // an alert was tapped
       Unsent.restore();
       if(window.Shapes)Shapes.onReady(true);
@@ -166,16 +170,18 @@ var Offline=(function(){
   function wipe(){
     clearTimeout(saveT);saveT=null;known=false;last='';notedAt={};lsDel(NOTE);
     if(window.caches)caches.delete('ourchat-faces').catch(function(){});     // photos of friends (sw.js)
+    return Kept.wipe();
   }
   // Leaves the account on this phone. The library keeps the sign-in when it cannot tell the server, so it is taken away here.
   async function signOut(only){
     var u=signedIn();
     if(!on)await Promise.race([db.auth.signOut(only?{scope:only}:undefined).catch(function(){}),new Promise(function(ok){setTimeout(ok,8000)})]);
     if(u&&signedIn()===u)['','-code-verifier','-user'].forEach(function(x){lsDel(SIGNIN+x)});
-    wipe();opened=false;
+    await Promise.race([wipe(),new Promise(function(ok){setTimeout(ok,3000)})]);     // the sign-in page shows once nothing is left here
+    opened=false;
     if(on){on=false;clearTimeout(askT);showNetBar();wake().catch(function(){})}
   }
-  return {on:function(){return on},opened:function(){return opened},old:old,start:start,open:open,noNet:noNet,again:again,fill:fill,saveSoon:saveSoon,wipe:wipe,signOut:signOut,
+  return {on:function(){return on},opened:function(){return opened},mine:mine,old:old,start:start,open:open,noNet:noNet,again:again,fill:fill,saveSoon:saveSoon,wipe:wipe,signOut:signOut,
     startsAsleep:startsAsleep,attach:attach,net:net,netFault:netFault};
 })();
 function isOffline(){return navigator.onLine===false||Offline.on()}

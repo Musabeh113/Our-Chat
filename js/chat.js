@@ -324,34 +324,54 @@ function updateJumpBtn(forceHide){
 async function loadMsgs(opts){
   opts=opts||{};
   var curChat=activeChat;if(!curChat)return;
-  var seq=++loadSeq;
-  if(Offline.on()){     // open without internet: what was said before is not on this phone, what waits to go is
-    if(!opts.soft){msgRows={};lastRow=null;$('msgs').innerHTML=noNetHTML();showUnsent()}
+  var seq=++loadSeq,soft=!!opts.soft,shown=false,came=false;
+  var still=function(){return !came&&curChat===activeChat&&seq===loadSeq};
+  var unreadBefore=soft?0:(unreadByChat[curChat]||0);
+  if(!soft){$('msgs').innerHTML='<div class="msgs-loading"><i></i><i></i><i></i><i></i></div>';msgRows={};lastRow=null}
+  markChatAsRead(curChat);
+  if(Offline.on()){
+    if(!await showKept(curChat,still,unreadBefore,soft)&&!soft&&still()){$('msgs').innerHTML=noNetHTML();showUnsent()}
     return;
   }
-  var unreadBefore=opts.soft?0:(unreadByChat[curChat]||0);
-  if(!opts.soft){$('msgs').innerHTML='<div class="msgs-loading"><i></i><i></i><i></i><i></i></div>';msgRows={};lastRow=null}
-  markChatAsRead(curChat);
-  var r;
+  // While the server is slow, what this phone keeps is there to read.
+  var late=soft?0:setTimeout(function(){showKept(curChat,still,unreadBefore).then(function(ok){shown=ok})},3000);
+  var r,asked=Kept.asking();
   var ca=typeof chatClearedAt==='function'?chatClearedAt(curChat):null;
   try{var q=db.from('messages').select('*').eq('chat_id',curChat);if(ca)q=q.gt('created_at',ca);r=await q.order('created_at',{ascending:false}).limit(PAGE)}catch(e){r={error:e}}
-  if(r&&r.data&&typeof E2E!=='undefined')await E2E.openRows(r.data);
-  if(curChat!==activeChat||seq!==loadSeq)return;
+  clearTimeout(late);
+  if(r.data){Kept.page(curChat,r.data,r.data.length<PAGE,asked);await E2E.openRows(r.data)}
+  if(!still())return;
   if(r.error){
-    if(!opts.soft&&isOffline()){$('msgs').innerHTML=noNetHTML();showUnsent()}
-    else if(!opts.soft){$('msgs').innerHTML='<div class="msgs-err">تعذر جلب الرسائل.<br><button type="button" class="m-btn tonal sm" style="margin-top:10px" onclick="loadMsgs()">إعادة المحاولة</button></div>';showUnsent()}
+    if(soft)return;
+    if(!shown)shown=await showKept(curChat,still,unreadBefore);
+    if(!still())return;
+    if(isOffline()){if(!shown){$('msgs').innerHTML=noNetHTML();showUnsent()}}
+    else if(shown)toast('تعذر جلب الرسائل.','err',{action:'إعادة المحاولة',onAction:function(){if(curChat===activeChat)loadMsgs({soft:true})}});
+    else{$('msgs').innerHTML='<div class="msgs-err">تعذر جلب الرسائل.<br><button type="button" class="m-btn tonal sm" style="margin-top:10px" onclick="loadMsgs()">إعادة المحاولة</button></div>';showUnsent()}
     return;
   }
+  came=true;
   var data=r.data||[],rows=data.slice().reverse();
   hasOlderMsgs=data.length>=PAGE;
   oldestLoadedTs=rows.length?rows[0].created_at:null;
-  renderMsgs(rows,unreadBefore,!!opts.soft);
+  renderMsgs(rows,unreadBefore,soft||shown);
   markChatAsRead(curChat);
   if(rows.length)setChatMeta(curChat,rows[rows.length-1]);
   if(!activeIsGroup&&me&&!isGuestMode&&document.visibilityState==='visible'){
     var undel=rows.filter(function(m){return m.from_user!==me.user&&!m.delivered}).map(function(m){return m.id});
     if(undel.length){try{await db.from('messages').update({delivered:true}).in('id',undel)}catch(e){}}
   }
+}
+// What this phone keeps of the chat (kept.js), when the server does not answer. false: nothing, or it is not needed any more.
+async function showKept(chat,still,unread,soft){
+  var k=await Kept.read(chat);
+  await E2E.openRows(k.rows);
+  if(!still()||!k.rows.length&&!k.whole)return false;
+  hasOlderMsgs=!k.whole;oldestLoadedTs=k.rows.length?k.rows[0].created_at:null;
+  renderMsgs(k.rows,unread,soft,true);
+  if(isOffline())refreshPinnedBar(chat);
+  startLiveSweep();     // a live location that nobody updates ends
+  return true;
 }
 function noNetHTML(){return '<div class="msgs-err no-net">'+ic('cloudOff')+'<p>رسائلك السابقة تظهر هنا عندما يعود الإنترنت.</p><p>اكتب رسالتك الآن، وسنرسلها وحدها.</p></div>'}
 async function loadOlderMsgs(btn){
@@ -406,15 +426,22 @@ function sendQuick(t){dismissChatFirstHint();sendTextMessage(t)}
 function showUnsent(){
   Object.keys(pendingPayloads).forEach(function(k){var p=pendingPayloads[k];if(p.chat===activeChat&&p.row&&!p.adopted&&!msgEl(k))appendMsg(p.row)});
 }
-function renderMsgs(rows,unreadCount,soft){
+// The first message in view and its distance from the top, so the messages can be drawn again without moving under the reader's eyes.
+function inView(sc){
+  var top=sc.getBoundingClientRect().top,l=$('msgs').querySelectorAll('[data-id]'),b;
+  for(var i=0;i<l.length;i++){b=l[i].getBoundingClientRect();if(b.bottom>top)return {id:l[i].dataset.id,y:b.top-top}}
+  return null;
+}
+function renderMsgs(rows,unreadCount,soft,kept){     // kept: they are from this phone, and the older ones cannot be asked for now
   var el=$('msgs'),sc=$('msgsScroll');
-  var near=isNearBottom(),prevTop=sc.scrollTop;
+  var near=isNearBottom(),prevTop=sc.scrollTop,seen=soft&&!near?inView(sc):null;
   var keep=soft?Array.prototype.slice.call(el.querySelectorAll('.mwrap[data-pending],.mwrap[data-failed]')):[];
   var keepRows={};keep.forEach(function(k){if(msgRows[k.dataset.id])keepRows[k.dataset.id]=msgRows[k.dataset.id]});
   msgRows=keepRows;
   var html='';
   if(!hasOlderMsgs&&typeof e2eNoteHTML==='function')html+=e2eNoteHTML(activeChat);
-  if(hasOlderMsgs)html+='<div class="older-wrap"><button type="button" class="m-btn tonal sm" onclick="loadOlderMsgs(this)">عرض الرسائل الأقدم</button></div>';
+  if(hasOlderMsgs&&kept)html+='<div class="older-wrap older-net">'+ic('cloudOff','svg-ic-sm')+'<span>الرسائل الأقدم تظهر عندما يعود الإنترنت.</span></div>';
+  else if(hasOlderMsgs)html+='<div class="older-wrap"><button type="button" class="m-btn tonal sm" onclick="loadOlderMsgs(this)">عرض الرسائل الأقدم</button></div>';
   var unreadIdx=-1;
   if(unreadCount>0){
     var cnt=0;
@@ -434,7 +461,11 @@ function renderMsgs(rows,unreadCount,soft){
   keep.forEach(function(k){if(!msgEl(k.dataset.id))el.appendChild(k)});
   if(!soft)showUnsent();
   newBelowCount=0;
-  if(soft&&!near){sc.scrollTop=prevTop;updateJumpBtn();return}
+  if(soft&&!near){
+    var at=seen&&msgEl(seen.id);
+    sc.scrollTop=prevTop;if(at)sc.scrollTop+=at.getBoundingClientRect().top-sc.getBoundingClientRect().top-seen.y;
+    updateJumpBtn();return;
+  }
   var sep=$('unreadSep');
   if(sep&&!soft)requestAnimationFrame(function(){try{sep.scrollIntoView({block:'center'})}catch(e){}updateJumpBtn()});
   else scrollToBottom(false);
@@ -543,7 +574,7 @@ function msgHTML(x,cont,isNew){
   }else if(t==='story_reply'){
     var owner=mine?(namesByCode[activeFCode]||'صديقك'):'';
     body=sender+'<button type="button" class="story-quote" onclick="openStoryQuote(this)" data-src="'+esc(url)+'" aria-label="الحالة التي رُدّ عليها">'
-      +(url?'<img src="'+esc(url)+'" alt="" loading="lazy" onerror="this.closest(\'.story-quote\').classList.add(\'gone\')">':'')
+      +(url?'<img src="'+esc(url)+'" alt="" loading="lazy" onerror="if(!isOffline())this.closest(\'.story-quote\').classList.add(\'gone\')">':'')
       +'<span class="sq-txt"><b>'+esc(mine?('رد على حالة '+owner):'رد على حالتك')+'</b><small class="sq-gone">الحالة انتهت</small></span></button>'
       +(x._e2eFail?'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span>':'<span class="txt">'+linkifyText(String(x.text||''))+'</span>')+sp+meta;
   }else if(t==='voice'&&url){
@@ -615,7 +646,7 @@ function refreshReacts(id){
 }
 async function doReact(id,emoji){
   var row=msgRows[id];
-  if(!row||!me||isNaN(Number(id))||row._pending||row._failed)return;
+  if(!row||!me||isNaN(Number(id))||row._pending||row._failed||needsNet())return;
   var prev=reactsOf(row),next=Object.assign({},prev);
   if(emoji&&prev[me.user]===emoji)emoji=null;
   if(emoji)next[me.user]=emoji;else delete next[me.user];
@@ -734,7 +765,7 @@ function vpToggle(btn){
       delete pl.dataset.opening;pl.dataset.src=u;
       // Play only if nothing else was started meanwhile and the chat is still open.
       if(tok===vpWant&&pl.isConnected)vpToggle(btn);
-    },function(){delete pl.dataset.opening;if(tok===vpWant&&pl.isConnected)toast('لم نستطع فتح الرسالة الصوتية الآن. حاول مرة أخرى.','err')});
+    },function(){delete pl.dataset.opening;if(tok===vpWant&&pl.isConnected)fileFail('لم نستطع فتح الرسالة الصوتية الآن. حاول مرة أخرى.')});
     return;
   }
   vpWant++;
@@ -769,8 +800,8 @@ function listenMsgs(){
   if(msgSub){db.removeChannel(msgSub);msgSub=null}
   var chatId=activeChat;if(!chatId||Offline.on())return;
   msgSub=db.channel('msgs_'+chatId,{config:{broadcast:{self:false}}})
-    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgInsert(row)})})
-    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){if(p.new&&p.new.view_once&&p.new.vo_seen){if(activeChat===chatId)onMsgUpdate(p.new);return}E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgUpdate(row)})})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){Kept.put(p.new,true);E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgInsert(row)})})
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){Kept.put(p.new);if(p.new&&p.new.view_once&&p.new.vo_seen){if(activeChat===chatId)onMsgUpdate(p.new);return}E2E.after('c'+chatId,p.new,function(row){if(activeChat===chatId)onMsgUpdate(row)})})
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){E2E.queue('c'+chatId,function(){if(activeChat===chatId&&p.old&&p.old.id!=null&&msgRows[p.old.id])removeMsgEl(p.old.id)})})
     .on('broadcast',{event:'typing'},function(p){if(activeChat===chatId)onTypingSignal(p.payload)})
     .subscribe();
@@ -815,10 +846,18 @@ function onMsgInsert(row){
   markChatAsRead(activeChat);
   renderChatSidebarSoon();
 }
+// When a message with long words changes (it was seen, a reaction), the live news leaves out the words, because they stayed the same.
+function stayedSame(row,old){
+  Object.keys(old).forEach(function(k){
+    var from=/^(reply_|_e2e)/.test(k)?'text':/^_m/.test(k)?'attachment_url':k;     // the column it was made of
+    if(!(from in row)&&(from!==k||k[0]!=='_'))row[k]=old[k];
+  });
+}
 function onMsgUpdate(row){
   if(!row||!row.id)return;
   if(typeof isClearedRow==='function'&&isClearedRow(row.chat_id||activeChat,row))return;
   var old=msgRows[row.id];
+  if(old)stayedSame(row,old);
   msgRows[row.id]=row;
   if((!!(old&&old.pinned))!==(!!row.pinned))refreshPinnedBar(row.chat_id);
   var el=msgEl(row.id);if(!el)return;
@@ -839,6 +878,7 @@ function onMsgUpdate(row){
   el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);
 }
 function takeMsgEl(id){
+  Kept.gone(id);
   var el=msgEl(id);
   if(el){
     var prevEl=el.previousElementSibling,nextEl=el.nextElementSibling;
@@ -994,7 +1034,7 @@ async function ctxPin(){
   var w=ctxMsg;ctxMsg=null;
   if(!w)return;
   var id=w.dataset.id,row=msgRows[id];
-  if(!row||isNaN(Number(id)))return;
+  if(!row||isNaN(Number(id))||needsNet())return;
   var on=!row.pinned,chatId=activeChat,r;
   try{r=await db.rpc('msg_pin',{p_id:Number(id),p_on:on})}catch(e){r={error:e}}
   if(r&&r.error){
@@ -1014,7 +1054,8 @@ async function refreshPinnedBar(chatId){
   var bar=$('pinnedBar');if(!bar)return;
   if(!chatId||chatId!==activeChat){bar.classList.add('hidden');pinnedMsgId=null;return}
   var r;
-  try{r=await db.from('messages').select('id,chat_id,from_user,text,msg_type,attachment_url,created_at,pinned').eq('chat_id',chatId).eq('pinned',true).limit(1)}catch(e){r={error:e}}
+  if(isOffline())r={data:Object.keys(msgRows).filter(function(k){return msgRows[k].pinned}).map(function(k){return Object.assign({},msgRows[k])})};
+  else try{r=await db.from('messages').select('id,chat_id,from_user,text,msg_type,attachment_url,created_at,pinned').eq('chat_id',chatId).eq('pinned',true).limit(1)}catch(e){r={error:e}}
   if(chatId!==activeChat)return;
   var row=(r&&!r.error&&r.data&&r.data[0])||null;
   if(!row){bar.classList.add('hidden');pinnedMsgId=null;return}
@@ -1028,7 +1069,7 @@ async function refreshPinnedBar(chatId){
 }
 function jumpToPinned(){if(pinnedMsgId)jumpToMsg(pinnedMsgId)}
 async function unpinCurrent(){
-  if(!pinnedMsgId)return;
+  if(!pinnedMsgId||needsNet())return;
   var id=pinnedMsgId,chatId=activeChat,r;
   try{r=await db.rpc('msg_pin',{p_id:Number(id),p_on:false})}catch(e){r={error:e}}
   if(r&&r.error){toast('تعذّر إلغاء التثبيت','err');return}
@@ -1041,7 +1082,7 @@ function ctxEdit(){
   $('ctxMenu').classList.add('hidden');
   var w=ctxMsg;ctxMsg=null;
   var row=w&&msgRows[w.dataset.id];
-  if(!row||!me||row.from_user!==me.user)return;
+  if(!row||!me||row.from_user!==me.user||needsNet())return;
   editingMsg={id:row.id,chatId:activeChat};
   clearReply();if(typeof clearStoryReply==='function')clearStoryReply();
   var el=$('i-msg');if(el){el.value=String(row.text||'');autoGrowComposer();updateMainAct();el.focus();}
@@ -1385,7 +1426,7 @@ async function sendLocationMessage(lat,lng,chatId){
 
 function send(){
   var el=$('i-msg'),v=el.value.trim();
-  if(!v||!activeChat)return;
+  if(!v||!activeChat||editingMsg&&needsNet())return;
   el.value='';autoGrowComposer();updateMainAct();clearDraft();hideEmoji();dismissChatFirstHint();
   lastTypingSent=0;
   if(editingMsg){var em=editingMsg;cancelEdit();doEditSend(em,v);return}
@@ -1495,7 +1536,7 @@ async function sendOneFile(file,chatId,replyInfo,once){
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType,attachment_url:url,view_once:!!vo}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
-  var done=E2E.adopt(ins.data,plain);if(lock)E2E.adoptMedia(done,lock.mk,upFile);
+  var done=E2E.adopt(ins.data,plain);if(lock)E2E.adoptMedia(done,lock.mk,upFile,lock.blob);
   resolvePending(tmpId,done);
 }
 
@@ -1576,7 +1617,7 @@ async function uploadVoice(blob,durSec,chatId,mime){
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'voice',attachment_url:url}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
   if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
-  var done=E2E.adopt(ins.data,durTxt);if(lock)E2E.adoptMedia(done,lock.mk,vblob);
+  var done=E2E.adopt(ins.data,durTxt);if(lock)E2E.adoptMedia(done,lock.mk,vblob,lock.blob);
   resolvePending(tmpId,done);
 }
 
@@ -1702,6 +1743,7 @@ function forwardTo(chatId,name){
   else if(t==='location'){var lo=parseLoc(row.text);if(lo&&!lo.live){sendLocationMessage(lo.lat,lo.lng,chatId);ok=true}}
   else if(t==='checklist'&&typeof parseChecklist==='function'){var c=parseChecklist(row.text);if(c&&typeof sendChecklistPayload==='function'){sendChecklistPayload(c,chatId);ok=true}}
   if(!ok){toast('لا يمكن إعادة توجيه هذا النوع','err');return}
+  if(isOffline()){toast('لا يوجد إنترنت. سنرسل رسالتك عندما يعود.');return}
   toast(chatId===activeChat?'أُعيد التوجيه ✓':('أُعيد التوجيه إلى '+(name||'المحادثة')+' ✓'),'');
 }
 function ctxCopy(){
@@ -1717,14 +1759,15 @@ function ctxSaveFile(){
   var r=ctxMsg&&msgRows[ctxMsg.dataset.id];if(!r||!r.attachment_url)return;
   var t=r.msg_type,ext=t==='image'?'jpg':(t==='video'?'mp4':(t==='voice'?'m4a':'bin'));
   var nm=(t==='file'&&r.text)?r.text:('dardashatna-'+Date.now()+'.'+ext);
-  if(r._mk){E2E.mediaUrl(r).then(function(u){downloadUrl(u,nm)},function(){toast('لم نستطع فتح الملف الآن. حاول مرة أخرى.','err')});return}
-  if(r._mkFail)return;
+  if(r._mk){E2E.mediaUrl(r).then(function(u){downloadUrl(u,nm)},function(){fileFail('لم نستطع فتح الملف الآن. حاول مرة أخرى.')});return}
+  if(r._mkFail||needsNet())return;
   downloadUrl(r.attachment_url,nm);
 }
 async function ctxDelete(){
   $('ctxMenu').classList.add('hidden');
   if(!ctxMsg)return;
   var w=ctxMsg;ctxMsg=null;
+  if(needsNet())return;
   var ok=await uiConfirm('حذف الرسالة؟','ستُحذف عند الجميع، ولن تستطيع استرجاعها.','احذفها',true,'trash');
   if(!ok)return;
   var id=w.dataset.id;
@@ -1749,7 +1792,7 @@ async function ctxDropUnsent(){
 /* ---------- Image viewer ---------- */
 function openLightbox(btn){
   var src=btn.getAttribute('data-src');
-  if(!src&&btn.getAttribute('data-e2m')){btn.removeAttribute('data-e2m-st');e2mHydrate();return}
+  if(!src&&btn.getAttribute('data-e2m')){if(btn.getAttribute('data-e2m-st')==='x'&&needsNet())return;btn.removeAttribute('data-e2m-st');e2mHydrate();return}
   if(!src||src==='#')return;
   $('lbImg').src=src;
   $('lightbox').classList.add('on');
@@ -1774,6 +1817,7 @@ async function downloadUrl(url,name){
 function downloadLightbox(){var s=$('lbImg').getAttribute('src');if(s)downloadUrl(s,'dardashatna-'+Date.now()+'.jpg')}
 
 /* ---------- Locked photos, videos and files: opened on this phone ---------- */
+function fileFail(t){if(!needsNet())toast(t,'err')}
 function e2mRowUrl(id){var row=msgRows[id];return row&&row._mk?E2E.mediaUrl(row):Promise.reject(new Error('no_row'))}
 function e2mSel(id){return '[data-e2m="'+String(id).replace(/["\\]/g,'')+'"]'}
 var _e2mT=null;
@@ -1785,10 +1829,13 @@ function e2mHydrate(){
     e2mRowUrl(id).then(function(u){
       document.querySelectorAll('.img-open'+e2mSel(id)).forEach(function(el){
         el.setAttribute('data-src',u);var im=el.querySelector('img');if(im)im.src=u;
-        var bub=el.closest('.bub');if(bub)bub.classList.remove('e2m-wait','e2m-bad');
+        var bub=el.closest('.bub'),n=el.querySelector('.e2m-note');if(bub)bub.classList.remove('e2m-wait','e2m-bad','e2m-net');if(n)n.remove();
       });
     },function(){
-      document.querySelectorAll('.img-open'+e2mSel(id)).forEach(function(el){el.setAttribute('data-e2m-st','x');var bub=el.closest('.bub');if(bub)bub.classList.add('e2m-bad')});
+      document.querySelectorAll('.img-open'+e2mSel(id)).forEach(function(el){
+        el.setAttribute('data-e2m-st','x');var bub=el.closest('.bub'),net=isOffline();if(bub)bub.classList.add(net?'e2m-net':'e2m-bad');
+        if(net&&!el.querySelector('.e2m-note'))el.insertAdjacentHTML('beforeend','<span class="e2m-note">'+ic('cloudOff')+'<span>تظهر الصورة عندما يعود الإنترنت</span></span>');
+      });
     });
   });
 }
@@ -1800,10 +1847,10 @@ function e2mOpenVideo(btn){
   var id=btn.getAttribute('data-e2m');if(btn.dataset.opening)return;
   btn.dataset.opening='1';btn.classList.add('busy');
   e2mRowUrl(id).then(function(){e2mRerender(id);var v=msgEl(id)&&msgEl(id).querySelector('video');if(v)v.play().catch(function(){})},
-    function(){delete btn.dataset.opening;btn.classList.remove('busy');toast('لم نستطع فتح الفيديو الآن. حاول مرة أخرى.','err')});
+    function(){delete btn.dataset.opening;btn.classList.remove('busy');fileFail('لم نستطع فتح الفيديو الآن. حاول مرة أخرى.')});
 }
 function e2mOpenFile(a){
   var id=a.getAttribute('data-e2m'),row=msgRows[id];if(!row)return false;
-  e2mRowUrl(id).then(function(u){downloadUrl(u,row.text||'file');e2mRerender(id)},function(){toast('لم نستطع فتح الملف الآن. حاول مرة أخرى.','err')});
+  e2mRowUrl(id).then(function(u){downloadUrl(u,row.text||'file');e2mRerender(id)},function(){fileFail('لم نستطع فتح الملف الآن. حاول مرة أخرى.')});
   return false;
 }

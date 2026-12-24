@@ -173,6 +173,7 @@ async function clearChatHistory(){
     /* بعد الحذف النهائي الناجح، فشل كتابة العلامة المحلية لا يُبطل الحذف من الخادم */
     if(chatClearedAt(chatId)!==ts&&!(isSaved&&ok==='alt')){toast('تعذر مسح المحادثة. قد تكون مساحة التخزين ممتلئة.','err');return}
   }
+  Kept.cleared(chatId);delete notedAt[chatId];
   if(typeof chatMeta==='object')delete chatMeta[chatId];
   if(typeof unreadByChat==='object'&&unreadByChat[chatId]){delete unreadByChat[chatId];if(typeof updateNavUnreadBadge==='function')updateNavUnreadBadge()}
   /* إعادة تحميل هادئة: تبقي الرسائل التي تُرسل الآن أو فشلت، مع زر إعادة الإرسال */
