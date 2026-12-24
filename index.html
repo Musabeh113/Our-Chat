@@ -47,7 +47,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" id="fontMain" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" media="print" onload="if(!document.documentElement.classList.contains('rocket'))this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=338a024b04cb">
+<link rel="stylesheet" href="./css/app.css?v=1c182221fb4c">
 </head>
 <body>
 <script>
@@ -664,6 +664,7 @@ window.addEventListener('beforeinstallprompt',function(e){
       <details><summary>كيف أضيف شخصاً إلى قائمة اتصالاتي؟</summary><p>لكل شخص كود عائلي مثل FAM-AB12C. اطلب كود قريبك واكتبه في (إضافة شخص)، أو أرسل له كودك عبر واتساب ليضيفك. بعد ذلك يظهر كل منكما عند الآخر.</p></details>
       <details><summary>كيف أبدأ مكالمة صوتية أو مرئية؟</summary><p>افتح دردشة الشخص واضغط زر السماعة الخضراء للصوت، أو زر الكاميرا للفيديو. وفي المجموعات اضغط (اتصال) ثم (رنّ على الكل).</p></details>
       <details><summary>كيف أرسل رسالة صوتية؟</summary><p>اضغط زر المايك مرة واحدة وتكلم، ثم اضغط (إرسال). إذا غيّرت رأيك اضغط (إلغاء).</p></details>
+      <details><summary>كيف أرسل صورة أو ملفًا من برنامج آخر؟</summary><p>افتح الصورة أو الملف واضغط (مشاركة)، ثم اختر (دردشتنا) وحدّد من تُرسل إليه واضغط (إرسال). يظهر البرنامج بين خيارات المشاركة في هواتف أندرويد بعد تثبيته على الشاشة الرئيسية، ولا يتيح الآيفون ذلك.</p></details>
       <details><summary>لماذا لا يصدر هاتفي رنيناً عند ورود مكالمة؟</summary><p>افتح (حسابي) ← (الخيارات) واضغط (شغّل التنبيهات ورنين المكالمات) ووافق على الإذن. في الآيفون يجب أن تثبّت التطبيق على الشاشة الرئيسية أولًا: من Safari اضغط زر المشاركة ثم (إضافة إلى الشاشة الرئيسية).</p></details>
       <details><summary>الطرف الآخر لا يسمعني أو لا يراني</summary><p>غالبًا لا يملك المتصفح إذنًا للمايك أو الكاميرا. اضغط علامة القفل بجانب رابط الموقع واختر (سماح) للمايك والكاميرا، وحدّث الصفحة. وتأكد أنه لا يوجد برنامج آخر يستخدم المايك.</p></details>
       <details><summary>ماذا أفعل إذا نسيت كلمة المرور؟</summary><p>من صفحة الدخول اضغط (نسيت كلمة المرور؟) واكتب اسمك وإيميلك، وسنرسل لك رقمًا. يجب أن يكون إيميلك محفوظًا في حسابك، فاحفظه من الآن في (حسابي) ← (الحساب).</p></details>
@@ -702,6 +703,16 @@ window.addEventListener('beforeinstallprompt',function(e){
     <h2 id="chatMenuTitle" style="margin:4px 0 12px;font-size:calc(20px*var(--fs));text-align:center">خيارات المحادثة</h2>
     <div id="chatMenuOpts" class="timer-opts"></div>
     <button type="button" class="m-btn ghost lg" style="width:100%;margin-top:12px" onclick="hideModal('chatMenuModal')">رجوع</button>
+  </div>
+</div>
+
+<div id="sharedModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('sharedModal')">
+  <div class="modal-card sd-card" role="dialog" aria-modal="true" aria-labelledby="sdTitle">
+    <div class="modal-hdr"><h3 id="sdTitle">إرسال إلى…</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('sharedModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
+    <div id="sdWhat" class="sd-what"></div>
+    <input id="sdFind" class="search-box" type="search" placeholder="ابحث بالاسم" oninput="Shared.draw()" aria-label="ابحث بالاسم" autocomplete="off">
+    <div id="sdList" class="sd-list"></div>
+    <button type="button" class="m-btn lg full" id="sdSend" onclick="Shared.send()"><span id="sdSendTxt"></span><i data-ic="send" data-c="svg-ic-sm flip-x"></i></button>
   </div>
 </div>
 
@@ -983,20 +994,20 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=e6abd8a27496"></script>
-<script src="./js/app.js?v=29291487f8e7"></script>
-<script src="./js/addons.js?v=f83893b069ef"></script>
-<script src="./js/chat.js?v=8e7a8ab0b56a"></script>
+<script src="./js/core.js?v=993e21288788"></script>
+<script src="./js/app.js?v=af366426ddd4"></script>
+<script src="./js/addons.js?v=b78f30d6f664"></script>
+<script src="./js/chat.js?v=8c69d2e00964"></script>
 <script src="./js/unsent.js?v=60b38f22b64d"></script>
-<script src="./js/offline.js?v=e182b58f62d2"></script>
+<script src="./js/offline.js?v=826fe88b94cc"></script>
 <script src="./js/kept.js?v=f7a0d94aba55"></script>
 <script src="./js/reads.js?v=640de54fb6d7"></script>
 <script src="./js/timer.js?v=26ded16eaf1e"></script>
 <script src="./js/family.js?v=675614dd6bce"></script>
-<script src="./js/groups.js?v=9e1150fef5b9"></script>
-<script src="./js/calls.js?v=9157273d784c"></script>
+<script src="./js/groups.js?v=d72a330d8b21"></script>
+<script src="./js/calls.js?v=9070cefa3f3d"></script>
 <script src="./js/i18n.js?v=5e8275bfab60"></script>
-<script src="./js/stories.js?v=55272c278381"></script>
+<script src="./js/stories.js?v=87e2360ff809"></script>
 <script src="./js/backup.js?v=0edeaff1ae1c"></script>
 <script src="./js/speed.js?v=fc8698974767"></script>
 <script src="./js/wallpaper.js?v=4e3ffde6d47f"></script>
@@ -1011,6 +1022,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/board.js?v=112d945b9d5b"></script>
 <script src="./js/roomtools.js?v=8d40664907e0"></script>
 <script src="./js/groupmap.js?v=f2762b380e3d"></script>
+<script src="./js/shared.js?v=a5d68a0269b9"></script>
 <script src="./js/vendor/supabase.js?v=2e557c6c1caa"></script>
 <script>
 if(document.documentElement.hasAttribute('data-shape'))loadShapes();

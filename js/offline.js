@@ -136,7 +136,7 @@ var Offline=(function(){
     drawn.then(function(){
       showNetBar();later(refreshAllViews);if(!there)words.then(refreshAllViews);     // the list of chats is drawn; the other lists are not in sight
       var p=new URLSearchParams(location.search),l=alertTap||[p.get('chat'),p.get('call_from')];
-      var tapped=knowsChat(l[0],l[1])&&handleStartupParams();     // an alert was tapped. A chat that is new here opens once the lists come
+      var tapped=(knowsChat(l[0],l[1])||p.has('shared'))&&handleStartupParams();     // an alert was tapped, or something came from the phone's share menu. A chat that is new here opens once the lists come
       if(on)Unsent.restore();
       if(!tapped&&window.Shapes)Shapes.onReady(true);
     });

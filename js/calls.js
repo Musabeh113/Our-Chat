@@ -54,7 +54,7 @@ function onRoomTap(e){if((inRoomCall||roomNeedsTapToJoin)&&!(e.target&&e.target.
 document.addEventListener('touchstart',onRoomTap,{passive:true});
 document.addEventListener('click',onRoomTap,{passive:true});
 
-async function joinRoomCall(fromUserTap){
+async function joinRoomCall(fromUserTap,overAll){
   if(inRoomCall||!activeIsGroup||!activeGrpId)return;
   if(window._roomJoining||needsNet())return;
   if(inCall){toast('لديك مكالمة جارية، أنهِها أولًا.','err');return}
@@ -99,7 +99,7 @@ async function joinRoomCall(fromUserTap){
   window._roomPeerUserKeys={};
   $('grpJoinCallBtn').classList.add('hidden');
   $('grpLeaveCallBtn').classList.remove('hidden');
-  showGrpStage(true);
+  showGrpStage(true);if(overAll)stageOverAll();
   updateRoomCallButtons();
   renderLocalRoomTile();
   startRoomVoiceMeter(roomLocalStream);
@@ -222,7 +222,7 @@ function showGrpStage(on,fromPop){
 function syncGrpStage(fromPop){
   var st=$('grpCallStage');if(!st)return;
   var on=!st.classList.contains('hidden'),big=on&&(PHONE_CALL_MQ.matches||roomBig);
-  st.classList.toggle('big',big);
+  st.classList.toggle('big',big);if(!big)ringOver('grpCallStage');
   document.documentElement.classList.toggle('call-big',big);
   if(big){if(!hasLayer('grpcall'))pushLayer('grpcall')}else if(!fromPop)dropLayer('grpcall');
   if(!on)return;
@@ -237,10 +237,21 @@ function syncGrpStage(fromPop){
   renderStageInfo();
 }
 if(PHONE_CALL_MQ.addEventListener)PHONE_CALL_MQ.addEventListener('change',function(){syncGrpStage()});
-function toggleStageBig(){roomBig=!roomBig;syncGrpStage()}
+/* A group call that is answered, or made big again from the small window, while a game or a photo is open: it comes over them, and on a
+   computer it needs the whole screen for that. Its other ways in are left alone, as a new call by link shows the link on top of it. */
+function stageOverAll(){
+  if(!openWindows('grpCallStage').length)return;
+  roomBig=!PHONE_CALL_MQ.matches;syncGrpStage();
+  ringFront('grpCallStage');
+}
+function stageHides(){return !!under.grpCallStage&&under.grpCallStage.length>0}
+function toggleStageBig(){
+  if(roomBig&&stageHides()){toggleCallChatArea();return}     // its place is under the game: the small window is over it
+  roomBig=!roomBig;syncGrpStage();
+}
 /* Back button on the big screen: on a phone the call becomes the small window over the chat, on a computer it returns to its place */
 function grpStageBack(){
-  if(PHONE_CALL_MQ.matches){
+  if(PHONE_CALL_MQ.matches||stageHides()){
     if(inRoomCall&&!roomMinimizedToPip)toggleCallChatArea(true);
     else{showGrpStage(false,true);if(!inRoomCall&&activeIsGroup){roomNeedsTapToJoin=false;$('grpJoinCallBtn').classList.remove('hidden')}}
   }else{roomBig=false;syncGrpStage(true)}
@@ -797,7 +808,7 @@ function onFloatingCallCam(){
 function expandFloatingCall(){
   if(inCall){
     callMinimizedToPip=false;
-    $('callOverlay').classList.remove('minimized');
+    $('callOverlay').classList.remove('minimized');ringFront('callOverlay');
     updateMiniCallBar();
   }else if(inRoomCall&&activeCallRoomId){
     roomMinimizedToPip=false;
@@ -808,6 +819,7 @@ function expandFloatingCall(){
       renderLocalRoomTile();
       updateMiniCallBar();
     }
+    stageOverAll();
   }
 }
 function hangupFloatingCall(){
@@ -817,7 +829,7 @@ function hangupFloatingCall(){
 function minimizeOneToOneCall(){
   if(!inCall)return;
   callMinimizedToPip=true;
-  $('callOverlay').classList.add('minimized');
+  $('callOverlay').classList.add('minimized');ringOver('callOverlay');
   if(!isGuestMode&&me&&activeCallPeerCode&&activeFCode!==activeCallPeerCode){
     openChat(activeCallPeerCode);
   }
@@ -1366,7 +1378,7 @@ function endCall(silent){
   var rv=$('remoteVideo');rv.srcObject=null;rv.classList.remove('on','screen');
   var lv=$('localVideo');lv.srcObject=null;lv.classList.remove('on','screen');currentFacingMode='user';syncLocalPip();
   callMinimizedToPip=false;updateMiniCallBar();
-  var ov=$('callOverlay');ov.classList.remove('on','ringing','minimized');
+  var ov=$('callOverlay');ov.classList.remove('on','ringing','minimized');ringOver('callOverlay');
   if(wasConnected){toast('انتهت المكالمة ('+arDigits(fmtDur(dur))+')','ok',{icon:'phone'});if(soundOn())tone(392,0,0.18,0.06)}
 }
 function showCallUI(status,incoming,peerCode){
@@ -1385,5 +1397,5 @@ function showCallUI(status,incoming,peerCode){
     $('callActs').innerHTML=h;
   }else renderActiveCallControls();
   callMinimizedToPip=false;
-  var ov=$('callOverlay');ov.classList.remove('minimized');ov.classList.add('on','ringing');
+  var ov=$('callOverlay');ov.classList.remove('minimized');ov.classList.add('on','ringing');ringFront('callOverlay');
 }

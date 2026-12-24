@@ -157,10 +157,10 @@ var Addons=(function(){
     var still=isRocketMode()||matchMedia('(prefers-reduced-motion:reduce)').matches;
     return {bare:true,html:'<img class="ax-stk" src="'+DIR+'packs/'+s[1]+'/'+s[2]+'/'+s[3]+(s[4]&&!still?'.a':'')+'.webp" alt="'+esc(p.alt)+'" width="160" height="160" loading="lazy" decoding="async" onerror="Addons.miss(this)">'};
   }
-  // No internet, and this one was never seen here: its emoji, large, and its name
+  // No internet, and this one was never seen here: its name, and its emoji, large, if it starts with one
   function miss(img){
-    var m=/^(\S+)\s*([\s\S]*)$/.exec(img.alt)||[0,img.alt,''],e=document.createElement('span');
-    e.innerHTML='<span class="emo">'+esc(m[1])+'</span>'+(m[2]?'<small class="ax-old noi18n"'+dirAttr(m[2])+'>'+esc(m[2])+'</small>':'');img.replaceWith(e);
+    var m=/^(\S+)\s*([\s\S]*)$/.exec(img.alt),big=m&&isEmojiOnly(m[1]),name=big?m[2]:img.alt,e=document.createElement('span');
+    e.innerHTML=(big?'<span class="emo">'+esc(m[1])+'</span>':'')+(name?'<small class="ax-old noi18n"'+dirAttr(name)+'>'+esc(name)+'</small>':'');img.replaceWith(e);
   }
   // Words an add-on put under a message on this phone only, like its translation
   function foot(id){return foots[id]?'<div class="ax-foot noi18n"'+dirAttr(foots[id])+'>'+esc(foots[id])+'</div>':''}

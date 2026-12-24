@@ -684,6 +684,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .modal-backdrop.on{display:flex;animation:fadeIn .18s ease-out}
 .modal-backdrop.top{z-index:420}
 #dialogModal{z-index:700}
+.under-call{z-index:90!important}     /* a call is over it (ringFront in js/core.js): under the one-to-one screen (400) and the group's (95) */
 .modal-card{
   background:var(--surface);border-radius:26px;max-width:440px;width:100%;padding:20px 20px 22px;
   max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--shadow-2);text-align:var(--start);
@@ -1144,6 +1145,36 @@ details.edit-box[open] summary::after{content:'−'}
 .fwd-item:active{transform:scale(.98)}
 .fwd-item:hover{background:var(--accent-soft)}
 .fwd-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* what came from the phone's share menu, and who gets it (js/shared.js): the list scrolls, the button stays in sight */
+#sharedModal{z-index:430}
+.sd-card{display:flex;flex-direction:column}
+.sd-card>*{flex:none}
+.sd-card .modal-hdr{margin-bottom:10px}
+.sd-files{display:flex;align-items:center;gap:12px;padding:10px;border-radius:18px;background:var(--surface-2)}
+.sd-pics{display:flex;gap:6px;flex:none}
+.sd-pic{position:relative;width:60px;height:60px;border-radius:12px;overflow:hidden;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700}
+.sd-pics>:nth-last-child(n+3),.sd-pics>:nth-last-child(n+3)~*{width:46px;height:46px}
+.sd-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sd-about{flex:1;min-width:0;display:flex;flex-direction:column;text-align:var(--start)}
+.sd-about b{font-size:calc(15px*var(--fs));font-weight:600;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sd-about small,.sd-who small{font-size:calc(13.5px*var(--fs));color:var(--sub)}
+.sd-words{margin:0;padding:10px 14px;border-radius:18px;background:var(--surface-2);font-size:calc(15px*var(--fs));white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.sd-files+.sd-words{margin-top:8px}
+.sd-card .search-box{margin:10px 0 0;background:var(--surface-2)}
+.sd-list{flex:1 1 auto;min-height:124px;overflow-y:auto;overscroll-behavior:contain;margin:8px -8px;padding:0 8px;-webkit-overflow-scrolling:touch}
+.sd-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:7px 8px;border:0;border-radius:16px;background:transparent;color:var(--ink);text-align:var(--start)}
+.sd-row:hover{background:var(--surface-2)}
+.sd-row.on{background:var(--accent-soft)}
+.sd-row .av-wrap,.sd-row .av-wrap img{width:46px;height:46px}
+.sd-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.sd-who b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-tick{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px var(--sub);color:transparent}
+.sd-row.on .sd-tick{box-shadow:none;background:var(--accent);color:var(--accent-ink)}
+#sdSend{margin:0}
+#sdSend span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* while a name is being typed, or with the phone on its side: the room is for the names and the button */
+@media(max-height:520px){.sd-what{display:none}.sd-list{min-height:96px}}
 
 /* بطاقة الموقع */
 .loc-card{display:inline-flex;align-items:center;gap:10px;padding:9px 12px;margin:2px 0;border-radius:12px;background:rgba(0,0,0,.06);color:inherit;text-decoration:none}
