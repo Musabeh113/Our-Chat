@@ -122,9 +122,6 @@
     '.frame-prev{width:38px;height:38px;border-radius:50%;position:relative;display:block;background:var(--surface)}',
     '.frame-prev img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}',
     '.fm-real-name{font-size:calc(13px*var(--fs));color:var(--sub);margin:2px 0 4px}',
-    '.stars-pill{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:6px 13px;border-radius:999px;border:1.5px solid rgba(217,154,30,.38);background:var(--saffron-soft);color:var(--saffron-ink);font-size:calc(14.5px*var(--fs));font-weight:700;line-height:1;transition:transform .1s,background .15s}',
-    '.stars-pill:active{transform:scale(.95)}',
-    '.stars-dot{position:absolute;top:-2px;left:-2px;width:10px;height:10px;border-radius:50%;background:var(--err);border:2px solid var(--surface)}',
 
     /* Stars, Shop & Missions UI */
     '.store-balance-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:18px;background:var(--saffron-soft);color:var(--saffron-ink);margin-bottom:10px;flex-wrap:wrap}',

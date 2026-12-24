@@ -339,7 +339,7 @@ async function tfaGate(sess){
   if(!me&&Offline.opened()||Offline.on())return 'stop';     // it took too long, and the app is open without internet meanwhile
   if(!st){noAnswer();return 'stop'}
   if(!st.on)return 'ok';
-  if(st.ok){if(st.reset_at&&lsGet('ourchat_tfa_warned')!==String(st.reset_at)){setTimeout(function(){tfaCheckReset(st)},2500)}return 'ok'}
+  if(st.ok){tfaWarn(st);return 'ok'}
   Offline.wipe();     // until it is entered here, this phone may not open the account without internet either
   return new Promise(function(res){_tfaWait=res;showTfaPage(st)});
 }
@@ -405,6 +405,7 @@ async function tfaForgot(){
   uiAlert('سجّلنا طلبك','تُلغى كلمة المرور الإضافية في '+_tfaDate(r.data.reset_at)+'.','clock');
 }
 /* جهاز أدخل كلمة المرور: إن طلب أحدهم إلغاءها نخبرك فورًا */
+function tfaWarn(st){if(st.on&&st.ok&&st.reset_at&&lsGet('ourchat_tfa_warned')!==String(st.reset_at))setTimeout(function(){tfaCheckReset(st)},2500)}
 async function tfaCheckReset(known){
   var st=known||await tfaStatus();
   if(!st||!st.on||!st.ok||!st.reset_at)return;
