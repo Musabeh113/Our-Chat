@@ -8,8 +8,8 @@
    so it counts without internet too, and what the server could not be told, it is told when the lists are loaded again (settle).
    ========================================================= */
 var Reads=(function(){
-  var IDLE=60000,usedAt=Date.now();           // a computer that was not touched for this long: maybe nobody is there
-  var said={};                                // chat -> its line, as the server has it
+  var IDLE=60000,usedAt=window.wasOpen?0:Date.now();     // a computer that was not touched for this long: maybe nobody is there. Nor when the app started again by itself (app.js)
+  var said={},known=false,asking=null;        // chat -> its line, as the server has it, and whether it told us by now
   var out={},timer=null,sentAt=0,tries=0;     // chat -> the line the server is about to be told
   var news={};                                // chat -> the line the other devices are about to hear
   var gen=0;                                  // another account is signed in now: what was asked before does not count
@@ -50,10 +50,12 @@ var Reads=(function(){
   });
 
   /* ---------- telling the server, and through it the other devices ---------- */
+  // Not before the server said where the lines are: so what it says then was read earlier or elsewhere, and not here just now (ready).
   function tell(chat,at){
     if(ms(at)<=ms(out[chat]))return;
-    out[chat]=at;if(!timer)timer=setTimeout(send,Math.max(0,sentAt+1000-Date.now()));
+    out[chat]=at;soon();
   }
+  function soon(){if(known&&!timer&&Object.keys(out).length)timer=setTimeout(send,Math.max(0,sentAt+1000-Date.now()))}
   async function send(){
     clearTimeout(timer);timer=null;
     var g=gen,now=out,r;out={};sentAt=Date.now();
@@ -81,9 +83,17 @@ var Reads=(function(){
   function lines(rows){var o={};rows.forEach(function(x){o[x.chat_id]=x.read_at});return o}
   // null: the server did not say. Then this device's own copy counts.
   function ask(){
-    var g=gen;
-    return db.from('chat_reads').select('chat_id,read_at').order('read_at',{ascending:false}).limit(1000)
-      .then(function(r){return r.data&&g===gen?lines(r.data):null},function(){return null});
+    if(asking)return asking;
+    var g=gen,p=asking=db.from('chat_reads').select('chat_id,read_at').order('read_at',{ascending:false}).limit(1000)
+      .then(function(r){return r.data&&g===gen?lines(r.data):null},function(){return null})
+      .then(function(o){if(asking===p)asking=null;return o});
+    return p;
+  }
+  // The server said where all the lines are.
+  function all(o,quiet){if(!o||!me)return;hear(o,quiet);known=true;soon()}
+  // A chat is being opened right after the app itself. How far was it read before, here or elsewhere? Nobody waits long for the answer.
+  function ready(chat){
+    return (known?Promise.resolve():Promise.race([ask().then(function(o){all(o)}),new Promise(function(ok){setTimeout(ok,1500)})])).then(function(){return said[chat]||0});
   }
   // From the server or from another device: what was waiting here because of it goes away. quiet: it is all counted right after this.
   function hear(o,quiet){
@@ -103,13 +113,13 @@ var Reads=(function(){
     updateNavUnreadBadge();renderChatSidebarSoon();if(currentTab==='rooms')renderRooms();
   }
   // The channel is open, for the first time or once more: something may have been said before it was.
-  function joined(){spread();ask().then(function(o){hear(o)})}
+  function joined(){spread();ask().then(function(o){all(o)})}
   // With the lists (loadChatMeta). rows: the newest messages of all chats, newest first. What was read here and the server does not know, it is
   // told now: there was no internet, or it was before the server kept the lines. In a chat that has no line yet the two ticks count
   // too, because they come from a device that had it open.
   function settle(o,rows){
     if(!o||!me)return;
-    hear(o,true);
+    all(o,true);
     var done={};
     rows.forEach(function(m){
       var c=m.chat_id,t=ms(m.created_at);if(done[c]||!t)return;
@@ -120,6 +130,6 @@ var Reads=(function(){
   }
   // Was it read on another device before it got here?
   function before(m){return ms(m.created_at)<=(said[m.chat_id]||0)}
-  function reset(){gen++;said={};out={};news={};clearTimeout(timer);timer=null;tries=0}
-  return {seen:seen,again:again,ask:ask,hear:hear,joined:joined,settle:settle,before:before,reset:reset};
+  function reset(){gen++;said={};known=false;asking=null;out={};news={};clearTimeout(timer);timer=null;tries=0}
+  return {seen:seen,again:again,ask:ask,ready:ready,hear:hear,joined:joined,settle:settle,before:before,reset:reset};
 })();

@@ -180,6 +180,7 @@ async function clearChatHistory(){
   /* نزيل الرسائل من الشاشة فورًا (حتى لو تعذر جلب الرسائل من الخادم)، ونبقي المعلقة والفاشلة */
   var box=$('msgs');
   if(box&&activeChat===chatId){
+    above.forEach(function(id){delete msgRows[id]});above=[];
     Array.prototype.forEach.call(box.querySelectorAll('.mwrap:not([data-pending]):not([data-failed]),.day-sep,.unread-sep'),function(el){if(el.dataset&&el.dataset.id&&typeof msgRows==='object')delete msgRows[el.dataset.id];el.remove()});
     if(typeof recomputeLastRow==='function')recomputeLastRow();
   }

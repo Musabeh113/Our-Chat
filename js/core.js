@@ -558,10 +558,10 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
    Boot
    ========================================================= */
 var APP_BUILD_VER='2026-12-24-v123';
-var APP_BUILD_AT='2026-12-24T17:02:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_AT='2026-12-24T17:06:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'ae9c279c21e6','games.js':'4b2c9e1ce1d2','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'74bae56a8806','js/i18n-am.js':'1fdbacc2375b'};
+var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'7fa75169e83f','games.js':'4b2c9e1ce1d2','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'e69a2d03736b','js/i18n-am.js':'573a7f500ad4'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
@@ -591,11 +591,12 @@ async function forceClearAppCachesAndReload(){
 }
 if('serviceWorker' in navigator){
   var swReg=null,_updWait=null;
-  /* A newer version came while the app was open: start again with it, but never in the middle of a call */
+  /* A newer version came while the app was open: start again with it, but never in the middle of a call or a voice note.
+     The chat that is open opens again then (alertTap in app.js), with what was being written in it */
   var startNewVersion=function(){
     clearTimeout(_updWait);
-    if(typeof i18nBusy==='function'&&i18nBusy()){_updWait=setTimeout(startNewVersion,2000);return}
-    try{if(me)saveDraft()}catch(e){}
+    if(typeof i18nBusy==='function'&&i18nBusy()||typeof isRec!=='undefined'&&isRec){_updWait=setTimeout(startNewVersion,2000);return}
+    try{if(me&&!isGuestMode){saveDraft();if(currentTab==='chats'&&isMyChatId(activeChat)&&!shapeHas('resume'))sessionStorage.setItem('ourchat_open',activeChat)}}catch(e){}
     location.reload();
   };
   var verNo=function(v){return +(/-v(\d+)$/.exec(v||'')||[0,0])[1]};
@@ -646,6 +647,11 @@ function loadScript(urls,ok,fail){
     s.onerror=function(){if(s.parentNode)s.parentNode.removeChild(s);next()};
     document.head.appendChild(s);
   })();
+}
+/* Parts of the first screen: the frames around the photos and the stars, and the assistant's button. It waits for them, but not long (showApp) */
+var firstFiles=null;
+function loadFirst(){
+  firstFiles=Promise.all(['theme.js','secretary.js'].map(function(f){return new Promise(function(ok){loadScript([fileUrl(f)],ok,ok)})}));
 }
 function loadJsQr(cb){
   if(window.jsQR){jsQrLoaded=true;if(cb)cb();return}
@@ -700,7 +706,7 @@ function retryBoot(){
 }
 /* Nobody answered: open without internet (offline.js), or say that internet is needed */
 function noAnswer(){
-  if(Offline.open())return;
+  if(Offline.open(true))return;
   showSplashError(Offline.old()?'مرّ أكثر من ٣٠ يومًا على آخر اتصال لك بالإنترنت. اتصل به مرة واحدة ليفتح حسابك.':'تعذر الاتصال بالإنترنت. تأكد من الشبكة واضغط (إعادة المحاولة).',function(){enter()});
 }
 function forgetSessionAndShowAuth(){lsDel('fu');Offline.signOut();showAuth()}
@@ -719,7 +725,7 @@ async function boot(){
   var params=new URLSearchParams(location.search);
   var joinCode=params.get('join');
   var sess=null,got=null;
-  if(!joinCode&&Offline.start())return;     /* no internet: open from what this phone keeps (offline.js) */
+  if(!joinCode&&Offline.start())return;     /* open from what this phone keeps; the server is asked at the same time (offline.js) */
   try{got=await db.auth.getSession();sess=got.data.session}catch(e){sess=null}
   if(Offline.opened())return;     /* it took too long, and the app is open without internet meanwhile */
   if(!sess&&got&&Offline.netFault(got.error)){noAnswer();return}     /* signed in, but it could not be renewed: not a reason to ask for the password */
@@ -768,7 +774,7 @@ function showInviteWelcome(params){
   var sb=$('welcomeSignupBtn');if(sb){var sp=sb.querySelector('span');if(sp)sp.textContent='أنشئ حسابك وابدأ'}
 }
 function showAuth(){
-  Offline.wipe();
+  Offline.wipe();checkGoogleSignin();
   var d=document.documentElement;d.classList.remove('has-session','is-join');
   $('auth').style.display='';
   $('app').classList.remove('on');
@@ -909,13 +915,13 @@ async function doLogin(btn){
 /* ---------- Sign in with Google ---------- */
 var googleAccMsg='هذا الحساب يدخل بحساب Google. اضغط (المتابعة باستخدام Google) في الأسفل.';
 /* Show the Google buttons only when Google sign-in is switched on in Supabase */
+var googleAsked=false;
 function checkGoogleSignin(){
-  try{
-    fetch(SURL+'/auth/v1/settings',{headers:{apikey:SKEY}}).then(function(r){return r.ok?r.json():null}).then(function(st){
-      var on=!!(st&&st.external&&st.external.google);
-      document.querySelectorAll('.g-wrap').forEach(function(el){el.classList.toggle('hidden',!on)});
-    },function(){});
-  }catch(e){}
+  if(googleAsked)return;googleAsked=true;
+  fetch(SURL+'/auth/v1/settings',{headers:{apikey:SKEY}}).then(function(r){return r.ok?r.json():null}).then(function(st){
+    var on=!!(st&&st.external&&st.external.google);
+    document.querySelectorAll('.g-wrap').forEach(function(el){el.classList.toggle('hidden',!on)});
+  }).catch(function(){googleAsked=false});
 }
 /* Back from Google: take the sign-in code (or error) out of the address bar */
 function cleanOAuthParams(params){

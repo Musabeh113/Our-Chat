@@ -16,9 +16,11 @@ var Kept=(function(){
   var where={};                       // message -> its chat, for all that is kept
   var news={};                        // what came live: chat -> message -> [its row, is it new?], or null if it was deleted
   var todo=[],todoT=null;             // what is still to be written, in order: [chat, page, news]. It waits a moment: the screen is drawn first
+  var told=[];                        // and what is being written now
   var came={},left={};                // the last minutes: message -> [[when it came or changed, its row, is it new?]], message -> when it went
   var said={};                        // what the server said last time of each chat, so the same is not written again
   var nextEnd=null,sweeping=false;    // the first moment at which a kept message runs out (null: not looked yet)
+  var ahead=null;                     // the storage, asked as soon as this file is read (the end of this file): the app opens from it
 
   /* ---------- storage ---------- */
   function openDb(){
@@ -38,7 +40,9 @@ var Kept=(function(){
     var who=me.auth_id,g=gen;
     var there=async function(t){var m=t.objectStore('meta'),x=await Promise.all([ask(m.get('who')),ask(m.get('key'))]);return x[0]===who?x[1]:null};
     var p=(async function(){
-      var d=await openDb(),k=await there(d.transaction('meta')),made,t;
+      var a=ahead;ahead=null;a=a&&await Promise.race([a.catch(function(){}),new Promise(function(ok){setTimeout(ok,2500)})]);
+      if(a&&a.who===who&&a.key&&g===gen)return {d:a.d,k:a.key,tops:a.tops};
+      var d=a?a.d:await openDb(),k=await there(d.transaction('meta')),made,t;
       if(!k){                     // new here, or it is someone else's: that goes
         made=await S.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
         if(g!==gen)throw new Error('gone');
@@ -131,6 +135,7 @@ var Kept=(function(){
     if(rec)v=await lock(b.k,chat,{rows:rows,whole:rec.whole});
     if(top)h=await lock(b.k,chat,{row:top,others:rows.filter(function(r){return r.from_user!==me.user}).slice(-100).map(function(r){return [r.created_at,r.delivered?1:0]})});
     if(g!==gen)return;
+    b.tops=null;
     var t=b.d.transaction(['chats','tops'],'readwrite'),c=t.objectStore('chats'),l=t.objectStore('tops');
     if(rec){h.to=rec.to;h.at=rec.at;h.end=end;h.n=rows.length;h.whole=rec.whole;c.put(v,chat);l.put(h,chat)}else{c.delete(chat);l.delete(chat)}
     await done(t);
@@ -145,8 +150,9 @@ var Kept=(function(){
   }
   function text(rec){return JSON.stringify([rec.rows,rec.whole])}
   function mark(s){for(var h=2166136261,i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h+':'+s.length}
-  function tell(chat,page,live){
-    return change(async function(b,g){
+  function tell(x){
+    var chat=x[0],page=x[1],live=x[2];told.push(x);
+    change(async function(b,g){
       var m=page&&mark(page.from+'|'+page.to+JSON.stringify(page.rows));
       if(m&&said[chat]===m)return;               // the server says the same as before, and nothing came since
       var old=await load(b,chat),rec=tidy(chat,mix(chat,old,page,live)),since=rec.since;
@@ -155,7 +161,7 @@ var Kept=(function(){
       if(!rec||!old||text(old)!==text(rec))await write(b,g,chat,rec,old);
       else{rec.rows.forEach(function(r){where[r.id]=chat});if((rec.to!==old.to||rec.at-old.at>3600000)&&g===gen)await stillSo(b,chat,rec)}
       if(m&&!since)said[chat]=m;else delete said[chat];
-    });
+    }).then(function(){var i=told.indexOf(x);if(i>=0)told.splice(i,1)});
   }
 
   /* ---------- what the app hears ---------- */
@@ -188,7 +194,7 @@ var Kept=(function(){
   function flush(){
     clearTimeout(todoT);todoT=null;stack();
     var l=todo,old=Date.now()-600000;todo=[];
-    l.forEach(function(x){tell(x[0],x[1],x[2])});
+    l.forEach(tell);
     Object.keys(came).forEach(function(k){if(came[k][came[k].length-1][0]<old)delete came[k]});
     Object.keys(left).forEach(function(k){if(left[k]<old)delete left[k]});
   }
@@ -218,7 +224,7 @@ var Kept=(function(){
     },[]);
   }
   // It was cleared on this phone only (block.js), which the server does not know.
-  function cleared(chat){flush();tell(chat)}
+  function cleared(chat){flush();tell([chat])}
   // The chats that are still mine; the others leave.
   function only(chats){
     var mine={};chats.forEach(function(c){if(mayKeep(c))mine[c]=1});flush();
@@ -243,24 +249,30 @@ var Kept=(function(){
   }
 
   /* ---------- reading ---------- */
+  function allTops(t){t=t.objectStore('tops');return Promise.all([ask(t.getAllKeys()),ask(t.getAll())])}
   // What the storage says, or «other» if it is not there or does not answer. If an iPhone closed it, it is opened once more.
   function reading(after,job,other){
     var p=after.then(function(){return base().then(job).catch(function(){baseP=null;return base().then(job)})});
     return Promise.race([p,new Promise(function(ok){setTimeout(function(){ok(other)},4000)})]).catch(function(){return other});
   }
-  // {rows: oldest first, whole}. They still have to be opened (E2E.openRows).
+  // {rows: oldest first, whole}. They still have to be opened (E2E.openRows). What is not written yet counts too, so nobody waits for the
+  // storage: the app may be busy writing all the chats just when one of them is opened.
   function read(chat){
-    flush();
-    return reading(line,function(b){return load(b,chat)},null).then(function(rec){return rec?tidy(chat,rec):{rows:[],whole:false}});
+    stack();
+    var l=told.concat(todo).filter(function(x){return x[0]===chat});
+    return reading(Promise.resolve(),function(b){return load(b,chat)},null).then(function(rec){
+      l.forEach(function(x){rec=mix(chat,rec,x[1],x[2])});
+      return rec?tidy(chat,rec):{rows:[],whole:false};
+    });
   }
   // The last message of each chat, and when the others wrote in it, to count what was not read: [{row, others: [time, seen]}]
   function tops(){
     flush();
     return reading(line,async function(b){
-      var t=b.d.transaction('tops').objectStore('tops'),l=await Promise.all([ask(t.getAllKeys()),ask(t.getAll())]),out=[];
-      for(var i=0;i<l[0].length;i++){
-        var chat=l[0][i],x=null,rec;if(!mayKeep(chat))continue;
-        try{x=await unlock(b.k,chat,l[1][i])}catch(e){continue}
+      var l=b.tops||await allTops(b.d.transaction('tops')),out=[];b.tops=null;
+      var xs=await Promise.all(l[0].map(function(chat,i){return mayKeep(chat)?unlock(b.k,chat,l[1][i]).catch(function(){}):null}));
+      for(var i=0;i<xs.length;i++){
+        var chat=l[0][i],x=xs[i],rec;if(!x)continue;
         if(isExpiredRow(x.row)||isClearedRow(chat,x.row)){rec=await load(b,chat);rec=rec&&tidy(chat,rec).rows;x.row=rec&&rec[rec.length-1]}
         if(x.row)out.push(x);
       }
@@ -291,10 +303,17 @@ var Kept=(function(){
   function dropFile(url){change(function(b){return dropFiles(b,[url])})}
 
   function wipe(){
-    gen++;clearTimeout(todoT);todoT=null;
-    var p=baseP;baseP=null;line=Promise.resolve();where={};news={};todo=[];came={};left={};said={};nextEnd=null;sweeping=false;
+    gen++;clearTimeout(todoT);todoT=null;ahead=null;
+    var p=baseP;baseP=null;line=Promise.resolve();where={};news={};todo=[];told=[];came={};left={};said={};nextEnd=null;sweeping=false;
     if(!window.indexedDB)return Promise.resolve();
     return (p?p.then(function(b){return b.d}):openDb()).catch(openDb).then(empty).catch(function(){});
+  }
+  if(S&&window.indexedDB&&Offline.noted()){
+    ahead=openDb().then(async function(d){
+      var t=d.transaction(['meta','tops']),m=t.objectStore('meta'),x=await Promise.all([ask(m.get('who')),ask(m.get('key')),allTops(t)]);
+      return {d:d,who:x[0],key:x[1],tops:x[2]};
+    });
+    ahead.catch(function(){});
   }
   return {asking:asking,page:page,pages:pages,put:put,gone:gone,cleared:cleared,only:only,thin:thin,sweep:sweep,read:read,tops:tops,file:file,addFile:addFile,dropFile:dropFile,wipe:wipe};
 })();

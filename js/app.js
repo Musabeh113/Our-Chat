@@ -4,7 +4,7 @@
 async function enter(){
   var r,got=null,sess=null;
   try{got=await db.auth.getSession();sess=got.data.session}catch(e){sess=null}
-  if(Offline.opened())return;     // it took too long, and the app is open without internet meanwhile (offline.js goes on from there)
+  if(Offline.opened())return;     // nobody answered, and the app is open without internet meanwhile (offline.js goes on from there)
   if(!sess&&got&&Offline.netFault(got.error)){noAnswer();return}
   if(!sess||(sess.user&&sess.user.is_anonymous)){lsDel('fu');showAuth();return}
   currentAccessToken=sess.access_token;
@@ -45,35 +45,39 @@ async function enter(){
 async function loadMyEmail(){
   try{var pv=await db.from('account_private').select('email').eq('auth_id',me.auth_id).maybeSingle();if(me)me.email=(pv.data&&pv.data.email)||''}catch(e){}
 }
-/* The app's screens, once we know who it is (me). Nothing here needs the server. */
-async function showApp(){
+/* The app's screens, once we know who it is (me). Nothing here needs the server.
+   first: what the list needs to be complete. It is waited for, but not long, so the list is drawn once. */
+async function showApp(first){
   // Start the encryption key now, so the first chat list can already open locked messages.
   if(typeof E2E!=='undefined')E2E.init();
   ensureReadBaseline();
   rememberAccount(me);
   if(me.avatar_url)avatarsByCode[me.code]=me.avatar_url;
-  await shapeBoot();
+  await Promise.all([shapeBoot(),first&&Promise.race([Promise.all([first,firstFiles]),new Promise(function(ok){setTimeout(ok,400)})])]);
   $('auth').style.display='none';
   $('app').classList.add('on');
   hideSplash();
   fillProfileFields();
+  $('topStarsCount').textContent=arDigits(parseInt(lsGet('ourchat_stars_'+me.user),10)||0);     // theme.js keeps the count, and comes after the first screen
   updatePushBtnUI();
   refreshMyAvatarUI();
   switchTab('chats');
   loadFriendEmojis();
 }
-/* The lists, and everything that keeps them live. back: the app was open without internet and goes on from there (offline.js),
-   so what is on the screen stays. */
-async function startMine(back){
-  var got=null;
+/* The lists, and everything that keeps them live. how: the app is open already (offline.js), so what is on the screen stays.
+   'early': from the phone, while the server was asked. 'back': without internet, and it goes on from there. */
+// q: what was asked already (askMine).
+async function startMine(how,q){
+  var got=null;q=q||askMine();
   try{
-    got=await Promise.all([loadGroups(),loadNicknames()]);
-    await Promise.all([loadNames(),loadChatMeta()]);
+    got=await q.lists;
+    await Promise.all([loadNames(),q.chats===chatsNow()?q.words:loadChatMeta()]);
     applyAllNicknameOverlays();
   }catch(e){}
   if(!me)return;
   if(got&&got[0])Offline.saveSoon(true);
   refreshMyAvatarUI();
+  if(how==='back')listTop=null;     // the photos that could not come are asked for again
   refreshAllViews();
   if(typeof window.refreshStarsUI==='function')window.refreshStarsUI();
   startSubs(me.user);
@@ -85,34 +89,52 @@ async function startMine(back){
   setupTempRoomsListeners();
   startTempGroupsMonitor();
   setTimeout(function(){if(typeof resumeLiveShareFromStore==='function')resumeLiveShareFromStore()},1500);
-  if(back&&activeChat){loadMsgs({soft:!$('msgs').querySelector('.no-net')});listenMsgs();updateActiveChatStatus()}     // what is being read stays in its place
-  var fromInvite=handleStartupParams();
+  if(how&&got&&got[0]&&activeIsGroup&&q.had.indexOf(String(activeGrpId))>=0&&!myGroups.some(function(g){return sameId(g.id,activeGrpId)})){closeChat();toast('لم تعد هذه المجموعة عندك.')}
+  if(how&&activeChat){
+    if(how==='back'){loadMsgs({soft:!$('msgs').querySelector('.no-net')});listenMsgs()}     // what is being read stays in its place
+    updateActiveChatStatus();sayNames();
+  }
+  var fromInvite=handleStartupParams(!!(how&&activeChat));
   Unsent.restore();
-  if(back)E2E.recheck(true).catch(function(){}).then(retryFailedSends);     // a key may have changed on another phone meanwhile
-  else if(!fromInvite&&window.Shapes)Shapes.onReady(true);
+  if(how==='back')E2E.recheck(true).catch(function(){}).then(retryFailedSends);     // a key may have changed on another phone meanwhile
+  else if(!how&&!fromInvite&&window.Shapes)Shapes.onReady(true);
   if(isNewUser){
     isNewUser=false;
     if(!fromInvite)setTimeout(function(){toast('أهلاً '+(me.name||me.user)+'! أول خطوة: ادعُ أحدًا من أهلك أو أصحابك 👋','ok',{ms:5500,action:'ادعُ',onAction:inviteFriends})},500);
   }
 }
-function handleStartupParams(){
+/* The lists of this account. early: the last messages too, of the chats this phone knows. If the lists turn out to be others, they are asked
+   for once more (startMine). */
+function askMine(early){
+  var q={had:myGroups.map(function(g){return String(g.id)}),chats:early?chatsNow():null};
+  if(early){q.words=loadChatMeta();q.words.then(renderChatSidebarSoon,function(){})}
+  q.lists=Promise.all([loadGroups(),loadNicknames()]);q.lists.catch(function(){});
+  return q;
+}
+function chatsNow(){return allMyChatIds().sort().join()}
+// busy: something else was opened meanwhile, so the chat of an alert does not take its place.
+function handleStartupParams(busy){
   var params=new URLSearchParams(location.search);
   var cf=params.get('call_from'),addCode=params.get('add'),pi=params.get('pi');
   var tapped=params.get('chat');
   if(cf||addCode||pi||tapped||params.get('join')){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
   if(pendingJoinCode){var jc=pendingJoinCode;pendingJoinCode=null;handleJoinLinkAsMember(jc);return}
-  if(alertTap){var at=alertTap;alertTap=null;openFromAlert(at[0],at[1]);return true}
-  if(cf||tapped){openFromAlert(tapped,cf);return true}
+  if(alertTap&&alertTap[2]&&appLocked)alertTap=null;     // behind the lock no chat opens by itself: its messages would count as seen
+  if(alertTap){var at=alertTap;alertTap=null;if(!busy)openFromAlert(at[0],at[1]);return true}
+  if(cf||tapped){if(!busy)openFromAlert(tapped,cf);return true}
   else if(addCode){
     startInviteFlow(extractFriendCode(addCode),challengeGameOf(params));
     return true;
   }
   else if(pi){ resolvePlayInvite(pi); return true; }
 }
-/* An alert was tapped: open the chat it is about (chat id, or the code of the person who called). */
+/* An alert was tapped: open the chat it is about (chat id, or the code of the person who called). The same for the chat that was open
+   when the app started again by itself with a newer version (core.js). */
 var alertTap=null;
+try{var wasOpen=sessionStorage.getItem('ourchat_open');sessionStorage.removeItem('ourchat_open');if(wasOpen)alertTap=[wasOpen,null,true]}catch(e){}
+function knowsChat(chat,code){return code?myFriends.indexOf(code)>=0:!!chat&&isMyChatId(String(chat))}
 function openFromAlert(chat,code){
-  if(!me){alertTap=[chat,code];return}     // still signing in: handleStartupParams opens it
+  if(!me||Offline.early()&&!knowsChat(chat,code)){alertTap=[chat,code];return}     // still signing in, or the chat is new here: handleStartupParams opens it
   if(isGuestMode)return;
   chat=String(chat||'');
   if(chat.indexOf('group_')===0){
@@ -121,6 +143,7 @@ function openFromAlert(chat,code){
     else loadGroups().then(loadNames).then(function(){refreshAllViews();if(have())openGroup(gid)},function(){});   // they were added to it just now
     return;
   }
+  if(isSavedChat(chat)){if(window.openSavedMessages)openSavedMessages();return}
   code=code||myFriends.find(function(c){return cid(me.code,c)===chat});
   if(code)openChat(code);
 }
@@ -273,15 +296,21 @@ async function fetchMyAccount(authId){
   // Older database without my_account(): read the row directly.
   try{return await db.from('accounts').select('*').eq('auth_id',authId).maybeSingle()}catch(e){return {error:e}}
 }
+// Friends first, because most people in the groups are among them. If the names of all are here from last time, everyone is asked for at once.
 async function loadNames(){
   if(!me)return;
+  var known=Object.keys(notedNames).length>0,friends=friendNames();
+  if(!known)await friends;
+  await Promise.all([friends,memberNames()]);
+}
+async function friendNames(){
   var codes=myFriends.filter(function(c){return !!c});
   if(codes.length){
     try{
       var r=await db.from('accounts').select(ACC_COLS).in('code',codes);
       if(r&&!r.error){
         var found={};
-        (r.data||[]).forEach(function(a){found[a.code]=1;delete deletedCodes[a.code];rememberAccount(a)});
+        (r.data||[]).forEach(function(a){found[a.code]=1;delete deletedCodes[a.code];delete notedNames[a.user];rememberAccount(a)});
         // The lookup succeeded: any friend code that came back with no row no longer has an account.
         codes.forEach(function(c){if(found[c])return;deletedCodes[c]=1;namesByCode[c]=appWords('حساب محذوف');});
       }else{
@@ -289,18 +318,20 @@ async function loadNames(){
       }
     }catch(e){}
   }
+}
+async function memberNames(){
   var users=[];
   myGroups.forEach(function(g){
     (g.members||[]).forEach(function(mu){
       if(isGuestName(mu)){namesByUser[mu]=mu;return}
-      if(!(namesByUser[mu]&&codeByUser[mu])&&users.indexOf(mu)<0)users.push(mu);
+      if((!(namesByUser[mu]&&codeByUser[mu])||notedNames[mu]&&myFriends.indexOf(codeByUser[mu])<0)&&users.indexOf(mu)<0)users.push(mu);
     });
   });
   if(users.length){
     try{
       var r2=await db.from('accounts').select(ACC_COLS).in('user',users);
       var f2={};
-      (r2.data||[]).forEach(function(a){f2[a.user]=1;rememberAccount(a)});
+      (r2.data||[]).forEach(function(a){f2[a.user]=1;delete notedNames[a.user];rememberAccount(a)});
       users.forEach(function(mu){if(!f2[mu]&&!namesByUser[mu])namesByUser[mu]=mu});
     }catch(e){}
   }
@@ -353,6 +384,7 @@ function setChatMeta(chatId,row){
 }
 /* When a chat was last used. Without internet there may be only its time (offline.js), and not the message itself. */
 function lastAt(id){var m=chatMeta[id];return m?m.created_at:notedAt[id]}
+var listCame=0;     // how many times the server told us the last messages
 async function loadChatMeta(){
   if(!me||isGuestMode)return;
   if(Offline.on())return keptChatMeta();
@@ -364,6 +396,7 @@ async function loadChatMeta(){
       if(r.data){
         Kept.pages(ids,r.data,r.data.length<500,asked);
         await E2E.openRows(r.data);
+        listCame++;
         var from=r.data.length<500?0:Date.parse(r.data[499].created_at);     // what is older is not in this answer
         notedAt={};
         Object.keys(chatMeta).forEach(function(c){if(chatMeta[c]._kept&&Date.parse(chatMeta[c].created_at)>=from)delete chatMeta[c]});
@@ -374,7 +407,7 @@ async function loadChatMeta(){
           if(m.from_user!==me.user&&isUnreadMsg(m))(unread[m.chat_id]=unread[m.chat_id]||[]).push(Date.parse(m.created_at));
         });
         unreadByChat={};unreadAt={};Object.keys(unread).forEach(function(c){setUnread(c,unread[c])});
-        if(from){keptChatMeta(true).then(renderChatSidebarSoon);fillKeptSoon(from)}
+        if(from){keptChatMeta('others').then(renderChatSidebarSoon);fillKeptSoon(from)}
       }
     }catch(e){}
   }else unreadByChat={};
@@ -394,16 +427,16 @@ async function fillKept(from){
     Kept.page(l[i],r.data,r.data.length<PAGE,asked);
     await new Promise(function(ok){setTimeout(ok,250)});
   }
-  if(i&&me===who)keptChatMeta(true).then(renderChatSidebarSoon);     // their last words, for the list
+  if(i&&me===who)keptChatMeta('others').then(renderChatSidebarSoon);     // their last words, for the list
 }
-/* Without internet: the last message of each chat as this phone keeps it (kept.js), and how many were not read.
-   others: with internet, only for the chats that were not in the answer. */
-async function keptChatMeta(others){
-  var l=await Kept.tops();
-  if(others)l=l.filter(function(x){return !chatMeta[x.row.chat_id]});
+/* The last message of each chat as this phone keeps it (kept.js), and how many were not read: without internet, and when the app opens,
+   until the server's list is here ('first'). 'others': with internet, only for the chats that were not in the server's answer. */
+async function keptChatMeta(how){
+  var came=listCame,l=await Kept.tops();
   await E2E.openRows(l.map(function(x){return x.row}));
-  if(!me||!others&&!Offline.on())return;
-  if(!others)unreadByChat={};
+  if(!me||how==='first'&&came!==listCame||!how&&!Offline.on())return;
+  if(how)l=l.filter(function(x){return !chatMeta[x.row.chat_id]});
+  else{unreadByChat={};unreadAt={}}
   l.forEach(function(x){
     var m=x.row,c=m.chat_id,n=x.others.filter(function(o){var y={chat_id:c,created_at:o[0],delivered:!!o[1]};return !isClearedRow(c,y)&&isUnreadMsg(y)});
     m._kept=true;setChatMeta(c,m);
@@ -464,6 +497,15 @@ function previewOf(m,isGroup,html){
 }
 
 /* ---------- Views ---------- */
+/* While a finger is on the list it stays as it is: a message that comes just then would put another chat under it. */
+var listHeld=0;
+(function(){
+  var l=$('tgChatList');
+  l.addEventListener('pointerdown',function(){listHeld=Date.now()});
+  ['pointerup','pointercancel'].forEach(function(e){document.addEventListener(e,function(){setTimeout(function(){listHeld=0},80)})});
+  l.addEventListener('click',function(){listHeld=0},true);
+})();
+var listShows='',listTop=null;     // what the list shows now, so the same is not drawn again
 var _sbTimer=null;
 function renderChatSidebarSoon(){if(_sbTimer)return;_sbTimer=setTimeout(function(){_sbTimer=null;renderChatSidebar()},120)}
 function refreshAllViews(){
@@ -506,7 +548,7 @@ function registerChatPlugin(plugin){
   CHAT_SIDEBAR_PLUGINS=CHAT_SIDEBAR_PLUGINS.filter(function(p){return p.id!==plugin.id});
   CHAT_SIDEBAR_PLUGINS.push(plugin);
   CHAT_SIDEBAR_PLUGINS.sort(function(a,b){return (a.order||99)-(b.order||99)});
-  if(typeof renderChatSidebar==='function'&&me&&!isGuestMode)renderChatSidebar();
+  if(me&&!isGuestMode&&$('app').classList.contains('on'))renderChatSidebar();     // otherwise the first screen draws it
 }
 function savedMessagesChatId(){return me?('saved_'+me.user):'saved_guest'}
 function isSavedChat(id){return !!(id&&String(id).indexOf('saved_')===0)}
@@ -550,6 +592,7 @@ function storyTap(c){return typeof storyTapAttr==='function'?storyTapAttr(c):''}
 function renderChatSidebar(){
   if(!me||isGuestMode)return;
   var listEl=$('tgChatList');if(!listEl)return;
+  if(Date.now()-listHeld<1500){renderChatSidebarSoon();return}
   var q=($('srchChats').value||'').trim().toLowerCase();
   var all=chatListItems();
   if(window.Shapes&&Shapes.onFind(all,q))return;   /* شكل «برق» يعرض نتائجه بنفسه: الأشخاص والصفحات معًا */
@@ -562,7 +605,8 @@ function renderChatSidebar(){
   else if(!q){if(typeof renderStoriesBar==='function')html+=renderStoriesBar();html+=renderShortcutChips(all.filter(function(it){return it.type==='plugin'}));html+=renderHomeCards()}
   if(!items.length)html+=q?'<div class="list-note">لم نعثر على أحد بهذا الاسم.</div>':(shapeHas('home')&&Shapes.emptyList())||chatsEmptyHTML();
   else html+=items.map(chatItemHTML).join('');
-  listEl.innerHTML=html;
+  if(html===listShows&&listTop&&listTop===listEl.firstChild)return;
+  listEl.innerHTML=listShows=html;listTop=listEl.firstChild;
 }
 /* شريط أزرار سريعة: المهام، مكالمة برابط، السكرتير وأي إضافة ثانية */
 var SHORTCUT_ORDER={call_link_entry:2,games_store_entry:9};
@@ -869,7 +913,11 @@ document.addEventListener('visibilitychange',function(){
 });
 
 /* ---------- Network ---------- */
-function showNetBar(){var nb=$('netBar');if(nb)nb.classList.toggle('hidden',!isOffline())}
+function showNetBar(){
+  var nb=$('netBar'),off=isOffline();if(!nb||nb.classList.contains('hidden')!==off)return;
+  var end=!!activeChat&&fromEnd()<4;
+  nb.classList.toggle('hidden',!off);if(end)scrollToBottom(false);     // it takes room from the messages: keep the last one in view
+}
 function setupNetworkWatch(){
   window.addEventListener('offline',function(){showNetBar();if(me&&!isGuestMode)updateActiveChatStatus()});
   window.addEventListener('online',function(){
@@ -961,7 +1009,22 @@ function startGlobalUnreadSub(){
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){if(p.old)Kept.gone(p.old.id)})
     .on('broadcast',{event:'call'},function(p){onCallTaken(p.payload)})
     .on('broadcast',{event:'read'},function(p){Reads.hear(p.payload)})
+    .on('system',{},function(s){if(newsBegan(s))lookForMissed()})
     .subscribe(function(st){if(st==='SUBSCRIBED')Reads.joined()});
+}
+/* The live news begins a moment after the messages were asked for, and starts over when the line broke. What came in between would be missed:
+   once it has begun, one short question tells whether there is anything newer. */
+function newsBegan(s){return !!s&&s.extension==='postgres_changes'&&s.status==='ok'}
+function newestOf(rows){return rows.reduce(function(a,r){return isReal(r.id)&&(!a||inTurn(r,a)>0)?r:a},null)}
+async function anyNewer(ids,than){
+  try{
+    var q=db.from('messages').select('id').in('chat_id',ids);if(than)q=q.gt('created_at',than.created_at);
+    var r=await q.limit(1);return !!(r.data&&r.data.length);
+  }catch(e){return false}
+}
+async function lookForMissed(){
+  var who=me,ids=allMyChatIds();if(!me||isGuestMode||Offline.on()||!ids.length)return;
+  if(await anyNewer(ids,newestOf(ids.map(function(c){return chatMeta[c]}).filter(Boolean)))&&me===who)loadChatMeta().then(refreshAllViews);
 }
 function onGlobalMsgInsert(m){
       if(!me)return;

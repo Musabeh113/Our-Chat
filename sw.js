@@ -14,15 +14,15 @@ var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
 var APP_VER = '2026-12-24-v123';
 var FILES = [
-  './index.html?v=d82beeecacac',
-  './css/app.css?v=6bdcca95de64',
-  './js/core.js?v=4c56db9fe204',
-  './js/app.js?v=77e9791eb053',
-  './js/chat.js?v=07aa613363e9',
+  './index.html?v=b05eb2d741be',
+  './css/app.css?v=f9981977e7ae',
+  './js/core.js?v=e1ee467f8be9',
+  './js/app.js?v=f75a06264b4e',
+  './js/chat.js?v=eb3f530e1cda',
   './js/unsent.js?v=60b38f22b64d',
-  './js/offline.js?v=6618e2c19ef0',
-  './js/kept.js?v=bcc7b5f19d6e',
-  './js/reads.js?v=cd30f1ddc6e5',
+  './js/offline.js?v=e182b58f62d2',
+  './js/kept.js?v=f7a0d94aba55',
+  './js/reads.js?v=640de54fb6d7',
   './js/timer.js?v=26ded16eaf1e',
   './js/family.js?v=675614dd6bce',
   './js/groups.js?v=9e1150fef5b9',
@@ -34,9 +34,9 @@ var FILES = [
   './js/wallpaper.js?v=4e3ffde6d47f',
   './js/qrart.js?v=6cc0a2c3f8a9',
   './js/prayer.js?v=640adf0836bb',
-  './js/block.js?v=f8226c0bec34',
-  './js/e2e.js?v=e7d1a232858b',
-  './js/security.js?v=23786bc49189',
+  './js/block.js?v=b56a09e52de5',
+  './js/e2e.js?v=911c03410735',
+  './js/security.js?v=f7f55aeb3b4b',
   './js/poll.js?v=b8438ca44512',
   './js/checklist.js?v=3cc7dc1583b4',
   './js/viewonce.js?v=03d825ae9f69',
@@ -45,7 +45,7 @@ var FILES = [
   './js/groupmap.js?v=f2762b380e3d',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
-  './theme.js?v=ae9c279c21e6',
+  './theme.js?v=7fa75169e83f',
   './games.js?v=4b2c9e1ce1d2',
   './js/shapes.js?v=ca4b690af772',
   './js/chess-engine.js?v=c9a3d419cb3d',
@@ -53,8 +53,8 @@ var FILES = [
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=74bae56a8806',
-  './js/i18n-am.js?v=1fdbacc2375b'
+  './js/i18n-en.js?v=e69a2d03736b',
+  './js/i18n-am.js?v=573a7f500ad4'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
@@ -203,17 +203,18 @@ self.addEventListener('fetch', function(event) {
     event.respondWith(answer.catch(fromPhone));
     return;
   }
-  /* No answer, or none in four seconds: the page that was stored together with these files, so the two always belong to one version.
-     The page is told, so it does not wait for the server as well (js/offline.js). */
-  var own = stored(full(FILES[0]));
+  /* If it does not come quickly, the page that was stored together with these files, so the two always belong to one version. A newer
+     version then comes by itself (js/core.js). If there is no answer, or none in four seconds, the page is told, so it does not wait
+     for the server as well (js/offline.js). */
+  var own = stored(full(FILES[0])), told = false;
+  var tell = function() { if (!told) { told = true; tellNoNet(event); } };
+  setTimeout(function() { if (!answered) tell(); }, 4000);
   event.respondWith(Promise.race([
     answer.catch(function() {
-      return own.then(function(hit) { return hit || fromPhone(); }).then(function(hit) { tellNoNet(event); return hit; });
+      return own.then(function(hit) { return hit || fromPhone(); }).then(function(hit) { tell(); return hit; });
     }),
     new Promise(function(ok) {
-      setTimeout(function() {
-        own.then(function(hit) { if (hit && !answered) { tellNoNet(event); ok(hit); } });
-      }, 4000);
+      setTimeout(function() { own.then(function(hit) { if (hit && !answered) ok(hit); }); }, 700);
     })
   ]));
 });
