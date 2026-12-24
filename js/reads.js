@@ -94,15 +94,12 @@ var Reads=(function(){
       return true;
     });
     if(quiet||!moved.length)return;
-    var took=[];
-    moved.forEach(function(c){
+    Promise.all(moved.map(async function(c){
       var first=unreadByChat[c]?Math.min.apply(null,unreadAt[c]||[]):Infinity;
       if(unreadByChat[c])setUnread(c,(unreadAt[c]||[]).filter(function(t){return t>said[c]}));
-      if(unreadByChat[c])return;
-      untellOutside('chat-'+c);
-      if(serverNow()-first>3000)took.push('chat-'+c);     // it waited here for a while, so the server may have sent an alert
-    });
-    tookAlerts(took);
+      if(unreadByChat[c])return '';
+      return await untellOutside('chat-'+c)||serverNow()-first>3000?'chat-'+c:'';     // there was an alert, or it waited here long enough for one
+    })).then(function(l){tookAlerts(l.filter(Boolean))});
     updateNavUnreadBadge();renderChatSidebarSoon();if(currentTab==='rooms')renderRooms();
   }
   // The channel is open, for the first time or once more: something may have been said before it was.

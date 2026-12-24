@@ -1031,8 +1031,13 @@ function pushOpened(){
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',pushOpened);     // the new version of it is at work now
 function tookAlerts(tags){if(tags.length&&pushEnabled())db.rpc('push_took',{p_tags:tags}).then(function(){},function(){})}
 function ringTaken(tag){if(me&&!isGuestMode)db.rpc('ring_taken',{p_tags:[tag]}).then(function(){},function(){})}
-function untellOutside(tag){
-  try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(r){return r&&r.getNotifications({tag:tag})}).then(function(l){(l||[]).forEach(function(n){n.close()})}).catch(function(){})}catch(e){}
+/* It answers whether there was one */
+async function untellOutside(tag){
+  try{
+    var r=await navigator.serviceWorker.getRegistration(),l=r?await r.getNotifications({tag:tag}):[];
+    l.forEach(function(n){n.close()});
+    return l.length>0;
+  }catch(e){return false}
 }
 
 /* ---------- Profile & settings ---------- */
