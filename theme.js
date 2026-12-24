@@ -1136,25 +1136,27 @@ window.renderStoreAddons = function(){
   var put = function(html){ ['storeAddonsList','storeFeaturesList'].forEach(function(id){ var box = $(id); if(box) box.innerHTML = html; }); };
   Addons.catalog().then(function(list){
     put(list.map(function(m){
-      return '<div class="shop-perk-card" style="cursor:default">'
-        + '<div style="display:flex;align-items:center;gap:10px;min-width:0">'
+      return '<div class="shop-perk-card" style="cursor:default;flex-wrap:wrap">'
+        + (m.pics ? '<div class="ax-pics">' + m.pics.map(function(p){ return '<img src="./addons/packs/' + p + '.webp" alt="" width="84" height="84" loading="lazy" decoding="async">'; }).join('') + '</div>' : '')
+        + '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 150px">'
         + '<span style="font-size:calc(24px*var(--fs));flex:0 0 auto">' + esc(m.icon) + '</span>'
         + '<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">' + esc(m.name) + '</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">' + esc(m.about) + '</div></div>'
         + '</div>'
         + (Addons.state().on[m.id]
-            ? '<span style="display:flex;gap:6px;flex:0 0 auto"><button type="button" class="m-btn tonal sm" onclick="openAddon(' + jsq(m.id) + ')">افتح</button><button type="button" class="m-btn ghost sm" onclick="removeAddon(' + jsq(m.id) + ')">أزل</button></span>'
+            ? '<span style="display:flex;gap:6px;flex:0 0 auto">' + (hasSettings(m) ? '<button type="button" class="m-btn tonal sm" onclick="openAddon(' + jsq(m.id) + ')">افتح</button>' : '') + '<button type="button" class="m-btn ghost sm" onclick="removeAddon(' + jsq(m.id) + ')">أزل</button></span>'
             : '<button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="addAddon(' + jsq(m.id) + ',this)">أضف (مجاني)</button>')
         + '</div>';
     }).join(''));
   }, function(){ put('<div class="list-note">تعذّر فتح الإضافة. تأكد من الإنترنت وحاول مرة أخرى.</div>'); });
 };
+function hasSettings(m){ return (m.hooks || []).indexOf('profile') >= 0; }   // قسم في «حسابي»
 function findAddon(id){ return Addons.catalog().then(function(list){ return list.find(function(m){ return m.id === id; }); }); }
 window.addAddon = async function(id, btn){
   setBusy(btn, true);
   try{
     var m = await findAddon(id);
     await Addons.install(m);
-    toast(m.say.added, 'ok', { action:'افتح', onAction:function(){ openAddon(id); } });
+    toast(m.say.added, 'ok', hasSettings(m) ? { action:'افتح', onAction:function(){ openAddon(id); } } : null);
   }catch(e){
     console.error('addon ' + id, e);
     toast('تعذّر فتح الإضافة. تأكد من الإنترنت وحاول مرة أخرى.', 'err');
@@ -1166,8 +1168,17 @@ window.removeAddon = async function(id){
   var m = await findAddon(id);
   if(!await uiConfirm(m.say.ask, m.say.after, 'أزله', true, 'close')) return;
   await Addons.remove(id);
+  if(id === 'prayer'){ lsDel('ourchat_prayer'); lsDel('ourchat_addon_prayer'); }   // حتى لا يعود وحده (moveIn في js/addons.js)
   renderStoreAddons();
   toast(m.say.removed, 'ok');
+};
+/* من ضغط على ملصق وصله، ولم يضف الملصقات بعد. يضيفها، فتُفتح أمامه */
+window.offerAddon = async function(id){
+  if(!me || isGuestMode || Addons.state().on[id]) return;
+  var m = await findAddon(id).catch(function(){});
+  if(!m || !await uiConfirm(m.icon + ' ' + m.name, m.about, 'أضف (مجاني)', false, 'sparkle')) return;
+  await addAddon(id);
+  if(Addons.state().on[id] && activeChat && $('emojiPanel').classList.contains('hidden')){ emojiTab = id; toggleEmoji(); }
 };
 /* إعداداتها في «حسابي» */
 window.openAddon = function(id){

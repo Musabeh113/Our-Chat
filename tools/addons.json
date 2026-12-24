@@ -17,5 +17,26 @@
   "price": 0,
   "billingType": "free",
   "license": {"type": "original", "holder": "Our-Chat"}
+ },
+ {
+  "id": "stickers",
+  "version": "1.0.0",
+  "minAppVersion": 128,
+  "entry": "main.js",
+  "icon": "☕",
+  "name": "ملصقات المجلس",
+  "about": "ملصقات متحركة، أبطالها الدلّة والفنجان والتمرة",
+  "pics": ["majlis/1/hala", "majlis/1/gahwa", "majlis/1/dahk", "majlis/1/tariq"],
+  "ui": {"emoji": [{"icon": "☕", "label": "ملصقات"}]},
+  "permissions": ["send"],
+  "say": {
+   "added": "☕ أُضيفت ملصقات المجلس. تجدها في لوحة الوجوه داخل أي محادثة",
+   "ask": "هل تريد إزالة ملصقات المجلس؟",
+   "after": "تختفي من لوحة الوجوه، وما أرسلته منها يبقى في المحادثات. يمكنك إعادتها من المتجر متى شئت.",
+   "removed": "أزلنا ملصقات المجلس"
+  },
+  "price": 0,
+  "billingType": "free",
+  "license": {"type": "original", "holder": "Our-Chat"}
  }
 ]

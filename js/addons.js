@@ -1,11 +1,9 @@
 /* =========================================================
    Add-ons: what someone turns on in the store
-   The app has fixed places where an add-on can help: the microphone, the menu of a message, the faces, a game that was won... This file
-   knows, from a note on this phone, which add-on answers there. Its buttons are drawn from that note. Its code comes only when it is
-   first needed, so an add-on that is on costs nothing when the app opens.
+   The app has fixed places where an add-on can help: the microphone, the menu of a message, the faces, a game that was won... A note on
+   this phone says which add-on answers there. Its buttons are drawn from that note, and its code comes only when it is first needed.
    An add-on is a folder, addons/<id>/<version>/, and a line in addons/catalog.json that says where it helps, what it may do, and what
    each of its files must be. Whatever it takes from here (a panel, a timer, a listener) is taken away by itself when it stops.
-   The server says what someone owns. The note on this phone is only for working without internet.
    What an add-on puts in a message (msg_type 'ax') is drawn here too, so everyone who gets it sees it, with or without the add-on.
    ========================================================= */
 var Addons=(function(){
@@ -42,7 +40,7 @@ var Addons=(function(){
   }
   function tell(id,hook,data){start(id).then(function(a){if(a.on[hook])return a.on[hook](data,a.ctx)}).catch(fail(id))}
   function emit(hook,data){users(hook).forEach(function(id){tell(id,hook,data)})}
-  // The value goes through the add-ons one after the other. One that breaks or takes too long is left out, and the value stays as it was.
+  // The value goes through the add-ons one after the other. One that breaks or takes too long is left out.
   async function pipe(hook,value,info){
     for(var ids=users(hook),i=0;i<ids.length;i++)try{
       value=await within(function(late){return start(ids[i]).then(function(a){
@@ -55,7 +53,7 @@ var Addons=(function(){
     var ab=new AbortController(),t;
     return Promise.race([job(ab.signal),new Promise(function(_,no){t=setTimeout(function(){ab.abort();no(new Error('slow'))},WAIT)})]).finally(function(){clearTimeout(t)});
   }
-  // Buttons and tabs, from the note: nothing is loaded for them. pic: one of the app's own icons, or an emoji.
+  // Buttons and tabs, from the note. pic: one of the app's own icons, or an emoji.
   function items(slot,type){
     var out=[];
     users(slot).forEach(function(id){
@@ -107,17 +105,17 @@ var Addons=(function(){
       get:function(d){try{return Object.assign({},d,JSON.parse(lsGet(key)||'{}'))}catch(e){return d}},
       set:function(v){lsSet(key,JSON.stringify(Object.assign(c.get({}),v)))},
       foot:function(msg,text){foots[msg]=text;redraw(msg)},
-      // A box of its own: the app's styles do not get in, and its styles do not get out. The colours of the look (--surface, --ink) do get in.
+      // A box of its own: no styles get in or out, only the colours of the look (--surface, --ink) get in
       mount:function(parent,css){
         var h=document.createElement('div'),r=h.attachShadow({mode:'open'}),s=document.createElement('style');
         h.dataset.addon=id;s.textContent=css||'';r.appendChild(s);parent.appendChild(h);undo.push(function(){h.remove()});return r;
       },
-      // Its section in «حسابي», with the app's styles, so it looks like the others there
+      // Its section in «حسابي», with the app's styles
       section:function(){
         var s=document.createElement('section');s.className='prof-sec';s.dataset.addon=id;$('axProfile').appendChild(s);undo.push(function(){s.remove()});return s;
       },
       end:function(){ab.abort();while(undo.length)try{undo.pop()()}catch(e){fail(id)(e)}}};
-    if(may.indexOf('send')>=0)c.send=sendTyped;
+    if(may.indexOf('send')>=0)c.send=sendAx;
     if(may.indexOf('cloud')>=0)c.cloud=function(name,body){return db.functions.invoke(name,{body:body})};
     return c;
   }
@@ -161,7 +159,6 @@ var Addons=(function(){
   }
   async function remove(id){
     await stop(id,'remove');delete S().on[id];save();
-    if(id==='prayer'){lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer')}     // see moveIn
     await sweep(id);
   }
   async function sweep(id,keep){
@@ -178,9 +175,11 @@ var Addons=(function(){
   function draw(t){
     var p=parts(t),s=p.kind==='stk1'&&STK.exec(p.data);
     if(!s)return {html:'<span class="txt">'+esc(p.alt)+'</span><small class="ax-old">'+esc(appWords('حدّث التطبيق لعرض هذه الرسالة كاملة'))+'</small>'};
-    var still=isRocketMode()||matchMedia('(prefers-reduced-motion:reduce)').matches;
-    return {bare:true,html:'<img class="ax-stk" src="'+DIR+'packs/'+s[1]+'/'+s[2]+'/'+s[3]+(s[4]&&!still?'.a':'')+'.webp" alt="'+esc(p.alt)+'" width="160" height="160" loading="lazy" decoding="async" onerror="Addons.miss(this)">'};
+    var src=DIR+'packs/'+s[1]+'/'+s[2]+'/'+s[3],still=!s[4]||isRocketMode()||matchMedia('(prefers-reduced-motion:reduce)').matches;
+    return {bare:true,html:'<img class="ax-stk" src="'+src+'.webp" alt="'+esc(appWords(p.alt))+'" width="160" height="160" loading="lazy" decoding="async" onerror="Addons.miss(this)"'+(still?'':' onload="Addons.move(this,\''+src+'.a.webp\')"')+'>'};
   }
+  // The one that moves is heavier: it takes the place of the still one when it is here
+  function move(img,src){var a=new Image();img.onload=null;a.onload=function(){img.src=src};a.src=src}
   // No internet, and this one was never seen here: its name, and its emoji, large, if it starts with one
   function miss(img){
     var m=/^(\S+)\s*([\s\S]*)$/.exec(img.alt),big=m&&isEmojiOnly(m[1]),name=big?m[2]:img.alt,e=document.createElement('span');
@@ -194,5 +193,5 @@ var Addons=(function(){
   }
 
   return {login:login,logout:logout,sync:sync,owns:owns,emit:emit,pipe:pipe,items:items,open:open,start:start,stop:stop,install:install,remove:remove,catalog:catalog,
-    label:label,draw:draw,miss:miss,foot:foot,state:S,live:function(){return Object.keys(live)}};
+    label:label,draw:draw,move:move,miss:miss,foot:foot,state:S,live:function(){return Object.keys(live)}};
 })();

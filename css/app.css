@@ -1945,10 +1945,14 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
 .ed-foot .btn-pair .m-btn{padding-inline:10px;font-size:calc(14.5px*var(--fs))}
 
 /* ========== Add-ons: what js/addons.js draws in a message, and their buttons ========== */
-.ax-stk{display:block;width:160px;height:160px;object-fit:contain}
+.ax-stk{display:block;width:160px;height:160px;margin-bottom:7px;object-fit:contain;cursor:pointer;-webkit-touch-callout:none}
 .ax-old{display:block;margin-top:2px;font-size:calc(13px*var(--fs));opacity:.8}
 .emoji-only .ax-old{width:fit-content;margin-bottom:10px;padding:3px 7px;border-radius:9px;background:var(--surface);box-shadow:var(--shadow-1);color:var(--sub);opacity:1}
 .ax-foot{margin-top:4px;padding-top:4px;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}
-.ax-tabs{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto}
+.ax-tabs{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;position:sticky;top:-10px;z-index:1;margin:-10px -10px 0;padding:10px 10px 4px;background:var(--surface)}
 .emoji-panel .ax-tabs button{font-size:calc(14px*var(--fs));padding:0 12px;flex:none}
+.emoji-panel.ax-on{display:block;height:clamp(200px,var(--room),410px);max-height:none}
+.emoji-panel.ax-on>button{display:none}
+.ax-pics{flex:0 0 100%;display:flex;gap:6px;justify-content:space-between}
+.ax-pics img{width:22%;max-width:84px;height:auto;aspect-ratio:1;object-fit:contain}
 .ax-ic{width:22px;text-align:center;font-size:calc(17px*var(--fs))}

@@ -488,7 +488,7 @@ function previewOf(m,isGroup,html){
   else if(t==='timer')s=L('⏳ '+timerLogText(m));
   else if(t==='clear')s=L('🧹 '+clearLogText(m));
   else if(t==='poll'){s=L('📊 تصويت: ');w=pollQuestion(m)}
-  else if(t==='ax')w=Addons.label(txt);
+  else if(t==='ax')w=appWords(Addons.label(txt));     // the name of a sticker, in the language of this phone
   else if(t==='location'){var lc=false;try{var lo=JSON.parse(txt);lc=lo&&lo.live}catch(e){}s=L(lc?'📍 موقع حيّ':'📍 موقع')}
   else w=txt;
   if(t!=='call'&&t!=='timer'&&t!=='clear'){
