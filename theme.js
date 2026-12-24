@@ -953,8 +953,9 @@ function _buildChainMissions(chainCfg, curVal, claimedMap){
     if(extraIdx > 60) break;
   }
   var activeShown = 0;
-  return all.filter(function(m){
+  return all.filter(function(m, i){
     if(m.claimed) return true;
+    if(chainCfg.closed && i >= presets.length) return false;
     if(m.cur >= m.target) return true;
     activeShown++;
     return activeShown <= 2;
@@ -1081,6 +1082,7 @@ function getStoreMissionsList(){
 
   list = list.concat(_buildChainMissions({
     prefix: 'buy_',
+    closed: true,   // آخرها 5 مشتريات. الدرجات الأبعد تظهر في «المستلمة» لمن استلمها سابقًا فقط
     step: 5,
     starStep: 45,
     fmtTitle: function(n){ return 'اشترِ ' + arDigits(n) + ' ثيمات أو مميزات'; },
