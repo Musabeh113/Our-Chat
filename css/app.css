@@ -734,7 +734,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .mp-tab .mp-tab-ic{font-size:calc(17px*var(--fs));line-height:1}
 .mp-tab.active{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-1)}
 .mp-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.mp-pane>.prof-sec:first-child,.mp-pane>.prof-sec.hidden+.prof-sec{border-top:0;margin-top:6px;padding-top:6px}
+.mp-pane>.prof-sec:first-child,.mp-pane>.prof-sec.hidden+.prof-sec,#axProfile:empty+.prof-sec{border-top:0;margin-top:6px;padding-top:6px}
 .mp-speed{padding:4px 0 8px}
 .sec-h{font-size:calc(14px*var(--fs));font-weight:700;color:var(--sub);margin-bottom:8px}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
@@ -1393,19 +1393,6 @@ html.rocket *,html.rocket *::before,html.rocket *::after{animation-duration:.001
 /* علامات التحميل والتسجيل تبقى تتحرك في الصاروخ عشان تعرف إن الشي شغال */
 html.rocket .btn-spin,html.rocket .spinner,html.rocket .rec-dot{animation-duration:.9s!important;animation-iteration-count:infinite!important}
 html.rocket .mwrap[data-pending] .img-open::after{animation-duration:.8s!important;animation-iteration-count:infinite!important}
-
-/* ===== تنبيه الصلاة ===== */
-.pr-next{display:inline-block;margin:2px 0 8px;padding:6px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:calc(13.5px*var(--fs))}
-.pr-city{width:auto;min-width:140px;margin:0;padding:8px 12px;border-radius:12px}
-.pr-table{display:flex;flex-direction:column;gap:2px;background:var(--surface-2);border-radius:16px;padding:6px 10px;margin:4px 0}
-.pr-row{display:grid;grid-template-columns:4.2em 1fr 1.25fr auto;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);font-size:calc(14px*var(--fs))}
-.pr-row:last-child{border-bottom:0}
-.pr-row .pr-name{font-weight:700}
-.pr-row .pr-time{font-weight:700;color:var(--ink)}
-.pr-row .pr-iq{color:var(--sub);font-size:calc(12.5px*var(--fs))}
-.pr-row.sun{opacity:.7}
-.pr-row.next .pr-name,.pr-row.next .pr-time{color:var(--accent)}
-.pr-iqsel{width:auto;margin:0;padding:4px 6px;border-radius:10px;font-size:calc(12.5px*var(--fs))}
 
 /* Disappearing messages */
 .chat-banner.timer{background:var(--accent-soft);color:var(--accent);cursor:pointer;padding:6px 14px}

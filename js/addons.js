@@ -70,8 +70,17 @@ var Addons=(function(){
   }
 
   /* ---------- starting and stopping ---------- */
-  function login(){emit('login');refresh().catch(fail('catalog'))}
-  function logout(){Object.keys(live).forEach(stop);foots={}}
+  function login(){emit('login');refresh().catch(fail('catalog'));moveIn()}
+  // What add-ons wrote on this phone goes when someone signs out. Which ones are on stays, for when they are back.
+  function logout(){
+    var end='_'+S().u;Object.keys(live).forEach(function(id){stop(id)});foots={};
+    try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('ourchat_ax_')===0&&k.slice(k.indexOf('_',11))===end)lsDel(k)})}catch(e){}
+  }
+  // The prayer alert was a part of the app until v126. Whoever had it still has it: at once, or when the internet is back.
+  function moveIn(){
+    if(S().on.prayer||lsGet('ourchat_addon_prayer')!=='1'&&!/"on":true/.test(lsGet('ourchat_prayer')))return;
+    catalog().then(function(l){return install(l.find(function(m){return m.id==='prayer'}))}).catch(function(e){fail('prayer')(e);addEventListener('online',moveIn,{once:true})});
+  }
   function start(id){
     var m=S().on[id];
     if(live[id])return live[id];
@@ -84,9 +93,10 @@ var Addons=(function(){
     p.catch(function(){if(live[id]===p)delete live[id]});
     return p;
   }
-  async function stop(id){
+  // why: 'remove', when someone takes it off
+  async function stop(id,why){
     var p=live[id];if(!p)return;delete live[id];
-    try{var a=await p;try{if(a.deactivate)await a.deactivate(a.ctx)}finally{a.ctx.end()}}catch(e){fail(id)(e)}
+    try{var a=await p;try{if(a.deactivate)await a.deactivate(a.ctx,why)}finally{a.ctx.end()}}catch(e){fail(id)(e)}
   }
   // What an add-on gets from the app
   function context(id,m){
@@ -102,6 +112,10 @@ var Addons=(function(){
         var h=document.createElement('div'),r=h.attachShadow({mode:'open'}),s=document.createElement('style');
         h.dataset.addon=id;s.textContent=css||'';r.appendChild(s);parent.appendChild(h);undo.push(function(){h.remove()});return r;
       },
+      // Its section in «حسابي», with the app's styles, so it looks like the others there
+      section:function(){
+        var s=document.createElement('section');s.className='prof-sec';s.dataset.addon=id;$('axProfile').appendChild(s);undo.push(function(){s.remove()});return s;
+      },
       end:function(){ab.abort();while(undo.length)try{undo.pop()()}catch(e){fail(id)(e)}}};
     if(may.indexOf('send')>=0)c.send=sendTyped;
     if(may.indexOf('cloud')>=0)c.cloud=function(name,body){return db.functions.invoke(name,{body:body})};
@@ -109,6 +123,12 @@ var Addons=(function(){
   }
 
   /* ---------- its files ---------- */
+  // What there is to add. The list is one of the app's own files, so it is on the phone too.
+  var list=null;
+  function catalog(){
+    if(!list)(list=fetch(fileUrl('addons/catalog.json')).then(function(r){if(!r.ok)throw new Error('http_'+r.status);return r.json()})).catch(function(){list=null});
+    return list;
+  }
   // Brings what is missing. Before every start too: the phone may have cleared it. The browser itself refuses a file that is not what the
   // catalog says it is.
   async function download(m){
@@ -134,12 +154,16 @@ var Addons=(function(){
     var s=S(),ok=true;if(busy||s.ver===APP_BUILD_VER||!Object.keys(s.on).length||isOffline())return;
     busy=true;
     try{
-      var list=await (await fetch(DIR+'catalog.json',{cache:'no-cache'})).json();
-      for(var i=0;i<list.length;i++){var m=list[i];if(s.on[m.id]&&s.on[m.id].version!==m.version)await install(m).catch(function(e){ok=false;fail(m.id)(e)})}
+      var l=await catalog();
+      for(var i=0;i<l.length;i++){var m=l[i];if(s.on[m.id]&&s.on[m.id].version!==m.version)await install(m).catch(function(e){ok=false;fail(m.id)(e)})}
       if(ok&&S()===s){s.ver=APP_BUILD_VER;save()}
     }finally{busy=false}
   }
-  async function remove(id){await stop(id);delete S().on[id];save();await sweep(id)}
+  async function remove(id){
+    await stop(id,'remove');delete S().on[id];save();
+    if(id==='prayer'){lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer')}     // see moveIn
+    await sweep(id);
+  }
   async function sweep(id,keep){
     var c=await caches.open(CACHE);
     (await c.keys()).forEach(function(q){if(q.url.indexOf(DIR+id+'/')===0&&!(keep&&q.url.indexOf(keep)===0))c.delete(q)});
@@ -169,6 +193,6 @@ var Addons=(function(){
     el.outerHTML=msgHTML(r,el.classList.contains('cont'),false);if(near)scrollToBottom(false);
   }
 
-  return {login:login,logout:logout,sync:sync,owns:owns,emit:emit,pipe:pipe,items:items,open:open,start:start,stop:stop,install:install,remove:remove,
+  return {login:login,logout:logout,sync:sync,owns:owns,emit:emit,pipe:pipe,items:items,open:open,start:start,stop:stop,install:install,remove:remove,catalog:catalog,
     label:label,draw:draw,miss:miss,foot:foot,state:S,live:function(){return Object.keys(live)}};
 })();

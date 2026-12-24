@@ -6,6 +6,7 @@
 #   - the ?v= mark of every file that changed (tools/marks.js): phones fetch
 #     those files and keep using the copy they have of the others
 #   - the cache name in sw.js (the installed app refreshes itself)
+#   - addons/catalog.json, the list of add-ons (tools/addons.js)
 # Usage: tools/bump.sh          (next version, time now)
 #        tools/bump.sh --stamp  (same version, only refresh the time, right before merging)
 set -euo pipefail
@@ -15,6 +16,7 @@ n=$(( ${old##*-v} + 1 ))
 day=$(TZ=Asia/Dubai date +%Y-%m-%d)
 now=$(TZ=Asia/Dubai date +%Y-%m-%dT%H:%M:00+04:00)
 new="$day-v$n"
+node tools/addons.js
 if [ "${1:-}" = "--stamp" ]; then
   sed -i "s/^var APP_BUILD_AT='[^']*';/var APP_BUILD_AT='$now';/" js/core.js
   node tools/marks.js
