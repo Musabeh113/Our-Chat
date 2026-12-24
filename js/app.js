@@ -116,8 +116,8 @@ function chatsNow(){return allMyChatIds().sort().join()}
 function handleStartupParams(busy){
   var params=new URLSearchParams(location.search);
   var cf=params.get('call_from'),addCode=params.get('add'),pi=params.get('pi');
-  var tapped=params.get('chat');
-  if(cf||addCode||pi||tapped||params.get('join')){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
+  var tapped=params.get('chat'),shared=params.get('shared');
+  if(cf||addCode||pi||tapped||shared||params.get('join')){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
   if(pendingJoinCode){var jc=pendingJoinCode;pendingJoinCode=null;handleJoinLinkAsMember(jc);return}
   if(alertTap&&alertTap[2]&&appLocked)alertTap=null;     // behind the lock no chat opens by itself: its messages would count as seen
   if(alertTap){var at=alertTap;alertTap=null;if(!busy)openFromAlert(at[0],at[1]);return true}
@@ -127,6 +127,7 @@ function handleStartupParams(busy){
     return true;
   }
   else if(pi){ resolvePlayInvite(pi); return true; }
+  return Shared.look(shared);     // something from the phone's share menu
 }
 /* An alert was tapped: open the chat it is about (chat id, or the code of the person who called). The same for the chat that was open
    when the app started again by itself with a newer version (core.js). */
@@ -1461,7 +1462,7 @@ async function doDeleteAccount(btn){
 }
 async function signOutNow(deleted,localOnly){
   if(!deleted)pingPresence();
-  toggleMyProfile(false);
+  toggleMyProfile(false);hideModal('sharedModal');
   if(inRoomCall)leaveRoomCall(true);
   if(inCall)endCall();
   if(activeChat)closeChat();

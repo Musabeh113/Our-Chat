@@ -303,7 +303,7 @@ function svPause(on){
 }
 function svTick(){
   var s=svState;if(!s)return;
-  if(s.paused||!s.loaded||document.visibilityState!=='visible'){if(s.loaded&&!s.paused)s.startedAt=Date.now()-s.elapsed;return}
+  if(s.paused||!s.loaded||document.visibilityState!=='visible'||$('storyViewer').classList.contains('under-call')){if(s.loaded&&!s.paused)s.startedAt=Date.now()-s.elapsed;return}
   s.elapsed=Date.now()-s.startedAt;
   var bar=$('svBars').children[s.idx];
   if(bar)bar.firstChild.style.width=Math.min(100,s.elapsed/STORY_MS*100)+'%';

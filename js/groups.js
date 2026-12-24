@@ -218,7 +218,7 @@ function acceptGrpInvite(){
       return loadNames();
     }).then(function(){
       refreshAllViews();openGroup(gid);
-      if(kind==='call'&&!inRoomCall)joinRoomCall();
+      if(kind==='call'&&!inRoomCall)joinRoomCall(false,true);
     }).finally(function(){if(kind==='call')window._callAccepting=false});
   }
 }

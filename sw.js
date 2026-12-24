@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-24-v129';
+var CACHE_NAME = 'ourchat-shell-2026-12-24-v130';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -7,28 +7,30 @@ var FILES_CACHE = 'ourchat-files';
 /* Photos of friends. Every new photo gets a new address, so the copy on the phone is good for as long as it is asked for.
    Signing out wipes them (js/offline.js) */
 var FACES_CACHE = 'ourchat-faces';
+/* What the phone's own share menu sent us, until the app takes it out (takeShared) */
+var SHARED_CACHE = 'ourchat-shared';
 /* What someone added from the store (add-ons and sticker packs) stays from one version to the next too */
 var ADDED = /^ourchat-(addons|packs)-/;
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-24-v124';
+var APP_VER = '2026-12-24-v125';
 var FILES = [
-  './index.html?v=6de4b67f5f9b',
-  './css/app.css?v=f9981977e7ae',
-  './js/core.js?v=2962a27c4da0',
-  './js/app.js?v=f75a06264b4e',
-  './js/chat.js?v=eb3f530e1cda',
+  './index.html?v=40c67c5f5af9',
+  './css/app.css?v=fc5b9a034e94',
+  './js/core.js?v=4d0f43ddb6eb',
+  './js/app.js?v=3bc025cd5c17',
+  './js/chat.js?v=244c5f238e4e',
   './js/unsent.js?v=60b38f22b64d',
-  './js/offline.js?v=e182b58f62d2',
+  './js/offline.js?v=826fe88b94cc',
   './js/kept.js?v=f7a0d94aba55',
   './js/reads.js?v=640de54fb6d7',
   './js/timer.js?v=26ded16eaf1e',
   './js/family.js?v=675614dd6bce',
-  './js/groups.js?v=9e1150fef5b9',
-  './js/calls.js?v=784c872cc27a',
+  './js/groups.js?v=d72a330d8b21',
+  './js/calls.js?v=923d2b362bd7',
   './js/i18n.js?v=5e8275bfab60',
-  './js/stories.js?v=55272c278381',
+  './js/stories.js?v=87e2360ff809',
   './js/backup.js?v=ae900d93df82',
   './js/speed.js?v=fc8698974767',
   './js/wallpaper.js?v=4e3ffde6d47f',
@@ -43,6 +45,7 @@ var FILES = [
   './js/board.js?v=112d945b9d5b',
   './js/roomtools.js?v=8d40664907e0',
   './js/groupmap.js?v=f2762b380e3d',
+  './js/shared.js?v=a5d68a0269b9',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
   './theme.js?v=7fa75169e83f',
@@ -53,8 +56,8 @@ var FILES = [
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=e69a2d03736b',
-  './js/i18n-am.js?v=573a7f500ad4'
+  './js/i18n-en.js?v=2a79413d121f',
+  './js/i18n-am.js?v=13eeedbf902d'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
@@ -121,7 +124,7 @@ self.addEventListener('activate', function(event) {
   event.waitUntil(
     caches.keys().then(function(keys) {
       return Promise.all(
-        keys.filter(function(k) { return [CACHE_NAME, PREFS_CACHE, FILES_CACHE, FACES_CACHE].indexOf(k) < 0 && !ADDED.test(k); }).map(function(k) { return caches.delete(k); })
+        keys.filter(function(k) { return [CACHE_NAME, PREFS_CACHE, FILES_CACHE, FACES_CACHE, SHARED_CACHE].indexOf(k) < 0 && !ADDED.test(k); }).map(function(k) { return caches.delete(k); })
       );
     }).then(function() {
       return caches.open(FILES_CACHE);
@@ -173,6 +176,7 @@ function tellNoNet(event) {
 }
 self.addEventListener('fetch', function(event) {
   var req = event.request;
+  if (req.method === 'POST' && req.url === full('./share')) { event.respondWith(takeShared(req)); return; }
   if (req.method !== 'GET') return;
   if (FACE.test(req.url)) { event.respondWith(face(req)); return; }
   var url = new URL(req.url);
@@ -218,6 +222,54 @@ self.addEventListener('fetch', function(event) {
     })
   ]));
 });
+
+/* ---------- From the phone's own share menu ----------
+   A photo, a file, words or a link, from the gallery or from another app (share_target in manifest.json). It is put in a box on this
+   phone, and the app asks who gets it (js/shared.js). Nothing leaves the phone here. */
+function takeShared(req) {
+  return req.formData().then(function(form) {
+    var files = form.getAll('files').filter(function(f) { return f.size; }), text = String(form.get('text') || ''), url = String(form.get('url') || '');
+    if (url && text.indexOf(url) < 0) text = text ? text + '\n' + url : url;
+    if (!text && !files.length) text = String(form.get('title') || '');
+    if (!text.trim() && !files.length) throw new Error('nothing came');
+    return caches.delete(SHARED_CACHE).then(function() { return caches.open(SHARED_CACHE); }).then(function(box) {
+      return Promise.all(files.map(function(f, i) { return box.put('./__shared/' + i, new Response(f)); })).then(function() {
+        var note = { at: Date.now(), text: text, files: files.map(function(f) { return { name: f.name, type: f.type }; }) };
+        return box.put('./__shared/note', new Response(JSON.stringify(note)));     // last: with it the box is complete
+      });
+    });
+  }).then(function() { return 1; }, function() {
+    return caches.delete(SHARED_CACHE).then(function() { return 0; }, function() { return 0; });     // the phone is full, or the other app took it back
+  }).then(function(ok) {
+    return askOpenApp(ok).then(function(stays) {
+      return stays ? new Response(null, { status: 204 }) : Response.redirect(full('./?shared=' + ok), 303);
+    });
+  });
+}
+/* Android brings the app to the front and would start it again, which ends a call and closes what is open. If the app says in time that
+   it is there, it hears back that it may take the box, and the phone gets an empty answer (204), which leaves the page as it is.
+   On a computer the menu opens a new window, which must not stay empty, so there the app always starts. */
+function askOpenApp(ok) {
+  if (!/Android/.test(self.navigator.userAgent)) return Promise.resolve(false);
+  return new Promise(function(done) {
+    var over = false;
+    function end(stays) { over = true; done(stays); }
+    setTimeout(function() { if (!over) end(false); }, 2000);
+    self.clients.matchAll({ type: 'window' }).then(function(list) {
+      var left = list.length;
+      if (over) return;
+      if (!left) return end(false);
+      list.forEach(function(c) {
+        var line = new MessageChannel();
+        line.port1.onmessage = function(e) {
+          if (over) return;
+          if (e.data) { line.port1.postMessage(1); end(true); } else if (!--left) end(false);
+        };
+        c.postMessage({ type: 'SHARED', ok: ok }, [line.port2]);
+      });
+    }).catch(function() { if (!over) end(false); });
+  });
+}
 
 /* ---------- Alerts while the app is closed ----------
    The server says what happened and who did it (supabase/functions/notify). The words are made here, in this phone's language.
