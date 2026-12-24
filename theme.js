@@ -610,15 +610,7 @@ function getUserStars(){
   var n = parseInt(lsGet('ourchat_stars_' + u) || '0', 10);
   return isNaN(n) || n < 0 ? 0 : n;
 }
-/* كل تغيير في النجوم يمرّ كفرق (+/-) عبر walletChange، فيُسجَّل على الخادم */
-function setUserStars(val){
-  if(!_stUser()) return;
-  val = Math.max(0, Math.floor(val || 0));
-  walletChange(val - getUserStars(), 'set');
-}
-function addUserStars(delta, reason, op){
-  walletChange(delta, reason || 'earn', op);
-}
+/* كل تغيير في النجوم يمرّ عبر walletChange. الكسب من المهام فقط، والخادم هو من يدفعه (mission_claim) */
 function spendUserStars(price, reason){
   walletChange(-Math.abs(price || 0), reason || 'spend');
 }
@@ -642,25 +634,21 @@ function recordStorePurchaseCount(){
   var u = _stUser(); if(!u || isGuestMode) return;
   lsSet('ourchat_purchases_' + u, String(getShopPurchasesCount() + 1));
   refreshStarsUI();
-  walletPersist();
 }
 function recordStoreGameWin(gameId, isFriendMatch, opponentCode){
-  if(!isFriendMatch) return;
-  var u = _stUser(); if(!u || isGuestMode) return;
-  // نسجّل الفوز في السيرفر عشان يبان في بروفايلك ولأصحابك
-  if(opponentCode && typeof db !== 'undefined' && db && db.rpc){
-    try{
-      db.rpc('record_game_win', { p_game: gameId, p_opponent: opponentCode }).then(function(r){
-        if(r && !r.error && r.data > 0 && typeof myGameWinsCache !== 'undefined') myGameWinsCache = null;
-      }, function(){});
-    }catch(e){}
-  }
-  var next = getGamesWonCount() + 1;
-  lsSet('ourchat_games_won_' + u, String(next));
-  if(gameId){
-    var gNext = getSpecificGameWins(gameId) + 1;
-    lsSet('ourchat_wins_' + gameId + '_' + u, String(gNext));
-  }
+  if(!isFriendMatch || !opponentCode || !_walletCanSync()) return;
+  var u = _stUser();
+  // الخادم هو من يعدّ الفوز: يبان في بروفايلك ولأصحابك، وتُحسب به المهام
+  try{
+    db.rpc('record_game_win', { p_game: gameId, p_opponent: opponentCode }).then(function(r){
+      if(r && !r.error && r.data > 0 && _stUser() === u) _gameWinCounted(u, gameId, r.data);
+    }, function(){});
+  }catch(e){}
+}
+function _gameWinCounted(u, gameId, total){
+  if(typeof myGameWinsCache !== 'undefined') myGameWinsCache = null;
+  lsSet('ourchat_games_won_' + u, String(total));
+  lsSet('ourchat_wins_' + gameId + '_' + u, String(getSpecificGameWins(gameId) + 1));
   refreshStarsUI();
   var claimable = countClaimableMissions();
   if(claimable > 0 && typeof toast === 'function'){
@@ -704,16 +692,33 @@ function markMissionClaimed(key){
   var map = getClaimedMissionsMap();
   map[key] = true;
   lsSet('ourchat_missions_' + u, JSON.stringify(map));
-  walletPersist();
+}
+/* الخادم دفع الجائزة */
+function _missionPaid(stars){
+  if(typeof tone === 'function' && soundOn()){
+    tone(784, 0, 0.12, 0.12);
+    tone(1046.5, 0.1, 0.2, 0.14);
+  }
+  toast('تم استلام ⭐ ' + arDigits(stars) + ' نجمة بنجاح! 🎉', 'ok');
+}
+/* الخادم لم يحتسب المهمة: ترجع إلى الجدول، ويرجع الرصيد كما هو عنده */
+function _missionRefused(u, key){
+  var map = getClaimedMissionsMap();
+  delete map[key];
+  lsSet('ourchat_missions_' + u, JSON.stringify(map));
+  renderStoreMissions();
+  if($('bbStatsBox') && !$('bbStatsBox').classList.contains('hidden')) renderBbStats();
+  toast('لم تُحتسب هذه المهمة على حسابك، فلم تُضف نجومها.', 'err', { ms: 4500 });
 }
 
 /* =========================================================
-   محفظة النجوم على الخادم (المرحلة الثانية)
+   محفظة النجوم على الخادم
    الخادم هو المرجع للرصيد. كل كسب أو صرف يُسجَّل محليًا في طابور عمليات
-   (فرق + أو -، بمعرّف فريد) ثم يُرسَل إلى wallet_add، والخادم يطبّقه ذرّيًا.
+   بمعرّف فريد، ثم يُرسَل واحدًا واحدًا. الصرف يذهب إلى wallet_add. والكسب اسم
+   مهمة فقط يذهب إلى mission_claim: الخادم يتأكد من شرطها ويدفع جائزتها مرة واحدة.
    الرصيد المعروض = رصيد الخادم + العمليات التي لم تصل بعد. لا نرفع "رصيدًا
    كاملًا" أبدًا، فلا يرجع رصيد مصروف، ولا يمسح جهازٌ فشل تحميله الرصيدَ.
-   الإطارات والمهام وعدّاد المشتريات تُدمج على الخادم (اتحاد / الأكبر).
+   المهام المستلمة وعدد المشتريات والفوز تأتي من الخادم. الإطارات تُدمج عليه.
    (الإنفاق داخل البرنامج فقط، بلا سحب نقدي.)
    ========================================================= */
 var _walletLoaded   = false;  // true فقط بعد تحميل ناجح من الخادم لهذا المستخدم
@@ -723,6 +728,7 @@ var _walletRetryT   = null;   // مؤقّت إعادة المحاولة
 var _walletRetryN   = 0;
 var _walletFlushing = false;
 var _walletLoading  = false;
+var _walletSettled  = 0;      // عدد العمليات التي استقرّت على الخادم
 
 function _walletCanSync(){
   return (typeof me !== 'undefined' && me && me.user)
@@ -785,7 +791,7 @@ function _walletFlush(){
   if(_walletFlushing || !_walletLoaded || _walletUser !== u || !_walletCanSync()) return;
   var q = _walletPending(u);
   if(!q.length) return;
-  var it = q[0];
+  var it = q[0], mission = it.r === 'mission' ? it.op.slice('mission:'.length) : '';
   _walletFlushing = true;
   var done = function(r){
     _walletFlushing = false;
@@ -796,7 +802,10 @@ function _walletFlush(){
     }
     // استقرّت العملية (نجحت، أو سبق تسجيلها، أو رُفضت): نزيلها من الطابور
     _walletSavePending(u, _walletPending(u).filter(function(x){ return x.op !== it.op; }));
+    _walletSettled++;
     var d = (r && r.data) || {};
+    if(mission && d.ok) _missionPaid(it.d);
+    else if(mission && !d.dup) _missionRefused(u, mission);
     if(d.stars !== undefined && d.stars !== null) _walletApplyServerStars(u, d.stars);
     else _walletLoad();
     if(d.short && typeof toast === 'function'){
@@ -806,7 +815,7 @@ function _walletFlush(){
     _walletFlush();
   };
   try{
-    db.rpc('wallet_add', { p_delta: it.d, p_reason: it.r, p_op: it.op })
+    (mission ? db.rpc('mission_claim', { p_mission: mission }) : db.rpc('wallet_add', { p_delta: it.d, p_reason: it.r, p_op: it.op }))
       .then(done, function(){ _walletFlushing = false; _walletScheduleRetry(); });
   }catch(e){ _walletFlushing = false; _walletScheduleRetry(); }
 }
@@ -820,18 +829,11 @@ function _walletScheduleRetry(){
   }, ms);
 }
 
-// يرفع المقتنيات (الخادم يدمجها ولا يكتب فوقها، ولا يغيّر النجوم)
+// يرفع الإطارات المملوكة (الخادم يدمجها ولا يكتب فوقها). p_stars يتجاهله الخادم؛ للتوافق فقط
 function _walletPushData(){
   if(!_walletLoaded || !_walletCanSync()) return;
   try{
-    db.rpc('wallet_put', {
-      p_stars: getUserStars(),   // يتجاهله الخادم الجديد؛ للتوافق فقط
-      p_data: {
-        frames:    getUnlockedFramesMap(),
-        missions:  getClaimedMissionsMap(),
-        purchases: getShopPurchasesCount()
-      }
-    }).then(function(){}, function(){});
+    db.rpc('wallet_put', { p_stars: getUserStars(), p_data: { frames: getUnlockedFramesMap() } }).then(function(){}, function(){});
   }catch(e){}
 }
 
@@ -847,35 +849,28 @@ function walletInit(){
   _walletLoad();
 }
 
-/* يحمّل من الخادم. فشل التحميل = "لم يُحمَّل": لا نرفع شيئًا ونعيد المحاولة لاحقًا.
-   أوّل مرّة على هذا الجهاز نرسل رصيده القديم (من قبل الخادم) مرّة واحدة فقط. */
+/* يحمّل من الخادم. فشل التحميل = "لم يُحمَّل": لا نرفع شيئًا ونعيد المحاولة لاحقًا. */
 function _walletLoad(){
   var u = _stUser();
   if(_walletLoading || !_walletCanSync() || u !== _walletUser) return;
   _walletLoading = true;
-  var seedKey = 'ourchat_wallet_v2_' + u;
+  var settled = _walletSettled;
   var fail = function(){ _walletLoading = false; if(_stUser() === u) _walletScheduleRetry(); };
-  var afterSeed = function(){
+  try{
     db.rpc('wallet_get').then(function(r){
       _walletLoading = false;
       if(_stUser() !== u) return;
       if(!r || r.error || !r.data){ _walletScheduleRetry(); return; }
+      if(settled !== _walletSettled){ _walletLoad(); return; }   // استقرّت عملية أثناء الطلب، فهذا الرد أقدم منها
       var srv = r.data || {};
       var sd  = (srv.data && typeof srv.data === 'object') ? srv.data : {};
-      // الإطارات المملوكة والمهام المُستلَمة: اتحاد
+      // الإطارات المملوكة: اتحاد
       var fr = getUnlockedFramesMap();
       if(sd.frames && typeof sd.frames === 'object'){
         Object.keys(sd.frames).forEach(function(k){ if(sd.frames[k]) fr[k] = true; });
       }
       lsSet('ourchat_unlocked_frames_' + u, JSON.stringify(fr));
-      var ms = getClaimedMissionsMap();
-      if(sd.missions && typeof sd.missions === 'object'){
-        Object.keys(sd.missions).forEach(function(k){ if(sd.missions[k]) ms[k] = true; });
-      }
-      lsSet('ourchat_missions_' + u, JSON.stringify(ms));
-      // عدّاد المشتريات: الأكبر
-      var srvP = parseInt(sd.purchases, 10);
-      if(!isNaN(srvP) && srvP > getShopPurchasesCount()) lsSet('ourchat_purchases_' + u, String(srvP));
+      if(srv.wins) _walletApplyCounts(u, sd, srv.wins);
 
       _walletLoaded = true;
       _walletRetryN = 0;
@@ -883,20 +878,26 @@ function _walletLoad(){
       _walletPushData();
       _walletFlush();
     }, fail);
-  };
-  try{
-    if(lsGet(seedKey)){ afterSeed(); return; }
-    var legacy = Math.max(0, getUserStars() - _walletPendingSum(u));
-    db.rpc('wallet_seed', { p_stars: legacy }).then(function(r){
-      if(_stUser() !== u){ _walletLoading = false; return; }
-      if(!r || r.error){ fail(); return; }
-      lsSet(seedKey, '1');
-      afterSeed();
-    }, fail);
   }catch(e){ fail(); }
 }
+/* المهام المستلمة وعدد المشتريات والفوز كما عند الخادم، ومعها ما لم يصل إليه بعد */
+function _walletApplyCounts(u, sd, wins){
+  var ms = {}, got = (sd.missions && typeof sd.missions === 'object') ? sd.missions : {}, buys = parseInt(sd.purchases, 10) || 0, all = 0;
+  Object.keys(got).forEach(function(k){ if(got[k]) ms[k] = true; });
+  _walletPending(u).forEach(function(x){
+    if(x.r === 'mission') ms[x.op.slice('mission:'.length)] = true;
+    else buys++;
+  });
+  lsSet('ourchat_missions_' + u, JSON.stringify(ms));
+  lsSet('ourchat_purchases_' + u, String(buys));
+  ['xo', 'uno', 'snakes', 'chess', 'blockblast', 'memory'].forEach(function(g){
+    var n = parseInt(wins[g], 10) || 0; all += n;
+    lsSet('ourchat_wins_' + g + '_' + u, String(n));
+  });
+  lsSet('ourchat_games_won_' + u, String(all));
+}
 
-// حفظ مؤجّل للمقتنيات (الإطارات/المهام/عدّاد المشتريات)
+// حفظ مؤجّل للإطارات المملوكة
 function walletPersist(){
   if(!_walletLoaded || !_walletCanSync()) return;
   if(_walletPersistT) clearTimeout(_walletPersistT);
@@ -960,6 +961,7 @@ function _buildChainMissions(chainCfg, curVal, claimedMap){
   });
 }
 
+/* الشروط والجوائز هنا للعرض. ما يُدفع فعلًا مكتوب في _mission_rule على الخادم، فأي تغيير يكون في المكانين */
 function getStoreMissionsList(){
   var claimed = getClaimedMissionsMap();
   var friendsCnt = (typeof myFriends !== 'undefined' && Array.isArray(myFriends)) ? myFriends.length : 0;
@@ -1252,14 +1254,9 @@ function claimStoreMission(missionId, rewardStars){
   var m = getStoreMissionsList().find(function(x){ return x.id === missionId; });
   if(!m || m.cur < m.target) return;
   markMissionClaimed(missionId);
-  addUserStars(m.stars, 'mission', 'mission:' + missionId);
+  walletChange(m.stars, 'mission', 'mission:' + missionId);
   renderStoreMissions();
   renderStoreShop();
-  if(typeof tone === 'function' && soundOn()){
-    tone(784, 0, 0.12, 0.12);
-    tone(1046.5, 0.1, 0.2, 0.14);
-  }
-  toast('تم استلام ⭐ ' + arDigits(m.stars) + ' نجمة بنجاح! 🎉', 'ok');
 }
 
 /* ---------- Friend Perk Purchase Flow ---------- */
