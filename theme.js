@@ -647,6 +647,7 @@ function _gameWinCounted(u, gameId, total){
   lsSet('ourchat_games_won_' + u, String(total));
   lsSet('ourchat_wins_' + gameId + '_' + u, String(getSpecificGameWins(gameId) + 1));
   refreshStarsUI();
+  Addons.emit('game:win', { game: gameId, total: total });
   var claimable = countClaimableMissions();
   if(claimable > 0 && typeof toast === 'function'){
     toast('لديك مهمة مكتملة في جدول المهام! استلم نجومك ⭐', 'ok', {
@@ -872,6 +873,7 @@ function _walletLoad(){
       _walletLoaded = true;
       _walletRetryN = 0;
       _walletApplyServerStars(u, srv.stars);   // النجوم: رصيد الخادم هو المرجع
+      if(srv.addons) Addons.sync(srv.addons.own);   // الإضافات المملوكة (js/addons.js)
       _walletPushData();
       _walletFlush();
     }, fail);

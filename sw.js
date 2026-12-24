@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-24-v129';
+var CACHE_NAME = 'ourchat-shell-2026-12-24-v130';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -12,13 +12,14 @@ var ADDED = /^ourchat-(addons|packs)-/;
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-24-v124';
+var APP_VER = '2026-12-24-v125';
 var FILES = [
-  './index.html?v=6de4b67f5f9b',
-  './css/app.css?v=f9981977e7ae',
-  './js/core.js?v=2962a27c4da0',
-  './js/app.js?v=f75a06264b4e',
-  './js/chat.js?v=eb3f530e1cda',
+  './index.html?v=57e50ea11d46',
+  './css/app.css?v=338a024b04cb',
+  './js/core.js?v=e6abd8a27496',
+  './js/app.js?v=29291487f8e7',
+  './js/addons.js?v=f83893b069ef',
+  './js/chat.js?v=8e7a8ab0b56a',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=e182b58f62d2',
   './js/kept.js?v=f7a0d94aba55',
@@ -26,10 +27,10 @@ var FILES = [
   './js/timer.js?v=26ded16eaf1e',
   './js/family.js?v=675614dd6bce',
   './js/groups.js?v=9e1150fef5b9',
-  './js/calls.js?v=784c872cc27a',
+  './js/calls.js?v=9157273d784c',
   './js/i18n.js?v=5e8275bfab60',
   './js/stories.js?v=55272c278381',
-  './js/backup.js?v=ae900d93df82',
+  './js/backup.js?v=0edeaff1ae1c',
   './js/speed.js?v=fc8698974767',
   './js/wallpaper.js?v=4e3ffde6d47f',
   './js/qrart.js?v=6cc0a2c3f8a9',
@@ -45,16 +46,16 @@ var FILES = [
   './js/groupmap.js?v=f2762b380e3d',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
-  './theme.js?v=7fa75169e83f',
+  './theme.js?v=727b6b3b2127',
   './games.js?v=4b2c9e1ce1d2',
-  './js/shapes.js?v=ca4b690af772',
+  './js/shapes.js?v=01a2886d224c',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=e69a2d03736b',
-  './js/i18n-am.js?v=573a7f500ad4'
+  './js/i18n-en.js?v=ae49999fb2ad',
+  './js/i18n-am.js?v=91c078a611f0'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
@@ -165,6 +166,23 @@ function face(req) {
     });
   }).catch(function() { return fetch(req); });
 }
+/* Add-ons and stickers (js/addons.js). The version is in the address, so such a file never changes. The code of an add-on is put on the
+   phone by the app, which checks it first. A sticker is kept once it was seen, the last 300. */
+var ADDON = /\/addons\/(packs\/)?[^\/]+\/[\d.]+\/[^\/]+$/;
+function addon(req, sticker) {
+  return caches.open(sticker ? 'ourchat-packs-v1' : 'ourchat-addons-v1').then(function(cache) {
+    return cache.match(req.url).then(function(hit) {
+      return hit || fetch(req).then(function(res) {
+        if (sticker && res.status === 200) {
+          cache.put(req.url, res.clone()).then(function() { return cache.keys(); }).then(function(keys) {
+            return Promise.all(keys.slice(0, Math.max(0, keys.length - 300)).map(function(k) { return cache.delete(k); }));
+          }).catch(function() {});
+        }
+        return res;
+      });
+    });
+  }).catch(function() { return fetch(req); });
+}
 function tellNoNet(event) {
   try {
     var id = event.resultingClientId;
@@ -177,6 +195,8 @@ self.addEventListener('fetch', function(event) {
   if (FACE.test(req.url)) { event.respondWith(face(req)); return; }
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  var added = ADDON.exec(url.pathname);
+  if (added) { event.respondWith(addon(req, !!added[1])); return; }
 
   /* A marked file never changes, so the copy on the phone is as good as a new one */
   if (MARK.test(url.search)) {

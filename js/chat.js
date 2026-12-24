@@ -734,10 +734,13 @@ function msgHTML(x,cont,isNew){
     }
   }else if(x._e2eFail){
     body=sender+'<span class="e2e-fail">🔒 رسالة مشفرة لا تُفتح على هذا الجهاز</span>'+sp+meta;
+  }else if(t==='ax'){
+    var ax=Addons.draw(x.text);if(ax.bare)bcls+=' emoji-only';
+    body=sender+ax.html+(ax.bare?'':sp)+meta;
   }else{
     var txt=String(x.text||'');
     if(isEmojiOnly(txt)){bcls+=' emoji-only'+(ed?' ed':'');body=sender+'<span class="emo">'+esc(txt)+'</span>'+meta}
-    else body=sender+'<span class="txt">'+linkifyText(txt)+'</span>'+sp+meta;
+    else body=sender+'<span class="txt">'+linkifyText(txt)+'</span>'+Addons.foot(x.id)+sp+meta;
   }
   if(x.reply_to){
     var rq='<button type="button" class="reply-quote" onclick="jumpToMsg('+jsq(String(x.reply_to))+')">'+ic('reply','svg-ic-xs')+(x.reply_snip?'<span class="rq-snip noi18n"'+dirAttr(x.reply_snip)+'>'+esc(x.reply_snip)+'</span>':'<span class="rq-snip">رسالة</span>')+'</button>';
@@ -951,6 +954,7 @@ function findPendingMatch(row){
     var p=pendingPayloads[keys[i]];
     if(p.adopted||p.failed||p.chat!==row.chat_id)continue;
     if(p.kind==='text'&&(row.msg_type==='text'||row.msg_type==='story_reply')&&p.text===row.text)return keys[i];
+    if(p.kind==='ax'&&row.msg_type==='ax'&&p.text===row.text)return keys[i];
     if(p.kind!=='text'&&p.url&&p.url===row.attachment_url)return keys[i];
   }
   return null;
@@ -1105,6 +1109,7 @@ async function retrySend(tmpId,quiet){
     if(p.kind==='voice')return uploadVoice(p.blob,p.dur,p.chat,p.mime);
     if(p.kind==='loc'){o=parseLoc(p.text);return o&&sendLocationMessage(o.lat,o.lng,p.chat)}
     if(p.kind==='checklist'&&typeof sendChecklistPayload==='function'){o=parseChecklist(p.text);return o&&sendChecklistPayload(o,p.chat)}
+    if(p.kind==='ax')return sendTyped(p.text,p.chat,p.reply);
   }finally{sendingAgain=null;Unsent.drop(tmpId,p)}
 }
 // Sends again the ones that fit, in each chat one after the other, so they arrive in the order they were written.
@@ -1150,6 +1155,7 @@ function replySnipOf(row){
   if(t==='file')return '📄 '+String(row.text||'ملف');
   if(t==='location')return '📍 موقع';
   if(t==='poll')return '📊 تصويت';
+  if(t==='ax')return Addons.label(row.text);
   return String((row&&row.text)||'').replace(/\s+/g,' ').trim().slice(0,80);
 }
 function startReply(id){
@@ -1277,6 +1283,9 @@ function openAttachMenu(e){
   var amP=$('amPoll');if(amP)amP.style.display=(grp&&!guest)?'':'none';
   var amS=$('amScreen');if(amS)amS.style.display=grp?'none':'';
   var amV=$('amViewOnce');if(amV)amV.style.display=(grp||guest)?'none':''; // view-once: 1:1 only
+  m.querySelectorAll('.ax-item').forEach(function(b){b.remove()});
+  m.insertAdjacentHTML('beforeend',Addons.items('attach').map(function(x){
+    return '<button type="button" class="ctx-item ax-item" role="menuitem" onclick="closeAttachMenu();Addons.open('+jsq(x.addon)+',\'attach\')">'+x.pic+'<span>'+esc(x.label)+'</span></button>'}).join(''));
   m.classList.remove('hidden');
   var b=$('attachBtn').getBoundingClientRect(),mw=m.offsetWidth||220,mh=m.offsetHeight||110;
   m.style.left=Math.max(8,Math.min(b.left,window.innerWidth-mw-8))+'px';
@@ -1608,6 +1617,28 @@ async function sendTextMessage(v,chatId,storyUrl,replyInfo,once){   // once: sen
   resolvePending(tmpId,E2E.adopt(ins.data,plain));
   return true;
 }
+// What an add-on sends (js/addons.js). It is locked, kept and sent again like any other message: the server only knows that its type is «ax».
+async function sendTyped(plain,chatId,replyInfo){
+  chatId=chatId||activeChat;
+  if(!plain||!chatId||!me)return false;
+  var tmpId=newTmpId(),rep=replyInfo&&replyInfo.to?replyInfo:null;
+  var full=rep?wrapReplyText(rep.to,rep.snip,plain):plain;
+  var row={id:tmpId,chat_id:chatId,from_user:me.user,text:plain,msg_type:'ax',delivered:false,created_at:new Date().toISOString(),_pending:true};
+  if(rep){row.reply_to=String(rep.to);row.reply_snip=rep.snip}
+  pendingPayloads[tmpId]={kind:'ax',text:plain,chat:chatId,reply:rep,row:row};
+  Unsent.keep(tmpId);
+  if(chatId===activeChat)appendMsg(row,true);
+  if(mustWait(tmpId))return false;
+  pingPresence();
+  var ins,sealed;
+  try{sealed=await E2E.seal(chatId,me.user,'ax',full)}catch(e){sealFailed(tmpId,e);return false}
+  Unsent.onWay(tmpId,sealed);
+  try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'ax'}).select().single()}catch(e){ins={error:e}}
+  if(!pendingPayloads[tmpId])return false;
+  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return false}
+  resolvePending(tmpId,E2E.adopt(ins.data,full));
+  return true;
+}
 // The server refuses messages to someone who isn't your friend (anymore), and very long ones
 function sendBlockNote(r,tmpId){
   var e=String((r&&r.error&&(r.error.message||r.error))||'');
@@ -1699,6 +1730,7 @@ async function startVoice(){
   var stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
   catch(e){recStarting=false;mediaErrorHelp(e,'mic');return}
+  stream=await Addons.pipe('mic',stream,{where:'voice'});
   recStarting=false;
   if(!activeChat){stream.getTracks().forEach(function(t){t.stop()});return}
   recStream=stream;recChat=activeChat;audioChunks=[];recMime=pickRecMime();
@@ -1776,8 +1808,15 @@ function toggleEmoji(e){
   if(p.classList.contains('hidden')){
     var bar=$('chatbar').getBoundingClientRect();
     p.style.bottom=Math.max(12,window.innerHeight-bar.top+8)+'px';
+    drawEmojiTabs(p);
     p.classList.remove('hidden');
   }else p.classList.add('hidden');
+}
+// Tabs of add-ons, like stickers, above the faces
+function drawEmojiTabs(p){
+  var old=p.querySelector('.ax-tabs'),l=Addons.items('emoji');if(old)old.remove();if(!l.length)return;
+  p.insertAdjacentHTML('afterbegin','<div class="ax-tabs">'+l.map(function(x){
+    return '<button type="button" class="m-btn tonal sm" onclick="hideEmoji();Addons.open('+jsq(x.addon)+',\'emoji\')">'+x.pic+'<span>'+esc(x.label)+'</span></button>'}).join('')+'</div>');
 }
 function hideEmoji(){var p=$('emojiPanel');if(p)p.classList.add('hidden')}
 function insEmoji(e){
@@ -1838,13 +1877,14 @@ function showCtx(e,wrap){
   if(!unsent&&t==='image')items.push(['download','حفظ الصورة','ctxSaveFile()','']);
   if(!unsent&&t==='video')items.push(['download','حفظ الفيديو','ctxSaveFile()','']);
   if(!unsent&&(t==='file'||t==='voice'))items.push(['download','تنزيل','ctxSaveFile()','']);
+  if(!unsent&&!row._e2eFail&&t!=='call'&&t!=='timer'&&t!=='clear')Addons.items('msg:menu',t).forEach(function(x){items.push(['',esc(x.label),'ctxAddon('+jsq(x.addon)+')','',x.pic])});
   if(wrap.dataset.del)items.push(['trash','حذف الرسالة',unsent?'ctxDropUnsent()':'ctxDelete()','danger']);
   var canReact=!isNaN(Number(wrap.dataset.id))&&!!me;
   if(!items.length&&!canReact)return;
   var menu=$('ctxMenu'),myE=me?reactsOf(row)[me.user]:null;
   menu.innerHTML=(canReact?'<div class="react-bar" role="group" aria-label="تفاعل">'+REACT_EMOJIS.map(function(e,i){
       return '<button type="button" class="rb-e'+(myE===e?' on':'')+'" onclick="ctxReact('+i+')" aria-label="تفاعل '+e+'">'+e+'</button>'}).join('')+'</div>':'')
-    +items.map(function(it){return '<button type="button" class="ctx-item '+it[3]+'" role="menuitem" onclick="'+it[2]+'">'+ic(it[0],'svg-ic-sm')+'<span>'+it[1]+'</span></button>'}).join('');
+    +items.map(function(it){return '<button type="button" class="ctx-item '+it[3]+'" role="menuitem" onclick="'+it[2]+'">'+(it[4]||ic(it[0],'svg-ic-sm'))+'<span>'+it[1]+'</span></button>'}).join('');
   menu.classList.remove('hidden');
   var x=(e&&e.clientX)||window.innerWidth/2,y=(e&&e.clientY)||window.innerHeight/2;
   var mw=menu.offsetWidth||200,mh=menu.offsetHeight||120;
@@ -1856,6 +1896,11 @@ document.addEventListener('click',function(e){
   var am=$('attachMenu');if(am&&!e.target.closest('#attachMenu')&&!e.target.closest('#attachBtn'))am.classList.add('hidden');
   if(!e.target.closest('#emojiPanel')&&!e.target.closest('#emojiBtn'))hideEmoji();
 });
+function ctxAddon(id){
+  $('ctxMenu').classList.add('hidden');
+  var r=ctxMsg&&msgRows[ctxMsg.dataset.id];ctxMsg=null;
+  if(r)Addons.open(id,'msg:menu',r);
+}
 /* ---------- forward (إعادة توجيه) ---------- */
 // Only types we can rebuild from the message's own (already-unsealed) content.
 function canForwardRow(row,t){
@@ -1863,6 +1908,7 @@ function canForwardRow(row,t){
   if((t==='text'||t==='story_reply')&&row.text)return true;
   if(t==='location'){var lo=parseLoc(row.text);return !!(lo&&!lo.live)}
   if(t==='checklist'&&typeof parseChecklist==='function')return !!parseChecklist(row.text);
+  if(t==='ax')return !!row.text;
   return false;
 }
 function ctxForward(){
@@ -1887,6 +1933,7 @@ function forwardTo(chatId,name){
   if((t==='text'||t==='story_reply')&&row.text){sendTextMessage(String(row.text),chatId);ok=true}
   else if(t==='location'){var lo=parseLoc(row.text);if(lo&&!lo.live){sendLocationMessage(lo.lat,lo.lng,chatId);ok=true}}
   else if(t==='checklist'&&typeof parseChecklist==='function'){var c=parseChecklist(row.text);if(c&&typeof sendChecklistPayload==='function'){sendChecklistPayload(c,chatId);ok=true}}
+  else if(t==='ax'&&row.text){sendTyped(row.text,chatId);ok=true}
   if(!ok){toast('لا يمكن إعادة توجيه هذا النوع','err');return}
   if(isOffline()){toast('لا يوجد إنترنت. سنرسل رسالتك عندما يعود.');return}
   toast(chatId===activeChat?'أُعيد التوجيه ✓':('أُعيد التوجيه إلى '+(name||'المحادثة')+' ✓'),'');

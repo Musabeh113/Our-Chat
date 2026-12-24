@@ -2702,7 +2702,9 @@ var APP_TR_DICT={"أو":"or",
 "الرسائل الأقدم تظهر عندما يعود الإنترنت":"Older messages will show when the internet is back",
 "تظهر الصورة عندما يعود الإنترنت":"The photo will show when the internet is back",
 "رددت على المكالمة من جهازك الآخر":"You answered on your other device",
-"لم تعد هذه المجموعة عندك":"You are no longer in this group"};
+"لم تعد هذه المجموعة عندك":"You are no longer in this group",
+"تعذّر فتح الإضافة. تأكد من الإنترنت وحاول مرة أخرى":"Couldn't open the add-on. Check your internet and try again",
+"حدّث التطبيق لعرض هذه الرسالة كاملة":"Update the app to see the whole message"};
 var APP_TR_TPL=[["تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.","Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back."],
 ["طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.","Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password."],
 ["تُلغى كلمة المرور الإضافية في {s}. ارجع بعد هذا الوقت واضغط «نسيت كلمة المرور الإضافية؟» مرة أخرى.","Your extra password will be removed on {1}. Come back after that and tap «Forgot your extra password?» again."],

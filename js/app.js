@@ -63,6 +63,7 @@ async function showApp(first){
   refreshMyAvatarUI();
   switchTab('chats');
   loadFriendEmojis();
+  Offline.later(Addons.login);
 }
 /* The lists, and everything that keeps them live. how: the app is open already (offline.js), so what is on the screen stays.
    'early': from the phone, while the server was asked. 'back': without internet, and it goes on from there. */
@@ -475,7 +476,7 @@ function previewOf(m,isGroup,html){
   var L=html?esc:appWords,U=html?function(x){return x?'<span class="noi18n">'+esc(x)+'</span>':''}:function(x){return x};
   // View-once: never leak its content into the chat-list preview.
   if(m.view_once)return L(m.vo_seen?'👁 فُتحت مرة واحدة':'👁 رسالة تُعرض مرة واحدة');
-  if(m._e2eFail&&(t==='text'||t==='story_reply'))s=L('🔒 رسالة مشفرة');
+  if(m._e2eFail&&(t==='text'||t==='story_reply'||t==='ax'))s=L('🔒 رسالة مشفرة');
   else if(t==='image'){s=L('📷 صورة')+(txt?' ':'');w=txt}
   else if(t==='video'){s=L('🎬 فيديو')+(txt?' ':'');w=txt}
   else if(t==='file'){s=L('📄 ')+(txt?'':L('ملف'));w=txt}
@@ -485,6 +486,7 @@ function previewOf(m,isGroup,html){
   else if(t==='timer')s=L('⏳ '+timerLogText(m));
   else if(t==='clear')s=L('🧹 '+clearLogText(m));
   else if(t==='poll'){s=L('📊 تصويت: ');w=pollQuestion(m)}
+  else if(t==='ax')w=Addons.label(txt);
   else if(t==='location'){var lc=false;try{var lo=JSON.parse(txt);lc=lo&&lo.live}catch(e){}s=L(lc?'📍 موقع حيّ':'📍 موقع')}
   else w=txt;
   if(t!=='call'&&t!=='timer'&&t!=='clear'){
@@ -1469,6 +1471,7 @@ async function signOutNow(deleted,localOnly){
   await dropPush();
   if(typeof appLockClear==='function')appLockClear();
   if(typeof E2E!=='undefined')E2E.reset();
+  Addons.logout();
   if(window.Shapes)Shapes.stop();lsDel('ourchat_shape_cur');document.documentElement.removeAttribute('data-shape');
   if(typeof clearWallpaper==='function')clearWallpaper();lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer');if(typeof startPrayerWatch==='function')startPrayerWatch();lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
   await Offline.signOut(localOnly?'local':'');
