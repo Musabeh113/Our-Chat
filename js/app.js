@@ -954,6 +954,7 @@ function startGlobalUnreadSub(){
       E2E.after('g',m0,onGlobalMsgInsert);
     })
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){if(p.old)Kept.gone(p.old.id)})
+    .on('broadcast',{event:'call'},function(p){onCallTaken(p.payload)})
     .subscribe();
 }
 function onGlobalMsgInsert(m){

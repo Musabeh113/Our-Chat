@@ -208,6 +208,7 @@ var inviteAutoClose=null;
 function acceptGrpInvite(){
   stopRingtone();clearTimeout(inviteAutoClose);
   var gid=pendingInviteGrpId,kind=pendingInviteKind;
+  if(gid)tellMyDevices('answer',{group:String(gid)});
   pendingInviteGrpId=null;
   hideModal('grpInviteModal');
   if(gid){
@@ -226,7 +227,8 @@ function closeGrpInvite(){
   pendingInviteGrpId=null;
   hideModal('grpInviteModal');
 }
-modalHooks.grpInviteModal=function(){stopRingtone();clearTimeout(inviteAutoClose);pendingInviteGrpId=null};
+/* «Later», or the phone's back button: this person does not want it now, so their other devices stop too (calls.js) */
+modalHooks.grpInviteModal=function(){stopRingtone();clearTimeout(inviteAutoClose);if(pendingInviteGrpId)tellMyDevices('reject',{group:String(pendingInviteGrpId)});pendingInviteGrpId=null};
 /* ---------- Deleting a group, and handing it over ----------
    The manager (groups.owner) can delete the group for everyone. When they only leave,
    leave_group on the server hands it to the next member, who then gets the same button. */

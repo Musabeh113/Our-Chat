@@ -898,6 +898,34 @@ function sendOneOffSig(targetCode,data){
   var payload=Object.assign({from:me.user,fromCode:me.code,fromName:me.name||me.user},data);
   postSig(targetCode,payload);
 }
+/* One account rings on all its devices. The one that answers, declines, or is busy says so to the others on the account's own channel
+   (startGlobalUnreadSub in app.js), so they stop ringing and do not call it missed. A call is known by the number in its offer, which is
+   the same on every device; a group call by its group. */
+var callsTaken={};
+function callIdOf(offer){return (String(offer&&offer.sdp&&offer.sdp.sdp||'').match(/^o=\S+ (\d+)/m)||[])[1]||''}
+function tellMyDevices(how,what){
+  if(what.id)callsTaken[what.id]=Date.now();
+  if(!(what.id||what.group)||!globalMsgSub||isGuestMode)return;
+  try{globalMsgSub.send({type:'broadcast',event:'call',payload:Object.assign({how:how},what)})}catch(e){}
+}
+function onCallTaken(d){
+  if(!d||!me)return;
+  if(d.group){
+    callsTaken['group_'+d.group]=Date.now();
+    if(sameId(pendingInviteGrpId,d.group))closeGrpInvite();
+    untellOutside('gcall-'+d.group);untellOutside('ginv-'+d.group);
+    return;
+  }
+  if(!d.id)return;
+  callsTaken[d.id]=Date.now();
+  if(!inCall||callIsOutgoing||callAccepted||callIdOf(window._pendOffer)!==d.id)return;     // it does not ring here
+  var from=activeCallPeerCode;endCall(true);
+  if(d.how==='answer')toast('رددت على المكالمة من جهازك الآخر','',{icon:'phone'});
+  else if(d.how==='busy')missedCallToast(from);
+}
+function missedCallToast(code){
+  toast('فاتتك مكالمة من '+(namesByCode[code]||''),'err',{action:'اتصل',onAction:function(){quickCall(code,false)}});
+}
 /* Rings the phones of people whose app is closed. kind: call, vcall, gcall, ginv, game, chal (sw.js has the words). True when at least one phone took it. */
 async function ringPhones(codes,kind,more){
   if(!codes.length||!db)return false;
@@ -1054,7 +1082,8 @@ async function handleSig(data){
   if(typeof isBlocked==='function'&&data.type!=='hangup'&&String(data.type||'').indexOf('group_')!==0&&(isBlocked(data.fromCode)||(data.from&&isBlockedUser(data.from))))return;
   if(data.type==='group_invite'||data.type==='group_call'){
     var isCallSig=data.type==='group_call';
-    if(isCallSig&&inRoomCall&&sameId(activeCallRoomId,data.groupId))return;
+    if(isCallSig&&inRoomCall&&sameId(activeCallRoomId,data.groupId)){tellMyDevices('answer',{group:String(data.groupId)});return}
+    if(Date.now()-(callsTaken['group_'+data.groupId]||0)<5000)return;     // answered on another device before it rang here
     if(inCall)return;
     pendingInviteGrpId=data.groupId;pendingInviteKind=isCallSig?'call':'invite';
     var gname=data.groupName||'مجموعة',who=data.fromName||data.from;
@@ -1083,8 +1112,9 @@ async function handleSig(data){
     return;
   }
   if(data.type==='offer'){
+    if(callsTaken[callIdOf(data)])return;     // answered or declined already, here or on another device
     if(inCall&&!callIsOutgoing&&!callAccepted&&activeCallPeerCode===data.fromCode){window._pendOffer=data;return}     // the same call again: it rings already
-    if(inCall){sendOneOffSig(data.fromCode,{type:'busy'});return}
+    if(inCall){sendOneOffSig(data.fromCode,{type:'busy'});tellMyDevices('busy',{id:callIdOf(data)});return}
     inCall=true;isVideoCall=!!data.video;activeCallPeerCode=data.fromCode;
     callIsOutgoing=false;callConnected=false;callAccepted=false;window._pendIce=[];
     if(data.fromName&&data.from)realNamesByUser[data.from]=data.fromName;
@@ -1098,9 +1128,7 @@ async function handleSig(data){
     clearTimeout(callNoAnswerTimer);
     callNoAnswerTimer=setTimeout(function(){
       if(inCall&&!callIsOutgoing&&!callAccepted){
-        var nm=namesByCode[data.fromCode]||data.fromName||'';
-        endCall(true);
-        toast('فاتتك مكالمة من '+nm,'err',{action:'اتصل',onAction:function(){quickCall(data.fromCode,false)}});
+        endCall(true);missedCallToast(data.fromCode);
       }
     },50000);
   }else if(data.type==='offer_renego'&&pc){
@@ -1122,11 +1150,8 @@ async function handleSig(data){
     if(typeof wbSync==='function')wbSync();
   }else if(data.type==='hangup'){
     if(activeCallPeerCode&&data.fromCode&&data.fromCode!==activeCallPeerCode)return;
-    if(inCall&&!callIsOutgoing&&!callAccepted){
-      var nm2=namesByCode[data.fromCode]||data.fromName||'';
-      endCall(true);
-      toast('فاتتك مكالمة من '+nm2,'err',{action:'اتصل',onAction:function(){quickCall(data.fromCode,false)}});
-    }else endCall(true);
+    var missed=inCall&&!callIsOutgoing&&!callAccepted;
+    endCall(true);if(missed)missedCallToast(data.fromCode);
   }else if(data.type==='reject'){
     if(!inCall||!callIsOutgoing)return;
     stopRingtone();callEndReason='rejected';
@@ -1147,7 +1172,7 @@ async function acceptCall(withVideo){
   if(inRoomCall)leaveRoomCall(true);
   cancelVoiceIfRecording();vpStop();
   var data=window._pendOffer;window._pendOffer=null;
-  callAccepted=true;
+  callAccepted=true;tellMyDevices('answer',{id:callIdOf(data)});
   activeCallPeerCode=data.fromCode;isVideoCall=!!withVideo;micMuted=false;camOff=!isVideoCall;
   $('callStatus').textContent='جاري الربط…';
   try{
@@ -1307,7 +1332,7 @@ function renderActiveCallControls(){
 }
 function rejectCall(){
   stopRingtone();clearTimeout(callNoAnswerTimer);
-  if(window._pendOffer){sendSigTo(window._pendOffer.fromCode,{type:'reject'});window._pendOffer=null}
+  if(window._pendOffer){tellMyDevices('reject',{id:callIdOf(window._pendOffer)});sendSigTo(window._pendOffer.fromCode,{type:'reject'});window._pendOffer=null}
   endCall(true);
 }
 function endCall(silent){
