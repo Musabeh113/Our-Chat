@@ -62,7 +62,7 @@ async function pickTimer(s){
   var chat=activeChat;if(!chat)return;
   hideModal('timerModal');
   s=+s||0;
-  var prev=chatTimerSec[chat]||0;if(prev===s)return;
+  var prev=chatTimerSec[chat]||0;if(prev===s||needsNet())return;
   chatTimerSec[chat]=s;if(activeChat===chat)renderTimerUi();
   var r;
   try{r=await db.rpc('set_chat_timer',{p_chat:chat,p_seconds:s})}catch(e){r={error:e}}
@@ -98,6 +98,7 @@ function isExpiredRow(x){
 /* Messages whose time ran out leave the open chat and the chat list on their own. */
 function sweepExpiredMsgs(){
   if(!me||isGuestMode)return;
+  Kept.sweep();
   Object.keys(msgRows).forEach(function(id){if(isExpiredRow(msgRows[id]))removeMsgEl(id)});
   var changed=false;
   Object.keys(chatMeta||{}).forEach(function(c){if(isExpiredRow(chatMeta[c])){delete chatMeta[c];changed=true}});

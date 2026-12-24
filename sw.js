@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-24-v122';
+var CACHE_NAME = 'ourchat-shell-2026-12-24-v123';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -10,16 +10,17 @@ var FACES_CACHE = 'ourchat-faces';
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-24-v117';
+var APP_VER = '2026-12-24-v118';
 var FILES = [
-  './index.html?v=bf46c0813556',
-  './css/app.css?v=3f3e2d361e85',
-  './js/core.js?v=17d340568663',
-  './js/app.js?v=a1b1cdac47d3',
-  './js/chat.js?v=716dee876e59',
+  './index.html?v=51b86acabf7e',
+  './css/app.css?v=6bdcca95de64',
+  './js/core.js?v=352de4f01a23',
+  './js/app.js?v=e53316e35ff7',
+  './js/chat.js?v=79684c386ff2',
   './js/unsent.js?v=60b38f22b64d',
-  './js/offline.js?v=f55f6335a285',
-  './js/timer.js?v=e99569524f81',
+  './js/offline.js?v=6618e2c19ef0',
+  './js/kept.js?v=bcc7b5f19d6e',
+  './js/timer.js?v=26ded16eaf1e',
   './js/family.js?v=675614dd6bce',
   './js/groups.js?v=3d525e7b13b4',
   './js/calls.js?v=41c3cebe4c8c',
@@ -30,12 +31,12 @@ var FILES = [
   './js/wallpaper.js?v=4e3ffde6d47f',
   './js/qrart.js?v=6cc0a2c3f8a9',
   './js/prayer.js?v=640adf0836bb',
-  './js/block.js?v=a4e09aa7f5c1',
-  './js/e2e.js?v=926d9a9e4a69',
+  './js/block.js?v=f8226c0bec34',
+  './js/e2e.js?v=e7d1a232858b',
   './js/security.js?v=ca5bda20cf6e',
-  './js/poll.js?v=e98c0ec45716',
-  './js/checklist.js?v=9f681954db93',
-  './js/viewonce.js?v=1e85617a78bb',
+  './js/poll.js?v=b8438ca44512',
+  './js/checklist.js?v=3cc7dc1583b4',
+  './js/viewonce.js?v=03d825ae9f69',
   './js/board.js?v=112d945b9d5b',
   './js/roomtools.js?v=8d40664907e0',
   './js/groupmap.js?v=f2762b380e3d',
@@ -49,8 +50,8 @@ var FILES = [
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=2d04686f122c',
-  './js/i18n-am.js?v=d6211ec8729e'
+  './js/i18n-en.js?v=e76e04f858f3',
+  './js/i18n-am.js?v=fff05a12b1a1'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 

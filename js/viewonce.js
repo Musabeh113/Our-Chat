@@ -63,6 +63,7 @@ async function openViewOnce(btn){
   var row = id && msgRows[id];
   if(!row) return;
   if(row.vo_seen){ toast('فُتحت هذه الرسالة من قبل',''); return; }
+  if(needsNet()) return;
   var t = row.msg_type || 'text';
   _voText = ''; _voMedia = null;
   if(t === 'image' || t === 'video'){

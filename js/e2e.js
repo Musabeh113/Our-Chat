@@ -188,7 +188,7 @@ var E2E=(function(){
   }
   function after(key,row,cb){return queue(key,function(){return openRow(row).then(function(){cb(row)})})}
   // After our own insert: the server hands back the locked text; show the words we typed.
-  function adopt(row,words){if(row){if(isLocked(row.text)){cachePut(row,row.text,words);row.text=words;row._e2e=true}else if(words!=null)row.text=words;unwrapReply(row)}return row}
+  function adopt(row,words){if(row){Kept.put(row,true);if(isLocked(row.text)){cachePut(row,row.text,words);row.text=words;row._e2e=true}else if(words!=null)row.text=words;unwrapReply(row)}return row}
 
   /* ---- photos, videos, voice notes and files ---- */
   // Each file gets its own random AES-256-GCM key and IV. The file is locked here before upload,
@@ -276,10 +276,15 @@ var E2E=(function(){
     if(mediaLoads[base])return mediaLoads[base];
     var mk=m._mk,type=m.msg_type,g=gen;
     var p=(async function(){
-      var res=await fetch(base);if(!res.ok)throw new Error('http');
-      var ct=await res.arrayBuffer();
-      var key=await S.importKey('raw',unb64u(mk.k),{name:'AES-GCM'},false,['decrypt']);
-      var pt=await S.decrypt({name:'AES-GCM',iv:unb64u(mk.iv),additionalData:MEDIA_AAD},key,ct);
+      var key=await S.importKey('raw',unb64u(mk.k),{name:'AES-GCM'},false,['decrypt']),pt=null;
+      var open=function(b){return S.decrypt({name:'AES-GCM',iv:unb64u(mk.iv),additionalData:MEDIA_AAD},key,b)};
+      var ct=await Kept.file(base);
+      if(ct)try{pt=await open(ct)}catch(e){Kept.dropFile(base)}     // spoiled: asked for again
+      if(!pt){
+        if(Offline.on())throw new Error('no_net');
+        var res=await fetch(base);if(!res.ok)throw new Error('http');
+        ct=await res.arrayBuffer();pt=await open(ct);Kept.addFile(m,base,ct);
+      }
       if(stale(g))throw new Error('stale');
       if(mediaCache[base])return mediaCache[base].url;
       return putMedia(base,new Blob([pt],{type:safeMime(mk.m,type)}));
@@ -289,12 +294,13 @@ var E2E=(function(){
     return p;
   }
   // After our own upload: we still hold the file, so show it without downloading it again.
-  function adoptMedia(row,mk,blob){
+  function adoptMedia(row,mk,blob,locked){
     if(!row||!mk)return row;
     var s=splitUrl(row.attachment_url);if(!s.frag)return row;
     row._mBase=s.base;row._mk=mk;row._mkFail=false;
     mkCache[row.chat_id+'|'+row.from_user+'|'+(row.msg_type||'')+'|'+s.frag]=mk;
     if(blob&&!mediaCache[s.base])putMedia(s.base,new Blob([blob],{type:safeMime(mk.m,row.msg_type)}));
+    if(locked)bytesOf(locked).then(function(b){Kept.addFile(row,s.base,b)},function(){});
     return row;
   }
   function dropMedia(){for(var b in mediaCache){try{URL.revokeObjectURL(mediaCache[b].url)}catch(e){}}mkCache={};mediaCache={};mediaOrder=[];mediaBytes=0;mediaLoads={}}

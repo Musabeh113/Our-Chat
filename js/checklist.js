@@ -91,6 +91,7 @@
     var numeric=/^[0-9]+$/.test(String(msgId));
     // Shared path: message is on the server, sharing not disabled, and we're not already mid-toggle.
     if(numeric && !clShareOff && typeof db!=='undefined' && me && !clBusy[msgId]){
+      if(needsNet())return;
       var cur=clMyChecked(msgId,row),at=cur.indexOf(idx),next=cur.slice();
       if(at>=0)next.splice(at,1);else next.push(idx);
       // optimistic: show it now
