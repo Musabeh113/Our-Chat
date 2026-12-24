@@ -1634,19 +1634,22 @@ async function compressImage(file,maxSide,quality){
     return new File([blob],(file.name||'photo').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
   }catch(e){return file}
 }
+function fileKind(file){
+  if(/^image\//.test(file.type)||/\.(png|jpe?g|gif|webp|bmp|heic|heif)$/i.test(file.name||''))return 'image';
+  return /^video\//.test(file.type)||/\.(mp4|webm|mov|m4v|ogv|3gp|mkv)$/i.test(file.name||'')?'video':'file';
+}
+function tooBig(file){return fileKind(file)!=='image'&&file.size>50*1024*1024-16}     // photos are made smaller before they go
 function sendFile(input){
   if(!input.files||!input.files.length||!activeChat)return;
   var files=Array.prototype.slice.call(input.files,0,10);input.value='';
   var rep=takeReply(activeChat);
   (async function(){for(var i=0;i<files.length;i++)await sendOneFile(files[i],null,i===0?rep:null)})();
 }
-async function sendOneFile(file,chatId,replyInfo,once){
+async function sendOneFile(file,chatId,replyInfo,once){     // true: it arrived
   chatId=chatId||activeChat;
   if(!file||!chatId||!me)return;
-  var isImg=/^image\//.test(file.type)||/\.(png|jpe?g|gif|webp|bmp|heic|heif)$/i.test(file.name||'');
-  var isVid=/^video\//.test(file.type)||/\.(mp4|webm|mov|m4v|ogv|3gp|mkv)$/i.test(file.name||'');
-  if(!isImg&&file.size>50*1024*1024-16){toast('الملف كبير جداً. الحد الأقصى ٥٠ ميجابايت.','err');return}
-  var mType=isImg?'image':(isVid?'video':'file');
+  var mType=fileKind(file),isImg=mType==='image',isVid=mType==='video';
+  if(tooBig(file)){toast('الملف كبير جداً. الحد الأقصى ٥٠ ميجابايت.','err');return}
   // View-once applies to images/videos only (armed from «ملفاتي»); never plain files.
   var vo=once!==undefined?once:(isImg||isVid)&&typeof voTakeArmed==='function'?voTakeArmed(chatId):false;
   var tmpId=newTmpId(),localUrl=(isImg||isVid)?URL.createObjectURL(file):'';
@@ -1683,6 +1686,7 @@ async function sendOneFile(file,chatId,replyInfo,once){
   if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
   var done=E2E.adopt(ins.data,plain);if(lock)E2E.adoptMedia(done,lock.mk,upFile,lock.blob);
   resolvePending(tmpId,done);
+  return true;
 }
 
 /* ---------- Voice notes: tap once to record, then send or cancel ---------- */

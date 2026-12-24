@@ -398,18 +398,42 @@ function closeLayerUI(name){
 }
 function hasLayer(name){return uiLayers.indexOf(name)>=0}
 
+/* ---------- What rings comes to the front ----------
+   A call can come while a game, a photo, a story or a question is open, and most of them are drawn above it. They go under it, and are
+   there again, as they were, when it ends or becomes the small window (calls.js). So too for the windows in RINGS: a group that calls,
+   a guest at the door, a reminder. */
+var RINGS=['grpInviteModal','guestKnockModal','secAlarmPopup'];
+var under={};     // for each that is in front: the windows that went under it
+function openWindows(but){return [].filter.call(document.querySelectorAll('.modal-backdrop.on,.lightbox.on,.story-viewer.on,.vo-viewer:not(.hidden),.grp-call-stage.wb-full'),function(x){return x.id!==but})}
+function drawUnder(){
+  document.querySelectorAll('.under-call').forEach(function(x){x.classList.remove('under-call')});
+  for(var id in under)under[id].forEach(function(x){x.classList.add('under-call')});
+}
+function ringFront(id){under[id]=openWindows(id);drawUnder()}
+function ringOver(id){delete under[id];drawUnder()}
+function ringForget(m){for(var id in under)under[id]=under[id].filter(function(x){return x!==m})}
+/* A window that opens during a call is above it. While the call still waits for an answer nobody opened it: it came by itself, and waits. */
+function ringPlace(m){
+  ringForget(m);
+  if(RINGS.indexOf(m.id)>=0){ringFront(m.id);return}
+  if(under.callOverlay&&inCall&&!callIsOutgoing&&!callAccepted)under.callOverlay.push(m);
+  drawUnder();
+}
+
 /* ---------- Modals & dialogs ---------- */
 var modalHooks={};
 function showModal(id,noLayer){
   var m=$(id);if(!m)return;
-  if(!m.classList.contains('on')){m.classList.add('on');if(!noLayer)pushLayer('modal:'+id)}
+  var isNew=!m.classList.contains('on');
+  if(isNew){m.classList.add('on');if(!noLayer)pushLayer('modal:'+id)}
+  if(isNew||id==='dialogModal'||RINGS.indexOf(id)>=0)ringPlace(m);     // these ask something new each time
   if(!isTouch()){
     setTimeout(function(){var f=m.querySelector('input:not([type=hidden]):not([readonly]):not(.hidden),select');if(f&&f.offsetParent)try{f.focus({preventScroll:true})}catch(e){}},80);
   }
 }
 function hideModal(id,fromPop){
   var m=$(id);if(!m||!m.classList.contains('on'))return;
-  m.classList.remove('on');
+  m.classList.remove('on');ringForget(m);ringOver(id);
   if(!fromPop)dropLayer('modal:'+id);
   if(modalHooks[id])try{modalHooks[id]()}catch(e){}
 }
@@ -557,11 +581,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-24-v124';
-var APP_BUILD_AT='2026-12-24T17:31:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-24-v125';
+var APP_BUILD_AT='2026-12-24T19:19:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'7fa75169e83f','games.js':'4b2c9e1ce1d2','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'e69a2d03736b','js/i18n-am.js':'573a7f500ad4'};
+var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'7fa75169e83f','games.js':'4b2c9e1ce1d2','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'2a79413d121f','js/i18n-am.js':'13eeedbf902d'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
@@ -591,11 +615,15 @@ async function forceClearAppCachesAndReload(){
 }
 if('serviceWorker' in navigator){
   var swReg=null,_updWait=null;
-  /* A newer version came while the app was open: start again with it, but never in the middle of a call or a voice note.
+  /* A newer version came while the app was open: start again with it, but never in the middle of a call or a voice note, nor while a
+     message is on its way or someone is choosing who gets a file (js/shared.js).
      The chat that is open opens again then (alertTap in app.js), with what was being written in it */
+  var midway=function(){
+    try{return Shared.asking()||Object.keys(pendingPayloads).some(function(k){var p=pendingPayloads[k];return !p.failed&&!p.adopted})}catch(e){return false}
+  };
   var startNewVersion=function(){
     clearTimeout(_updWait);
-    if(typeof i18nBusy==='function'&&i18nBusy()||typeof isRec!=='undefined'&&isRec){_updWait=setTimeout(startNewVersion,2000);return}
+    if(typeof i18nBusy==='function'&&i18nBusy()||typeof isRec!=='undefined'&&isRec||midway()){_updWait=setTimeout(startNewVersion,2000);return}
     try{if(me&&!isGuestMode){saveDraft();if(currentTab==='chats'&&isMyChatId(activeChat)&&!shapeHas('resume'))sessionStorage.setItem('ourchat_open',activeChat)}}catch(e){}
     location.reload();
   };
@@ -624,6 +652,7 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('message',function(ev){
     var d=ev.data;
     if(d&&d.type==='NO_NET')Offline.noNet();
+    if(d&&d.type==='SHARED'&&typeof Shared==='object')Shared.here(ev.ports[0],d.ok);
     if(d&&d.type==='APP_VERSION'&&verNo(d.ver)>verNo(APP_BUILD_VER))startNewVersion();
     if(d&&(d.type==='OPEN_CALL'||d.type==='OPEN_CHAT')&&typeof openFromAlert==='function')openFromAlert(d.chat,d.callerCode);
   });
