@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-24-v124';
+var CACHE_NAME = 'ourchat-shell-2026-12-24-v125';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -12,11 +12,11 @@ var ADDED = /^ourchat-(addons|packs)-/;
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-24-v119';
+var APP_VER = '2026-12-24-v120';
 var FILES = [
-  './index.html?v=c01552fd593e',
+  './index.html?v=e3bde5e02ba3',
   './css/app.css?v=6bdcca95de64',
-  './js/core.js?v=4422c011c962',
+  './js/core.js?v=a46853ec8a02',
   './js/app.js?v=e53316e35ff7',
   './js/chat.js?v=79684c386ff2',
   './js/unsent.js?v=60b38f22b64d',
@@ -44,7 +44,7 @@ var FILES = [
   './js/groupmap.js?v=f2762b380e3d',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
-  './theme.js?v=addfc7f13662',
+  './theme.js?v=06f798030824',
   './games.js?v=9b4370d607d2',
   './js/shapes.js?v=ca4b690af772',
   './js/chess-engine.js?v=c9a3d419cb3d',
