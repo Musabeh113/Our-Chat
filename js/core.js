@@ -557,11 +557,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-24-v118';
-var APP_BUILD_AT='2026-12-24T11:25:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-24-v119';
+var APP_BUILD_AT='2026-12-24T14:52:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'6eebe7b9a16b','games.js':'9b4370d607d2','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'e76e04f858f3','js/i18n-am.js':'fff05a12b1a1'};
+var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'addfc7f13662','games.js':'9b4370d607d2','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'99a20cdfa7c8','js/i18n-am.js':'4e3b6c09bdae'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
@@ -578,6 +578,7 @@ async function forceClearAppCachesAndReload(){
   try{
     if('caches' in window){
       var keys=await caches.keys();
+      keys=keys.filter(function(k){return !/^ourchat-(addons|packs)-/.test(k)});     /* what was added from the store stays (sw.js) */
       await Promise.all(keys.map(function(k){return caches.delete(k)}));
     }
     if('serviceWorker' in navigator){
