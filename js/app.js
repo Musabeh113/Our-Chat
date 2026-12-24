@@ -362,13 +362,16 @@ function isUnreadMsg(m){
   var lr=getLastReadTime(m.chat_id),ts=new Date(m.created_at).getTime();
   return lr>0?(ts>lr):(!m.delivered);
 }
-// here: only as far as the newest message that this phone knows. The server may have newer ones, and nobody saw those yet.
-function markChatAsRead(chatId,here){
-  if(!me||!chatId||isGuestMode)return;
-  var m=chatMeta[chatId],t=here?Math.max(getLastReadTime(chatId),m?Date.parse(m.created_at)||0:0):Date.now();
-  if(t)lsSet('lr_'+me.user+'_'+chatId,String(t));
+/* The messages of a chat that wait to be read: when each was written (unreadAt), so that those read on another device can be taken off, and how many. */
+function setUnread(chatId,times){
+  if(times&&times.length){unreadAt[chatId]=times;unreadByChat[chatId]=times.length}
+  else{delete unreadAt[chatId];delete unreadByChat[chatId]}
+}
+/* The chat is open: what is on the screen is read, on every device of the account (reads.js). */
+function markChatAsRead(chatId){
+  if(!me||!chatId||isGuestMode||!Reads.seen(chatId))return;
   if(unreadByChat[chatId]){
-    delete unreadByChat[chatId];
+    setUnread(chatId);
     updateNavUnreadBadge();
     renderChatSidebarSoon();
   }
@@ -389,7 +392,7 @@ async function loadChatMeta(){
   var unread={};
   if(ids.length){
     try{
-      var r=await db.from('messages').select('*').in('chat_id',ids).order('created_at',{ascending:false}).limit(500);
+      var ans=await Promise.all([db.from('messages').select('*').in('chat_id',ids).order('created_at',{ascending:false}).limit(500),Reads.ask()]),r=ans[0];
       if(r.data){
         Kept.pages(ids,r.data,r.data.length<500,asked);
         await E2E.openRows(r.data);
@@ -397,17 +400,18 @@ async function loadChatMeta(){
         var from=r.data.length<500?0:Date.parse(r.data[499].created_at);     // what is older is not in this answer
         notedAt={};
         Object.keys(chatMeta).forEach(function(c){if(chatMeta[c]._kept&&Date.parse(chatMeta[c].created_at)>=from)delete chatMeta[c]});
+        Reads.settle(ans[1],r.data);
         r.data.forEach(function(m){
           if(typeof isClearedRow==='function'&&isClearedRow(m.chat_id,m))return;
           setChatMeta(m.chat_id,m);
-          if(m.from_user!==me.user&&isUnreadMsg(m))unread[m.chat_id]=(unread[m.chat_id]||0)+1;
+          if(m.from_user!==me.user&&isUnreadMsg(m))(unread[m.chat_id]=unread[m.chat_id]||[]).push(Date.parse(m.created_at));
         });
-        unreadByChat=unread;
+        unreadByChat={};unreadAt={};Object.keys(unread).forEach(function(c){setUnread(c,unread[c])});
         if(from){keptChatMeta('others').then(renderChatSidebarSoon);fillKeptSoon(from)}
       }
     }catch(e){}
   }else unreadByChat={};
-  if(activeChat)delete unreadByChat[activeChat];
+  if(activeChat)setUnread(activeChat);
   updateNavUnreadBadge();
 }
 /* That answer holds the newest messages of all chats together. Those that were quiet meanwhile are asked for one after the other, so they
@@ -428,17 +432,16 @@ async function fillKept(from){
 /* The last message of each chat as this phone keeps it (kept.js), and how many were not read: without internet, and when the app opens,
    until the server's list is here ('first'). 'others': with internet, only for the chats that were not in the server's answer. */
 async function keptChatMeta(how){
-  var came=listCame,l=await Kept.tops(),unread;
+  var came=listCame,l=await Kept.tops();
   await E2E.openRows(l.map(function(x){return x.row}));
   if(!me||how==='first'&&came!==listCame||!how&&!Offline.on())return;
   if(how)l=l.filter(function(x){return !chatMeta[x.row.chat_id]});
-  unread=how?unreadByChat:{};
+  else{unreadByChat={};unreadAt={}}
   l.forEach(function(x){
-    var m=x.row,c=m.chat_id,n=x.others.filter(function(o){var y={chat_id:c,created_at:o[0],delivered:!!o[1]};return !isClearedRow(c,y)&&isUnreadMsg(y)}).length;
+    var m=x.row,c=m.chat_id,n=x.others.filter(function(o){var y={chat_id:c,created_at:o[0],delivered:!!o[1]};return !isClearedRow(c,y)&&isUnreadMsg(y)});
     m._kept=true;setChatMeta(c,m);
-    if(n&&c!==activeChat)unread[c]=n;
+    if(n.length&&c!==activeChat)setUnread(c,n.map(function(o){return Date.parse(o[0])}));
   });
-  unreadByChat=unread;
   updateNavUnreadBadge();
 }
 function updateNavUnreadBadge(){
@@ -536,6 +539,7 @@ function switchTab(tab){
       $('activeChatBox').classList.add('hidden');
     }
   }
+  if(tab==='chats')Reads.again();
   if(window.Shapes)Shapes.onTab(tab);
 }
 var CHAT_SIDEBAR_PLUGINS=[];
@@ -899,9 +903,8 @@ document.addEventListener('visibilitychange',function(){
   if(!me||isGuestMode){if(document.visibilityState==='visible'&&isGuestMode&&activeChat&&lastHiddenAt&&Date.now()-lastHiddenAt>20000)loadMsgs({soft:true});return}
   if(Offline.on()){if(document.visibilityState==='visible')Offline.again();return}
   if(document.visibilityState==='visible'){
-    pingPresence();
+    pingPresence();pushOpened();
     if(presenceCh)try{presenceCh.track({code:me.code,user:me.user,avatar:avatarsByCode[me.code]||'',frame:getFrameStyle(me.code),at:new Date().toISOString()})}catch(e){}
-    if(activeChat)markChatAsRead(activeChat,true);
     if(lastHiddenAt&&Date.now()-lastHiddenAt>20000)resyncAfterGap();
   }else{
     pingPresence();
@@ -1005,8 +1008,9 @@ function startGlobalUnreadSub(){
     })
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){if(p.old)Kept.gone(p.old.id)})
     .on('broadcast',{event:'call'},function(p){onCallTaken(p.payload)})
+    .on('broadcast',{event:'read'},function(p){Reads.hear(p.payload)})
     .on('system',{},function(s){if(newsBegan(s))lookForMissed()})
-    .subscribe();
+    .subscribe(function(st){if(st==='SUBSCRIBED')Reads.joined()});
 }
 /* The live news begins a moment after the messages were asked for, and starts over when the line broke. What came in between would be missed:
    once it has begun, one short question tells whether there is anything newer. */
@@ -1026,10 +1030,9 @@ function onGlobalMsgInsert(m){
       if(!me)return;
       if(typeof isClearedRow==='function'&&isClearedRow(m.chat_id,m))return;
       setChatMeta(m.chat_id,m);
-      if(m.from_user===me.user){renderChatSidebarSoon();return}
+      if(m.from_user===me.user||Reads.before(m)){renderChatSidebarSoon();return}
       if(activeChat===m.chat_id&&document.visibilityState==='visible'){markChatAsRead(m.chat_id);renderChatSidebarSoon();return}
-      if(m.msg_type==='clear')unreadByChat[m.chat_id]=0;
-      unreadByChat[m.chat_id]=(unreadByChat[m.chat_id]||0)+1;
+      setUnread(m.chat_id,(unreadByChat[m.chat_id]&&m.msg_type!=='clear'?unreadAt[m.chat_id]||[]:[]).concat(Date.parse(m.created_at)));
       updateNavUnreadBadge();
       renderChatSidebarSoon();
       if(currentTab==='rooms')renderRooms();
@@ -1078,8 +1081,26 @@ function tellOutside(title,body,tag,data,more){
     }).catch(function(){});
   }catch(e){}
 }
-function untellOutside(tag){
-  try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(r){return r&&r.getNotifications({tag:tag})}).then(function(l){(l||[]).forEach(function(n){n.close()})}).catch(function(){})}catch(e){}
+/* What other devices of this account still show (push_devices.told on the server). pushOpened: this one was opened, so it took all its alerts down
+   (clearTrayNotifs in core.js), and its worker can take one away when it is told to, once it is of this version. tookAlerts: it is awake
+   behind something else, and took these down by itself. ringTaken: answered or declined here, so it leaves the ones whose app is closed. */
+function pushOpened(){
+  if(!pushEnabled())return;
+  navigator.serviceWorker.getRegistration().then(function(r){
+    var u=String(r&&r.active&&r.active.scriptURL||'');
+    return db.rpc('push_opened',{p_clears:u.slice(-APP_BUILD_VER.length)===APP_BUILD_VER});
+  }).then(function(){},function(){});
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',pushOpened);     // the new version of it is at work now
+function tookAlerts(tags){if(tags.length&&pushEnabled())db.rpc('push_took',{p_tags:tags}).then(function(){},function(){})}
+function ringTaken(tag){if(me&&!isGuestMode)db.rpc('ring_taken',{p_tags:[tag]}).then(function(){},function(){})}
+/* It answers whether there was one */
+async function untellOutside(tag){
+  try{
+    var r=await navigator.serviceWorker.getRegistration(),l=r?await r.getNotifications({tag:tag}):[];
+    l.forEach(function(n){n.close()});
+    return l.length>0;
+  }catch(e){return false}
 }
 
 /* ---------- Profile & settings ---------- */
@@ -1332,7 +1353,7 @@ async function ensurePushSub(){
   var flag=pushFlagKey(),was=pushEnabled();
   try{
     if(Notification.permission!=='granted'){lsDel(flag);return}
-    await registerPush();
+    await registerPush();pushOpened();
   }catch(e){if(navigator.onLine!==false&&!/Failed to fetch|NetworkError|Load failed|sw-timeout/i.test(String(e&&e.message||e)))lsDel(flag)}
   if(me&&pushEnabled()!==was){updatePushBtnUI();renderChatSidebar()}
 }
@@ -1462,7 +1483,7 @@ async function signOutNow(deleted,localOnly){
   cleanGlobalCallCh();cleanPeerCallCh();
   if(me)Unsent.clear(me.user);
   me=null;myFriends=[];myGroups=[];namesByCode={};namesByUser={};realNamesByCode={};realNamesByUser={};nicknamesByCode={};friendEmojisByCode={};framesByCode={};userByCode={};codeByUser={};lastSeenByCode={};onlineCodes={};deletedCodes={};if(typeof stopLiveShareQuiet==='function')stopLiveShareQuiet();if(typeof clearLiveStore==='function')clearLiveStore();applyFrameToEl($('top-my-av-btn'),null);
-  chatMeta={};unreadByChat={};updateNavUnreadBadge();
+  chatMeta={};unreadByChat={};unreadAt={};Reads.reset();updateNavUnreadBadge();
   pendingPayloads={};   // what this person had not sent is never sent by the next one
   $('tgChatList').innerHTML='';
   showAuth();

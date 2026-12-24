@@ -83,6 +83,7 @@ function hideAppLock(force){
   var el=$('appLock');if(el)el.classList.add('hidden');
   if(force||_lockMode==='unlock'){appLocked=false;document.documentElement.classList.remove('app-locked');if(typeof _lockSeen==='function')_lockSeen()}
   _lockEntry='';_lockFirst='';
+  if(!appLocked)Reads.again();
   if(!appLocked&&me&&window.Shapes)Shapes.onReady();
 }
 /* يطلب رمزًا (للضبط أو للتأكد) ويعيد النتيجة: الرمز الجديد، أو true، أو null عند الإلغاء */

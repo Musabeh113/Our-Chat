@@ -119,7 +119,7 @@ var SVG_PHONE=ic('phone'),SVG_HANGUP=ic('hangup'),SVG_MIC=ic('mic'),SVG_MIC_OFF=
 var currentAccessToken=null;
 var db,me,myFriends=[],myGroups=[],namesByCode={},namesByUser={},realNamesByCode={},realNamesByUser={},nicknamesByCode={},friendEmojisByCode={},framesByCode={},userByCode={},codeByUser={},lastSeenByCode={},onlineCodes={},avatarsByCode={},deletedCodes={};
 var currentTab='chats',activeChat=null,activeIsGroup=false,activeIsAssistant=false,activeGrpId=null,activeFCode=null,selectedProfileCode=null,pendingInviteGrpId=null,pendingInviteKind='invite';
-var subs=[],msgSub=null,globalMsgSub=null,unreadByChat={},chatMeta={},presenceCh=null,presenceTimer=null,uiStatusTimer=null,ctxMsg=null;
+var subs=[],msgSub=null,globalMsgSub=null,unreadByChat={},unreadAt={},chatMeta={},presenceCh=null,presenceTimer=null,uiStatusTimer=null,ctxMsg=null;
 var mediaRec=null,audioChunks=[],isRec=false,recStarting=false,recStream=null,recTimer=null,recStartTs=0,recSendOnStop=false,recMime='',recChat=null;
 var pc=null,localStream=null,globalCallCh=null,peerCallCh=null,peerChReady=false,peerSigQueue=[],inCall=false,activeCallPeerCode=null,isVideoCall=false,micMuted=false,camOff=false;
 var callConnected=false,callAccepted=false,callStartTs=0,callTimerInt=null,callNoAnswerTimer=null,callLogId=null,callLogBase='',callIsOutgoing=false,callEndReason='';
@@ -557,11 +557,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-24-v123';
-var APP_BUILD_AT='2026-12-24T17:06:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-24-v124';
+var APP_BUILD_AT='2026-12-24T17:31:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'7fa75169e83f','games.js':'9b4370d607d2','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'e69a2d03736b','js/i18n-am.js':'573a7f500ad4'};
+var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'7fa75169e83f','games.js':'4b2c9e1ce1d2','js/shapes.js':'ca4b690af772','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','js/i18n-en.js':'e69a2d03736b','js/i18n-am.js':'573a7f500ad4'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){

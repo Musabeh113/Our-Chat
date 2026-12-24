@@ -342,8 +342,10 @@ async function loadMsgs(opts){
   var seq=++loadSeq,soft=!!opts.soft,came=false,here=null;
   var still=function(){return !came&&curChat===activeChat&&seq===loadSeq};
   var unread=soft?0:(unreadByChat[curChat]||0);
+  // Up to where it was read until now. Right after the app opened, the server may still be about to say that it was read further on another device.
+  var was=soft||!me?0:getLastReadTime(curChat),before=soft||!me||isGuestMode?null:Reads.ready(curChat);
   if(!soft)clearMsgs(still);
-  markChatAsRead(curChat,true);
+  markChatAsRead(curChat);
   if(!soft||Offline.on())here=showKept(curChat,still,unread,soft);
   if(Offline.on()){
     if(!await here&&!soft&&still())sayInstead(noNetHTML());
@@ -355,6 +357,7 @@ async function loadMsgs(opts){
   var ca=typeof chatClearedAt==='function'?chatClearedAt(curChat):null;
   try{var q=db.from('messages').select('*').eq('chat_id',curChat);if(ca)q=q.gt('created_at',ca);r=await q.order('created_at',{ascending:false}).limit(want)}catch(e){r={error:e}}
   if(r.data){Kept.page(curChat,r.data,r.data.length<want,asked);await E2E.openRows(r.data)}
+  before=r.data?await before:0;
   if(!still())return;
   if(r.error){
     if(soft)return;
@@ -365,9 +368,11 @@ async function loadMsgs(opts){
     return;
   }
   came=true;
-  // The answer was here before what this phone keeps, so nobody counted yet what is new.
-  if(!soft&&shownChat!==curChat&&me&&!isGuestMode)unread=Math.max(unread,r.data.filter(function(m){return m.from_user!==me.user&&isUnreadMsg(m)}).length);
-  var rows=drawMsgs(r.data.slice().reverse(),{all:r.data.length<want,asked:asked.at,unread:unread,soft:soft});
+  if(!soft&&me&&!isGuestMode){     // how many of them are new
+    if(before>was){was=before;unread=0;if($('unreadSep'))$('unreadSep').remove()}
+    unread=Math.max(unread,r.data.filter(function(m){return m.from_user!==me.user&&(was?Date.parse(m.created_at)>was:!m.delivered)}).length);
+  }
+  var rows=drawMsgs(r.data.slice().reverse(),{all:r.data.length<want,asked:asked.at,unread:unread,counted:true,soft:soft});
   if(soft)e2mAgain();
   askedAt=asked.at;missedHere();
   markChatAsRead(curChat);
@@ -392,6 +397,7 @@ async function showKept(chat,still,unread,soft){
   var pin=k.rows.filter(function(r){return r.pinned})[0];
   if(pin&&$('pinnedBar').classList.contains('hidden'))showPinned(Object.assign({},pin));     // its bar takes room from the messages, so it comes first
   drawMsgs(k.rows,{all:k.whole,asked:now,unread:unread,soft:soft});
+  markChatAsRead(chat);
   if(isOffline())refreshPinnedBar(chat);
   startLiveSweep();     // a live location that nobody updates ends
   return true;
@@ -444,7 +450,8 @@ function isReal(id){return /^\d+$/.test(id)}      // the server knows it: not on
 function inTurn(a,b){return Date.parse(a.created_at)-Date.parse(b.created_at)||a.id-b.id}
 /* Makes the open chat show these messages, oldest first, and touches only what is different. Gives what is shown then.
    o.all: there are none before them. o.asked: when they were asked for; what came, changed or left here since then stays as it is here.
-   o.unread: how many of them were not read when the chat was opened. o.soft: it was open already, so there is no such line. */
+   o.unread: how many of them were not read when the chat was opened. o.counted: with those that came since this phone last knew.
+   o.soft: it was open already, so there is no such line. */
 function drawMsgs(rows,o){
   var box=$('msgs'),sc=$('msgsScroll'),had=msgRows,first=shownChat!==activeChat,moved=didMove(),end=fromEnd()<4,near=isNearBottom(),seen=first||end?null:inView(sc);
   var from=rows.length&&!o.all?Date.parse(rows[0].created_at):-Infinity,by={},joins=false,older=false,newest=null,changed=false,more=0;
@@ -463,7 +470,7 @@ function drawMsgs(rows,o){
   // The line above what is new: where it stands, or before the first of those that were not read or that this phone did not know.
   var line=$('unreadSep'),mark=null,n=line,i;
   if(line){while(n&&!(n.dataset.id in at))n=n.nextElementSibling;if(n)mark=n.dataset.id}
-  else if(!o.soft)for(n=(o.unread||0)+more,i=rows.length;n>0&&i--;)if(rows[i].from_user!==me.user&&!--n)mark=String(rows[i].id);
+  else if(!o.soft)for(n=(o.unread||0)+(o.counted?0:more),i=rows.length;n>0&&i--;)if(rows[i].from_user!==me.user&&!--n)mark=String(rows[i].id);
   // From which one on they are drawn now. What is drawn already stays, and those before it wait above.
   var kids=Array.prototype.slice.call(box.children),top=kids.filter(function(el){return el.classList.contains('older-wrap')||el.id==='e2eNote'})[0];
   var wait=kids.filter(function(el){return el.dataset.pending||el.dataset.failed}),els={},seps={},start=-1;

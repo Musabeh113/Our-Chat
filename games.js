@@ -1471,7 +1471,7 @@ handleSig = async function(data){
     if(gmInviteOpen === data){ gmInviteOpen = null; clearTimeout(gmInviteTimer); }
     if(typeof stopRingtone === 'function') stopRingtone();
     /* Tell this account's other open copies (say the app and a browser tab) to stop ringing */
-    if(gmPendingInvite === data && me && me.code) sendOneOffSig(me.code, {type: 'game_invite_answered', sessionId: data.sessionId});
+    if(gmPendingInvite === data && me && me.code){ sendOneOffSig(me.code, {type: 'game_invite_answered', sessionId: data.sessionId}); if(data.fromCode) ringTaken('game-' + data.fromCode); }
     if(ok && gmPendingInvite){
       var inv = gmPendingInvite; gmPendingInvite = null;
       activeGameSessionId = inv.sessionId;

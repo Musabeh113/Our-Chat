@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-24-v128';
+var CACHE_NAME = 'ourchat-shell-2026-12-24-v129';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -12,20 +12,21 @@ var ADDED = /^ourchat-(addons|packs)-/;
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-24-v123';
+var APP_VER = '2026-12-24-v124';
 var FILES = [
-  './index.html?v=ccb1268f7cbe',
+  './index.html?v=6de4b67f5f9b',
   './css/app.css?v=f9981977e7ae',
-  './js/core.js?v=3444b456f6ce',
-  './js/app.js?v=a5e2ac89024e',
-  './js/chat.js?v=eae6b6670f98',
+  './js/core.js?v=2962a27c4da0',
+  './js/app.js?v=f75a06264b4e',
+  './js/chat.js?v=eb3f530e1cda',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=e182b58f62d2',
   './js/kept.js?v=f7a0d94aba55',
+  './js/reads.js?v=640de54fb6d7',
   './js/timer.js?v=26ded16eaf1e',
   './js/family.js?v=675614dd6bce',
-  './js/groups.js?v=994238e46491',
-  './js/calls.js?v=f32849e78d6b',
+  './js/groups.js?v=9e1150fef5b9',
+  './js/calls.js?v=784c872cc27a',
   './js/i18n.js?v=5e8275bfab60',
   './js/stories.js?v=55272c278381',
   './js/backup.js?v=ae900d93df82',
@@ -35,7 +36,7 @@ var FILES = [
   './js/prayer.js?v=640adf0836bb',
   './js/block.js?v=b56a09e52de5',
   './js/e2e.js?v=911c03410735',
-  './js/security.js?v=3e9a47c80531',
+  './js/security.js?v=f7f55aeb3b4b',
   './js/poll.js?v=b8438ca44512',
   './js/checklist.js?v=3cc7dc1583b4',
   './js/viewonce.js?v=03d825ae9f69',
@@ -45,7 +46,7 @@ var FILES = [
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
   './theme.js?v=7fa75169e83f',
-  './games.js?v=9b4370d607d2',
+  './games.js?v=4b2c9e1ce1d2',
   './js/shapes.js?v=ca4b690af772',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118'
@@ -226,13 +227,13 @@ var RINGS = ['call', 'vcall', 'gcall', 'game', 'chal'];
 var SAY = {
   ar: { msg: 'رسالة جديدة', two: 'رسالتان جديدتان', few: '{n} رسائل جديدة', many: '{n} رسالة جديدة', by: 'رسالة جديدة من {p}',
     call: '📞 مكالمة صوتية', vcall: '📹 مكالمة فيديو', gcall: '📞 مكالمة جماعية من {p}', ginv: 'أضافك {p} إلى المجموعة', game: '🎮 دعوة لعبة {g}', chal: '🎮 قبل تحديك في {g}',
-    test: 'التنبيهات تعمل ✓', testb: 'هكذا يصلك تنبيه المكالمات والرسائل.', other: 'لديك إشعار جديد' },
+    test: 'التنبيهات تعمل ✓', testb: 'هكذا يصلك تنبيه المكالمات والرسائل.', other: 'لديك إشعار جديد', done: 'تم على جهازك الآخر ✓' },
   en: { msg: 'New message', many: '{n} new messages', by: 'New message from {p}',
     call: '📞 Voice call', vcall: '📹 Video call', gcall: '📞 Group call from {p}', ginv: '{p} added you to the group', game: '🎮 {g} game invite', chal: '🎮 Accepted your challenge in {g}',
-    test: 'Notifications are on ✓', testb: 'This is how calls and messages will reach you.', other: 'You have a new notification' },
+    test: 'Notifications are on ✓', testb: 'This is how calls and messages will reach you.', other: 'You have a new notification', done: 'Done on your other device ✓' },
   am: { msg: 'አዲስ መልዕክት', many: '{n} አዲስ መልዕክቶች', by: 'አዲስ መልዕክት ከ{p}',
     call: '📞 የድምጽ ጥሪ', vcall: '📹 የቪዲዮ ጥሪ', gcall: '📞 የቡድን ጥሪ ከ{p}', ginv: '{p} ወደ ቡድኑ ጨምሮዎታል', game: '🎮 የ{g} ጨዋታ ግብዣ', chal: '🎮 በ{g} ፈተናዎን ተቀብሏል',
-    test: 'ማሳወቂያዎች በርተዋል ✓', testb: 'የጥሪና የመልዕክት ማሳወቂያ እንዲህ ይደርስዎታል።', other: 'አዲስ ማሳወቂያ አለዎት' }
+    test: 'ማሳወቂያዎች በርተዋል ✓', testb: 'የጥሪና የመልዕክት ማሳወቂያ እንዲህ ይደርስዎታል።', other: 'አዲስ ማሳወቂያ አለዎት', done: 'በሌላው መሣሪያዎ ላይ ተከናውኗል ✓' }
 };
 var GAME_NAMES = {
   xo: ['إكس أو', 'Tic-tac-toe', 'ኤክስ ኦ'], uno: ['أونو', 'UNO', 'UNO'], snakes: ['السلم والثعبان', 'Snakes and ladders', 'እባብና መሰላል'],
@@ -278,6 +279,7 @@ function showPush(d, prefs, windows, old) {
      so there it is shown and taken away at once. */
   if (open && !IOS) return;
   var now = Date.now(), ring = RINGS.indexOf(d.k) >= 0, was = (old && old.data) || {}, w;
+  if (was.done) was = {};
   if (ring && !open) keepRing(d, now);
   var told = !!was.local && now - was.at < 20000;     /* the app is still awake in the background and has just told them, with the words */
   if (told && !IOS) return;
@@ -287,7 +289,7 @@ function showPush(d, prefs, windows, old) {
     body: w[1], tag: pushTag(d), icon: './icons/icon-192.png', badge: './icons/badge-96.png', lang: lang, dir: lang === 'ar' ? 'rtl' : 'ltr',
     timestamp: d.at || now, silent: muted || told || open,
     renotify: !muted && !told && !open && (ring || !(now - was.at < 10000)),     /* ten messages in a row do not buzz ten times */
-    data: { k: d.k, chat: d.chat, group: d.group, code: d.code, n: n, at: now }
+    data: { k: d.k, chat: d.chat, group: d.group, code: d.code, n: n, at: now, sent: d.at }
   };
   if (ring && !o.silent) { o.vibrate = [500, 250, 500, 250, 500]; o.requireInteraction = true; }
   return self.registration.showNotification(w[0], o).then(function() {
@@ -299,9 +301,37 @@ function keepRing(d, now) {
   var body = JSON.stringify({ k: d.k, code: d.code, group: d.group, gname: d.gname, from: d.from, at: now });
   return caches.open(PREFS_CACHE).then(function(c) { return c.put('./__prefs/ring', new Response(body, { headers: { 'Content-Type': 'application/json' } })); }).catch(function() {});
 }
+/* Read or answered on another device, while the app is closed here: its alert leaves. After every push the browser wants to see an alert of
+   ours, or it puts up one of its own («this site was updated in the background»). So if none would be left, the last one says for a
+   moment, without a sound, that it is done with, and then it goes. */
+function clearPush(d) {
+  var tags = (Array.isArray(d.tags) ? d.tags : []).map(String), reg = self.registration;
+  return Promise.all([readPrefs(), self.clients.matchAll({ type: 'window', includeUncontrolled: true }), reg.getNotifications(), dropRing(tags)]).then(function(r) {
+    var ours = r[2], gone = ours.filter(function(n) { return tags.indexOf(n.tag) >= 0 && !(n.data && n.data.sent > d.at); });     /* not one that is newer than this */
+    var free = ours.length > gone.length || r[1].some(function(c) { return c.visibilityState === 'visible'; });
+    var last = free ? null : gone.shift(), lang = r[0] && SAY[r[0].lang] ? r[0].lang : 'ar', tag = last ? last.tag : 'ourchat-done';
+    gone.forEach(function(n) { n.close(); });
+    if (free) return;
+    return reg.showNotification(last ? last.title : 'Our chat', {
+      body: SAY[lang].done, tag: tag, silent: true, icon: './icons/icon-192.png', badge: './icons/badge-96.png', lang: lang, dir: lang === 'ar' ? 'rtl' : 'ltr',
+      data: Object.assign({}, last && last.data, { done: 1 })
+    }).then(function() {
+      setTimeout(function() {     /* not waited for: the push has to end while it stands */
+        reg.getNotifications({ tag: tag }).then(function(l) { l.forEach(function(n) { if (n.data && n.data.done) n.close(); }); });
+      }, 1500);
+    });
+  });
+}
+/* A ring that was answered elsewhere is not asked for again when the app opens (keepRing) */
+function dropRing(tags) {
+  return caches.open(PREFS_CACHE).then(function(c) {
+    return c.match('./__prefs/ring').then(function(r) { return r ? r.json() : null; }).then(function(r) { if (r && tags.indexOf(pushTag(r)) >= 0) return c.delete('./__prefs/ring'); });
+  }).catch(function() {});
+}
 self.addEventListener('push', function(event) {
   var d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) {}
+  if (d.k === 'clear') { event.waitUntil(clearPush(d)); return; }
   event.waitUntil(Promise.all([
     readPrefs(),
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }),
