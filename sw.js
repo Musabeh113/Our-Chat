@@ -16,10 +16,10 @@ var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
 var APP_VER = '2026-12-24-v127';
 var FILES = [
-  './index.html?v=7098443b224b',
-  './css/app.css?v=64e4e7a1b220',
-  './js/core.js?v=d3f000137209',
-  './js/app.js?v=c9327c27741c',
+  './index.html?v=90ea7cfe77cc',
+  './css/app.css?v=e4cb42bd93ce',
+  './js/core.js?v=31a80c4218e9',
+  './js/app.js?v=342f2c19bae5',
   './js/addons.js?v=4e80d9f78774',
   './js/chat.js?v=8c69d2e00964',
   './js/unsent.js?v=60b38f22b64d',
@@ -48,17 +48,17 @@ var FILES = [
   './js/shared.js?v=a5d68a0269b9',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
-  './theme.js?v=110eba8fa1b4',
+  './theme.js?v=b9095c781920',
   './games.js?v=4b2c9e1ce1d2',
   './js/shapes.js?v=01a2886d224c',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118',
-  './addons/catalog.json?v=c9e4f7d0df6a'
+  './addons/catalog.json?v=42bbeb72c4f0'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=d00297f84be4',
-  './js/i18n-am.js?v=5da9682a6906'
+  './js/i18n-en.js?v=88593faa4b36',
+  './js/i18n-am.js?v=97c978b8b591'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 

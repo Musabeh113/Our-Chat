@@ -5,14 +5,17 @@ const CITIES=[
   ['auh','أبوظبي',24.4539,54.3773],['dxb','دبي',25.2048,55.2708],['shj','الشارقة',25.3463,55.4209],['ajm','عجمان',25.4052,55.5136],
   ['uaq','أم القيوين',25.5647,55.5552],['rak','رأس الخيمة',25.8007,55.9762],['fuj','الفجيرة',25.1288,56.3265],['ain','العين',24.2075,55.7447]
 ];
-const LIST=[     // iq: minutes from the adhan to the iqama, until someone sets their own. fix: minutes to match the calendar
+// iq: minutes from the adhan to the iqama, until someone sets their own. fix: minutes to match the calendar. Maghrib is when a fast ends, so it
+// may come a minute after the calendar but never before it: checked against the months published for Dubai and Abu Dhabi in 2025 and 2026.
+const LIST=[
   {id:'fajr',name:'الفجر',iq:25,fix:0},{id:'sunrise',name:'الشروق',iq:0,fix:-3},{id:'dhuhr',name:'الظهر',iq:20,fix:3},
-  {id:'asr',name:'العصر',iq:20,fix:1},{id:'maghrib',name:'المغرب',iq:5,fix:3},{id:'isha',name:'العشاء',iq:20,fix:0}
+  {id:'asr',name:'العصر',iq:20,fix:1},{id:'maghrib',name:'المغرب',iq:5,fix:3.4},{id:'isha',name:'العشاء',iq:20,fix:0}
 ];
 const EVERY=20000,LATE=3*60000;     // a prayer that came in more than three minutes ago is not alerted any more
+const STAY=10*60000;                // how long the strip says that it is time for Maghrib
 
 function prefs(ctx){
-  const p=ctx.get({on:false,city:'dxb',adhan:true,iqama:true}),iq={};
+  const p=ctx.get({on:false,city:'dxb',adhan:true,iqama:true,left:true}),iq={};
   LIST.forEach(x=>{if(x.iq)iq[x.id]=x.iq});
   p.iq=Object.assign(iq,p.iq);
   return p;
@@ -92,7 +95,9 @@ function alertFor(x,kind,ctx){
 }
 function tick(ctx){
   const p=prefs(ctx),now=Date.now();
-  if(ctx.signal.aborted||!p.on)return;
+  if(ctx.signal.aborted)return;
+  strip(ctx,p);
+  if(!p.on)return;
   day(new Date(now),p).forEach(x=>{
     if(x.id==='sunrise')return;
     [['ad',x.at,p.adhan],['iq',x.iqAt,p.iqama]].forEach(([kind,at,wanted])=>{
@@ -102,6 +107,23 @@ function tick(ctx){
     });
   });
   if(ctx.state.sec)pill(ctx,p);
+}
+
+/* ---------- the time left to Maghrib, every day, in the strip that stays at the top of the app (showStrip in js/core.js) ---------- */
+// In Ramadan it is the time left to iftar
+function ramadan(ts){
+  const f=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{month:'numeric'});
+  return /^islamic/.test(f.resolvedOptions().calendar)&&parseInt(f.format(ts),10)===9;
+}
+function strip(ctx,p){
+  let s=null;
+  for(let i=-1;p.on&&p.left&&!s&&i<3;i++){     // the first Maghrib that is still to come. From yesterday, for a phone far from its city
+    const now=Date.now(),d=new Date(now);d.setDate(d.getDate()+i);
+    const to=day(d,p)[4].at,r=ramadan(to),c=CITIES.find(x=>x[0]===p.city);
+    if(now<to+STAY)s={by:ctx.id,words:r?'🌙 باقي على الإفطار':'🕌 باقي على المغرب',done:r?'🌙 حان وقت الإفطار':'🕌 حان وقت المغرب',to,stay:STAY,where:c?c[1]:'موقعي',at:clock(to)};
+  }
+  const now=JSON.stringify(s);
+  if(now!==ctx.state.strip){ctx.state.strip=now;showStrip(s)}
 }
 
 /* ---------- its section in «حسابي» ---------- */
@@ -137,6 +159,7 @@ function draw(ctx){
   }).join('');
   box.innerHTML='<div class="set-row"><div class="sr-txt">المدينة</div><select class="pr-city" data-pr="city" aria-label="المدينة">'
     +CITIES.map(c=>option(c[0],c[1],p.city===c[0])).join('')+option('here','📍 موقعي',p.city==='here')+'</select></div>'
+    +row('عدّاد المغرب','left',p.left,'الوقت المتبقي على المغرب، في شريط ثابت أعلى البرنامج')
     +'<div class="pr-table">'+rows+'</div>'
     +'<div class="look-hint" style="margin-top:6px">رقم الإقامة: كم دقيقة بعد الأذان. عدّله حسب مسجدك. الأوقات محسوبة في هاتفك، وقد تختلف دقيقة عن تقويم الأوقاف.</div>'
     +row('تنبيه الأذان','adhan',p.adhan)+row('تنبيه الإقامة','iqama',p.iqama)
@@ -173,6 +196,7 @@ function here(ctx){
 export default {
   init:takeOver,
   activate(ctx){
+    ctx.onEnd(()=>showStrip());
     ctx.every(EVERY,()=>tick(ctx));
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tick(ctx)},{signal:ctx.signal});
   },

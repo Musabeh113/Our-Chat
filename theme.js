@@ -569,6 +569,7 @@ function openStarsThemeModal(section){
   if(shopDet) shopDet.open = (section !== 'missions');
   if(missDet) missDet.open = (section === 'missions');
   renderStoreShop();
+  renderStoreAddons();
   renderStoreMissions();
   refreshStarsUI();
   showThemeStep('main');
@@ -1170,7 +1171,7 @@ window.removeAddon = async function(id){
 };
 /* إعداداتها في «حسابي» */
 window.openAddon = function(id){
-  hideModal('starsThemeModal');
+  hideModal('starsThemeModal'); hideModal('gamesModal');
   toggleMyProfile(true, 'settings');
   setTimeout(function(){ var s = document.querySelector('#axProfile [data-addon="' + id + '"]'); if(s) s.scrollIntoView({ behavior:'smooth', block:'start' }); }, 250);
 };
@@ -1197,7 +1198,6 @@ window.renderStoreShop = function(){
     }).join('');
   }
 
-  renderStoreAddons();
   var pList = $('storePerksList');
   if(pList){
     pList.innerHTML = STORE_FRIEND_PERKS.map(function(pk){

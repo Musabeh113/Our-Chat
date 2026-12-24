@@ -47,7 +47,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" id="fontMain" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" media="print" onload="if(!document.documentElement.classList.contains('rocket'))this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=64e4e7a1b220">
+<link rel="stylesheet" href="./css/app.css?v=e4cb42bd93ce">
 </head>
 <body>
 <script>
@@ -758,6 +758,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 
 <!-- ================= App ================= -->
 <div id="app">
+  <button type="button" id="topStrip" class="top-strip hidden" onclick="if(window.openAddon)openAddon(this.dataset.by)"><span></span><b class="noi18n" role="timer" dir="ltr"></b><span></span><span class="noi18n"></span></button>
   <header class="topbar" id="mainTopbar">
     <div class="brand">
       <div class="star-mark" aria-hidden="true"><i></i><i></i><b><span></span><span></span><span></span></b></div>
@@ -986,8 +987,8 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=d3f000137209"></script>
-<script src="./js/app.js?v=c9327c27741c"></script>
+<script src="./js/core.js?v=31a80c4218e9"></script>
+<script src="./js/app.js?v=342f2c19bae5"></script>
 <script src="./js/addons.js?v=4e80d9f78774"></script>
 <script src="./js/chat.js?v=8c69d2e00964"></script>
 <script src="./js/unsent.js?v=60b38f22b64d"></script>

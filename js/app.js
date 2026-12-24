@@ -55,6 +55,7 @@ async function showApp(first){
   if(me.avatar_url)avatarsByCode[me.code]=me.avatar_url;
   await Promise.all([shapeBoot(),first&&Promise.race([Promise.all([first,firstFiles]),new Promise(function(ok){setTimeout(ok,400)})])]);
   $('auth').style.display='none';
+  try{showStrip(JSON.parse(lsGet(stripKey())))}catch(e){}
   $('app').classList.add('on');
   hideSplash();
   fillProfileFields();
@@ -1472,7 +1473,7 @@ async function signOutNow(deleted,localOnly){
   await dropPush();
   if(typeof appLockClear==='function')appLockClear();
   if(typeof E2E!=='undefined')E2E.reset();
-  Addons.logout();
+  Addons.logout();showStrip();
   if(window.Shapes)Shapes.stop();lsDel('ourchat_shape_cur');document.documentElement.removeAttribute('data-shape');
   if(typeof clearWallpaper==='function')clearWallpaper();lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer');lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
   await Offline.signOut(localOnly?'local':'');
