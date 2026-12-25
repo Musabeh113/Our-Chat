@@ -71,6 +71,7 @@
 قبل {n} دقيقة	{1} min ago
 قبل {n} ساعات	{1} hours ago
 قبل {n} أيام	{1} days ago
+قبل {n} يومًا	{1} days ago
 النتيجة لصالح {s}	The score favors {1}
  وفتحت شكل القطع «{s}»	 and unlocked the "{1t}" piece look
 باقي {n} لـ«{s}»	{1} left to "{2t}"
