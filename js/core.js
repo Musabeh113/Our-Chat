@@ -102,7 +102,9 @@ edit:'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 
   search:'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.11-.59 4.27-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
   shield:'M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
   mail:'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8l8 5 8-5v10zm-8-7L4 6h16l-8 5z',
-  sparkle:'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z'
+  sparkle:'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z',
+  lock:'M7 10V7a5 5 0 0 1 10 0v3h.5a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-6A2.5 2.5 0 0 1 6.5 10zm2 0h6V7a3 3 0 0 0-6 0zm3 3.2a1.7 1.7 0 0 0-.9 3.15V18h1.8v-1.65a1.7 1.7 0 0 0-.9-3.15z',
+  key:'M15.5 2.5a6 6 0 0 0-5.7 7.9L3 17.2V21h3.8v-2.2H9v-2.2h2.2l2.4-2.4a6 6 0 1 0 1.9-11.7zm1.6 2.9a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8z'
 };
 /* an arrow back points to where the page came from: the right in Arabic, the left in English and Amharic (css: .ic-back) */
 function ic(n,cls){return '<svg class="'+(cls||'svg-ic')+(n==='back'?' ic-back':'')+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(ICONS[n]||'')+'"/></svg>'}
@@ -388,25 +390,37 @@ function showStrip(s){
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')stripTick()});
 
-/* ---------- History layers: the phone's back button closes things instead of leaving the app ---------- */
-var uiLayers=[],ignorePops=0,pendingBacks=0,backTimer=null;
+/* ---------- History layers: the phone's back button closes things instead of leaving the app ----------
+   Each thing that is open has a step of its own in the browser's history. When one is closed with a tap its step goes too, and the browser takes a
+   moment for that. A step made in that moment would be lost, and the next back would leave the app, so what is opened meanwhile waits for its step. */
+var uiLayers=[],stepsToMake=0,stepsToDrop=0,dropTimer=null,onTheWayBack=null;
+function makeStep(n){try{history.pushState({dl:n},'')}catch(e){}}
 function pushLayer(name){
-  if(uiLayers[uiLayers.length-1]===name)return;
+  if(hasLayer(name))return;
   uiLayers.push(name);
-  try{history.pushState({dl:uiLayers.length},'')}catch(e){}
+  if(stepsToDrop)stepsToDrop--;     // the step of what has just closed does for this one
+  else if(onTheWayBack)stepsToMake++;
+  else makeStep(uiLayers.length);
 }
 function dropLayer(name){
   var i=uiLayers.lastIndexOf(name);if(i<0)return;
-  uiLayers.splice(i,1);pendingBacks++;
-  if(!backTimer){
-    backTimer=setTimeout(function(){
-      backTimer=null;var n=pendingBacks;pendingBacks=0;
-      if(n>0){ignorePops++;try{history.go(-n)}catch(e){ignorePops--}}
-    },0);
-  }
+  uiLayers.splice(i,1);
+  if(stepsToMake){stepsToMake--;return}
+  stepsToDrop++;
+  if(!dropTimer&&!onTheWayBack)dropTimer=setTimeout(dropSteps,0);
+}
+function dropSteps(){
+  var n=stepsToDrop;dropTimer=null;stepsToDrop=0;if(!n)return;
+  onTheWayBack=setTimeout(stepsDropped,2000);     // in case the browser never says that it is there
+  history.go(-n);
+}
+function stepsDropped(){
+  clearTimeout(onTheWayBack);onTheWayBack=null;
+  for(;stepsToMake;stepsToMake--)makeStep(uiLayers.length-stepsToMake+1);
+  dropSteps();
 }
 window.addEventListener('popstate',function(){
-  if(ignorePops>0){ignorePops--;return}
+  if(onTheWayBack){stepsDropped();return}
   var top=uiLayers.pop();if(!top)return;
   closeLayerUI(top);
 });
@@ -606,8 +620,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-25-v131';
-var APP_BUILD_AT='2026-12-25T17:59:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-25-v132';
+var APP_BUILD_AT='2026-12-25T18:54:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
 var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'348a3b521660','games.js':'4b2c9e1ce1d2','js/shapes.js':'9186e0a91dcb','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'2699b429371a','js/i18n-en.js':'318b943fb32b','js/i18n-am.js':'a21ddf274ea7'};

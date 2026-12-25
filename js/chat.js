@@ -250,7 +250,7 @@ async function onChatBack(){
     if(inRoomCall)leaveRoomCall(true);
     closeChat();return;
   }
-  if(hasLayer('chat'))history.back();else closeChat();
+  closeChat();
 }
 function onChatPeerClick(){
   if(isSavedChat(activeChat))return;
