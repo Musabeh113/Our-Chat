@@ -1,8 +1,8 @@
 // Our chat: "cleanup" Edge Function
 // Runs every half hour (started by a pg_cron job in the database). It removes
 // messages whose time ran out (chats with disappearing messages switched on),
-// together with their photos, videos, voice notes and files, and it removes
-// stories and their pictures a little after their 24 hours are over.
+// together with their photos, videos, voice notes and files, and stories once
+// their selected lifetime has ended. The database hides timed stories at expiry.
 // It only ever touches things that have already expired, and it does nothing
 // if it already ran in the last few minutes, so it is safe to leave open.
 //
@@ -16,7 +16,7 @@ const MEDIA_PREFIX = SUPABASE_URL.replace(/\/+$/, "") + "/storage/v1/object/publ
 const MIN_GAP_MS = 5 * 60 * 1000;
 const BATCH = 200;
 const ROUNDS = 10;
-const STORY_GRACE_MS = 60 * 60 * 1000;
+const STORY_GRACE_MS = 0;
 
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -81,7 +81,7 @@ async function expiredStories(): Promise<number> {
   for (let round = 0; round < ROUNDS; round++) {
     const { data, error } = await admin.from("stories")
       .select("id, owner_code, media_path")
-      .lt("expires_at", cutoff)
+      .lte("expires_at", cutoff)
       .limit(BATCH);
     if (error) throw error;
     const rows = data || [];
