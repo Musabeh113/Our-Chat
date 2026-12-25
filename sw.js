@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-25-v134';
+var CACHE_NAME = 'ourchat-shell-2026-12-25-v135';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,11 +16,11 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-25-v129';
+var APP_VER = '2026-12-25-v130';
 var FILES = [
-  './index.html?v=1657aedf516f',
+  './index.html?v=32d35869bdac',
   './css/app.css?v=9eaf62d1d44e',
-  './js/core.js?v=4119a9e92bad',
+  './js/core.js?v=67b80cfb6cc8',
   './js/app.js?v=3c2dbf2873c9',
   './js/addons.js?v=cd8d64afc012',
   './js/chat.js?v=4f46c3649946',
@@ -33,7 +33,7 @@ var FILES = [
   './js/groups.js?v=d72a330d8b21',
   './js/calls.js?v=9070cefa3f3d',
   './js/i18n.js?v=5e8275bfab60',
-  './js/stories.js?v=83d5b2bf7b3a',
+  './js/stories.js?v=80eff3b0f9ca',
   './js/backup.js?v=0edeaff1ae1c',
   './js/speed.js?v=fc8698974767',
   './js/wallpaper.js?v=4e3ffde6d47f',
@@ -53,15 +53,15 @@ var FILES = [
   './secretary.js?v=30ec48d8b0cf',
   './theme.js?v=8218548ddd5b',
   './games.js?v=4b2c9e1ce1d2',
-  './js/shapes.js?v=01a2886d224c',
+  './js/shapes.js?v=9186e0a91dcb',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118',
   './addons/catalog.json?v=76e7138f2cd0'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=abda6c0e8f78',
-  './js/i18n-am.js?v=781d5df12bbe'
+  './js/i18n-en.js?v=26f002d8ffea',
+  './js/i18n-am.js?v=48099d2ea988'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 

@@ -235,7 +235,8 @@ function svAgo(iso){
   if(m<1)return 'الآن';
   function n(x,one,two,few,many){return x===1?one:x===2?two:arDigits(x)+' '+(x<=10?few:many)}
   if(m<60)return 'قبل '+n(m,'دقيقة','دقيقتين','دقائق','دقيقة');
-  return 'قبل '+n(Math.floor(m/60),'ساعة','ساعتين','ساعات','ساعة');
+  if(m<1440)return 'قبل '+n(Math.floor(m/60),'ساعة','ساعتين','ساعات','ساعة');
+  return 'قبل '+n(Math.floor(m/1440),'يوم','يومين','أيام','يومًا');     // a photo that stays
 }
 function svShow(){
   var s=svState;if(!s)return;
