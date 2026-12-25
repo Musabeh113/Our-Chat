@@ -424,6 +424,22 @@ window.addEventListener('popstate',function(){
   var top=uiLayers.pop();if(!top)return;
   closeLayerUI(top);
 });
+/* The faces, or the menu of a message: they have no step of their own */
+function closeSmall(){
+  if(!$('emojiPanel').classList.contains('hidden')){hideEmoji();return true}
+  if(!$('ctxMenu').classList.contains('hidden')){$('ctxMenu').classList.add('hidden');return true}
+}
+/* Android's own back button, in a browser that asks the page first (CloseWatcher). With nothing open, the first back only says that another one leaves.
+   It also takes someone whom an alert brought straight to a chat back to the list: Chrome skips the steps of a page that was not touched yet. */
+function watchBack(){
+  new CloseWatcher().onclose=function(){
+    var top=uiLayers[uiLayers.length-1];
+    if((!top||top==='chat')&&closeSmall()){watchBack();return}
+    if(top){watchBack();history.back();return}
+    toast('اضغط رجوع مرة أخرى للخروج','',{ms:2500});setTimeout(watchBack,2500);
+  };
+}
+if(window.CloseWatcher&&/Android/.test(navigator.userAgent))watchBack();
 function closeLayerUI(name){
   if(name==='chat')closeChat(true);
   else if(name==='lightbox')closeLightbox(true);
@@ -620,11 +636,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-25-v134';
-var APP_BUILD_AT='2026-12-25T21:46:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-25-v135';
+var APP_BUILD_AT='2026-12-25T22:00:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'348a3b521660','games.js':'4b2c9e1ce1d2','js/shapes.js':'9186e0a91dcb','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'92bc320c8bd8','js/i18n-en.js':'61b50a52660a','js/i18n-am.js':'11fb18c4e5ba'};
+var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'348a3b521660','games.js':'4b2c9e1ce1d2','js/shapes.js':'9186e0a91dcb','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'92bc320c8bd8','js/i18n-en.js':'7b27f35645a5','js/i18n-am.js':'c893381eb5a1'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
@@ -870,8 +886,7 @@ function setupInputs(){
   if(cd)cd.addEventListener('input',function(){var v=normDigits(cd.value).replace(/\D/g,'').slice(0,8);if(v!==cd.value)cd.value=v});
   document.addEventListener('keydown',function(e){
     if(e.key==='Escape'){
-      if(!$('emojiPanel').classList.contains('hidden')){hideEmoji();return}
-      if(!$('ctxMenu').classList.contains('hidden')){$('ctxMenu').classList.add('hidden');return}
+      if(closeSmall())return;
       if(typeof gameEscape==='function'&&gameEscape())return;
       var top=uiLayers[uiLayers.length-1];
       if(top&&top!=='chat'){history.back()}

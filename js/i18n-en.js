@@ -2831,7 +2831,8 @@ var APP_TR_DICT={"أو":"or",
 "لمعان":"Sparkle",
 "فاجئني":"Surprise me",
 "الصوت":"Sound",
-"ضع العينين في الدائرتين: اسحب الصورة بإصبعك":"Put the eyes in the circles: drag the photo with your finger"};
+"ضع العينين في الدائرتين: اسحب الصورة بإصبعك":"Put the eyes in the circles: drag the photo with your finger",
+"اضغط رجوع مرة أخرى للخروج":"Press back again to exit"};
 var APP_TR_TPL=[["تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.","Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back."],
 ["طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.","Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password."],
 ["تُلغى كلمة المرور الإضافية في {s}. ارجع بعد هذا الوقت واضغط «نسيت كلمة المرور الإضافية؟» مرة أخرى.","Your extra password will be removed on {1}. Come back after that and tap «Forgot your extra password?» again."],
