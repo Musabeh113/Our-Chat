@@ -474,7 +474,7 @@ function uiDialog(o){
     if(o.html)b.innerHTML=o.html;else b.textContent=o.text||'';
     b.classList.toggle('hidden',!o.html&&!o.text);
     var ok=$('dlgOk');ok.textContent=o.okText||'تمام';ok.className='m-btn lg'+(o.danger?' danger':'');
-    var al=$('dlgAlt');if(al){al.classList.toggle('hidden',!o.altText);al.textContent=o.altText||'';if(al.parentNode)al.parentNode.classList.toggle('btn-stack',!!o.altText)}
+    var al=$('dlgAlt');if(al){al.className='m-btn lg'+(o.altDanger===false?' tonal':' danger')+(o.altText?'':' hidden');al.textContent=o.altText||'';if(al.parentNode)al.parentNode.classList.toggle('btn-stack',!!o.altText)}
     var c=$('dlgCancel');
     if(o.cancelText===false)c.classList.add('hidden');else{c.classList.remove('hidden');c.textContent=o.cancelText||'إلغاء'}
     showModal('dialogModal',o.noLayer);
