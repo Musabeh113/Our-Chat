@@ -1715,10 +1715,10 @@ function stkMove(el,move,times){
   var base=el.animate(m.k.map(function(k){var f={transform:k[1],offset:k[0],easing:m.e||STK_E.io};if(k[2]!=null)f.opacity=k[2];return f}),o);
   all.push(base);
   var host=el.parentNode;
-  if(m.fx&&!stkLite()&&host&&host.getRootNode()===document){
-    var fx=document.createElement('span');fx.className='stk-fx';fx.setAttribute('aria-hidden','true');host.appendChild(fx);el.stkLayer=fx;
-    if(m.fx==='sparkle'){var g=document.createElement('i');g.className='stk-glow';fx.appendChild(g);all.push(g.animate([{opacity:.25},{opacity:.6},{opacity:.25}],o))}
-    stkFx(m.fx).forEach(function(p){
+  if(m.fx&&host&&host.getRootNode()===document){     // the effect is the point of these moves: a slow phone gets fewer pieces, never none
+    var few=stkLite(),fx=document.createElement('span');fx.className='stk-fx';fx.setAttribute('aria-hidden','true');host.appendChild(fx);el.stkLayer=fx;
+    if(m.fx==='sparkle'&&!few){var g=document.createElement('i');g.className='stk-glow';fx.appendChild(g);all.push(g.animate([{opacity:.25},{opacity:.6},{opacity:.25}],o))}
+    stkFx(m.fx).filter(function(p,i,l){return !few||l.length<5||i%2===0}).forEach(function(p){
       var s=document.createElement('i');s.innerHTML=STK_SVG[p[0]];s.style.cssText='left:'+p[1]+'%;top:'+p[2]+'%;width:'+p[3]+'%;margin:-'+p[3]/2+'% 0 0 -'+p[3]/2+'%';if(p[6])s.style.opacity=1;
       fx.appendChild(s);all.push(s.animate(p[4],{duration:m.ms,iterations:times,iterationStart:p[5],easing:'ease-out'}));
     });
