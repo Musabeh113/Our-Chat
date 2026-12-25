@@ -3,8 +3,8 @@
    The app has fixed places where an add-on can help: the microphone, the menu of a message, the faces, a game that was won... A note on
    this phone says which add-on answers there. Its buttons are drawn from that note, and its code comes only when it is first needed.
    An add-on is a folder, addons/<id>/<version>/, and a line in addons/catalog.json that says where it helps, what it may do, and what
-   each of its files must be. Whatever it takes from here (a panel, a timer, a listener) is taken away by itself when it stops.
-   What an add-on puts in a message (msg_type 'ax') is drawn here too, so everyone who gets it sees it, with or without the add-on.
+   each of its files must be. Whatever it takes from here (a panel, a timer, a listener) goes by itself when it stops.
+   What it puts in a message (msg_type 'ax') is drawn here too, so everyone sees it, with or without the add-on.
    ========================================================= */
 var Addons=(function(){
   var DIR=new URL('./addons/',document.baseURI).href;     // from the page. import() by itself would look next to this script
@@ -34,13 +34,13 @@ var Addons=(function(){
   }
 
   /* ---------- the places where an add-on helps ---------- */
-  // A note that is broken must not stop a voice note or a menu, so it counts as nothing on.
+  // A broken note must not stop a voice note or a menu, so it counts as nothing on.
   function users(hook){
     try{return Object.keys(S().on).filter(function(id){var m=st.on[id];return owns(id)&&((m.hooks||[]).indexOf(hook)>=0||m.ui&&m.ui[hook])})}catch(e){fail('note')(e);return []}
   }
   function tell(id,hook,data){start(id).then(function(a){if(a.on[hook])return a.on[hook](data,a.ctx)}).catch(fail(id))}
   function emit(hook,data){users(hook).forEach(function(id){tell(id,hook,data)})}
-  // The value goes through the add-ons one after the other. One that breaks or takes too long is left out.
+  // The value goes through the add-ons in turn. One that breaks or is slow is left out.
   async function pipe(hook,value,info){
     for(var ids=users(hook),i=0;i<ids.length;i++)try{
       value=await within(function(late){return start(ids[i]).then(function(a){
@@ -69,12 +69,12 @@ var Addons=(function(){
 
   /* ---------- starting and stopping ---------- */
   function login(){emit('login');refresh().catch(fail('catalog'));moveIn()}
-  // What add-ons wrote on this phone goes when someone signs out. Which ones are on stays, for when they are back.
+  // What add-ons wrote on this phone goes when someone signs out. Which ones are on stays.
   function logout(){
     var end='_'+S().u;Object.keys(live).forEach(function(id){stop(id)});foots={};
     try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('ourchat_ax_')===0&&k.slice(k.indexOf('_',11))===end)lsDel(k)})}catch(e){}
   }
-  // The prayer alert was a part of the app until v126. Whoever had it still has it: at once, or when the internet is back.
+  // The prayer alert was a part of the app until v126. Whoever had it has it still: at once, or when the internet is back.
   function moveIn(){
     if(S().on.prayer||lsGet('ourchat_addon_prayer')!=='1'&&!/"on":true/.test(lsGet('ourchat_prayer')))return;
     catalog().then(function(l){return install(l.find(function(m){return m.id==='prayer'}))}).catch(function(e){fail('prayer')(e);addEventListener('online',moveIn,{once:true})});
@@ -93,7 +93,7 @@ var Addons=(function(){
   }
   // why: 'remove', when someone takes it off
   async function stop(id,why){
-    var p=live[id];if(!p)return;delete live[id];
+    var p=live[id];if(!p)return;delete live[id];hideEmoji();
     try{var a=await p;try{if(a.deactivate)await a.deactivate(a.ctx,why)}finally{a.ctx.end()}}catch(e){fail(id)(e)}
   }
   // What an add-on gets from the app
@@ -121,14 +121,13 @@ var Addons=(function(){
   }
 
   /* ---------- its files ---------- */
-  // What there is to add. The list is one of the app's own files, so it is on the phone too.
+  // What there is to add. One of the app's own files, so it is on the phone too.
   var list=null;
   function catalog(){
     if(!list)(list=fetch(fileUrl('addons/catalog.json')).then(function(r){if(!r.ok)throw new Error('http_'+r.status);return r.json()})).catch(function(){list=null});
     return list;
   }
-  // Brings what is missing. Before every start too: the phone may have cleared it. The browser itself refuses a file that is not what the
-  // catalog says it is.
+  // Brings what is missing. Before every start too: the phone may have cleared it. The browser refuses a file that the catalog does not know.
   async function download(m){
     var c=await caches.open(CACHE),dir=DIR+m.id+'/'+m.version+'/';
     await Promise.all(Object.keys(m.integrityHash).map(async function(f){
@@ -139,21 +138,22 @@ var Addons=(function(){
     }));
     return dir;
   }
-  // Turns it on, or puts a newer version in its place. The old one stays until every file of the new one is here.
+  // Turns it on, or puts a newer version in its place: the old one stays until every file of the new one is here.
   async function install(m){
+    if(m.gone)return;
     if(appVer()<(m.minAppVersion||0))throw new Error('old_app');
-    var s=S(),dir=await download(m);if(S()!==s)return;     // someone else signed in meanwhile
+    var s=S(),dir=await download(m);if(S()!==s)return;     // someone else signed in
     await stop(m.id);s.on[m.id]=m;s.ver=s.ver||APP_BUILD_VER;save();
     await sweep(m.id,dir);
     if(users('login').indexOf(m.id)>=0)tell(m.id,'login');
   }
-  // Once after every new version of the app, and only for someone who has something on
+  // Once after every new version of the app, and only for someone who has something on. gone: tools/remove-addon.js
   async function refresh(){
     var s=S(),ok=true;if(busy||s.ver===APP_BUILD_VER||!Object.keys(s.on).length||isOffline())return;
     busy=true;
     try{
       var l=await catalog();
-      for(var i=0;i<l.length;i++){var m=l[i];if(s.on[m.id]&&s.on[m.id].version!==m.version)await install(m).catch(function(e){ok=false;fail(m.id)(e)})}
+      for(var i=0;i<l.length;i++){var m=l[i];if(s.on[m.id]&&s.on[m.id].version!==m.version)await (m.gone?remove(m.id):install(m)).catch(function(e){ok=false;fail(m.id)(e)})}
       if(ok&&S()===s){s.ver=APP_BUILD_VER;save()}
     }finally{busy=false}
   }
@@ -170,22 +170,25 @@ var Addons=(function(){
      The text is: words for whoever cannot see it ␟ what it is ␟ its data. It was written on another phone, so nothing in it is trusted:
      the address of a sticker is made here, from its name. */
   var STK=/^([a-z0-9-]{2,24})@(\d{1,4})\/([a-z0-9-]{1,32})(\+a)?$/;
+  var GONE=[];     // packs whose pictures were taken away
   function parts(t){var p=String(t||'').split('␟');return {alt:p[0].slice(0,120),kind:p[1]||'',data:p.slice(2).join('␟')}}
   function label(t){return parts(t).alt}
   function draw(t){
-    var p=parts(t),s=p.kind==='stk1'&&STK.exec(p.data);
-    if(!s)return {html:'<span class="txt">'+esc(p.alt)+'</span><small class="ax-old">'+esc(appWords('حدّث التطبيق لعرض هذه الرسالة كاملة'))+'</small>'};
+    var p=parts(t),s=p.kind==='stk1'&&STK.exec(p.data),alt=appWords(p.alt);
+    if(!s)return {html:'<span class="txt">'+esc(alt)+'</span><small class="ax-old">'+esc(appWords('حدّث التطبيق لعرض هذه الرسالة كاملة'))+'</small>'};
+    if(GONE.indexOf(s[1])>=0)return {bare:true,html:named(alt)};
     var src=DIR+'packs/'+s[1]+'/'+s[2]+'/'+s[3],still=!s[4]||isRocketMode()||matchMedia('(prefers-reduced-motion:reduce)').matches;
-    return {bare:true,html:'<img class="ax-stk" src="'+src+'.webp" alt="'+esc(appWords(p.alt))+'" width="160" height="160" loading="lazy" decoding="async" onerror="Addons.miss(this)"'+(still?'':' onload="Addons.move(this,\''+src+'.a.webp\')"')+'>'};
+    return {bare:true,html:'<img class="ax-stk" src="'+src+'.webp" alt="'+esc(alt)+'" width="160" height="160" loading="lazy" decoding="async" onerror="Addons.miss(this)"'+(still?'':' onload="Addons.move(this,\''+src+'.a.webp\')"')+'>'};
   }
-  // The one that moves is heavier: it takes the place of the still one when it is here
+  // The one that moves is heavier: it comes in when it is here
   function move(img,src){var a=new Image();img.onload=null;a.onload=function(){img.src=src};a.src=src}
-  // No internet, and this one was never seen here: its name, and its emoji, large, if it starts with one
-  function miss(img){
-    var m=/^(\S+)\s*([\s\S]*)$/.exec(img.alt),big=m&&isEmojiOnly(m[1]),name=big?m[2]:img.alt,e=document.createElement('span');
-    e.innerHTML=(big?'<span class="emo">'+esc(m[1])+'</span>':'')+(name?'<small class="ax-old noi18n"'+dirAttr(name)+'>'+esc(name)+'</small>':'');img.replaceWith(e);
+  // It was never seen here, and there is no internet: its emoji, large, and its name
+  function miss(img){img.outerHTML=named(img.alt)}
+  function named(t){
+    var e=t.split(' ')[0],big=isEmojiOnly(e);if(big)t=t.slice(e.length).trim();
+    return '<span>'+(big?'<span class="emo">'+esc(e)+'</span>':'')+(t?'<small class="ax-old noi18n"'+dirAttr(t)+'>'+esc(t)+'</small>':'')+'</span>';
   }
-  // Words an add-on put under a message on this phone only, like its translation
+  // Words an add-on put under a message on this phone, like its translation
   function foot(id){return foots[id]?'<div class="ax-foot noi18n"'+dirAttr(foots[id])+'>'+esc(foots[id])+'</div>':''}
   function redraw(id){
     var el=msgEl(id),r=msgRows[id],near=isNearBottom();if(!el||!r)return;

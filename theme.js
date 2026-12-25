@@ -1135,7 +1135,7 @@ window.refreshStarsUI = function(){
 window.renderStoreAddons = function(){
   var put = function(html){ ['storeAddonsList','storeFeaturesList'].forEach(function(id){ var box = $(id); if(box) box.innerHTML = html; }); };
   Addons.catalog().then(function(list){
-    put(list.map(function(m){
+    put(list.filter(function(m){ return !m.gone; }).map(function(m){
       return '<div class="shop-perk-card" style="cursor:default;flex-wrap:wrap">'
         + (m.pics ? '<div class="ax-pics">' + m.pics.map(function(p){ return '<img src="./addons/packs/' + p + '.webp" alt="" width="84" height="84" loading="lazy" decoding="async">'; }).join('') + '</div>' : '')
         + '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 150px">'
@@ -1150,7 +1150,8 @@ window.renderStoreAddons = function(){
   }, function(){ put('<div class="list-note">تعذّر فتح الإضافة. تأكد من الإنترنت وحاول مرة أخرى.</div>'); });
 };
 function hasSettings(m){ return (m.hooks || []).indexOf('profile') >= 0; }   // قسم في «حسابي»
-function findAddon(id){ return Addons.catalog().then(function(list){ return list.find(function(m){ return m.id === id; }); }); }
+/* gone: أُزيلت من البرنامج كله (tools/remove-addon.js) */
+function findAddon(id){ return Addons.catalog().then(function(list){ return list.find(function(m){ return m.id === id && !m.gone; }); }); }
 window.addAddon = async function(id, btn){
   setBusy(btn, true);
   try{

@@ -3,7 +3,7 @@
    words.json: the shapes of the words, made from the font Marhey (Open Font License), so no font is needed to draw. */
 import {readFileSync} from 'node:fs';
 export const WORDS=JSON.parse(readFileSync(new URL('./words.json',import.meta.url),'utf8'));
-export const C={ink:'#42240f',gold:'#f6bb35',goldD:'#dd9423',goldDD:'#b96f17',goldL:'#ffe08a',cream:'#fff7e6',creamD:'#ecd9b8',coffee:'#6d3f1f',coffeeL:'#93592f',red:'#e4483a',redD:'#b92f2a',blush:'#ff8a6a',teal:'#17a398',tealD:'#0e7a74',night:'#2c3e7b',nightD:'#1d2a5c',moon:'#ffe27a',sky:'#8fd4f5',tear:'#62c3f2',tearL:'#c4ebff',date:'#ab632b',dateD:'#824617',dateL:'#dd9f58',leaf:'#4aa84f',leafD:'#2f7d38',pink:'#ff6f91',pinkD:'#d9476c',white:'#ffffff',sand:'#f0cf93',sandD:'#d9ae66'};
+export const C={ink:'#42240f',gold:'#f6bb35',goldD:'#dd9423',goldDD:'#b96f17',goldL:'#ffe08a',cream:'#fff7e6',creamD:'#ecd9b8',coffee:'#6d3f1f',coffeeL:'#93592f',red:'#e4483a',redD:'#b92f2a',blush:'#ff8a6a',teal:'#17a398',tealD:'#0e7a74',night:'#2c3e7b',nightD:'#1d2a5c',moon:'#ffe27a',sky:'#8fd4f5',tear:'#62c3f2',tearL:'#c4ebff',date:'#ab632b',dateD:'#874a19',dateDD:'#663209',dateL:'#e6ab63',leaf:'#4aa84f',leafD:'#2f7d38',pink:'#ff6f91',pinkD:'#d9476c',white:'#ffffff',sand:'#f0cf93',sandD:'#d9ae66'};
 export const TAU=Math.PI*2;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 export const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,seg=(t,a,b)=>clamp((t-a)/(b-a)),back=t=>{const c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
@@ -64,26 +64,26 @@ export function word(t,x,y,w,o={}){
   return at(x,y-(o.w||13)/2,{r:o.r||0},at(-cx*k,-q.box[3]*k,{k},F`<path d="${q.d}" fill="none" stroke="${o.s||C.ink}" stroke-width="${sw}" stroke-linejoin="round"/>`+(o.under?F`<path d="${q.d}" transform="translate(0 ${3.2/k})" fill="${o.under}"/>`:'')+F`<path d="${q.d}" fill="${f}"/>`));
 }
 
-/* ---------- the coffee pot ---------- */
-const BODY='M-29,-118 C-33,-101 -78,-94 -78,-50 C-78,-18 -60,-3 -44,-3 L44,-3 C60,-3 78,-18 78,-50 C78,-94 33,-101 29,-118 Z';
-const NECK='M-29,-118 C-32,-131 -49,-139 -51,-163 L51,-163 C49,-139 32,-131 29,-118 Z';
-const LID='M-49,-168 C-46,-192 -24,-203 -9,-206 L9,-206 C24,-203 46,-192 49,-168 Z';
+/* ---------- the coffee pot ----------
+   A real dallah: a body like a pear, a tall lid with a point, and a big beak that starts at the rim and bends down, like the beak of a falcon.
+   (A spout that bends up makes it a lamp.) */
+const POT='M-41,-148 C-38,-136 -36,-128 -38,-118 C-42,-97 -78,-88 -80,-48 C-81,-18 -63,-3 -47,-3 L47,-3 C63,-3 81,-18 80,-48 C78,-88 42,-97 38,-118 C36,-128 38,-136 41,-148 Z';
+const LID='M-46,-157 C-52,-169 -47,-179 -35,-185 C-21,-191 -12,-197 -8,-211 L8,-211 C12,-197 21,-191 35,-185 C47,-179 52,-169 46,-157 Z';
+const BEAK='M-32,-155 C-70,-160 -114,-150 -131,-101 C-132,-96 -128,-94 -125,-98 C-113,-114 -96,-119 -81,-112 C-68,-106 -61,-95 -57,-80 L-28,-92 Z';
 // lid: [x, y, turn] away from its place. arm and hand: from its shoulder. tint: how red it is with anger. hat: instead of the lid
 export function dalla(o={}){
-  const {x=160,y=292,k=1,r=0,sq=0,lid=[0,0,0],legs=1,armL='M-68,-62 Q-92,-52 -92,-34',armR='M68,-62 Q92,-52 92,-34',handL=[-92,-34],handR=[92,-34],front='',behind='',hat='',tint=0,spout=0,feet=[0,0],bodyFront=''}=o;
-  const mix=(a,b)=>{const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),x=p(a),y=p(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*tint).toString(16).padStart(2,'0')).join('')},g=mix(C.gold,'#ee4b2b'),gD=mix(C.goldD,'#b92f1d'),gL=mix(C.goldL,'#ffb199');
-  const legsS=legs?oval(-27+feet[0],2,17,9,gD)+oval(27+feet[1],2,17,9,gD):'';
-  const spoutS=at(-46,-146,{r:spout},path('M-2,-15 C-20,-13 -42,-22 -57,-47 C-63,-14 -42,17 10,18 Z',g)+line('M-50,-26 C-46,-8 -32,3 -12,6',gD,5));
-  const handleS=tube('M46,-153 C84,-164 106,-134 98,-106 C94,-91 86,-82 72,-76',gD,11)+line('M60,-156 C84,-158 98,-136 95,-114',gL,3.4,' opacity=".8"');
-  const lidS=at(lid[0],lid[1],{r:lid[2]},hat||(path('M-5,-206 C-8,-216 -4,-222 0,-240 C4,-222 8,-216 5,-206 Z',gD)+circle(0,-211,8,gD)+path(LID,g)+clip(LID,path('M14,-210 C30,-200 36,-184 34,-160 L60,-160 L60,-210 Z',gD,{s:null}),line('M-34,-176 Q-28,-190 -14,-196',gL,6))+path(LID,'none')));
-  const neckS=path(NECK,g)+clip(NECK,path('M20,-166 C22,-140 8,-130 12,-116 L60,-116 L60,-166 Z',gD,{s:null}),line('M-38,-156 C-36,-144 -28,-136 -24,-130',gL,6))+path(NECK,'none');
-  const rim=F`<rect x="-57" y="-172" width="114" height="13" rx="6.5" fill="${gL}" stroke="${C.ink}" stroke-width="${W}"/>`;
-  const zig=[-3,-2,-1,0,1,2,3].map(i=>F`<path d="M${i*21-8},-6 L${i*21},-18 L${i*21+8},-6 Z" fill="${C.goldDD}" opacity=".55"/>`).join('');
-  const bodyS=path(BODY,g)+clip(BODY,path('M44,-112 C58,-84 62,-44 34,2 L90,2 L90,-112 Z',gD,{s:null}),zig,line('M-62,-58 C-60,-76 -48,-86 -38,-92',gL,8))+path(BODY,'none');
-  const ring=F`<rect x="-38" y="-125" width="76" height="13" rx="6.5" fill="${C.goldD}" stroke="${C.ink}" stroke-width="${W}"/>`+[-18,0,18].map(i=>circle(i,-118.5,2.7,C.teal,{s:null})).join('');
-  const f=typeof o.face==='string'?o.face:face(Object.assign({y:-58},o.face));
-  const limb=(d,h)=>arm(d,h,g);
-  return at(x,y,{r,kx:k*(1+sq*.5),ky:k*(1-sq)},behind,legsS,spoutS,handleS,o.armsBack?limb(armL,handL)+limb(armR,handR):'',lidS,neckS,rim,bodyS,ring,f,bodyFront,o.armsBack?'':limb(armL,handL)+limb(armR,handR),front);
+  const {x=160,y=292,k=1,r=0,sq=0,lid=[0,0,0],legs=1,armL='M-70,-56 Q-94,-48 -94,-30',armR='M70,-56 Q94,-48 94,-30',handL=[-94,-30],handR=[94,-30],front='',behind='',hat='',tint=0,feet=[0,0],bodyFront=''}=o;
+  const mix=(a,b)=>{const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),x=p(a),y=p(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*tint).toString(16).padStart(2,'0')).join('')},g=mix(C.gold,'#ee4b2b'),gD=mix(C.goldD,'#b92f1d'),gL=mix(C.goldL,'#ffb199'),gDD=mix(C.goldDD,'#8f2015');
+  const legsS=legs?oval(-28+feet[0],2,17,9,gD)+oval(28+feet[1],2,17,9,gD):'';
+  const beak=path(BEAK,g)+clip(BEAK,path('M-128,-90 C-112,-112 -96,-116 -80,-108 C-66,-101 -60,-90 -56,-76 L-20,-84 L-20,-104 C-44,-104 -66,-128 -92,-128 C-110,-126 -122,-112 -130,-96 Z',gD,{s:null}))+line('M-44,-145 C-72,-149 -100,-141 -114,-119',gL,5)+path(BEAK,'none');
+  const handle=tube('M40,-152 C68,-168 106,-148 101,-114 C98,-95 86,-85 72,-79',gD,11)+line('M56,-157 C82,-162 100,-142 96,-117',gL,3.4,' opacity=".8"');
+  const open=lid[1]<-3||hat===' ',mouth=open?oval(0,-151,45,9.5,gL)+oval(0,-150.5,36,5.2,C.coffee,{s:null}):F`<rect x="-49" y="-157" width="98" height="12" rx="6" fill="${gL}" stroke="${C.ink}" stroke-width="${W}"/>`;
+  const lidS=at(lid[0],lid[1],{r:lid[2]},hat||(path('M-4,-234 C-6,-240 -3,-246 0,-259 C3,-246 6,-240 4,-234 Z',gD,{w:4.4})+circle(0,-231,6,gD,{w:4.4})+circle(0,-217,8.5,gD)+path(LID,g)+clip(LID,path('M12,-214 C16,-196 34,-190 30,-150 L60,-150 L60,-214 Z',gD,{s:null}),line('M-37,-168 Q-36,-176 -26,-180',gL,6))+path(LID,'none')+line('M-37,-179 Q0,-170 37,-179',gDD,3.4)));
+  const zig=[-3,-2,-1,0,1,2,3].map(i=>F`<path d="M${i*21-8},-6 L${i*21},-18 L${i*21+8},-6 Z" fill="${gDD}" opacity=".5"/>`).join('');
+  const body=path(POT,g)+clip(POT,path('M22,-160 C20,-120 52,-104 60,-60 C64,-34 52,-12 34,2 L100,2 L100,-160 Z',gD,{s:null}),zig,line('M-64,-54 C-63,-72 -52,-84 -42,-92',gL,8))+path(POT,'none');
+  const ring=F`<rect x="-42" y="-129" width="84" height="12" rx="6" fill="${gD}" stroke="${C.ink}" stroke-width="${W}"/>`+[-20,0,20].map(i=>circle(i,-123,2.7,C.teal,{s:null})).join('');
+  const f=typeof o.face==='string'?o.face:face(Object.assign({y:-60},o.face)),limb=(d,h)=>arm(d,h,g);
+  return at(x,y,{r,kx:k*(1+sq*.5),ky:k*(1-sq)},behind,legsS,handle,beak,body,ring,open?mouth+lidS:lidS+mouth,f,bodyFront,limb(armL,handL)+limb(armR,handR),front);
 }
 /* ---------- the cup ---------- */
 const CUP='M-44,-70 L44,-70 C43,-34 34,-6 19,-3 L-19,-3 C-34,-6 -43,-34 -44,-70 Z';
@@ -95,13 +95,17 @@ export function finjan(o={}){
     oval(0,-70,44,11,C.cream),full?oval(0,-69,36,7,C.coffee,{s:null})+oval(-8,-70.5,16,2.6,C.coffeeL,{s:null}):oval(0,-69,36,7,C.creamD,{s:null}),
     face(Object.assign({y:-29,k:.72,gap:22},o.face)),limb(armL,handL),limb(armR,handR),o.front||'');
 }
-/* ---------- the date ---------- */
-const DATE='M0,-104 C21,-104 33,-82 33,-54 C33,-24 20,-3 0,-3 C-20,-3 -33,-24 -33,-54 C-33,-82 -21,-104 0,-104 Z';
+/* ---------- the date ----------
+   Its hair is the top of the palm that it came from, and it has sandals on. No cap: a cap on this shape looks like something else. */
+const DATE='M0,-106 C23,-106 37,-84 37,-55 C37,-23 23,-4 0,-4 C-23,-4 -37,-23 -37,-55 C-37,-84 -23,-106 0,-106 Z';
+const FROND='M-4,4 C-2,-24 26,-44 58,-20 C62,-16 63,-9 61,-5 L52,-12 L50,0 L40,-13 L36,0 L27,-12 L21,2 L14,-6 L6,5 Z';
+export const frond=(r,k,sx,back)=>at(0,0,{r,kx:k*sx,ky:k},path(FROND,back?C.leafD:C.leaf,{w:4.4})+(back?'':line('M4,-6 C14,-24 34,-28 52,-17',C.leafD,2.8)));
+const sandal=sx=>at(sx*15,0,{kx:sx,ky:1},line('M-2,-8 L0,2',C.ink,13)+line('M-2,-8 L0,2',C.dateD,5)+path('M-8,9 C-9,1 -4,-3 2,-3 C11,-3 17,2 17,9 Z',C.sand,{w:4.4})+line('M3,-2 L7,8',C.redD,4));
+// droop: the branches hang, when it is sad. sway: they move with the wind
 export function tamra(o={}){
-  const {x=160,y=292,k=1,r=0,sq=0,armL='M-31,-40 Q-47,-34 -47,-20',armR='M31,-40 Q47,-34 47,-20',handL=[-47,-20],handR=[47,-20]}=o;
-  const limb=(d,h)=>arm(d,h,C.date,8,8,4.5);
-  return at(x,y,{r,kx:k*(1+sq*.5),ky:k*(1-sq)},o.behind||'',oval(-12,1,10.5,6.5,C.dateD),oval(12,1,10.5,6.5,C.dateD),path(DATE,C.date),
-    clip(DATE,path('M14,-108 C27,-70 22,-26 0,0 L50,0 L50,-108 Z',C.dateD,{s:null}),line('M-21,-66 C-20,-80 -16,-88 -10,-93',C.dateL,7),line('M-23.5,-50 L-23.5,-46',C.dateL,7),line('M9,-97 Q17,-86 18,-74 M-16,-15 Q-7,-10 2,-13 M20,-28 Q17,-20 12,-16',C.dateD,3.2),line('M22,-82 Q26,-70 26,-58','#5f3010',2.6)),path(DATE,'none'),
-    path('M-13,-99 Q-15,-108 -7,-108 L-3,-117 L4,-117 L7,-108 Q15,-108 13,-99 Q7,-94 0,-98 Q-7,-94 -13,-99 Z',C.sand,{w:4.2}),
-    face(Object.assign({y:-50,k:.7,gap:18,ink:'#250f04'},o.face)),limb(armL,handL),limb(armR,handR),o.front||'');
+  const {x=160,y=292,k=1,r=0,sq=0,armL='M-35,-42 Q-52,-36 -52,-21',armR='M35,-42 Q52,-36 52,-21',handL=[-52,-21],handR=[52,-21],sway=0,droop=0,legs=1}=o,limb=(d,h)=>arm(d,h,C.date,8,8,4.5);
+  const hair=o.hat==null?at(0,-101,{r:sway},frond(-30+droop*1.6,.7,1,1),frond(30-droop*1.6,.7,-1,1),frond(8+droop,.8,1),frond(-8-droop,.8,-1)):o.hat;
+  return at(x,y,{r,kx:k*(1+sq*.5),ky:k*(1-sq)},o.behind||'',legs?sandal(-1)+sandal(1):'',path(DATE,C.date),
+    clip(DATE,path('M15,-110 C31,-74 26,-27 2,0 L60,0 L60,-110 Z',C.dateD,{s:null}),line('M-24,-68 C-23,-82 -19,-90 -12,-95',C.dateL,7),line('M-27,-52 L-27,-48',C.dateL,7),line('M9,-101 Q17,-90 18,-76 M-18,-17 Q-8,-11 2,-14 M23,-30 Q19,-21 13,-17 M25,-84 Q29,-72 29,-58',C.dateDD,3)),path(DATE,'none'),hair,
+    face(Object.assign({y:-54,k:.76,gap:19.5,ink:'#250f04'},o.face)),limb(armL,handL),limb(armR,handR),o.front||'');
 }

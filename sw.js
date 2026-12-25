@@ -11,16 +11,18 @@ var FACES_CACHE = 'ourchat-faces';
 var SHARED_CACHE = 'ourchat-shared';
 /* What someone added from the store (add-ons and sticker packs) stays from one version to the next too */
 var ADDED = /^ourchat-(addons|packs)-/;
+/* Packs whose pictures were taken away. Written by tools/remove-addon.js, here and in js/addons.js */
+var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
 var APP_VER = '2026-12-25-v128';
 var FILES = [
-  './index.html?v=280b04f888fb',
+  './index.html?v=d18383110106',
   './css/app.css?v=45ef5c59e5ed',
-  './js/core.js?v=e96a71b9ffdd',
+  './js/core.js?v=ae712d7043a7',
   './js/app.js?v=dac81eb128b0',
-  './js/addons.js?v=6e0cfeb65c26',
+  './js/addons.js?v=cd8d64afc012',
   './js/chat.js?v=35e1b12b037d',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=826fe88b94cc',
@@ -48,7 +50,7 @@ var FILES = [
   './js/shared.js?v=a5d68a0269b9',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
-  './theme.js?v=3dae4f021cd4',
+  './theme.js?v=8218548ddd5b',
   './games.js?v=4b2c9e1ce1d2',
   './js/shapes.js?v=01a2886d224c',
   './js/chess-engine.js?v=c9a3d419cb3d',
@@ -134,7 +136,7 @@ self.addEventListener('activate', function(event) {
       return cache.keys().then(function(keys) {
         return Promise.all(keys.filter(function(k) { return now.indexOf(k.url) < 0; }).map(function(k) { return cache.delete(k); }));
       });
-    }).then(function() {
+    }).then(dropPictures).then(function() {
       return self.clients.claim();
     }).then(function() {
       return self.clients.matchAll({ type: 'window' });
@@ -144,6 +146,15 @@ self.addEventListener('activate', function(event) {
     })
   );
 });
+
+function dropPictures() {
+  if (!GONE.length) return;
+  return caches.open('ourchat-packs-v1').then(function(cache) {
+    return cache.keys().then(function(keys) {
+      return Promise.all(keys.filter(function(k) { return GONE.some(function(p) { return k.url.indexOf('/addons/packs/' + p + '/') > 0; }); }).map(function(k) { return cache.delete(k); }));
+    });
+  }).catch(function() {});
+}
 
 self.addEventListener('message', function(event) {
   if (event.data && event.data.type === 'SKIP_WAITING') {
