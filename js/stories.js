@@ -139,6 +139,7 @@ async function pickStoryPhoto(){
     text:'اختر مدة ظهور الصورة في حالتك.',
     okText:'للأبد',
     altText:'لمدة 24 ساعة',
+    altDanger:false,
     cancelText:'إلغاء',
     icon:'image'
   });
@@ -243,7 +244,7 @@ function svShow(){
   $('svMsg').classList.add('hidden');
   var img=$('svImg');img.removeAttribute('src');img.src=it.url;
   if(img.complete&&img.naturalWidth){s.loaded=true;s.startedAt=Date.now()}
-  $('svTime').textContent=svAgo(it.created_at);
+  $('svTime').textContent='مدة الحالة: '+(it.is_permanent?'للأبد':'24 ساعة')+' · '+svAgo(it.created_at);
   $('svBars').innerHTML=s.list.map(function(x,i){return '<span class="sv-bar"><i style="width:'+(i<s.idx?100:0)+'%"></i></span>'}).join('');
   svRenderFoot();
   if(s.code!==me.code&&!storySeen[it.id]){
