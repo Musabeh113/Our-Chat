@@ -741,7 +741,7 @@ function onRooms(){
     +(last||codes.length?'<div class="sh-stories">'
       +(last?card(me.code,last,me.name||me.user,'حالتك','myStory',' mine'):'')
       +codes.map(function(c){var a=activeStories(c),s=a[a.length-1];return card(c,s,namesByCode[c]||'صديق',fmtListTime(s.created_at),'story',storyAllSeen(c)?' seen':'')}).join('')+'</div>'
-      :'<div class="look-hint">أضف صورة لحالتك، تختفي بعد ٢٤ ساعة ولا يراها إلا أصحابك</div>');
+      :'<div class="look-hint">أضف صورة لحالتك واختر مدة بقائها؛ ولا يراها إلا أصحابك</div>');
   /* drawn only when something changed: the groups are redrawn with every message, the pictures need not be */
   if(html!==plazaNow){plazaNow=html;$('shPlaza').innerHTML=html}
   if(has('tabs'))$('shPlazaDot').classList.toggle('hidden',!newStories());
