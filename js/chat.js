@@ -1664,20 +1664,28 @@ function stickerHTML(id,url,move){
   return '<button type="button" class="img-open stk-open" data-src="'+esc(url)+'"'+(url?'':' data-e2m="'+id+'"')+' aria-label="ملصق">'
     +'<img class="ax-stk"'+(url?' src="'+esc(url)+'"':'')+' alt="" width="160" height="160" decoding="async" onload="stkCame(this,\''+(move||'')+'\')"></button>';
 }
-// How a still one can sway: how long once takes, and where it goes
+/* How a still one sways: how long once takes, and where it goes. It starts whenever it comes into sight, rests a little and starts again, for half
+   a minute. Somebody chose that motion for people to see, so every phone shows it, a slow one too. One that asks for less motion shows it once. */
 var STK_MOVES={bounce:[1100,'none','translateY(-12%)','scale(1.05,.95)','none'],pulse:[1200,'none','scale(1.1)','none'],spin:[3000,'rotate(0)','rotate(360deg)'],
   shake:[900,'none','translateX(-5%) rotate(-3deg)','translateX(5%) rotate(3deg)','translateX(-5%) rotate(-3deg)','translateX(5%) rotate(3deg)','none'],
   float:[2400,'none','translateY(-7%)','none'],wiggle:[1400,'none','rotate(-9deg)','none','rotate(9deg)','none']};
-function stkCalm(){return isRocketMode()||matchMedia('(prefers-reduced-motion:reduce)').matches}
-function stkMove(el,move,times){     // eight seconds. times: where someone chooses how it moves, it goes on, on a slow phone too
-  var m=STK_MOVES[move];if(!m||!el.animate||!times&&stkCalm())return;
-  return el.animate(m.slice(1).map(function(t){return {transform:t,easing:move==='spin'?'linear':'ease-in-out'}}),{duration:m[0],iterations:times||Math.ceil(8000/m[0])});
+function stkMove(el,move,times){     // some three seconds, unless it is told how often
+  var m=STK_MOVES[move];if(!m||!el.animate)return;
+  return el.animate(m.slice(1).map(function(t){return {transform:t,easing:move==='spin'?'linear':'ease-in-out'}}),{duration:m[0],iterations:times||Math.ceil(2500/m[0])});
 }
-// It is here. On a slow phone, and for someone who wants less motion, one that moves by itself stands still
-function stkCame(img,move){
-  if(!stkCalm()){stkMove(img,move);return}
-  var c=document.createElement('canvas'),k=Math.min(1,320/Math.max(img.naturalWidth,img.naturalHeight));
-  c.width=img.naturalWidth*k;c.height=img.naturalHeight*k;c.className=img.className;c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.replaceWith(c);
+var stkEye=window.IntersectionObserver&&new IntersectionObserver(function(l){l.forEach(function(e){
+  var i=e.target;i.stkLeft=!e.isIntersecting?0:matchMedia('(prefers-reduced-motion:reduce)').matches?1:6;
+  if(i.stkLeft&&!i.stkOn)stkSway(i);
+})},{threshold:.6});
+function stkSway(i){
+  var a=i.stkLeft-->0&&i.isConnected&&stkMove(i,i.dataset.mv);i.stkOn=!!a;
+  if(a)a.onfinish=function(){setTimeout(function(){stkSway(i)},2000)};
+}
+function stkCame(img,move){if(move&&stkEye){img.dataset.mv=move;stkEye.observe(img)}else stkMove(img,move)}
+// One of a pack moves for some seconds when it comes. A tap: once more. The browser starts it again only if it seems to be another picture
+function stkAgain(img){
+  var s=img.dataset.a=img.dataset.a||img.src;if(!/\.a\.webp$/.test(s))return;
+  fetch(s).then(function(r){return r.blob()}).then(function(b){var u=URL.createObjectURL(b);img.onload=function(){URL.revokeObjectURL(u)};img.src=u}).catch(function(){});
 }
 // The picture in a message, as a file
 async function picOf(row){
@@ -1687,7 +1695,7 @@ async function picOf(row){
 // A tap on a sticker offers its add-on to someone who does not have it. One that a person made can then be kept.
 async function tapSticker(el){
   var b=el.closest('.stk-open'),row=b&&msgRows[b.closest('.mwrap').dataset.id];
-  if(!b){offerAddon('stickers');return}
+  if(!b){if(Addons.state().on.stickers)stkAgain(el);else offerAddon('stickers');return}
   if(!b.dataset.src){openLightbox(b);return}     // it has not come yet: asked for once more
   await offerAddon('mystickers',true);
   if(row&&Addons.state().on.mystickers)Addons.open('mystickers','tap',row);

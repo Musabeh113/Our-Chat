@@ -41,8 +41,8 @@
  },
  {
   "id": "mystickers",
-  "version": "1.0.0",
-  "minAppVersion": 130,
+  "version": "1.1.0",
+  "minAppVersion": 131,
   "entry": "main.js",
   "icon": "✨",
   "name": "ملصقاتي",

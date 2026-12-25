@@ -179,8 +179,8 @@ var Addons=(function(){
     var p=parts(t),s=p.kind==='stk1'&&STK.exec(p.data),alt=appWords(p.alt);
     if(!s)return {html:'<span class="txt">'+esc(alt)+'</span><small class="ax-old">'+esc(appWords('حدّث التطبيق لعرض هذه الرسالة كاملة'))+'</small>'};
     if(GONE.indexOf(s[1])>=0)return {bare:true,html:named(alt)};
-    var src=DIR+'packs/'+s[1]+'/'+s[2]+'/'+s[3],still=!s[4]||isRocketMode()||matchMedia('(prefers-reduced-motion:reduce)').matches;
-    return {bare:true,html:'<img class="ax-stk" src="'+src+'.webp" alt="'+esc(alt)+'" width="160" height="160" loading="lazy" decoding="async" onerror="Addons.miss(this)"'+(still?'':' onload="Addons.move(this,\''+src+'.a.webp\')"')+'>'};
+    var src=DIR+'packs/'+s[1]+'/'+s[2]+'/'+s[3];
+    return {bare:true,html:'<img class="ax-stk" src="'+src+'.webp" alt="'+esc(alt)+'" width="160" height="160" loading="lazy" decoding="async" onerror="Addons.miss(this)"'+(s[4]?' onload="Addons.move(this,\''+src+'.a.webp\')"':'')+'>'};
   }
   // The one that moves is heavier, and comes later
   function move(img,src){var a=new Image();img.onload=null;a.onload=function(){img.src=src};a.src=src}
