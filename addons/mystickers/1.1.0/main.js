@@ -233,6 +233,7 @@ function build(ctx){
     }
     later();
   });
+  cv().addEventListener('touchmove',e=>e.preventDefault(),{passive:false});     // or Chrome takes a quick pull for a scroll, and the next tap only stops it
   ['pointerup','pointercancel'].forEach(t=>cv().addEventListener(t,e=>{at.delete(e.pointerId);wide=0;if(s.st)pull=words?[...s.st.at]:[s.st.x,s.st.y];if(words&&s.st&&Math.abs(s.st.lean)<.09){s.st.lean=0;later()}}));
   return box;
 }

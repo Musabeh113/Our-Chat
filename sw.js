@@ -18,12 +18,12 @@ var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
 var APP_VER = '2026-12-25-v131';
 var FILES = [
-  './index.html?v=4cdfcfe2e2cf',
+  './index.html?v=72e6d788220c',
   './css/app.css?v=43c9c5fd7444',
-  './js/core.js?v=c82c95a2c072',
+  './js/core.js?v=fd002d64375a',
   './js/app.js?v=b629a37377c2',
   './js/addons.js?v=e33d67a2bcc0',
-  './js/chat.js?v=02f570aeab10',
+  './js/chat.js?v=54b717486578',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=826fe88b94cc',
   './js/kept.js?v=f7a0d94aba55',
@@ -55,7 +55,7 @@ var FILES = [
   './js/shapes.js?v=9186e0a91dcb',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118',
-  './addons/catalog.json?v=7d091be4a333'
+  './addons/catalog.json?v=2699b429371a'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [

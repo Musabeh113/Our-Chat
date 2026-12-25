@@ -1673,18 +1673,18 @@ function stkMove(el,move,times){     // some three seconds, unless it is told ho
   var m=STK_MOVES[move];if(!m||!el.animate)return;
   return el.animate(m.slice(1).map(function(t){return {transform:t,easing:move==='spin'?'linear':'ease-in-out'}}),{duration:m[0],iterations:times||Math.ceil(2500/m[0])});
 }
-var stkEye=window.IntersectionObserver&&new IntersectionObserver(function(l){l.forEach(function(e){
-  var i=e.target;i.stkLeft=!e.isIntersecting?0:matchMedia('(prefers-reduced-motion:reduce)').matches?1:6;
+var stkEye=window.IntersectionObserver&&new IntersectionObserver(function(l){l.forEach(function(e){     // it watches the button around it, which stands still
+  var i=e.target.firstChild;i.stkLeft=e.intersectionRatio<.6?0:matchMedia('(prefers-reduced-motion:reduce)').matches?1:6;
   if(i.stkLeft&&!i.stkOn)stkSway(i);
 })},{threshold:.6});
 function stkSway(i){
   var a=i.stkLeft-->0&&i.isConnected&&stkMove(i,i.dataset.mv);i.stkOn=!!a;
   if(a)a.onfinish=function(){setTimeout(function(){stkSway(i)},2000)};
 }
-function stkCame(img,move){if(move&&stkEye){img.dataset.mv=move;stkEye.observe(img)}else stkMove(img,move)}
+function stkCame(img,move){if(move&&stkEye){img.dataset.mv=move;stkEye.observe(img.parentNode)}else stkMove(img,move)}
 // One of a pack moves for some seconds when it comes. A tap: once more. The browser starts it again only if it seems to be another picture
 function stkAgain(img){
-  var s=img.dataset.a=img.dataset.a||img.src;if(!/\.a\.webp$/.test(s))return;
+  var s=img.dataset.a||img.src;if(!/\.a\.webp$/.test(s))return;img.dataset.a=s;
   fetch(s).then(function(r){return r.blob()}).then(function(b){var u=URL.createObjectURL(b);img.onload=function(){URL.revokeObjectURL(u)};img.src=u}).catch(function(){});
 }
 // The picture in a message, as a file
