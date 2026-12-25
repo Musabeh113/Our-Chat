@@ -479,6 +479,7 @@ function previewOf(m,isGroup,html){
   // View-once: never leak its content into the chat-list preview.
   if(m.view_once)return L(m.vo_seen?'👁 فُتحت مرة واحدة':'👁 رسالة تُعرض مرة واحدة');
   if(m._e2eFail&&(t==='text'||t==='story_reply'||t==='ax'))s=L('🔒 رسالة مشفرة');
+  else if(t==='image'&&isStickerText(txt))s=L('✨ ملصق');
   else if(t==='image'){s=L('📷 صورة')+(txt?' ':'');w=txt}
   else if(t==='video'){s=L('🎬 فيديو')+(txt?' ':'');w=txt}
   else if(t==='file'){s=L('📄 ')+(txt?'':L('ملف'));w=txt}
@@ -1433,7 +1434,9 @@ async function doInstall(){
 
 /* ---------- Logout ---------- */
 async function doLogout(){
-  var ok=await uiConfirm('تسجيل الخروج؟',isOffline()?'لا يوجد إنترنت الآن. إذا خرجت فلن تستطيع الدخول حتى يعود، وستُحذف رسائلك التي لم تُرسل.':Unsent.count()?'لديك رسائل لم تُرسل بعد، وستُحذف إذا خرجت الآن.':'ستحتاج اسمك وكلمة المرور لكي تدخل مرة أخرى.','اخرج',true,'logout');
+  // An add-on says so when something it keeps on this phone goes too
+  var more=Object.values(Addons.state().on).map(function(m){return (m.say||{}).leave?' '+appWords(m.say.leave):''}).join('');
+  var ok=await uiConfirm('تسجيل الخروج؟',appWords(isOffline()?'لا يوجد إنترنت الآن. إذا خرجت فلن تستطيع الدخول حتى يعود، وستُحذف رسائلك التي لم تُرسل.':Unsent.count()?'لديك رسائل لم تُرسل بعد، وستُحذف إذا خرجت الآن.':'ستحتاج اسمك وكلمة المرور لكي تدخل مرة أخرى.')+more,'اخرج',true,'logout');
   if(!ok)return;
   await signOutNow(false);
 }

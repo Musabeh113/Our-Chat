@@ -1946,6 +1946,11 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
 
 /* ========== Add-ons: what js/addons.js draws in a message, and their buttons ========== */
 .ax-stk{display:block;width:160px;height:160px;margin-bottom:7px;object-fit:contain;cursor:pointer;-webkit-touch-callout:none}
+/* One that a person made is a picture, without its frame */
+.img-open.stk-open{margin-bottom:7px;border-radius:0;overflow:visible}
+.stk-open .ax-stk{margin:0}
+.e2m-wait .img-open.stk-open{border-radius:22px}
+.e2m-wait .img-open.stk-open img{width:160px;height:160px}
 .ax-old{display:block;margin-top:2px;font-size:calc(13px*var(--fs));opacity:.8}
 .emoji-only .ax-old{width:fit-content;margin-bottom:10px;padding:3px 7px;border-radius:9px;background:var(--surface);box-shadow:var(--shadow-1);color:var(--sub);opacity:1}
 .ax-foot{margin-top:4px;padding-top:4px;border-top:1px solid var(--line);font-size:calc(14px*var(--fs))}

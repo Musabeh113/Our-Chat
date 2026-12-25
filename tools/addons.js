@@ -3,6 +3,7 @@
    It stops the update when something is wrong with an add-on:
      - a file changed after it was published. Phones that have it would never get the change: a change needs a new version, in a new folder
      - nobody is written down as its owner, or it is too big, or its words have no English or Amharic
+     - it keeps things in a store that is not emptied when it goes, or when someone signs out (forget in js/addons.js)
      - one that people have is missing. To take it away, tools/remove-addon.js: then the phones know that it has to go
    An add-on with stickers has a pack.json, which says what is in the pack and who owns it. Its pictures are in addons/packs/<pack>/<version>:
    a published one never changes, because messages that were sent long ago still show it. They only go with tools/remove-addon.js.
@@ -41,6 +42,7 @@ var list = JSON.parse(read('tools/addons.json')).map(function(m) {
   if (!m.integrityHash[m.entry]) no('there is no ' + m.entry);
   if (!m.license || !m.license.type || !m.license.holder) no('its owner is not written down');
   if (m.bytes > 40 * KB) no(Math.round(m.bytes / KB) + ' KB, and the most is 40');
+  if (/indexedDB/.test(read(dir + m.entry)) && read(dir + m.entry).indexOf("'ourchat_ax_" + m.id + "'") < 0) no('it keeps things on the phone in a store that nobody empties. Its name has to be ourchat_ax_' + m.id);
   var tabs = [].concat.apply([], Object.keys(m.ui || {}).map(function(k) { return m.ui[k].map(function(x) { return x.label; }); }));
   [m.name, m.about].concat(tabs, Object.keys(say).map(function(k) { return say[k]; }), m.integrityHash['pack.json'] ? pack(dir + 'pack.json', no) : []).forEach(function(t) {
     if (!t) no('some of its words are missing'); else if (en.indexOf(t) < 0 || am.indexOf(t) < 0) no('not translated: ' + t);

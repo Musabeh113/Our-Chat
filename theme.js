@@ -1173,13 +1173,13 @@ window.removeAddon = async function(id){
   renderStoreAddons();
   toast(m.say.removed, 'ok');
 };
-/* من ضغط على ملصق وصله، ولم يضف الملصقات بعد. يضيفها، فتُفتح أمامه */
-window.offerAddon = async function(id){
+/* من ضغط على ملصق وصله، ولم يضف إضافته بعد. يضيفها، فتُفتح أمامه (إلا إذا كان لمن طلبها ما يفعله بعدها: stay) */
+window.offerAddon = async function(id, stay){
   if(!me || isGuestMode || Addons.state().on[id]) return;
   var m = await findAddon(id).catch(function(){});
   if(!m || !await uiConfirm(m.icon + ' ' + m.name, m.about, 'أضف (مجاني)', false, 'sparkle')) return;
   await addAddon(id);
-  if(Addons.state().on[id] && activeChat && $('emojiPanel').classList.contains('hidden')){ emojiTab = id; toggleEmoji(); }
+  if(!stay && Addons.state().on[id] && activeChat && $('emojiPanel').classList.contains('hidden')){ emojiTab = id; toggleEmoji(); }
 };
 /* إعداداتها في «حسابي» */
 window.openAddon = function(id){

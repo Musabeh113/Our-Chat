@@ -38,5 +38,29 @@
   "price": 0,
   "billingType": "free",
   "license": {"type": "original", "holder": "Our-Chat"}
+ },
+ {
+  "id": "mystickers",
+  "version": "1.0.0",
+  "minAppVersion": 130,
+  "entry": "main.js",
+  "icon": "✨",
+  "name": "ملصقاتي",
+  "about": "اصنع ملصقات من صورك، واحفظ ما يعجبك من ملصقات أصحابك",
+  "ui": {
+   "emoji": [{"icon": "✨", "label": "ملصقاتي"}],
+   "msg:menu": [{"icon": "sparkle", "label": "اصنع منها ملصقًا", "for": ["image"]}, {"icon": "sparkle", "label": "أضف إلى ملصقاتي", "for": ["sticker"]}]
+  },
+  "permissions": ["send"],
+  "say": {
+   "added": "✨ أُضيفت «ملصقاتي». تجدها في لوحة الوجوه داخل أي محادثة",
+   "ask": "هل تريد إزالة «ملصقاتي»؟",
+   "after": "تُحذف الملصقات المحفوظة على هذا الهاتف، وما أرسلته منها يبقى في المحادثات.",
+   "removed": "أزلنا «ملصقاتي»",
+   "leave": "وتُحذف ملصقاتك المحفوظة على هذا الهاتف."
+  },
+  "price": 0,
+  "billingType": "free",
+  "license": {"type": "original", "holder": "Our-Chat"}
  }
 ]

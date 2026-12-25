@@ -109,6 +109,7 @@ function buildBackupFiles(rows){
       var t=new Date(m.at),ts=t.toLocaleDateString('en-CA')+' '+t.toTimeString().slice(0,5);
       var body=m.text;if(kind[m.type]&&m.type!=='call')body='['+kind[m.type]+(m.file?': '+m.file:'')+(m.file_key?' (مشفر)':'')+']'+(m.text&&m.type!=='voice'?' '+m.text:'');
       if(m.type==='call')body='['+kind.call+'] '+m.text;
+      if(m.type==='image'&&isStickerText(m.text))body=body.replace('[صورة','[ملصق').replace(' '+m.text,'');
       if(m.type==='ax')body='['+Addons.label(m.text)+']';
       if(m.type==='clear')body='[مُسحت المحادثة عند الطرفين]';
       if(m.type==='timer')body='[الرسائل المختفية: '+(m.text==='86400'?'يوم':(m.text==='604800'?'أسبوع':'طفّيت'))+']';
