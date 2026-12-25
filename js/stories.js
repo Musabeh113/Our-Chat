@@ -1,14 +1,13 @@
-/* ---------- Stories: a picture on your profile picture for 24 hours ----------
-   Only friends who have you too can see it, and you see who saw it.
-   The database sets who posted it and when it ends (table "stories"),
-   and records who saw it (table "story_views", via mark_story_seen). */
+/* ---------- Stories: profile pictures that last forever or 24 hours ----------
+   Only mutual friends can see active stories, and owners can see who viewed them.
+   The database stamps the owner and enforces the selected lifetime. */
 var storiesByCode={},storySeen={},myStoryViews={},storiesLoading=null,storiesSig='',storyCleanupDone=false;
 var STORY_MS=6000;
 
 function storyUrl(p){try{return db.storage.from('chat-media').getPublicUrl(p).data.publicUrl}catch(e){return ''}}
 function activeStories(code){
   var now=(typeof serverNow==='function')?serverNow():Date.now();
-  return (storiesByCode[code]||[]).filter(function(s){return new Date(s.expires_at).getTime()>now});
+  return (storiesByCode[code]||[]).filter(function(s){return !s.expires_at||new Date(s.expires_at).getTime()>now});
 }
 function hasStory(code){return activeStories(code).length>0}
 function storyAllSeen(code){
@@ -36,7 +35,7 @@ function storyDecorate(el,code,noTap){
 function refreshMyStoryBtn(){
   var b=$('mpStoryBtn');if(!b||!me)return;
   var n=activeStories(me.code).length;
-  b.querySelector('span').textContent=n?'شاهد حالتك ('+arDigits(n)+')':'أضف صورة لحالتك (٢٤ ساعة)';
+  b.querySelector('span').textContent=n?'شاهد حالتك ('+arDigits(n)+')':'أضف صورة لحالتك';
 }
 function myStoryAction(){if(!me)return;if(hasStory(me.code))openStories(me.code);else pickStoryPhoto()}
 
@@ -45,11 +44,11 @@ async function loadStories(){
   if(storiesLoading)return storiesLoading;
   storiesLoading=(async function(){
     var codes=[me.code].concat(myFriends||[]).filter(function(c){return !!c});
-    var r=await db.from('stories').select('id,owner_code,media_path,created_at,expires_at').in('owner_code',codes).order('created_at',{ascending:true}).limit(500);
+    var r=await db.from('stories').select('id,owner_code,media_path,created_at,expires_at,is_permanent').in('owner_code',codes).order('created_at',{ascending:true}).limit(500);
     if(r.error)return;
     var by={},mine=[],expiredMine=[],now=serverNow();
     (r.data||[]).forEach(function(s){
-      var alive=new Date(s.expires_at).getTime()>now;
+      var alive=!s.expires_at||new Date(s.expires_at).getTime()>now;
       if(s.owner_code===me.code){if(alive)mine.push(s.id);else expiredMine.push(s)}
       if(!alive)return;
       s.url=storyUrl(s.media_path);
@@ -120,7 +119,7 @@ function renderStoriesBar(){
       +'<span class="av-wrap st-av"><img src="'+esc(getAvatar(c))+'" alt=""'+fallbackAvatarAttr(nm,c,false)+'><span class="av-dot"></span></span>'
       +'<span class="st-name">'+esc(nm)+'</span></button></div>';
   });
-  if(!codes.length&&!onl.length)html+='<div class="st-hint">أضف صورة لحالتك، تختفي بعد ٢٤ ساعة ولا يراها إلا أصحابك</div>';
+  if(!codes.length&&!onl.length)html+='<div class="st-hint">أضف صورة لحالتك واختر مدة بقائها؛ ولا يراها إلا أصحابك</div>';
   return html+'</div>';
 }
 function storyQueue(){
@@ -133,18 +132,28 @@ function storyQueue(){
 }
 
 /* Posting */
-function pickStoryPhoto(){
+async function pickStoryPhoto(){
   if(!me||isGuestMode)return;
+  var lifetime=await uiDialog({
+    title:'كم تبقى الصورة؟',
+    text:'اختر مدة ظهور الصورة في حالتك.',
+    okText:'للأبد',
+    altText:'لمدة 24 ساعة',
+    cancelText:'إلغاء',
+    icon:'image'
+  });
+  if(lifetime===false)return;
+  var isPermanent=lifetime===true;
   var inp=$('storyInput');
   if(!inp){
     inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.id='storyInput';inp.className='hidden';
-    inp.onchange=function(){var f=inp.files&&inp.files[0];inp.value='';if(f)postStory(f)};
     document.body.appendChild(inp);
   }
+  inp.onchange=function(){var f=inp.files&&inp.files[0];inp.value='';if(f)postStory(f,isPermanent)};
   inp.click();
 }
 var storyPosting=false;
-async function postStory(file){
+async function postStory(file,isPermanent){
   if(!me||!file||storyPosting)return;
   if(!/^image\//.test(file.type||'')&&!/\.(png|jpe?g|gif|webp|heic|heif)$/i.test(file.name||'')){toast('يجب أن تكون الحالة صورة.','err');return}
   if(file.size>25*1024*1024){toast('الصورة كبيرة جداً.','err');return}
@@ -157,13 +166,13 @@ async function postStory(file){
     var path='stories/'+me.code+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
     var up=await db.storage.from('chat-media').upload(path,upFile,{cacheControl:'86400',upsert:false,contentType:upFile.type||'image/jpeg'});
     if(up.error)throw up.error;
-    var ins=await db.from('stories').insert({media_path:path}).select('id').single();
+    var ins=await db.from('stories').insert({media_path:path,is_permanent:!!isPermanent}).select('id').single();
     if(ins.error){
       try{await db.storage.from('chat-media').remove([path])}catch(e){}
       throw ins.error;
     }
     hideT();
-    toast('نُشرت حالتك ✓ يراها أصحابك ٢٤ ساعة','ok');
+    toast(isPermanent?'نُشرت صورتك ✓ تبقى حتى تحذفها':'نُشرت حالتك ✓ يراها أصحابك ٢٤ ساعة','ok');
     await loadStories();
   }catch(e){
     hideT();
