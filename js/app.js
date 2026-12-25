@@ -118,8 +118,8 @@ function chatsNow(){return allMyChatIds().sort().join()}
 function handleStartupParams(busy){
   var params=new URLSearchParams(location.search);
   var cf=params.get('call_from'),addCode=params.get('add'),pi=params.get('pi');
-  var tapped=params.get('chat'),shared=params.get('shared'),sp=params.get('sp');
-  if(cf||addCode||pi||tapped||shared||sp||params.get('join')){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
+  var tapped=params.get('chat'),shared=params.get('shared');
+  if(cf||addCode||pi||tapped||shared||params.get('join')){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
   if(pendingJoinCode){var jc=pendingJoinCode;pendingJoinCode=null;handleJoinLinkAsMember(jc);return}
   if(alertTap&&alertTap[2]&&appLocked)alertTap=null;     // behind the lock no chat opens by itself: its messages would count as seen
   if(alertTap){var at=alertTap;alertTap=null;if(!busy)openFromAlert(at[0],at[1]);return true}
@@ -129,7 +129,6 @@ function handleStartupParams(busy){
     return true;
   }
   else if(pi){ resolvePlayInvite(pi); return true; }
-  else if(sp){ Stickers.openLink(sp); return true; }     // a sticker pack (js/stickers.js)
   return Shared.look(shared);     // something from the phone's share menu
 }
 /* An alert was tapped: open the chat it is about (chat id, or the code of the person who called). The same for the chat that was open
@@ -480,7 +479,7 @@ function previewOf(m,isGroup,html){
   // View-once: never leak its content into the chat-list preview.
   if(m.view_once)return L(m.vo_seen?'👁 فُتحت مرة واحدة':'👁 رسالة تُعرض مرة واحدة');
   if(m._e2eFail&&(t==='text'||t==='story_reply'||t==='ax'))s=L('🔒 رسالة مشفرة');
-  else if(t==='image'&&Stickers.parse(txt))s=L('✨ ملصق');
+  else if(t==='image'&&isStickerText(txt))s=L('✨ ملصق');
   else if(t==='image'){s=L('📷 صورة')+(txt?' ':'');w=txt}
   else if(t==='video'){s=L('🎬 فيديو')+(txt?' ':'');w=txt}
   else if(t==='file'){s=L('📄 ')+(txt?'':L('ملف'));w=txt}

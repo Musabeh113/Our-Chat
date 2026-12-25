@@ -3,8 +3,10 @@
    - الملصق الثابت يُرسم هنا على لوح 512×512: قص وتكبير وتدوير، شكل، حدّ أبيض، كلام، وحركة خفيفة إن أراد.
    - الملصق المتحرك (WebP أو GIF أو APNG) يبقى كما رُفع: إعادة رسمه في المتصفح تُسقط حركته. نتحقق فقط من نوعه وحجمه ومدته.
    - يُرسل في المحادثة رسالة صورة (msg_type 'image') كلامها علامة الملصق، فيُشفَّر ويُرفع كأي صورة (sendOneFile).
-   - «ملصقاتي» محفوظة في هذا الجهاز (IndexedDB). الحزمة تُنشر على الخادم برابط (?sp=رمز) لمن يختار ذلك، وهي غير مشفرة.
-   الحدود كلها في L، والحدود التي يفرضها الخادم في supabase/migrations/20261225140000_sticker_packs.sql (sticker_limit).
+   - «ملصقاتي» محفوظة في هذا الجهاز (IndexedDB)، ولا شيء منها في قاعدة البيانات.
+   الحدود كلها في L.
+   لإزالتها: احذف هذا الملف وسطره في index.html، ونافذة stkModal في index.html، وقسم «ملصقاتي» في css/app.css.
+   ما في chat.js وapp.js يسأل window.Stickers أولًا، وما أُرسل يبقى صورًا عادية.
    ========================================================= */
 var Stickers=(function(){
   var L={
@@ -15,12 +17,10 @@ var Stickers=(function(){
     inBytes:25*1024*1024, // أي صورة تُختار لملصق ثابت
     side:512,pad:16,ring:8, // الملصق الثابت: 512×512، هامش 16، حدّ أبيض 8
     stillBytes:300*1024,  // الملصق الثابت بعد الحفظ
-    library:120,          // ملصقات في هذا الجهاز
-    perPack:30,packs:10   // يطابق sticker_limit في الخادم
+    library:120           // ملصقات في هذا الجهاز
   };
   var MOTIONS=[['','بلا حركة'],['bounce','قفز'],['pulse','نبض'],['shake','اهتزاز'],['spin','دوران'],['float','طفو'],['wiggle','تمايل']];
   var MARK='✨ ملصق␟stkp',RE=/^[^␟]{0,40}␟stkp(?:␟([a-z]{3,10}))?$/;
-  var BUCKET='sticker-packs',CODE=/^[0-9a-f]{16}$/;
 
   /* ---------- علامة الملصق في كلام الرسالة ---------- */
   function okMotion(m){return MOTIONS.some(function(x){return x[0]===m})?m:''}
@@ -169,42 +169,29 @@ var Stickers=(function(){
   }
 
   /* ---------- اللوحة: تبويب «ملصقاتي» بجانب الوجوه ---------- */
-  var editing=false,packCheck={};
+  var editing=false;
   async function open(panel){
     // the same box again: a tap inside it must not seem to have been outside the panel (chat.js hides the panel then)
     var box=panel.querySelector('[data-addon="mine"]');
     if(!box){box=document.createElement('div');box.className='stk-panel';box.dataset.addon='mine';box.innerHTML='<div class="stk-acts"></div><div class="stk-list"></div>';panel.appendChild(box)}
     var acts='<div class="stk-acts"><button type="button" class="m-btn sm tonal" onclick="Stickers.make()">'+ic('plus','svg-ic-sm')+'<span>ملصق جديد</span></button>'
-      +'<button type="button" class="m-btn sm ghost" onclick="Stickers.packs()">'+ic('share','svg-ic-sm')+'<span>حزمي</span></button>'
       +'<button type="button" class="m-btn sm ghost stk-edit-btn" onclick="Stickers.edit()">'+ic(editing?'check':'edit','svg-ic-sm')+'<span>'+(editing?'تم':'تعديل')+'</span></button></div>';
     var l=[];try{l=await mine()}catch(e){}
     var h='';
     h+=l.length?'<div class="stk-grid">'+l.map(function(r){
       return '<button type="button" class="stk-it'+(editing?' del':'')+'" onclick="Stickers.pick(\'m\','+jsq(r.id)+')" aria-label="'+(editing?'حذف الملصق':'إرسال الملصق')+'"><img src="'+esc(urlOf(r))+'" class="'+mcls(r.motion).trim()+'" alt="" loading="lazy">'+(editing?'<span class="stk-x">'+ic('close','svg-ic-xs')+'</span>':'')+'</button>'}).join('')+'</div>'
       :'<p class="stk-empty">لا ملصقات بعد. اضغط «ملصق جديد» واختر صورة، أو صورة متحركة GIF أو WebP.</p>';
-    added().forEach(function(p){
-      h+='<div class="stk-sec"><span class="noi18n"'+dirAttr(p.name)+'>'+esc(p.name)+'</span><button type="button" class="dots-btn" onclick="Stickers.packMenu('+jsq(p.code)+')" aria-label="خيارات الحزمة">'+ic('more','svg-ic-xs')+'</button></div>'
-        +'<div class="stk-grid">'+p.items.map(function(it,i){
-          return '<button type="button" class="stk-it" onclick="Stickers.pick(\'p\','+jsq(p.code)+','+i+')" aria-label="إرسال الملصق"><img src="'+esc(packUrl(p.code,it.f))+'" class="'+mcls(it.m).trim()+'" alt="" loading="lazy"></button>'}).join('')+'</div>';
-      checkPack(p);
-    });
     box.innerHTML=acts+'<div class="stk-list">'+h+'</div>';
   }
   function reopen(){var p=$('emojiPanel');if(p&&!p.classList.contains('hidden')&&emojiTab==='mine')open(p)}
   function edit(){editing=!editing;reopen()}
-  async function pick(where,id,i){
-    if(where==='m'){
-      var l=await mine(),r=l.find(function(x){return x.id===id});if(!r)return;
-      if(editing){
-        if(await uiConfirm('حذف الملصق؟','يُحذف من ملصقاتي في هذا الجهاز. ما أرسلته منه يبقى في المحادثات.','احذف',true)){await drop(id);reopen()}
-        return;
-      }
-      hideEmoji();send(r.blob,r.motion);return;
+  async function pick(where,id){
+    var l=await mine(),r=l.find(function(x){return x.id===id});if(!r)return;
+    if(editing){
+      if(await uiConfirm('حذف الملصق؟','يُحذف من ملصقاتي في هذا الجهاز. ما أرسلته منه يبقى في المحادثات.','احذف',true)){await drop(id);reopen()}
+      return;
     }
-    var p=added().find(function(x){return x.code===id}),it=p&&p.items[i];if(!it)return;
-    hideEmoji();
-    try{var res=await fetch(packUrl(p.code,it.f));if(!res.ok)throw 0;send(await res.blob(),it.m)}
-    catch(e){toast('تعذّر إرسال الملصق. تأكد من الإنترنت وحاول مرة أخرى.','err')}
+    hideEmoji();send(r.blob,r.motion);
   }
 
   /* ---------- صنع ملصق ---------- */
@@ -326,169 +313,9 @@ var Stickers=(function(){
     finally{if(st)st.busy=false}
   }
 
-  /* ---------- الحزم: تُنشر برابط ---------- */
-  function packUrl(code,f){return db.storage.from(BUCKET).getPublicUrl(code+'/'+f).data.publicUrl}
-  function linkOf(code){return location.origin+location.pathname+'?sp='+code}
-  function addedKey(){return 'ourchat_stkpacks_'+(me?me.user:'')}
-  function added(){try{var l=JSON.parse(lsGet(addedKey())||'[]');return Array.isArray(l)?l.filter(function(p){return p&&CODE.test(p.code)&&Array.isArray(p.items)}):[]}catch(e){return []}}
-  function setAdded(l){lsSet(addedKey(),JSON.stringify(l))}
-  function addPack(p){var l=added().filter(function(x){return x.code!==p.code});l.unshift({code:p.code,name:String(p.name||'').slice(0,40),items:(p.items||[]).slice(0,L.perPack),at:Date.now()});setAdded(l)}
-  function unPack(code){setAdded(added().filter(function(x){return x.code!==code}))}
-  // حزمة أُضيفت قبل ست ساعات أو أكثر: هل ما زالت كما هي؟
-  function checkPack(p){
-    if(packCheck[p.code]||Date.now()-(p.at||0)<6*3600e3||isOffline())return;packCheck[p.code]=1;
-    db.rpc('sticker_pack_get',{p_code:p.code}).then(function(r){
-      if(r.error)return;
-      if(!r.data||(r.data.hidden&&!r.data.mine)){unPack(p.code);toast('أُزيلت حزمة ملصقات لم تعد متاحة','');reopen();return}
-      addPack(r.data);
-    },function(){});
-  }
-  function rpcErr(e){
-    var m=String(e&&e.message||'');
-    if(/too_many_packs/.test(m))return 'وصلت إلى الحد: '+arDigits(String(L.packs))+' حزم لكل شخص. احذف حزمة لتنشئ أخرى.';
-    if(/bad_name/.test(m))return 'اكتب اسمًا للحزمة، حتى ٤٠ حرفًا.';
-    return 'تعذّر حفظ الحزمة. تأكد من الإنترنت وحاول مرة أخرى.';
-  }
-  async function packs(){
-    hideEmoji();
-    if(isOffline()){toast('لا يوجد إنترنت','');return}
-    var r;try{r=await db.rpc('sticker_pack_mine')}catch(e){r={error:e}}
-    if(r.error){toast('تعذّر فتح حزمك. تأكد من الإنترنت وحاول مرة أخرى.','err');return}
-    var l=r.data||[];
-    var h='<p class="stk-note">الحزمة تُنشر برابط: كل من يفتح الرابط يرى ملصقاتها ويستطيع إضافتها. لا تضع فيها صورًا خاصة.</p>'
-      +(l.length?'<div class="stk-packs">'+l.map(function(p){
-        return '<div class="stk-prow"><b class="noi18n"'+dirAttr(p.name)+'>'+esc(p.name)+'</b><small>'+arDigits(String((p.items||[]).length))+' ملصق'+(p.hidden?' · مخفية بسبب البلاغات':'')+'</small>'
-          +'<span class="stk-pbtns"><button type="button" class="m-btn sm tonal" onclick="Stickers.share('+jsq(p.code)+')">'+ic('link','svg-ic-sm')+'<span>الرابط</span></button>'
-          +'<button type="button" class="m-btn sm ghost" onclick="Stickers.packEdit('+jsq(p.code)+')">'+ic('edit','svg-ic-sm')+'<span>تعديل</span></button>'
-          +'<button type="button" class="m-btn sm ghost danger" onclick="Stickers.packDel('+jsq(p.code)+')" aria-label="حذف الحزمة">'+ic('trash','svg-ic-sm')+'</button></span></div>'}).join('')+'</div>'
-        :'<p class="stk-empty">ليست لديك حزم بعد.</p>');
-    mineCache=l;
-    var ok=await uiDialog({title:'حزمي',html:h,okText:l.length>=L.packs?'تمام':'حزمة جديدة',cancelText:l.length>=L.packs?false:'إغلاق',icon:'share'});
-    if(ok&&l.length<L.packs)packEdit('');
-  }
-  var mineCache=[],pe=null;
-  async function packEdit(code){
-    if(typeof hideModal==='function')hideModal('dialogModal');
-    var p=code?mineCache.find(function(x){return x.code===code}):null,lib=[];
-    try{lib=await mine()}catch(e){}
-    if(!code&&!lib.length){uiAlert('اصنع ملصقات أولًا','الحزمة تُجمع من ملصقاتي. اصنع ملصقًا واحدًا على الأقل.','sparkle');return}
-    pe={code:code,keep:(p&&p.items||[]).slice(),add:{}};
-    $('stkPackName').value=p?p.name:'';
-    $('stkPackTitle').textContent=p?'تعديل الحزمة':'حزمة جديدة';
-    $('stkPackNow').innerHTML=pe.keep.map(function(it,i){
-      return '<button type="button" class="stk-it on" data-i="'+i+'" onclick="this.classList.toggle(\'on\');Stickers.packCount()" aria-label="إبقاء الملصق أو إزالته"><img src="'+esc(packUrl(code,it.f))+'" alt=""><span class="stk-x">'+ic('check','svg-ic-xs')+'</span></button>'}).join('');
-    $('stkPackNowH').classList.toggle('hidden',!pe.keep.length);
-    $('stkPackLib').innerHTML=lib.length?lib.map(function(r){
-      return '<button type="button" class="stk-it" data-id="'+esc(r.id)+'" onclick="this.classList.toggle(\'on\');Stickers.packCount()" aria-label="اختيار الملصق"><img src="'+esc(urlOf(r))+'" alt=""><span class="stk-x">'+ic('check','svg-ic-xs')+'</span></button>'}).join(''):'<p class="stk-empty">لا ملصقات في هذا الجهاز.</p>';
-    $('stkPackSay').textContent='';
-    packCount();
-    showModal('stkPackModal');
-  }
-  function packCount(){
-    var n=document.querySelectorAll('#stkPackModal .stk-it.on').length,over=n>L.perPack;
-    $('stkPackSay').textContent=arDigits(n+' / '+L.perPack)+(over?' · أزل بعضها':'');
-    $('stkPackSay').classList.toggle('bad',over);
-    $('stkPackSave').disabled=!n||over;
-  }
-  async function packSave(){
-    if(!pe||pe.busy)return;
-    var name=$('stkPackName').value.trim(),say=$('stkPackSay'),btn=$('stkPackSave');
-    if(!name||name.length>40){say.textContent='اكتب اسمًا للحزمة، حتى ٤٠ حرفًا.';say.classList.add('bad');return}
-    var keepIdx=[].map.call(document.querySelectorAll('#stkPackNow .stk-it.on'),function(b){return Number(b.dataset.i)});
-    var ids=[].map.call(document.querySelectorAll('#stkPackLib .stk-it.on'),function(b){return b.dataset.id});
-    pe.busy=true;btn.disabled=true;say.classList.remove('bad');say.textContent='جارٍ الرفع…';
-    try{
-      var code=pe.code;
-      if(!code){var r=await db.rpc('sticker_pack_new',{p_name:name});if(r.error)throw r.error;code=pe.code=r.data}
-      var items=pe.keep.filter(function(_,i){return keepIdx.indexOf(i)>=0}),gone=pe.keep.filter(function(_,i){return keepIdx.indexOf(i)<0});
-      var lib=await mine();
-      for(var i=0;i<ids.length;i++){
-        var rec=lib.find(function(x){return x.id===ids[i]});if(!rec)continue;
-        var f=rid()+'.'+extOf(rec.type);
-        say.textContent='جارٍ الرفع… '+arDigits(String(i+1))+' من '+arDigits(String(ids.length));
-        var up=await db.storage.from(BUCKET).upload(code+'/'+f,rec.blob,{contentType:rec.type,cacheControl:'31536000',upsert:false});
-        if(up.error)throw up.error;
-        items.push({f:f,a:rec.anim,m:rec.motion||''});
-      }
-      var sv=await db.rpc('sticker_pack_save',{p_code:code,p_name:name,p_items:items});if(sv.error)throw sv.error;
-      if(gone.length)db.storage.from(BUCKET).remove(gone.map(function(it){return code+'/'+it.f})).catch(function(){});
-      addPack({code:code,name:name,items:sv.data||items});
-      pe=null;hideModal('stkPackModal');
-      share(code,true);
-    }catch(e){say.textContent=rpcErr(e);say.classList.add('bad')}
-    finally{if(pe){pe.busy=false;btn.disabled=false}}
-  }
-  async function packDel(code){
-    if(typeof hideModal==='function')hideModal('dialogModal');
-    if(!await uiConfirm('حذف الحزمة؟','يتوقف رابطها، وتختفي عند من أضافها. ما أُرسل منها في المحادثات يبقى.','احذف',true))return;
-    var p=mineCache.find(function(x){return x.code===code});
-    var r;try{r=await db.rpc('sticker_pack_delete',{p_code:code})}catch(e){r={error:e}}
-    if(r.error){toast('تعذّر حذف الحزمة. تأكد من الإنترنت وحاول مرة أخرى.','err');return}
-    if(p&&p.items&&p.items.length)db.storage.from(BUCKET).remove(p.items.map(function(it){return code+'/'+it.f})).catch(function(){});
-    unPack(code);toast('حُذفت الحزمة','');
-  }
-  function share(code,fresh){
-    if(typeof hideModal==='function')hideModal('dialogModal');
-    var link=linkOf(code);
-    var h='<p class="stk-note">'+(fresh?'حُفظت الحزمة. ':'')+'كل من يفتح هذا الرابط يرى ملصقاتها ويستطيع إضافتها.</p>'
-      +'<input class="stk-link noi18n" dir="ltr" readonly value="'+esc(link)+'" onclick="this.select()">'
-      +'<div class="stk-sharebtns"><button type="button" class="m-btn tonal" onclick="Stickers.copy('+jsq(link)+')">'+ic('copy','svg-ic-sm')+'<span>نسخ الرابط</span></button>'
-      +(navigator.share?'<button type="button" class="m-btn ghost" onclick="Stickers.shareOut('+jsq(link)+')">'+ic('share','svg-ic-sm')+'<span>مشاركة</span></button>':'')+'</div>';
-    uiDialog({title:'رابط الحزمة',html:h,okText:activeChat?'أرسله في المحادثة':'تمام',cancelText:activeChat?'إغلاق':false,icon:'link'}).then(function(ok){
-      if(ok&&activeChat)sendTextMessage(link,activeChat);
-    });
-  }
-  function copy(t){try{navigator.clipboard.writeText(t).then(function(){toast('نُسخ الرابط ✓','ok')},function(){toast('انسخ الرابط من المربع','')})}catch(e){toast('انسخ الرابط من المربع','')}}
-  function shareOut(t){try{navigator.share({url:t}).catch(function(){})}catch(e){}}
-  // من فتح رابط حزمة: يراها، ثم يضيفها أو يبلّغ عنها
-  async function openLink(code){
-    code=String(code||'').toLowerCase();
-    if(!CODE.test(code)){toast('رابط الحزمة غير صحيح','err');return}
-    if(!me||isGuestMode){toast('سجّل دخولك أولًا لإضافة الحزمة','');return}
-    var r;try{r=await db.rpc('sticker_pack_get',{p_code:code})}catch(e){r={error:e}}
-    if(r.error){toast('تعذّر فتح الحزمة. تأكد من الإنترنت وحاول مرة أخرى.','err');return}
-    var p=r.data;
-    if(!p||(p.hidden&&!p.mine)){uiAlert('الحزمة غير متاحة','حذفها صاحبها، أو أُخفيت بعد بلاغات.','sparkle');return}
-    var have=added().some(function(x){return x.code===code});
-    var h='<div class="stk-grid stk-preview">'+(p.items||[]).map(function(it){return '<span class="stk-it"><img src="'+esc(packUrl(code,it.f))+'" class="'+mcls(it.m).trim()+'" alt="" loading="lazy"></span>'}).join('')+'</div>'
-      +'<p class="stk-note">'+arDigits(String((p.items||[]).length))+' ملصق. تجدها في لوحة الوجوه، تبويب «ملصقاتي».</p>';
-    var ans=await named(uiDialog({title:p.name,html:h,okText:have?'تمام':'أضف الحزمة',cancelText:have?false:'إغلاق',altText:p.mine?'':'إبلاغ',icon:'sparkle'}));
-    if(ans==='alt'){report(code);return}
-    if(ans===true&&!have){addPack(p);toast('أُضيفت الحزمة ✓','ok')}
-  }
-  // عنوان النافذة اسمٌ كتبه صاحب الحزمة: لا يُترجم
-  function named(p){var t=$('dlgTitle');if(t){t.classList.add('noi18n');t.setAttribute('dir',wordsDir(t.textContent)||'auto')}
-    return p.finally(function(){if(t){t.classList.remove('noi18n');t.removeAttribute('dir')}})}
-  function fromLink(href){
-    try{var u=new URL(href,location.href),c=u.searchParams.get('sp');
-      if(!c||u.origin!==location.origin||u.pathname!==location.pathname)return false;
-      openLink(c);return true}catch(e){return false}
-  }
-  async function packMenu(code){
-    hideEmoji();
-    var p=added().find(function(x){return x.code===code});if(!p)return;
-    var ans=await named(uiDialog({title:p.name,html:'<p class="stk-note">'+arDigits(String(p.items.length))+' ملصق</p><button type="button" class="m-btn ghost sm stk-rep" onclick="Stickers.report('+jsq(code)+')">إبلاغ عن الحزمة</button>',okText:'مشاركة الرابط',altText:'إزالة الحزمة',cancelText:'إغلاق',icon:'sparkle'}));
-    if(ans==='alt'){unPack(code);toast('أُزيلت الحزمة من ملصقاتي','')}
-    else if(ans===true)share(code);
-  }
-  var REASONS=[['rude','كلام أو صور غير لائقة'],['scary','عنف أو تخويف'],['copyright','صور ليست لصاحب الحزمة'],['other','سبب آخر']];
-  async function report(code){
-    if(typeof hideModal==='function')hideModal('dialogModal');
-    var h='<p class="stk-note">لا يعرف صاحب الحزمة من أبلغ. إذا أبلغ عنها '+arDigits('3')+' أشخاص تختفي عن الجميع.</p><div class="stk-reasons">'
-      +REASONS.map(function(r,i){return '<label><input type="radio" name="stkWhy" value="'+r[0]+'"'+(i?'':' checked')+'> <span>'+r[1]+'</span></label>'}).join('')+'</div>';
-    if(!await uiDialog({title:'إبلاغ عن الحزمة',html:h,okText:'أرسل البلاغ',cancelText:'رجوع',danger:true,icon:'shield'}))return;
-    var why=(document.querySelector('input[name="stkWhy"]:checked')||{}).value||'other';
-    var r;try{r=await db.rpc('sticker_pack_report',{p_code:code,p_reason:why})}catch(e){r={error:e}}
-    if(r.error){toast('تعذّر إرسال البلاغ. تأكد من الإنترنت وحاول مرة أخرى.','err');return}
-    if(r.data==='own'){toast('هذه حزمتك','');return}
-    if(await uiConfirm('وصل بلاغك، شكرًا لك','هل تريد إزالة الحزمة من ملصقاتي أيضًا؟','أزلها',false,'shield')){unPack(code);reopen()}
-  }
-
   function boot(){if($('stkCv'))setupDrag()}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 
   return {L:L,MOTIONS:MOTIONS,parse:parse,textOf:textOf,sniff:sniff,html:html,tap:tap,ctxSave:ctxSave,ctxMake:ctxMake,forward:forward,
-    open:open,edit:edit,pick:pick,make:make,close:close,file:file,set:set,save:save,
-    packs:packs,packEdit:packEdit,packCount:packCount,packSave:packSave,packDel:packDel,packMenu:packMenu,share:share,copy:copy,shareOut:shareOut,
-    openLink:openLink,fromLink:fromLink,report:report};
+    open:open,edit:edit,pick:pick,make:make,close:close,file:file,set:set,save:save};
 })();

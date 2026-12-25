@@ -47,7 +47,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" id="fontMain" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" media="print" onload="if(!document.documentElement.classList.contains('rocket'))this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=9eaf62d1d44e">
+<link rel="stylesheet" href="./css/app.css?v=56132ad6436c">
 </head>
 <body>
 <script>
@@ -769,22 +769,6 @@ window.addEventListener('beforeinstallprompt',function(e){
   </div>
 </div>
 
-<div id="stkPackModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('stkPackModal')">
-  <div class="modal-card stk-card" role="dialog" aria-modal="true" aria-labelledby="stkPackTitle">
-    <h2 id="stkPackTitle" style="margin:4px 0 10px;font-size:calc(20px*var(--fs));text-align:center">حزمة جديدة</h2>
-    <label for="stkPackName" class="field-hint">اسم الحزمة</label>
-    <input id="stkPackName" class="noi18n" maxlength="40" placeholder="مثال: ملصقات صفّنا" autocomplete="off">
-    <div id="stkPackNowH" class="field-hint" style="margin-top:12px">في الحزمة الآن (اضغط لإزالة)</div>
-    <div id="stkPackNow" class="stk-grid"></div>
-    <div class="field-hint" style="margin-top:12px">أضف من ملصقاتي</div>
-    <div id="stkPackLib" class="stk-grid"></div>
-    <p class="stk-note">كل من يفتح رابط الحزمة يرى ملصقاتها. لا تضع فيها صورًا خاصة.</p>
-    <div id="stkPackSay" class="ed-say"></div>
-    <button type="button" id="stkPackSave" class="m-btn lg" style="width:100%;margin-top:8px" onclick="Stickers.packSave()">احفظ وانشر الرابط</button>
-    <button type="button" class="m-btn ghost lg" style="width:100%;margin-top:8px" onclick="hideModal('stkPackModal')">إلغاء</button>
-  </div>
-</div>
-
 <div id="muteModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('muteModal')">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="muteTitle">
     <div class="modal-ic" style="font-size:calc(28px*var(--fs))">🔕</div>
@@ -1034,10 +1018,10 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=67b80cfb6cc8"></script>
-<script src="./js/app.js?v=3c2dbf2873c9"></script>
+<script src="./js/core.js?v=0f4c268d021c"></script>
+<script src="./js/app.js?v=74172f661b72"></script>
 <script src="./js/addons.js?v=cd8d64afc012"></script>
-<script src="./js/chat.js?v=4f46c3649946"></script>
+<script src="./js/chat.js?v=b0bca388a8b3"></script>
 <script src="./js/unsent.js?v=60b38f22b64d"></script>
 <script src="./js/offline.js?v=826fe88b94cc"></script>
 <script src="./js/kept.js?v=f7a0d94aba55"></script>
@@ -1057,7 +1041,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/security.js?v=f7f55aeb3b4b"></script>
 <script src="./js/poll.js?v=b8438ca44512"></script>
 <script src="./js/checklist.js?v=3cc7dc1583b4"></script>
-<script src="./js/stickers.js?v=3bf05f6cb639"></script>
+<script src="./js/stickers.js?v=625ce2c00b65"></script>
 <script src="./js/viewonce.js?v=03d825ae9f69"></script>
 <script src="./js/board.js?v=112d945b9d5b"></script>
 <script src="./js/roomtools.js?v=8d40664907e0"></script>

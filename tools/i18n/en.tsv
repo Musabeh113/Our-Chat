@@ -2852,7 +2852,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 ملصق	Sticker
 ✨ ملصق	✨ Sticker
 ملصق جديد	New sticker
-حزمي	My packs
 تم	Done
 بلا حركة	No motion
 قفز	Bounce
@@ -2879,7 +2878,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 حذف الملصق؟	Delete the sticker?
 يُحذف من ملصقاتي في هذا الجهاز. ما أرسلته منه يبقى في المحادثات.	It's removed from My stickers on this device. What you already sent stays in your chats.
 احذف	Delete
-خيارات الحزمة	Pack options
 سجّل دخولك أولًا لصنع ملصق	Sign in first to make a sticker
 الثابت يُحفظ بحجم ٥١٢×٥١٢. المتحرك يبقى كما هو: حتى 500 ك.ب، و10 ثوانٍ، و1024 بكسل.	Still stickers are saved at 512×512. Moving ones stay as they are: up to 500 KB, 10 seconds and 1024 pixels.
 هذا ليس ملف صورة	This isn't an image file
@@ -2894,58 +2892,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 جرّب صورة بصيغة PNG أو JPG أو WebP أو GIF.	Try a PNG, JPG, WebP or GIF image.
 متحرك: 1.5 ثانية، 10 لقطة، 80 ك.ب	Moving: 1.5 seconds, 10 frames, 80 KB
 اسحب الصورة لتحريكها، واستخدم الشريط لتكبيرها.	Drag the photo to move it, and use the slider to zoom.
-أُزيلت حزمة ملصقات لم تعد متاحة	A sticker pack that's no longer available was removed
-وصلت إلى الحد: 10 حزم لكل شخص. احذف حزمة لتنشئ أخرى.	You've reached the limit: 10 packs per person. Delete a pack to make another.
-اكتب اسمًا للحزمة، حتى ٤٠ حرفًا.	Write a name for the pack, up to 40 characters.
-تعذّر حفظ الحزمة. تأكد من الإنترنت وحاول مرة أخرى.	Couldn't save the pack. Check your internet and try again.
-تعذّر فتح حزمك. تأكد من الإنترنت وحاول مرة أخرى.	Couldn't open your packs. Check your internet and try again.
-الحزمة تُنشر برابط: كل من يفتح الرابط يرى ملصقاتها ويستطيع إضافتها. لا تضع فيها صورًا خاصة.	A pack is shared by link: anyone who opens the link sees its stickers and can add them. Don't put private photos in it.
-5 ملصق	5 stickers
-مخفية بسبب البلاغات	Hidden after reports
-حذف الحزمة	Delete pack
-ليست لديك حزم بعد.	You don't have any packs yet.
-حزمة جديدة	New pack
-اصنع ملصقات أولًا	Make some stickers first
-الحزمة تُجمع من ملصقاتي. اصنع ملصقًا واحدًا على الأقل.	A pack is made from My stickers. Make at least one sticker.
-تعديل الحزمة	Edit pack
-إبقاء الملصق أو إزالته	Keep or remove the sticker
-اختيار الملصق	Choose the sticker
-لا ملصقات في هذا الجهاز.	No stickers on this device.
-أزل بعضها	Remove some
-جارٍ الرفع… 1 من 3	Uploading… 1 of 3
-حذف الحزمة؟	Delete the pack?
-يتوقف رابطها، وتختفي عند من أضافها. ما أُرسل منها في المحادثات يبقى.	Its link stops working and it disappears for everyone who added it. Stickers already sent in chats stay.
-تعذّر حذف الحزمة. تأكد من الإنترنت وحاول مرة أخرى.	Couldn't delete the pack. Check your internet and try again.
-حُذفت الحزمة	Pack deleted
-كل من يفتح هذا الرابط يرى ملصقاتها ويستطيع إضافتها.	Anyone who opens this link sees its stickers and can add them.
-حُفظت الحزمة. كل من يفتح هذا الرابط يرى ملصقاتها ويستطيع إضافتها.	Pack saved. Anyone who opens this link sees its stickers and can add them.
-رابط الحزمة	Pack link
-أرسله في المحادثة	Send it in the chat
-نُسخ الرابط	Link copied
-انسخ الرابط من المربع	Copy the link from the box
-رابط الحزمة غير صحيح	The pack link isn't valid
-سجّل دخولك أولًا لإضافة الحزمة	Sign in first to add the pack
-تعذّر فتح الحزمة. تأكد من الإنترنت وحاول مرة أخرى.	Couldn't open the pack. Check your internet and try again.
-الحزمة غير متاحة	This pack isn't available
-حذفها صاحبها، أو أُخفيت بعد بلاغات.	Its owner deleted it, or it was hidden after reports.
-5 ملصق. تجدها في لوحة الوجوه، تبويب «ملصقاتي».	5 stickers. You'll find them in the emoji panel, under "My stickers".
-أضف الحزمة	Add the pack
-إبلاغ	Report
-أُضيفت الحزمة	Pack added
-مشاركة الرابط	Share the link
-إزالة الحزمة	Remove the pack
-إبلاغ عن الحزمة	Report the pack
-أُزيلت الحزمة من ملصقاتي	The pack was removed from My stickers
-كلام أو صور غير لائقة	Rude words or pictures
-عنف أو تخويف	Violence or scaring
-صور ليست لصاحب الحزمة	Pictures that aren't the owner's
-سبب آخر	Something else
-لا يعرف صاحب الحزمة من أبلغ. إذا أبلغ عنها ٣ أشخاص تختفي عن الجميع.	The pack's owner won't know who reported it. If 3 people report it, it's hidden from everyone.
-أرسل البلاغ	Send report
-تعذّر إرسال البلاغ. تأكد من الإنترنت وحاول مرة أخرى.	Couldn't send the report. Check your internet and try again.
-هذه حزمتك	This is your pack
-وصل بلاغك، شكرًا لك	We got your report, thank you
-هل تريد إزالة الحزمة من ملصقاتي أيضًا؟	Do you also want to remove the pack from My stickers?
 اختر صورة من جهازك، أو صورة متحركة بصيغة GIF أو WebP أو APNG. صورة بخلفية شفافة (PNG) تعطي أجمل ملصق.	Pick a photo from your device, or a moving GIF, WebP or APNG. A photo with a see-through background (PNG) makes the nicest sticker.
 استخدم صورًا تملكها أو صنعتها، ولا تضع صور أشخاص دون إذنهم.	Use pictures you own or made, and don't use photos of people without their permission.
 الخلفية للتجربة	Test background
@@ -2962,12 +2908,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 أسفل	Bottom
 احفظ وأرسل	Save and send
 احفظ في ملصقاتي	Save to My stickers
-اسم الحزمة	Pack name
-مثال: ملصقات صفّنا	Example: Our class stickers
-في الحزمة الآن (اضغط لإزالة)	In the pack now (tap to remove)
-أضف من ملصقاتي	Add from My stickers
-كل من يفتح رابط الحزمة يرى ملصقاتها. لا تضع فيها صورًا خاصة.	Anyone who opens the pack's link sees its stickers. Don't put private photos in it.
-احفظ وانشر الرابط	Save and share the link
 أضف صورة لحالتك	Add a photo to your status
 أضف صورة لحالتك واختر مدة بقائها؛ ولا يراها إلا أصحابك	Add a photo to your status and choose how long it stays. Only your friends see it
 كم تبقى الصورة؟	How long should the photo stay?

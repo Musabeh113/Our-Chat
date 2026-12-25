@@ -18,12 +18,12 @@ var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
 var APP_VER = '2026-12-25-v130';
 var FILES = [
-  './index.html?v=32d35869bdac',
-  './css/app.css?v=9eaf62d1d44e',
-  './js/core.js?v=67b80cfb6cc8',
-  './js/app.js?v=3c2dbf2873c9',
+  './index.html?v=e4851408a059',
+  './css/app.css?v=56132ad6436c',
+  './js/core.js?v=0f4c268d021c',
+  './js/app.js?v=74172f661b72',
   './js/addons.js?v=cd8d64afc012',
-  './js/chat.js?v=4f46c3649946',
+  './js/chat.js?v=b0bca388a8b3',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=826fe88b94cc',
   './js/kept.js?v=f7a0d94aba55',
@@ -43,7 +43,7 @@ var FILES = [
   './js/security.js?v=f7f55aeb3b4b',
   './js/poll.js?v=b8438ca44512',
   './js/checklist.js?v=3cc7dc1583b4',
-  './js/stickers.js?v=3bf05f6cb639',
+  './js/stickers.js?v=625ce2c00b65',
   './js/viewonce.js?v=03d825ae9f69',
   './js/board.js?v=112d945b9d5b',
   './js/roomtools.js?v=8d40664907e0',
@@ -60,8 +60,8 @@ var FILES = [
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=26f002d8ffea',
-  './js/i18n-am.js?v=48099d2ea988'
+  './js/i18n-en.js?v=09cf4fa96a5d',
+  './js/i18n-am.js?v=627260b9b54f'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 

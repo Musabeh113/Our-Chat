@@ -669,12 +669,13 @@ function msgHTML(x,cont,isNew){
   // A locked photo, video, voice note or file: shown from a copy opened on this phone.
   var isMedia=t==='image'||t==='video'||t==='file'||t==='voice',enc=isMedia&&!!x._mk,eid=esc(x.id);
   if(enc)url=E2E.mediaCached(x);
+  var stk=t==='image'&&!x._e2eFail&&isStickerText(x.text)&&window.Stickers&&Stickers.parse(x.text);
+  if(t==='image'&&!stk&&isStickerText(x.text))x=Object.assign({},x,{text:''});     // the stickers are gone from the app: a plain picture
   var capHTML=x.text&&!x._e2eFail?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span>'+sp+'</div>':'';
   // View-once message: no content, no menu (so it can't be copied/forwarded/quoted), opened once in its own viewer.
   if(x.view_once&&!x._pending&&!x._failed&&typeof voMsgHTML==='function'){
     return voMsgHTML(x,sender,sp+meta,mine,eid);
   }
-  var stk=t==='image'&&!x._e2eFail&&Stickers.parse(x.text);
   if(isMedia&&x._mkFail){
     body=sender+'<span class="e2e-fail">🔒 ملف مشفر لا يُفتح على هذا الجهاز</span>'+sp+meta;
   }else if(stk&&(url||enc)){
@@ -1109,7 +1110,7 @@ async function retrySend(tmpId,quiet){
   sendingAgain=p;
   try{
     if(p.kind==='text')return sendTextMessage(p.text,p.chat,p.storyUrl,p.reply,!!p.vo);
-    if(p.kind==='file')return sendOneFile(p.file,p.chat,p.reply,!!p.vo,p.row&&Stickers.parse(p.row.text)?p.row.text:undefined);
+    if(p.kind==='file')return sendOneFile(p.file,p.chat,p.reply,!!p.vo,p.row&&isStickerText(p.row.text)?p.row.text:undefined);
     if(p.kind==='voice')return uploadVoice(p.blob,p.dur,p.chat,p.mime);
     if(p.kind==='loc'){o=parseLoc(p.text);return o&&sendLocationMessage(o.lat,o.lng,p.chat)}
     if(p.kind==='checklist'&&typeof sendChecklistPayload==='function'){o=parseChecklist(p.text);return o&&sendChecklistPayload(o,p.chat)}
@@ -1153,7 +1154,7 @@ function wrapReplyText(to,snip,body){
 }
 function replySnipOf(row){
   var t=row&&row.msg_type;
-  if(t==='image')return Stickers.parse(row.text)?'✨ ملصق':'📷 صورة';
+  if(t==='image')return isStickerText(row.text)?'✨ ملصق':'📷 صورة';
   if(t==='video')return '🎬 فيديو';
   if(t==='voice')return '🎤 رسالة صوتية';
   if(t==='file')return '📄 '+String(row.text||'ملف');
@@ -1654,23 +1655,46 @@ function sendBlockNote(r,tmpId){
 }
 
 /* ---------- Images & files ---------- */
-async function compressImage(file,maxSide,quality){
+// keepClear (photos in a chat): a PNG or WebP with see-through parts, like a cut-out, stays see-through, and a moving one is not touched.
+async function compressImage(file,maxSide,quality,keepClear){
   maxSide=maxSide||1600;quality=quality||0.82;
   if(!file||!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type))return file;
   if(file.size<300*1024&&maxSide>=1600)return file;
+  var mayClear=keepClear&&/^image\/(png|webp)$/i.test(file.type);
+  if(mayClear&&await picMoves(file))return file;
   try{
     var url=URL.createObjectURL(file);
     var img=await new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im)};im.onerror=rej;im.src=url});
     var w=img.naturalWidth,hgt=img.naturalHeight,sc=Math.min(1,maxSide/Math.max(w,hgt));
     var cw=Math.max(1,Math.round(w*sc)),ch=Math.max(1,Math.round(hgt*sc));
     var cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
-    var ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cw,ch);ctx.drawImage(img,0,0,cw,ch);
+    var ctx=cv.getContext('2d'),clear=mayClear&&picHasClear(img);
+    if(!clear){ctx.fillStyle='#fff';ctx.fillRect(0,0,cw,ch)}
+    ctx.drawImage(img,0,0,cw,ch);
     URL.revokeObjectURL(url);
-    var blob=await new Promise(function(res){cv.toBlob(res,'image/jpeg',quality)});
+    var blob=await new Promise(function(res){cv.toBlob(res,clear?'image/webp':'image/jpeg',quality)});     // iPhone gives a PNG for WebP: still see-through
     if(!blob||blob.size>=file.size)return file;
-    return new File([blob],(file.name||'photo').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+    var ext=clear?(blob.type==='image/webp'?'.webp':'.png'):'.jpg';
+    return new File([blob],(file.name||'photo').replace(/\.[^.]+$/,'')+ext,{type:blob.type||'image/jpeg'});
   }catch(e){return file}
 }
+function picHasClear(img){
+  try{
+    var c=document.createElement('canvas');c.width=c.height=48;var x=c.getContext('2d');x.drawImage(img,0,0,48,48);
+    var d=x.getImageData(0,0,48,48).data;for(var i=3;i<d.length;i+=4)if(d[i]<250)return true;
+  }catch(e){}
+  return false;
+}
+// An animated WebP (ANIM) or PNG (acTL) has its mark near the start
+async function picMoves(file){
+  try{
+    var b=new Uint8Array(await file.slice(0,262144).arrayBuffer()),s='';
+    for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);
+    return /^RIFF[\s\S]{4}WEBPVP8X/.test(s)&&s.indexOf('ANIM')>0||s.indexOf('\x89PNG')===0&&s.indexOf('acTL')>0&&s.indexOf('acTL')<(s.indexOf('IDAT')>>>0);
+  }catch(e){return false}
+}
+// A sticker (js/stickers.js) is a picture whose words are this mark. Known here too, so it stays a plain picture without that file.
+function isStickerText(t){return /^[^␟]{0,40}␟stkp(?:␟[a-z]{3,10})?$/.test(String(t==null?'':t))}
 function fileKind(file){
   if(/^image\//.test(file.type)||/\.(png|jpe?g|gif|webp|bmp|heic|heif)$/i.test(file.name||''))return 'image';
   return /^video\//.test(file.type)||/\.(mp4|webm|mov|m4v|ogv|3gp|mkv)$/i.test(file.name||'')?'video':'file';
@@ -1705,7 +1729,7 @@ async function sendOneFile(file,chatId,replyInfo,once,stk){     // true: it arri
   var sealed;
   try{sealed=await E2E.seal(chatId,me.user,mType,plain)}catch(e){sealFailed(tmpId,e);return}
   if(!pendingPayloads[tmpId])return;
-  var upFile=isImg&&!stk?await compressImage(file):file;     // a sticker keeps its file: a moving one would stop moving
+  var upFile=isImg&&!stk?await compressImage(file,0,0,true):file;     // a sticker keeps its file: a moving one would stop moving
   // In a locked chat the file itself is locked here; the storage gets scrambled bytes only.
   var lock=null;
   try{lock=await E2E.sealMedia(chatId,me.user,mType,upFile)}catch(e){sealFailed(tmpId,e);return}
@@ -1828,7 +1852,7 @@ function toggleEmoji(e){
 var emojiTab='';
 function drawEmojiTabs(p){
   var old=p.querySelector('.ax-tabs'),l=Addons.items('emoji');if(old)old.remove();
-  if(me&&!isGuestMode)l.unshift({addon:'mine',pic:ic('sparkle','svg-ic-sm'),label:'ملصقاتي'});
+  if(me&&!isGuestMode&&window.Stickers)l.unshift({addon:'mine',pic:ic('sparkle','svg-ic-sm'),label:'ملصقاتي'});
   if(l.length)p.insertAdjacentHTML('afterbegin','<div class="ax-tabs" role="tablist">'+[{addon:'',pic:ic('emoji','svg-ic-sm'),label:'وجوه'}].concat(l).map(function(x){
     return '<button type="button" role="tab" class="m-btn sm" data-tab="'+esc(x.addon)+'" onclick="showEmojiTab('+jsq(x.addon)+')">'+x.pic+'<span>'+esc(x.label)+'</span></button>'}).join('')+'</div>');
   showEmojiTab(l.some(function(x){return x.addon===emojiTab})?emojiTab:'');
@@ -1838,7 +1862,7 @@ async function showEmojiTab(id){
   emojiTab=id;p.classList.toggle('ax-on',!!id);p.scrollTop=0;show();
   p.querySelectorAll('[data-tab]').forEach(function(b){var on=b.dataset.tab===id;b.setAttribute('aria-selected',on);b.classList.toggle('tonal',on);b.classList.toggle('ghost',!on)});
   if(!id)return;
-  if(id==='mine'){await Stickers.open(p);show();return}     // js/stickers.js
+  if(id==='mine'){if(window.Stickers)await Stickers.open(p);show();return}     // js/stickers.js
   await Addons.open(id,'emoji',p);show();     // someone may have gone back to the faces meanwhile
   if(emojiTab===id&&!p.querySelector('[data-addon="'+id+'"]'))showEmojiTab('');     // it did not open
 }
@@ -1897,9 +1921,9 @@ function showCtx(e,wrap){
   if(!unsent&&canForwardRow(row,t))items.push(['send','إعادة توجيه','ctxForward()','']);
   if(t==='text'&&row.text&&me&&row.from_user===me.user&&!isNaN(Number(wrap.dataset.id)))items.push(['edit','تعديل','ctxEdit()','']);
   if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['pinTop',row.pinned?'إلغاء التثبيت':'تثبيت','ctxPin()','']);
-  var isStk=t==='image'&&!!Stickers.parse(row.text);
+  var isStk=t==='image'&&isStickerText(row.text);
   if((t==='text'||t==='image'||t==='story_reply')&&row.text&&!isStk)items.push(['copy','نسخ الكلام','ctxCopy()','']);
-  if(!unsent&&t==='image'&&!row._mkFail&&me&&!isGuestMode)items.push(isStk?['sparkle','أضف إلى ملصقاتي','Stickers.ctxSave()','']:['sparkle','اصنع منها ملصقًا','Stickers.ctxMake()','']);
+  if(!unsent&&t==='image'&&!row._mkFail&&me&&!isGuestMode&&window.Stickers)items.push(isStk?['sparkle','أضف إلى ملصقاتي','Stickers.ctxSave()','']:['sparkle','اصنع منها ملصقًا','Stickers.ctxMake()','']);
   if(!unsent&&t==='image')items.push(['download','حفظ الصورة','ctxSaveFile()','']);
   if(!unsent&&t==='video')items.push(['download','حفظ الفيديو','ctxSaveFile()','']);
   if(!unsent&&(t==='file'||t==='voice'))items.push(['download','تنزيل','ctxSaveFile()','']);
@@ -1922,7 +1946,6 @@ document.addEventListener('click',function(e){
   var am=$('attachMenu');if(am&&!e.target.closest('#attachMenu')&&!e.target.closest('#attachBtn'))am.classList.add('hidden');
   if(!e.target.closest('#emojiPanel')&&!e.target.closest('#emojiBtn'))hideEmoji();
   if(e.target.closest('.ax-stk')&&window.offerAddon)offerAddon('stickers');
-  var lk=e.target.closest('a.chat-link');if(lk&&/[?&]sp=/.test(lk.href)&&Stickers.fromLink(lk.href))e.preventDefault();
 });
 function ctxAddon(id){
   $('ctxMenu').classList.add('hidden');
@@ -1937,7 +1960,7 @@ function canForwardRow(row,t){
   if(t==='location'){var lo=parseLoc(row.text);return !!(lo&&!lo.live)}
   if(t==='checklist'&&typeof parseChecklist==='function')return !!parseChecklist(row.text);
   if(t==='ax')return !!row.text;
-  if(t==='image'&&Stickers.parse(row.text))return !row._mkFail;
+  if(t==='image'&&isStickerText(row.text))return !row._mkFail&&!!window.Stickers;
   return false;
 }
 function ctxForward(){
@@ -1963,7 +1986,7 @@ function forwardTo(chatId,name){
   else if(t==='location'){var lo=parseLoc(row.text);if(lo&&!lo.live){sendLocationMessage(lo.lat,lo.lng,chatId);ok=true}}
   else if(t==='checklist'&&typeof parseChecklist==='function'){var c=parseChecklist(row.text);if(c&&typeof sendChecklistPayload==='function'){sendChecklistPayload(c,chatId);ok=true}}
   else if(t==='ax'&&row.text){sendTyped(row.text,chatId);ok=true}
-  else if(t==='image'&&Stickers.parse(row.text)){Stickers.forward(row,chatId);ok=true}
+  else if(t==='image'&&isStickerText(row.text)&&window.Stickers){Stickers.forward(row,chatId);ok=true}
   if(!ok){toast('لا يمكن إعادة توجيه هذا النوع','err');return}
   if(isOffline()){toast('لا يوجد إنترنت. سنرسل رسالتك عندما يعود.');return}
   toast(chatId===activeChat?'أُعيد التوجيه ✓':('أُعيد التوجيه إلى '+(name||'المحادثة')+' ✓'),'');
