@@ -669,8 +669,8 @@ function msgHTML(x,cont,isNew){
   // A locked photo, video, voice note or file: shown from a copy opened on this phone.
   var isMedia=t==='image'||t==='video'||t==='file'||t==='voice',enc=isMedia&&!!x._mk,eid=esc(x.id);
   if(enc)url=E2E.mediaCached(x);
-  var stk=t==='image'&&!x._e2eFail&&isStickerText(x.text)&&window.Stickers&&Stickers.parse(x.text);
-  if(t==='image'&&!stk&&isStickerText(x.text))x=Object.assign({},x,{text:''});     // the stickers are gone from the app: a plain picture
+  var stk=t==='image'&&!x._e2eFail&&STK.exec(x.text||'');     // a sticker that a person made: its words are a mark, nobody reads them
+  if(stk)x=Object.assign({},x,{text:url||enc?'':'✨ ملصق'});
   var capHTML=x.text&&!x._e2eFail?'<div class="cap"><span class="txt">'+linkifyText(x.text)+'</span>'+sp+'</div>':'';
   // View-once message: no content, no menu (so it can't be copied/forwarded/quoted), opened once in its own viewer.
   if(x.view_once&&!x._pending&&!x._failed&&typeof voMsgHTML==='function'){
@@ -678,11 +678,11 @@ function msgHTML(x,cont,isNew){
   }
   if(isMedia&&x._mkFail){
     body=sender+'<span class="e2e-fail">🔒 ملف مشفر لا يُفتح على هذا الجهاز</span>'+sp+meta;
-  }else if(stk&&(url||enc)){
-    bcls+=' emoji-only stk-bub';
-    body=sender+Stickers.html(x,url,enc,stk)+meta;
   }else if((t==='image'||t==='video')&&(url||enc)&&shapeHas('lines')&&Shapes.picOff(x)){
     body=sender+Shapes.picHTML(x)+capHTML+meta;
+  }else if(stk&&(url||enc)){
+    bcls+=' emoji-only'+(url?'':' e2m-wait');
+    body=sender+stickerHTML(eid,url,stk[1])+meta;
   }else if(t==='image'&&enc&&!url){
     bcls+=' img-bub e2m-wait'+(x.text?'':' no-cap');
     body=sender+'<button type="button" class="img-open" onclick="openLightbox(this)" data-src="" data-e2m="'+eid+'" aria-label="فتح الصورة"><img alt="صورة" onload="onMsgImgLoad(this)"></button>'+capHTML+meta;
@@ -1645,7 +1645,53 @@ async function sendTyped(plain,chatId,replyInfo){
   return true;
 }
 // From the panel of an add-on (ctx.send in js/addons.js): to the open chat, as an answer if one was started
-function sendAx(plain){hideEmoji();return sendTyped(plain,null,takeReply(activeChat))}
+function sendAx(what,move,chatId){
+  hideEmoji();chatId=chatId||activeChat;var rep=takeReply(chatId);
+  return what instanceof Blob?sendSticker(what,move,chatId,rep):sendTyped(what,chatId,rep);
+}
+
+/* ---------- Stickers that a person made (the add-on «ملصقاتي», addons/mystickers) ----------
+   One is a picture whose words are a mark: words ␟stkp ␟ how it moves. So it is sent and locked like any picture. Everyone sees it as a sticker,
+   with or without the add-on, and also when the add-on is not there any more. */
+var STK=/^[^␟]{0,40}␟stkp(?:␟([a-z]{3,10}))?$/;
+function isStickerText(t){return STK.test(t||'')}
+function sendSticker(pic,move,chatId,rep){
+  var x=/^image\/(png|gif|webp)$/.exec(pic.type);
+  return sendOneFile(new File([pic],'sticker.'+(x?x[1]:'webp'),{type:pic.type}),chatId,rep,false,'✨ ملصق␟stkp'+(move?'␟'+move:''));
+}
+function stickerHTML(id,url,move){
+  if(!url)e2mHydrateSoon();
+  return '<button type="button" class="img-open stk-open" data-src="'+esc(url)+'"'+(url?'':' data-e2m="'+id+'"')+' aria-label="ملصق">'
+    +'<img class="ax-stk"'+(url?' src="'+esc(url)+'"':'')+' alt="" width="160" height="160" decoding="async" onload="stkCame(this,\''+(move||'')+'\')"></button>';
+}
+// How a still one can sway: how long once takes, and where it goes
+var STK_MOVES={bounce:[1100,'none','translateY(-12%)','scale(1.05,.95)','none'],pulse:[1200,'none','scale(1.1)','none'],spin:[3000,'rotate(0)','rotate(360deg)'],
+  shake:[900,'none','translateX(-5%) rotate(-3deg)','translateX(5%) rotate(3deg)','translateX(-5%) rotate(-3deg)','translateX(5%) rotate(3deg)','none'],
+  float:[2400,'none','translateY(-7%)','none'],wiggle:[1400,'none','rotate(-9deg)','none','rotate(9deg)','none']};
+function stkCalm(){return isRocketMode()||matchMedia('(prefers-reduced-motion:reduce)').matches}
+function stkMove(el,move,times){     // eight seconds. times: where someone chooses how it moves, it goes on, on a slow phone too
+  var m=STK_MOVES[move];if(!m||!el.animate||!times&&stkCalm())return;
+  return el.animate(m.slice(1).map(function(t){return {transform:t,easing:move==='spin'?'linear':'ease-in-out'}}),{duration:m[0],iterations:times||Math.ceil(8000/m[0])});
+}
+// It is here. On a slow phone, and for someone who wants less motion, one that moves by itself stands still
+function stkCame(img,move){
+  if(!stkCalm()){stkMove(img,move);return}
+  var c=document.createElement('canvas'),k=Math.min(1,320/Math.max(img.naturalWidth,img.naturalHeight));
+  c.width=img.naturalWidth*k;c.height=img.naturalHeight*k;c.className=img.className;c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.replaceWith(c);
+}
+// The picture in a message, as a file
+async function picOf(row){
+  var r=await fetch(row._mk?await E2E.mediaUrl(row):safeUrl(row.attachment_url));if(!r.ok)throw new Error('http_'+r.status);
+  return r.blob();
+}
+// A tap on a sticker offers its add-on to someone who does not have it. One that a person made can then be kept.
+async function tapSticker(el){
+  var b=el.closest('.stk-open'),row=b&&msgRows[b.closest('.mwrap').dataset.id];
+  if(!b){offerAddon('stickers');return}
+  if(!b.dataset.src){openLightbox(b);return}     // it has not come yet: asked for once more
+  await offerAddon('mystickers',true);
+  if(row&&Addons.state().on.mystickers)Addons.open('mystickers','tap',row);
+}
 // The server refuses messages to someone who isn't your friend (anymore), and very long ones
 function sendBlockNote(r,tmpId){
   var e=String((r&&r.error&&(r.error.message||r.error))||'');
@@ -1693,8 +1739,6 @@ async function picMoves(file){
     return /^RIFF[\s\S]{4}WEBPVP8X/.test(s)&&s.indexOf('ANIM')>0||s.indexOf('\x89PNG')===0&&s.indexOf('acTL')>0&&s.indexOf('acTL')<(s.indexOf('IDAT')>>>0);
   }catch(e){return false}
 }
-// A sticker (js/stickers.js) is a picture whose words are this mark. Known here too, so it stays a plain picture without that file.
-function isStickerText(t){return /^[^␟]{0,40}␟stkp(?:␟[a-z]{3,10})?$/.test(String(t==null?'':t))}
 function fileKind(file){
   if(/^image\//.test(file.type)||/\.(png|jpe?g|gif|webp|bmp|heic|heif)$/i.test(file.name||''))return 'image';
   return /^video\//.test(file.type)||/\.(mp4|webm|mov|m4v|ogv|3gp|mkv)$/i.test(file.name||'')?'video':'file';
@@ -1706,7 +1750,7 @@ function sendFile(input){
   var rep=takeReply(activeChat);
   (async function(){for(var i=0;i<files.length;i++)await sendOneFile(files[i],null,i===0?rep:null)})();
 }
-async function sendOneFile(file,chatId,replyInfo,once,stk){     // true: it arrived. stk: a sticker (js/stickers.js), its mark
+async function sendOneFile(file,chatId,replyInfo,once,stk){     // true: it arrived. stk: it is a sticker, and this is its mark
   chatId=chatId||activeChat;
   if(!file||!chatId||!me)return;
   var mType=fileKind(file),isImg=mType==='image',isVid=mType==='video';
@@ -1734,7 +1778,7 @@ async function sendOneFile(file,chatId,replyInfo,once,stk){     // true: it arri
   var lock=null;
   try{lock=await E2E.sealMedia(chatId,me.user,mType,upFile)}catch(e){sealFailed(tmpId,e);return}
   if(!pendingPayloads[tmpId])return;
-  var ext=lock?'bin':((upFile.type==='image/jpeg')?'jpg':((String(file.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin'));
+  var ext=lock?'bin':((upFile.type==='image/jpeg')?'jpg':((String(upFile.name||file.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin'));
   var path=chatId+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
   var up;
   try{up=await db.storage.from('chat-media').upload(path,lock?lock.blob:upFile,{cacheControl:'3600',upsert:false,contentType:lock?'application/octet-stream':(upFile.type||undefined)})}catch(e){up={error:e}}
@@ -1843,8 +1887,8 @@ function toggleEmoji(e){
   if(p.classList.contains('hidden')){
     var bar=$('chatbar').getBoundingClientRect();
     p.style.bottom=Math.max(12,window.innerHeight-bar.top+8)+'px';p.style.setProperty('--room',bar.top-100+'px');
-    drawEmojiTabs(p);
     p.classList.remove('hidden');
+    drawEmojiTabs(p);
   }else p.classList.add('hidden');
 }
 // Tabs above the faces, for someone who has an add-on there, like stickers. What it shows takes the place of the faces, and next time the
@@ -1852,7 +1896,6 @@ function toggleEmoji(e){
 var emojiTab='';
 function drawEmojiTabs(p){
   var old=p.querySelector('.ax-tabs'),l=Addons.items('emoji');if(old)old.remove();
-  if(me&&!isGuestMode&&window.Stickers)l.unshift({addon:'mine',pic:ic('sparkle','svg-ic-sm'),label:'ملصقاتي'});
   if(l.length)p.insertAdjacentHTML('afterbegin','<div class="ax-tabs" role="tablist">'+[{addon:'',pic:ic('emoji','svg-ic-sm'),label:'وجوه'}].concat(l).map(function(x){
     return '<button type="button" role="tab" class="m-btn sm" data-tab="'+esc(x.addon)+'" onclick="showEmojiTab('+jsq(x.addon)+')">'+x.pic+'<span>'+esc(x.label)+'</span></button>'}).join('')+'</div>');
   showEmojiTab(l.some(function(x){return x.addon===emojiTab})?emojiTab:'');
@@ -1860,9 +1903,8 @@ function drawEmojiTabs(p){
 async function showEmojiTab(id){
   var p=$('emojiPanel'),show=function(){p.querySelectorAll('[data-addon]').forEach(function(h){h.hidden=h.dataset.addon!==emojiTab})};
   emojiTab=id;p.classList.toggle('ax-on',!!id);p.scrollTop=0;show();
-  p.querySelectorAll('[data-tab]').forEach(function(b){var on=b.dataset.tab===id;b.setAttribute('aria-selected',on);b.classList.toggle('tonal',on);b.classList.toggle('ghost',!on)});
+  p.querySelectorAll('[data-tab]').forEach(function(b){var on=b.dataset.tab===id;b.setAttribute('aria-selected',on);b.classList.toggle('tonal',on);b.classList.toggle('ghost',!on);if(on)b.scrollIntoView({block:'nearest',inline:'nearest'})});
   if(!id)return;
-  if(id==='mine'){if(window.Stickers)await Stickers.open(p);show();return}     // js/stickers.js
   await Addons.open(id,'emoji',p);show();     // someone may have gone back to the faces meanwhile
   if(emojiTab===id&&!p.querySelector('[data-addon="'+id+'"]'))showEmojiTab('');     // it did not open
 }
@@ -1923,11 +1965,10 @@ function showCtx(e,wrap){
   if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['pinTop',row.pinned?'إلغاء التثبيت':'تثبيت','ctxPin()','']);
   var isStk=t==='image'&&isStickerText(row.text);
   if((t==='text'||t==='image'||t==='story_reply')&&row.text&&!isStk)items.push(['copy','نسخ الكلام','ctxCopy()','']);
-  if(!unsent&&t==='image'&&!row._mkFail&&me&&!isGuestMode&&window.Stickers)items.push(isStk?['sparkle','أضف إلى ملصقاتي','Stickers.ctxSave()','']:['sparkle','اصنع منها ملصقًا','Stickers.ctxMake()','']);
   if(!unsent&&t==='image')items.push(['download','حفظ الصورة','ctxSaveFile()','']);
   if(!unsent&&t==='video')items.push(['download','حفظ الفيديو','ctxSaveFile()','']);
   if(!unsent&&(t==='file'||t==='voice'))items.push(['download','تنزيل','ctxSaveFile()','']);
-  if(!unsent&&!row._e2eFail&&t!=='call'&&t!=='timer'&&t!=='clear')Addons.items('msg:menu',t).forEach(function(x){items.push(['',esc(x.label),'ctxAddon('+jsq(x.addon)+')','',x.pic])});
+  if(!unsent&&!row._e2eFail&&!row._mkFail&&t!=='call'&&t!=='timer'&&t!=='clear')Addons.items('msg:menu',isStk?'sticker':t).forEach(function(x){items.push(['',esc(x.label),'ctxAddon('+jsq(x.addon)+')','',x.pic])});
   if(wrap.dataset.del)items.push(['trash','حذف الرسالة',unsent?'ctxDropUnsent()':'ctxDelete()','danger']);
   var canReact=!isNaN(Number(wrap.dataset.id))&&!!me;
   if(!items.length&&!canReact)return;
@@ -1945,7 +1986,7 @@ document.addEventListener('click',function(e){
   var cm=$('ctxMenu');if(cm&&!e.target.closest('#ctxMenu'))cm.classList.add('hidden');
   var am=$('attachMenu');if(am&&!e.target.closest('#attachMenu')&&!e.target.closest('#attachBtn'))am.classList.add('hidden');
   if(!e.target.closest('#emojiPanel')&&!e.target.closest('#emojiBtn'))hideEmoji();
-  if(e.target.closest('.ax-stk')&&window.offerAddon)offerAddon('stickers');
+  var stk=e.target.closest('.stk-open,.ax-stk');if(stk&&stk.closest('#msgs'))tapSticker(stk);
 });
 function ctxAddon(id){
   $('ctxMenu').classList.add('hidden');
@@ -1960,7 +2001,7 @@ function canForwardRow(row,t){
   if(t==='location'){var lo=parseLoc(row.text);return !!(lo&&!lo.live)}
   if(t==='checklist'&&typeof parseChecklist==='function')return !!parseChecklist(row.text);
   if(t==='ax')return !!row.text;
-  if(t==='image'&&isStickerText(row.text))return !row._mkFail&&!!window.Stickers;
+  if(t==='image')return isStickerText(row.text)&&!row._mkFail;
   return false;
 }
 function ctxForward(){
@@ -1986,7 +2027,9 @@ function forwardTo(chatId,name){
   else if(t==='location'){var lo=parseLoc(row.text);if(lo&&!lo.live){sendLocationMessage(lo.lat,lo.lng,chatId);ok=true}}
   else if(t==='checklist'&&typeof parseChecklist==='function'){var c=parseChecklist(row.text);if(c&&typeof sendChecklistPayload==='function'){sendChecklistPayload(c,chatId);ok=true}}
   else if(t==='ax'&&row.text){sendTyped(row.text,chatId);ok=true}
-  else if(t==='image'&&isStickerText(row.text)&&window.Stickers){Stickers.forward(row,chatId);ok=true}
+  else if(t==='image'&&isStickerText(row.text)){
+    picOf(row).then(function(b){sendSticker(b,STK.exec(row.text)[1],chatId)},function(){toast('تعذّر إرسال الملصق. تأكد من الإنترنت وحاول مرة أخرى.','err')});ok=true;
+  }
   if(!ok){toast('لا يمكن إعادة توجيه هذا النوع','err');return}
   if(isOffline()){toast('لا يوجد إنترنت. سنرسل رسالتك عندما يعود.');return}
   toast(chatId===activeChat?'أُعيد التوجيه ✓':('أُعيد التوجيه إلى '+(name||'المحادثة')+' ✓'),'');
@@ -2052,8 +2095,8 @@ async function downloadUrl(url,name){
   url=safeUrl(url);if(!url)return;
   try{
     var res=await fetch(url,{mode:'cors'});if(!res.ok)throw new Error('http');
-    var b=await res.blob(),a=document.createElement('a');
-    a.href=URL.createObjectURL(b);a.download=name||'download';
+    var b=await res.blob(),a=document.createElement('a'),x=/^image\/(png|gif|webp)$/.exec(b.type);     // a cut-out or a moving one is not a .jpg
+    a.href=URL.createObjectURL(b);a.download=x&&name?name.replace(/\.jpg$/,'.'+x[1]):name||'download';
     document.body.appendChild(a);a.click();
     setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000);
     toast('تم الحفظ ✓','ok');

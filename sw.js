@@ -18,12 +18,12 @@ var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
 var APP_VER = '2026-12-25-v130';
 var FILES = [
-  './index.html?v=e4851408a059',
-  './css/app.css?v=56132ad6436c',
-  './js/core.js?v=0f4c268d021c',
-  './js/app.js?v=74172f661b72',
-  './js/addons.js?v=cd8d64afc012',
-  './js/chat.js?v=b0bca388a8b3',
+  './index.html?v=0df8ca811cc2',
+  './css/app.css?v=43c9c5fd7444',
+  './js/core.js?v=7e671411dc74',
+  './js/app.js?v=b629a37377c2',
+  './js/addons.js?v=1cecce98231f',
+  './js/chat.js?v=79210636f9f0',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=826fe88b94cc',
   './js/kept.js?v=f7a0d94aba55',
@@ -34,7 +34,7 @@ var FILES = [
   './js/calls.js?v=9070cefa3f3d',
   './js/i18n.js?v=5e8275bfab60',
   './js/stories.js?v=80eff3b0f9ca',
-  './js/backup.js?v=0edeaff1ae1c',
+  './js/backup.js?v=28b95db8d008',
   './js/speed.js?v=fc8698974767',
   './js/wallpaper.js?v=4e3ffde6d47f',
   './js/qrart.js?v=6cc0a2c3f8a9',
@@ -43,7 +43,6 @@ var FILES = [
   './js/security.js?v=f7f55aeb3b4b',
   './js/poll.js?v=b8438ca44512',
   './js/checklist.js?v=3cc7dc1583b4',
-  './js/stickers.js?v=625ce2c00b65',
   './js/viewonce.js?v=03d825ae9f69',
   './js/board.js?v=112d945b9d5b',
   './js/roomtools.js?v=8d40664907e0',
@@ -51,17 +50,17 @@ var FILES = [
   './js/shared.js?v=a5d68a0269b9',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
-  './theme.js?v=8218548ddd5b',
+  './theme.js?v=348a3b521660',
   './games.js?v=4b2c9e1ce1d2',
   './js/shapes.js?v=9186e0a91dcb',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118',
-  './addons/catalog.json?v=76e7138f2cd0'
+  './addons/catalog.json?v=74d1c30bff43'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=09cf4fa96a5d',
-  './js/i18n-am.js?v=627260b9b54f'
+  './js/i18n-en.js?v=56065d529bde',
+  './js/i18n-am.js?v=adf3938ea659'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
