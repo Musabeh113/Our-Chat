@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-24-v132';
+var CACHE_NAME = 'ourchat-shell-2026-12-25-v133';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -11,17 +11,19 @@ var FACES_CACHE = 'ourchat-faces';
 var SHARED_CACHE = 'ourchat-shared';
 /* What someone added from the store (add-ons and sticker packs) stays from one version to the next too */
 var ADDED = /^ourchat-(addons|packs)-/;
+/* Packs whose pictures were taken away. Written by tools/remove-addon.js, here and in js/addons.js */
+var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-24-v127';
+var APP_VER = '2026-12-25-v128';
 var FILES = [
-  './index.html?v=f4ca96c4fbe5',
-  './css/app.css?v=20badddb25c7',
-  './js/core.js?v=2e0dd920d475',
-  './js/app.js?v=342f2c19bae5',
-  './js/addons.js?v=4e80d9f78774',
-  './js/chat.js?v=8c69d2e00964',
+  './index.html?v=fbad587160a8',
+  './css/app.css?v=45ef5c59e5ed',
+  './js/core.js?v=94b9e9834056',
+  './js/app.js?v=dac81eb128b0',
+  './js/addons.js?v=cd8d64afc012',
+  './js/chat.js?v=35e1b12b037d',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=826fe88b94cc',
   './js/kept.js?v=f7a0d94aba55',
@@ -48,17 +50,17 @@ var FILES = [
   './js/shared.js?v=a5d68a0269b9',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
-  './theme.js?v=b9095c781920',
+  './theme.js?v=8218548ddd5b',
   './games.js?v=4b2c9e1ce1d2',
   './js/shapes.js?v=01a2886d224c',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118',
-  './addons/catalog.json?v=42bbeb72c4f0'
+  './addons/catalog.json?v=76e7138f2cd0'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=88593faa4b36',
-  './js/i18n-am.js?v=97c978b8b591'
+  './js/i18n-en.js?v=dd10075669f5',
+  './js/i18n-am.js?v=261b89a4518c'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
@@ -134,7 +136,7 @@ self.addEventListener('activate', function(event) {
       return cache.keys().then(function(keys) {
         return Promise.all(keys.filter(function(k) { return now.indexOf(k.url) < 0; }).map(function(k) { return cache.delete(k); }));
       });
-    }).then(function() {
+    }).then(dropPictures).then(function() {
       return self.clients.claim();
     }).then(function() {
       return self.clients.matchAll({ type: 'window' });
@@ -144,6 +146,15 @@ self.addEventListener('activate', function(event) {
     })
   );
 });
+
+function dropPictures() {
+  if (!GONE.length) return;
+  return caches.open('ourchat-packs-v1').then(function(cache) {
+    return cache.keys().then(function(keys) {
+      return Promise.all(keys.filter(function(k) { return GONE.some(function(p) { return k.url.indexOf('/addons/packs/' + p + '/') > 0; }); }).map(function(k) { return cache.delete(k); }));
+    });
+  }).catch(function() {});
+}
 
 self.addEventListener('message', function(event) {
   if (event.data && event.data.type === 'SKIP_WAITING') {
