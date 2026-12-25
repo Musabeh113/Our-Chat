@@ -47,7 +47,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" id="fontMain" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" media="print" onload="if(!document.documentElement.classList.contains('rocket'))this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=2db59cf4f6ef">
+<link rel="stylesheet" href="./css/app.css?v=546c994348ec">
 </head>
 <body>
 <script>
@@ -905,6 +905,9 @@ window.addEventListener('beforeinstallprompt',function(e){
             <button type="button" class="ctx-item" role="menuitem" onclick="closeAttachMenu();shareLocation()"><i data-ic="pin" data-c="svg-ic-sm"></i><span>مشاركة موقعي</span></button>
             <button type="button" id="amGame" class="ctx-item" role="menuitem" onclick="closeAttachMenu();shareGameFromChat()"><i data-ic="games" data-c="svg-ic-sm"></i><span>مشاركة لعبة</span></button>
             <button type="button" id="amPoll" class="ctx-item" role="menuitem" onclick="closeAttachMenu();openPollCreator()"><i data-ic="forum" data-c="svg-ic-sm"></i><span>تصويت جديد</span></button>
+            <button type="button" id="amEvent" class="ctx-item" role="menuitem" onclick="closeAttachMenu();openEventCreator()"><span class="ctx-emo" aria-hidden="true">📅</span><span>موعد جديد</span></button>
+            <button type="button" id="amSched" class="ctx-item" role="menuitem" onclick="closeAttachMenu();openSchedule()"><span class="ctx-emo" aria-hidden="true">⏰</span><span>رسالة مجدولة</span></button>
+            <button type="button" id="amQuick" class="ctx-item" role="menuitem" onclick="closeAttachMenu();openQuickReplies(true)"><span class="ctx-emo" aria-hidden="true">⚡</span><span>الردود السريعة</span></button>
             <button type="button" id="amChecklist" class="ctx-item" role="menuitem" onclick="closeAttachMenu();openChecklistCreator()"><i data-ic="doneAll" data-c="svg-ic-sm"></i><span>قائمة تحقق</span></button>
             <button type="button" id="amScreen" class="ctx-item" role="menuitem" onclick="closeAttachMenu();toggleScreenShare()"><i data-ic="screen" data-c="svg-ic-sm"></i><span>مشاركة الشاشة</span></button>
             <button type="button" id="amViewOnce" class="ctx-item" role="menuitem" onclick="toggleViewOnce()"><span style="font-size:calc(17px*var(--fs));width:22px;text-align:center">👁</span><span>رسالة تُعرض مرة واحدة</span></button>
@@ -987,10 +990,10 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=ec877b9e2d6d"></script>
-<script src="./js/app.js?v=b629a37377c2"></script>
+<script src="./js/core.js?v=df21bf2b86fd"></script>
+<script src="./js/app.js?v=f210cbdf520e"></script>
 <script src="./js/addons.js?v=e33d67a2bcc0"></script>
-<script src="./js/chat.js?v=b6ccd5c9467c"></script>
+<script src="./js/chat.js?v=b0ca7e0e2035"></script>
 <script src="./js/unsent.js?v=60b38f22b64d"></script>
 <script src="./js/offline.js?v=826fe88b94cc"></script>
 <script src="./js/kept.js?v=f7a0d94aba55"></script>
@@ -1005,7 +1008,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/speed.js?v=fc8698974767"></script>
 <script src="./js/wallpaper.js?v=4e3ffde6d47f"></script>
 <script src="./js/qrart.js?v=6cc0a2c3f8a9"></script>
-<script src="./js/block.js?v=b56a09e52de5"></script>
+<script src="./js/block.js?v=f671577a00ab"></script>
 <script src="./js/e2e.js?v=911c03410735"></script>
 <script src="./js/security.js?v=f7f55aeb3b4b"></script>
 <script src="./js/poll.js?v=b8438ca44512"></script>
@@ -1014,6 +1017,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/board.js?v=112d945b9d5b"></script>
 <script src="./js/roomtools.js?v=8d40664907e0"></script>
 <script src="./js/groupmap.js?v=f2762b380e3d"></script>
+<script src="./js/extras.js?v=370c5b0b9011"></script>
 <script src="./js/shared.js?v=a5d68a0269b9"></script>
 <script src="./js/vendor/supabase.js?v=2e557c6c1caa"></script>
 <script>

@@ -40,7 +40,10 @@ var TOOLS=[
   {id:'once',name:'تُعرض مرة',icon:'eye',zones:[P,C,D],needs:'one',priority:38,run:function(){toggleViewOnce()}},
   {id:'mute',name:'كتم',icon:'bell',zones:[H,D],needs:'chat',priority:42,run:function(){openMutePicker()}},
   {id:'timer',name:'رسائل تختفي',icon:'clock',zones:[H,D],needs:'chat',priority:44,run:function(){openTimerPicker()}},
-  {id:'screen',name:'مشاركة الشاشة',icon:'screen',zones:[C,D],needs:'one',priority:50,run:function(){toggleScreenShare()}}
+  {id:'screen',name:'مشاركة الشاشة',icon:'screen',zones:[C,D],needs:'one',priority:50,run:function(){toggleScreenShare()}},
+  {id:'event',name:'موعد',icon:'clock',zones:[C,D],needs:'group',priority:52,run:function(){openEventCreator()}},
+  {id:'sched',name:'رسالة مجدولة',icon:'clock',zones:[C,D],needs:'chat',priority:54,run:function(){openSchedule()}},
+  {id:'quick',name:'ردود سريعة',icon:'send',zones:[C,D],priority:56,run:function(){openQuickReplies(true)}}
 ];
 var TOOL={};TOOLS.forEach(function(t){TOOL[t.id]=t});
 

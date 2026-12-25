@@ -111,11 +111,11 @@ Deno.serve(async (req) => {
       if (!Number.isSafeInteger(mid) || mid <= 0) return reply({ ok: false, error: "bad_request" }, 400);
       const { data, error } = await admin.rpc("push_targets", { p_mid: mid, p_key: key });
       if (error) throw error;
-      const rows = (data || []) as (Device & { chat: string; group_name: string | null })[];
+      const rows = (data || []) as (Device & { chat: string; group_name: string | null; mention?: boolean })[];
       if (!rows.length) return reply({ ok: true, sent: 0 });
       const tell = (list: typeof rows) => send(list, "msg", (d) => {
         const r = d as typeof rows[number];
-        return { chat: r.chat, ...(r.group_name ? { gname: r.group_name } : {}) };
+        return { chat: r.chat, ...(r.group_name ? { gname: r.group_name } : {}), ...(r.mention ? { men: 1 } : {}) };
       });
       // Which of them now, and which after a moment. If that cannot be asked, everybody is told at once: better twice than never.
       const ask = async (list: typeof rows, late: boolean) => {

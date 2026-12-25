@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-25-v140';
+var CACHE_NAME = 'ourchat-shell-2026-12-25-v141';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,14 +16,14 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-25-v135';
+var APP_VER = '2026-12-25-v136';
 var FILES = [
-  './index.html?v=1676fe0fb990',
-  './css/app.css?v=2db59cf4f6ef',
-  './js/core.js?v=ec877b9e2d6d',
-  './js/app.js?v=b629a37377c2',
+  './index.html?v=e2e157da548a',
+  './css/app.css?v=546c994348ec',
+  './js/core.js?v=df21bf2b86fd',
+  './js/app.js?v=f210cbdf520e',
   './js/addons.js?v=e33d67a2bcc0',
-  './js/chat.js?v=b6ccd5c9467c',
+  './js/chat.js?v=b0ca7e0e2035',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=826fe88b94cc',
   './js/kept.js?v=f7a0d94aba55',
@@ -38,7 +38,7 @@ var FILES = [
   './js/speed.js?v=fc8698974767',
   './js/wallpaper.js?v=4e3ffde6d47f',
   './js/qrart.js?v=6cc0a2c3f8a9',
-  './js/block.js?v=b56a09e52de5',
+  './js/block.js?v=f671577a00ab',
   './js/e2e.js?v=911c03410735',
   './js/security.js?v=f7f55aeb3b4b',
   './js/poll.js?v=b8438ca44512',
@@ -47,20 +47,21 @@ var FILES = [
   './js/board.js?v=112d945b9d5b',
   './js/roomtools.js?v=8d40664907e0',
   './js/groupmap.js?v=f2762b380e3d',
+  './js/extras.js?v=370c5b0b9011',
   './js/shared.js?v=a5d68a0269b9',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
   './theme.js?v=348a3b521660',
   './games.js?v=4b2c9e1ce1d2',
-  './js/shapes.js?v=9186e0a91dcb',
+  './js/shapes.js?v=da3b9ebbfefa',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118',
   './addons/catalog.json?v=92bc320c8bd8'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=7b27f35645a5',
-  './js/i18n-am.js?v=c893381eb5a1'
+  './js/i18n-en.js?v=fa45602d849f',
+  './js/i18n-am.js?v=e946eabc2607'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
@@ -308,13 +309,13 @@ function askOpenApp(ok) {
 var IOS = /iPad|iPhone|iPod/.test(self.navigator.userAgent) || (self.navigator.platform === 'MacIntel' && self.navigator.maxTouchPoints > 1);
 var RINGS = ['call', 'vcall', 'gcall', 'game', 'chal'];
 var SAY = {
-  ar: { msg: 'رسالة جديدة', two: 'رسالتان جديدتان', few: '{n} رسائل جديدة', many: '{n} رسالة جديدة', by: 'رسالة جديدة من {p}',
+  ar: { msg: 'رسالة جديدة', two: 'رسالتان جديدتان', few: '{n} رسائل جديدة', many: '{n} رسالة جديدة', by: 'رسالة جديدة من {p}', men: '{p} أشار إليك',
     call: '📞 مكالمة صوتية', vcall: '📹 مكالمة فيديو', gcall: '📞 مكالمة جماعية من {p}', ginv: 'أضافك {p} إلى المجموعة', game: '🎮 دعوة لعبة {g}', chal: '🎮 قبل تحديك في {g}',
     test: 'التنبيهات تعمل ✓', testb: 'هكذا يصلك تنبيه المكالمات والرسائل.', other: 'لديك إشعار جديد', done: 'تم على جهازك الآخر ✓' },
-  en: { msg: 'New message', many: '{n} new messages', by: 'New message from {p}',
+  en: { msg: 'New message', many: '{n} new messages', by: 'New message from {p}', men: '{p} mentioned you',
     call: '📞 Voice call', vcall: '📹 Video call', gcall: '📞 Group call from {p}', ginv: '{p} added you to the group', game: '🎮 {g} game invite', chal: '🎮 Accepted your challenge in {g}',
     test: 'Notifications are on ✓', testb: 'This is how calls and messages will reach you.', other: 'You have a new notification', done: 'Done on your other device ✓' },
-  am: { msg: 'አዲስ መልዕክት', many: '{n} አዲስ መልዕክቶች', by: 'አዲስ መልዕክት ከ{p}',
+  am: { msg: 'አዲስ መልዕክት', many: '{n} አዲስ መልዕክቶች', by: 'አዲስ መልዕክት ከ{p}', men: '{p} ጠቅሶዎታል',
     call: '📞 የድምጽ ጥሪ', vcall: '📹 የቪዲዮ ጥሪ', gcall: '📞 የቡድን ጥሪ ከ{p}', ginv: '{p} ወደ ቡድኑ ጨምሮዎታል', game: '🎮 የ{g} ጨዋታ ግብዣ', chal: '🎮 በ{g} ፈተናዎን ተቀብሏል',
     test: 'ማሳወቂያዎች በርተዋል ✓', testb: 'የጥሪና የመልዕክት ማሳወቂያ እንዲህ ይደርስዎታል።', other: 'አዲስ ማሳወቂያ አለዎት', done: 'በሌላው መሣሪያዎ ላይ ተከናውኗል ✓' }
 };
@@ -350,6 +351,7 @@ function pushWords(d, lang, n) {
   var s = SAY[lang] || SAY.ar, from = d.from || 'Our chat', place = d.gname || from, i = lang === 'en' ? 1 : lang === 'am' ? 2 : 0;
   var num = function(v) { return i ? String(v) : String(v).replace(/\d/g, function(x) { return '٠١٢٣٤٥٦٧٨٩'.charAt(+x); }); };
   var put = function(t) { return t.replace('{p}', function() { return from; }).replace('{g}', function() { return (GAME_NAMES[d.game] || GAME_NAMES.xo)[i]; }).replace('{n}', function() { return num(n); }); };
+  if (d.k === 'msg' && d.men) return [place, put(s.men)];
   if (d.k === 'msg') return [place, put(n === 1 ? (d.gname ? s.by : s.msg) : n === 2 && s.two ? s.two : n < 11 && s.few ? s.few : s.many)];
   if (d.k === 'gcall' || d.k === 'ginv') return [place, put(s[d.k])];
   if (d.k === 'test') return [s.test, s.testb];
@@ -366,7 +368,7 @@ function showPush(d, prefs, windows, old) {
   if (ring && !open) keepRing(d, now);
   var told = !!was.local && now - was.at < 20000;     /* the app is still awake in the background and has just told them, with the words */
   if (told && !IOS) return;
-  var n = d.k === 'msg' ? (told ? was.n : (was.n || 0) + 1) : 1, lang = SAY[prefs.lang] ? prefs.lang : 'ar', muted = isMutedPush(prefs, d);
+  var n = d.k === 'msg' ? (told ? was.n : (was.n || 0) + 1) : 1, lang = SAY[prefs.lang] ? prefs.lang : 'ar', muted = !d.men && isMutedPush(prefs, d);     /* someone who was mentioned is told even in a muted group */
   w = told ? [old.title, old.body] : pushWords(d, lang, n);
   var o = {
     body: w[1], tag: pushTag(d), icon: './icons/icon-192.png', badge: './icons/badge-96.png', lang: lang, dir: lang === 'ar' ? 'rtl' : 'ltr',
