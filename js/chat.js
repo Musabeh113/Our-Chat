@@ -674,8 +674,12 @@ function msgHTML(x,cont,isNew){
   if(x.view_once&&!x._pending&&!x._failed&&typeof voMsgHTML==='function'){
     return voMsgHTML(x,sender,sp+meta,mine,eid);
   }
+  var stk=t==='image'&&!x._e2eFail&&Stickers.parse(x.text);
   if(isMedia&&x._mkFail){
     body=sender+'<span class="e2e-fail">🔒 ملف مشفر لا يُفتح على هذا الجهاز</span>'+sp+meta;
+  }else if(stk&&(url||enc)){
+    bcls+=' emoji-only stk-bub';
+    body=sender+Stickers.html(x,url,enc,stk)+meta;
   }else if((t==='image'||t==='video')&&(url||enc)&&shapeHas('lines')&&Shapes.picOff(x)){
     body=sender+Shapes.picHTML(x)+capHTML+meta;
   }else if(t==='image'&&enc&&!url){
@@ -1105,7 +1109,7 @@ async function retrySend(tmpId,quiet){
   sendingAgain=p;
   try{
     if(p.kind==='text')return sendTextMessage(p.text,p.chat,p.storyUrl,p.reply,!!p.vo);
-    if(p.kind==='file')return sendOneFile(p.file,p.chat,p.reply,!!p.vo);
+    if(p.kind==='file')return sendOneFile(p.file,p.chat,p.reply,!!p.vo,p.row&&Stickers.parse(p.row.text)?p.row.text:undefined);
     if(p.kind==='voice')return uploadVoice(p.blob,p.dur,p.chat,p.mime);
     if(p.kind==='loc'){o=parseLoc(p.text);return o&&sendLocationMessage(o.lat,o.lng,p.chat)}
     if(p.kind==='checklist'&&typeof sendChecklistPayload==='function'){o=parseChecklist(p.text);return o&&sendChecklistPayload(o,p.chat)}
@@ -1149,7 +1153,7 @@ function wrapReplyText(to,snip,body){
 }
 function replySnipOf(row){
   var t=row&&row.msg_type;
-  if(t==='image')return '📷 صورة';
+  if(t==='image')return Stickers.parse(row.text)?'✨ ملصق':'📷 صورة';
   if(t==='video')return '🎬 فيديو';
   if(t==='voice')return '🎤 رسالة صوتية';
   if(t==='file')return '📄 '+String(row.text||'ملف');
@@ -1678,15 +1682,16 @@ function sendFile(input){
   var rep=takeReply(activeChat);
   (async function(){for(var i=0;i<files.length;i++)await sendOneFile(files[i],null,i===0?rep:null)})();
 }
-async function sendOneFile(file,chatId,replyInfo,once){     // true: it arrived
+async function sendOneFile(file,chatId,replyInfo,once,stk){     // true: it arrived. stk: a sticker (js/stickers.js), its mark
   chatId=chatId||activeChat;
   if(!file||!chatId||!me)return;
   var mType=fileKind(file),isImg=mType==='image',isVid=mType==='video';
   if(tooBig(file)){toast('الملف كبير جداً. الحد الأقصى ٥٠ ميجابايت.','err');return}
   // View-once applies to images/videos only (armed from «ملفاتي»); never plain files.
-  var vo=once!==undefined?once:(isImg||isVid)&&typeof voTakeArmed==='function'?voTakeArmed(chatId):false;
+  if(stk&&!isImg)stk=undefined;
+  var vo=stk?false:once!==undefined?once:(isImg||isVid)&&typeof voTakeArmed==='function'?voTakeArmed(chatId):false;
   var tmpId=newTmpId(),localUrl=(isImg||isVid)?URL.createObjectURL(file):'';
-  var txtVal=(isImg||isVid)?'':(file.name||'ملف');
+  var txtVal=stk||((isImg||isVid)?'':(file.name||'ملف'));
   var rep=(replyInfo&&replyInfo.to)?replyInfo:null;
   var plain=rep?wrapReplyText(rep.to,rep.snip,txtVal):txtVal;
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:txtVal,msg_type:mType,attachment_url:localUrl||'#',created_at:new Date().toISOString(),_pending:true};
@@ -1700,7 +1705,7 @@ async function sendOneFile(file,chatId,replyInfo,once){     // true: it arrived
   var sealed;
   try{sealed=await E2E.seal(chatId,me.user,mType,plain)}catch(e){sealFailed(tmpId,e);return}
   if(!pendingPayloads[tmpId])return;
-  var upFile=isImg?await compressImage(file):file;
+  var upFile=isImg&&!stk?await compressImage(file):file;     // a sticker keeps its file: a moving one would stop moving
   // In a locked chat the file itself is locked here; the storage gets scrambled bytes only.
   var lock=null;
   try{lock=await E2E.sealMedia(chatId,me.user,mType,upFile)}catch(e){sealFailed(tmpId,e);return}
@@ -1823,6 +1828,7 @@ function toggleEmoji(e){
 var emojiTab='';
 function drawEmojiTabs(p){
   var old=p.querySelector('.ax-tabs'),l=Addons.items('emoji');if(old)old.remove();
+  if(me&&!isGuestMode)l.unshift({addon:'mine',pic:ic('sparkle','svg-ic-sm'),label:'ملصقاتي'});
   if(l.length)p.insertAdjacentHTML('afterbegin','<div class="ax-tabs" role="tablist">'+[{addon:'',pic:ic('emoji','svg-ic-sm'),label:'وجوه'}].concat(l).map(function(x){
     return '<button type="button" role="tab" class="m-btn sm" data-tab="'+esc(x.addon)+'" onclick="showEmojiTab('+jsq(x.addon)+')">'+x.pic+'<span>'+esc(x.label)+'</span></button>'}).join('')+'</div>');
   showEmojiTab(l.some(function(x){return x.addon===emojiTab})?emojiTab:'');
@@ -1832,6 +1838,7 @@ async function showEmojiTab(id){
   emojiTab=id;p.classList.toggle('ax-on',!!id);p.scrollTop=0;show();
   p.querySelectorAll('[data-tab]').forEach(function(b){var on=b.dataset.tab===id;b.setAttribute('aria-selected',on);b.classList.toggle('tonal',on);b.classList.toggle('ghost',!on)});
   if(!id)return;
+  if(id==='mine'){await Stickers.open(p);show();return}     // js/stickers.js
   await Addons.open(id,'emoji',p);show();     // someone may have gone back to the faces meanwhile
   if(emojiTab===id&&!p.querySelector('[data-addon="'+id+'"]'))showEmojiTab('');     // it did not open
 }
@@ -1890,7 +1897,9 @@ function showCtx(e,wrap){
   if(!unsent&&canForwardRow(row,t))items.push(['send','إعادة توجيه','ctxForward()','']);
   if(t==='text'&&row.text&&me&&row.from_user===me.user&&!isNaN(Number(wrap.dataset.id)))items.push(['edit','تعديل','ctxEdit()','']);
   if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['pinTop',row.pinned?'إلغاء التثبيت':'تثبيت','ctxPin()','']);
-  if((t==='text'||t==='image'||t==='story_reply')&&row.text)items.push(['copy','نسخ الكلام','ctxCopy()','']);
+  var isStk=t==='image'&&!!Stickers.parse(row.text);
+  if((t==='text'||t==='image'||t==='story_reply')&&row.text&&!isStk)items.push(['copy','نسخ الكلام','ctxCopy()','']);
+  if(!unsent&&t==='image'&&!row._mkFail&&me&&!isGuestMode)items.push(isStk?['sparkle','أضف إلى ملصقاتي','Stickers.ctxSave()','']:['sparkle','اصنع منها ملصقًا','Stickers.ctxMake()','']);
   if(!unsent&&t==='image')items.push(['download','حفظ الصورة','ctxSaveFile()','']);
   if(!unsent&&t==='video')items.push(['download','حفظ الفيديو','ctxSaveFile()','']);
   if(!unsent&&(t==='file'||t==='voice'))items.push(['download','تنزيل','ctxSaveFile()','']);
@@ -1913,6 +1922,7 @@ document.addEventListener('click',function(e){
   var am=$('attachMenu');if(am&&!e.target.closest('#attachMenu')&&!e.target.closest('#attachBtn'))am.classList.add('hidden');
   if(!e.target.closest('#emojiPanel')&&!e.target.closest('#emojiBtn'))hideEmoji();
   if(e.target.closest('.ax-stk')&&window.offerAddon)offerAddon('stickers');
+  var lk=e.target.closest('a.chat-link');if(lk&&/[?&]sp=/.test(lk.href)&&Stickers.fromLink(lk.href))e.preventDefault();
 });
 function ctxAddon(id){
   $('ctxMenu').classList.add('hidden');
@@ -1927,6 +1937,7 @@ function canForwardRow(row,t){
   if(t==='location'){var lo=parseLoc(row.text);return !!(lo&&!lo.live)}
   if(t==='checklist'&&typeof parseChecklist==='function')return !!parseChecklist(row.text);
   if(t==='ax')return !!row.text;
+  if(t==='image'&&Stickers.parse(row.text))return !row._mkFail;
   return false;
 }
 function ctxForward(){
@@ -1952,6 +1963,7 @@ function forwardTo(chatId,name){
   else if(t==='location'){var lo=parseLoc(row.text);if(lo&&!lo.live){sendLocationMessage(lo.lat,lo.lng,chatId);ok=true}}
   else if(t==='checklist'&&typeof parseChecklist==='function'){var c=parseChecklist(row.text);if(c&&typeof sendChecklistPayload==='function'){sendChecklistPayload(c,chatId);ok=true}}
   else if(t==='ax'&&row.text){sendTyped(row.text,chatId);ok=true}
+  else if(t==='image'&&Stickers.parse(row.text)){Stickers.forward(row,chatId);ok=true}
   if(!ok){toast('لا يمكن إعادة توجيه هذا النوع','err');return}
   if(isOffline()){toast('لا يوجد إنترنت. سنرسل رسالتك عندما يعود.');return}
   toast(chatId===activeChat?'أُعيد التوجيه ✓':('أُعيد التوجيه إلى '+(name||'المحادثة')+' ✓'),'');

@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-25-v133';
+var CACHE_NAME = 'ourchat-shell-2026-12-25-v134';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,14 +16,14 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-25-v128';
+var APP_VER = '2026-12-25-v129';
 var FILES = [
-  './index.html?v=fbad587160a8',
-  './css/app.css?v=45ef5c59e5ed',
-  './js/core.js?v=94b9e9834056',
-  './js/app.js?v=dac81eb128b0',
+  './index.html?v=1657aedf516f',
+  './css/app.css?v=9eaf62d1d44e',
+  './js/core.js?v=4119a9e92bad',
+  './js/app.js?v=3c2dbf2873c9',
   './js/addons.js?v=cd8d64afc012',
-  './js/chat.js?v=35e1b12b037d',
+  './js/chat.js?v=4f46c3649946',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=826fe88b94cc',
   './js/kept.js?v=f7a0d94aba55',
@@ -33,7 +33,7 @@ var FILES = [
   './js/groups.js?v=d72a330d8b21',
   './js/calls.js?v=9070cefa3f3d',
   './js/i18n.js?v=5e8275bfab60',
-  './js/stories.js?v=87e2360ff809',
+  './js/stories.js?v=83d5b2bf7b3a',
   './js/backup.js?v=0edeaff1ae1c',
   './js/speed.js?v=fc8698974767',
   './js/wallpaper.js?v=4e3ffde6d47f',
@@ -43,6 +43,7 @@ var FILES = [
   './js/security.js?v=f7f55aeb3b4b',
   './js/poll.js?v=b8438ca44512',
   './js/checklist.js?v=3cc7dc1583b4',
+  './js/stickers.js?v=3bf05f6cb639',
   './js/viewonce.js?v=03d825ae9f69',
   './js/board.js?v=112d945b9d5b',
   './js/roomtools.js?v=8d40664907e0',
@@ -59,8 +60,8 @@ var FILES = [
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=dd10075669f5',
-  './js/i18n-am.js?v=261b89a4518c'
+  './js/i18n-en.js?v=abda6c0e8f78',
+  './js/i18n-am.js?v=781d5df12bbe'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
