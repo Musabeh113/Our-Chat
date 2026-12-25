@@ -1664,24 +1664,114 @@ function stickerHTML(id,url,move){
   return '<button type="button" class="img-open stk-open" data-src="'+esc(url)+'"'+(url?'':' data-e2m="'+id+'"')+' aria-label="ملصق">'
     +'<img class="ax-stk"'+(url?' src="'+esc(url)+'"':'')+' alt="" width="160" height="160" decoding="async" onload="stkCame(this,\''+(move||'')+'\')"></button>';
 }
-/* How a still one sways: how long once takes, and where it goes. It starts whenever it comes into sight, rests a little and starts again, for half
-   a minute. Somebody chose that motion for people to see, so every phone shows it, a slow one too. One that asks for less motion shows it once. */
-var STK_MOVES={bounce:[1100,'none','translateY(-12%)','scale(1.05,.95)','none'],pulse:[1200,'none','scale(1.1)','none'],spin:[3000,'rotate(0)','rotate(360deg)'],
-  shake:[900,'none','translateX(-5%) rotate(-3deg)','translateX(5%) rotate(3deg)','translateX(-5%) rotate(-3deg)','translateX(5%) rotate(3deg)','none'],
-  float:[2400,'none','translateY(-7%)','none'],wiggle:[1400,'none','rotate(-9deg)','none','rotate(9deg)','none']};
-function stkMove(el,move,times){     // some three seconds, unless it is told how often
+/* How a still one moves (the motion is chosen by its maker, so every phone shows it): 4 at most in the app, the newest first; a round of some
+   2.5 s, a rest of 2, six rounds each time it comes; out of sight or off the page, it stops at once. Only transform and opacity move. */
+var STK_EYES=[[37,42],[63,42]],STK_TOP=[50,12];     // eyes and top of the head, in % (the editor's guide)
+var STK_E={io:'ease-in-out',out:'cubic-bezier(.2,.8,.3,1)',back:'cubic-bezier(.34,1.56,.64,1)'};
+// ms, o: the point it turns on, e: easing, k: [offset, transform, opacity], once, fx: what goes with it
+var STK_MOVES={
+  bounce:{ms:1100,o:'50% 100%',k:[[0,'none'],[.35,'translateY(-12%)'],[.55,'scale(1.05,.95)'],[1,'none']]},
+  pulse:{ms:1200,k:[[0,'none'],[.5,'scale(1.1)'],[1,'none']]},
+  spin:{ms:2400,e:'linear',k:[[0,'rotate(0deg)'],[1,'rotate(360deg)']]},
+  shake:{ms:900,k:[[0,'none'],[.2,'translateX(-5%) rotate(-3deg)'],[.4,'translateX(5%) rotate(3deg)'],[.6,'translateX(-5%) rotate(-3deg)'],[.8,'translateX(5%) rotate(3deg)'],[1,'none']]},
+  float:{ms:2400,k:[[0,'none'],[.5,'translateY(-7%)'],[1,'none']]},
+  wiggle:{ms:1400,o:'50% 90%',k:[[0,'none'],[.25,'rotate(-9deg)'],[.5,'none'],[.75,'rotate(9deg)'],[1,'none']]},
+  laugh:{ms:900,o:'50% 100%',e:STK_E.out,k:[[0,'none'],[.18,'scale(1.08,.9)'],[.4,'translateY(-7%) scale(.95,1.06)'],[.62,'scale(1.04,.96)'],[.8,'translateY(-2%)'],[1,'none']],fx:'laugh'},
+  cry:{ms:1600,o:'50% 100%',k:[[0,'none'],[.1,'translateX(-1.5%)'],[.2,'translateX(1.5%)'],[.3,'translateX(-1.5%)'],[.4,'translateX(1.5%)'],[.5,'none'],[1,'none']],fx:'cry'},
+  hearteyes:{ms:1000,k:[[0,'none'],[.3,'scale(1.05)'],[.5,'none'],[.7,'scale(1.04)'],[1,'none']],fx:'hearteyes'},
+  mindblown:{ms:2000,o:'50% 100%',k:[[0,'none'],[.1,'translateX(-1%)'],[.2,'translateX(1.5%)'],[.3,'translateX(-2.5%)'],[.4,'translateX(3.5%)'],[.5,'translateX(-4.5%)'],[.58,'none'],[.7,'translateY(-10%) scale(1.06)'],[.85,'none'],[1,'none']],fx:'mindblown'},
+  shock:{ms:1300,o:'50% 100%',k:[[0,'none'],[.1,'translateY(-9%) scale(1.15)'],[.22,'scale(1.1)'],[.27,'translateX(-2%) scale(1.08)'],[.32,'translateX(2%) scale(1.08)'],[.37,'translateX(-2%) scale(1.06)'],[.42,'translateX(2%) scale(1.04)'],[.5,'none'],[1,'none']]},
+  jelly:{ms:1400,o:'50% 100%',e:STK_E.out,k:[[0,'none'],[.15,'scale(1.14,.86)'],[.3,'scale(.9,1.1)'],[.45,'scale(1.06,.94)'],[.6,'scale(.97,1.03)'],[.75,'scale(1.01,.99)'],[1,'none']]},
+  popin:{ms:800,once:1,e:STK_E.back,k:[[0,'scale(0)',0],[.55,'scale(1.12)',1],[.8,'scale(.96)'],[1,'none']]},
+  sparkle:{ms:2000,k:[[0,'none'],[.5,'scale(1.03)'],[1,'none']],fx:'sparkle'},
+  hearts:{ms:2000,k:[[0,'none'],[.5,'translateY(-3%)'],[1,'none']],fx:'hearts'}
+};
+// from tools/stickers/draw.mjs
+var STK_SVG={
+  drop:'<svg viewBox="-12 -16 24 30"><path d="M0,-13 C7,-4 9,1 9,5 A9,9 0 0 1 -9,5 C-9,1 -7,-4 0,-13 Z" fill="#62c3f2" stroke="#42240f" stroke-width="3"/><path d="M-4,5 Q-3,9 1,10" fill="none" stroke="#c4ebff" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  heart:'<svg viewBox="-28 -24 56 46"><path d="M0,18 C-26,0 -22,-20 -9,-20 C-3,-20 0,-15 0,-12 C0,-15 3,-20 9,-20 C22,-20 26,0 0,18 Z" fill="#e4483a" stroke="#42240f" stroke-width="4" stroke-linejoin="round"/><path d="M-13,-9 Q-12,-14 -8,-14" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" opacity=".85"/></svg>',
+  star:'<svg viewBox="-14 -14 28 28"><path d="M0,-12L2.8,-3.9L11.4,-3.7L4.6,1.5L7.1,9.7L0,4.8L-7.1,9.7L-4.6,1.5L-11.4,-3.7L-2.8,-3.9Z" fill="#ffe27a" stroke="#42240f" stroke-width="2.4" stroke-linejoin="round"/></svg>'
+};
+// [shape, x%, y%, size%, keyframes, phase], 12 at most
+function stkFx(n){
+  var l=[],i,a;
+  if(n==='laugh')[-1,1].forEach(function(s){l.push(['drop',50+s*21,44,13,[{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1)',offset:.2},{transform:'translate('+s*120+'%,-90%) rotate('+s*35+'deg)',offset:.55},{opacity:0,transform:'translate('+s*170+'%,40%) rotate('+s*60+'deg)'}],0])});
+  if(n==='cry')STK_EYES.forEach(function(e){[0,.5].forEach(function(p){l.push(['drop',e[0],e[1]+9,12,[{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'scale(1)',offset:.12},{opacity:1,transform:'translateY(230%)',offset:.8},{opacity:0,transform:'translateY(270%)'}],p])})});
+  if(n==='hearteyes')STK_EYES.forEach(function(e){l.push(['heart',e[0],e[1],24,[{transform:'scale(.9)'},{transform:'scale(1.18)',offset:.3},{transform:'scale(.92)',offset:.5},{transform:'scale(1.12)',offset:.7},{transform:'scale(.9)'}],0,1])});
+  if(n==='mindblown')for(i=0;i<8;i++){a=(-160+i*20)*Math.PI/180;l.push(['star',STK_TOP[0],STK_TOP[1],9,[{opacity:0,transform:'scale(.3)'},{opacity:0,transform:'scale(.3)',offset:.62},{opacity:1,transform:'scale(1)',offset:.7},{opacity:0,transform:'translate('+Math.round(Math.cos(a)*260)+'%,'+Math.round(Math.sin(a)*260)+'%) rotate(120deg) scale(.6)'}],0])}
+  if(n==='sparkle')[[12,18],[88,14],[92,62],[8,70],[72,92],[28,90]].forEach(function(p,j){l.push(['star',p[0],p[1],11,[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1) rotate(45deg)',offset:.5},{opacity:0,transform:'scale(0) rotate(90deg)'}],j/6])});
+  if(n==='hearts')[20,44,68,32,80,56].forEach(function(x,j){l.push(['heart',x,92,12,[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'translateY(-80%) scale(1)',offset:.15},{opacity:0,transform:'translate('+(j%2?30:-30)+'%,-560%) scale(.8)'}],j/6])});
+  return l;
+}
+var stkLite=function(){return document.documentElement.classList.contains('rocket')||matchMedia('(prefers-reduced-motion:reduce)').matches||(navigator.deviceMemory||8)<=2};
+// some 2.5 s, or as often as it is told
+function stkMove(el,move,times){
   var m=STK_MOVES[move];if(!m||!el.animate)return;
-  return el.animate(m.slice(1).map(function(t){return {transform:t,easing:move==='spin'?'linear':'ease-in-out'}}),{duration:m[0],iterations:times||Math.ceil(2500/m[0])});
+  stkStop(el);
+  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  times=m.once||calm?1:times||Math.ceil(2500/m.ms);
+  var o={duration:m.ms,iterations:times,easing:'linear'},all=[];
+  el.style.transformOrigin=m.o||'50% 50%';
+  var base=el.animate(m.k.map(function(k){var f={transform:k[1],offset:k[0],easing:m.e||STK_E.io};if(k[2]!=null)f.opacity=k[2];return f}),o);
+  all.push(base);
+  var host=el.parentNode;
+  if(m.fx&&!stkLite()&&host&&host.getRootNode()===document){
+    var fx=document.createElement('span');fx.className='stk-fx';fx.setAttribute('aria-hidden','true');host.appendChild(fx);el.stkLayer=fx;
+    if(m.fx==='sparkle'){var g=document.createElement('i');g.className='stk-glow';fx.appendChild(g);all.push(g.animate([{opacity:.25},{opacity:.6},{opacity:.25}],o))}
+    stkFx(m.fx).forEach(function(p){
+      var s=document.createElement('i');s.innerHTML=STK_SVG[p[0]];s.style.cssText='left:'+p[1]+'%;top:'+p[2]+'%;width:'+p[3]+'%;margin:-'+p[3]/2+'% 0 0 -'+p[3]/2+'%';if(p[6])s.style.opacity=1;
+      fx.appendChild(s);all.push(s.animate(p[4],{duration:m.ms,iterations:times,iterationStart:p[5],easing:'ease-out'}));
+    });
+  }
+  el.stkAll=all;
+  base.onfinish=base.oncancel=function(){if(el.stkAll===all)stkStop(el)};     // cancelled from outside too: all of it goes
+  if(!el.stkSched){stkExtra.add(el);stkPick()}     // one moved by hand (the editor, the big window) counts among the 4 too
+  stkSweepOn();
+  return base;
 }
-var stkEye=window.IntersectionObserver&&new IntersectionObserver(function(l){l.forEach(function(e){     // it watches the button around it, which stands still
-  var i=e.target.firstChild;i.stkLeft=e.intersectionRatio<.6?0:matchMedia('(prefers-reduced-motion:reduce)').matches?1:6;
-  if(i.stkLeft&&!i.stkOn)stkSway(i);
-})},{threshold:.6});
-function stkSway(i){
-  var a=i.stkLeft-->0&&i.isConnected&&stkMove(i,i.dataset.mv);i.stkOn=!!a;
-  if(a)a.onfinish=function(){setTimeout(function(){stkSway(i)},2000)};
+function stkStop(el){
+  (el.stkAll||[]).forEach(function(a){a.cancel()});el.stkAll=null;
+  if(el.stkLayer){el.stkLayer.remove();el.stkLayer=null}
+  if(stkExtra.delete(el))setTimeout(stkPick);
 }
-function stkCame(img,move){if(move&&stkEye){img.dataset.mv=move;stkEye.observe(img.parentNode)}else stkMove(img,move)}
+var STK_MAX=4,stkOn=new Set(),stkSeen=new Set(),stkExtra=new Set(),stkSweep=0;
+var stkEye=window.IntersectionObserver&&new IntersectionObserver(function(l){
+  l.forEach(function(e){var i=e.target.stkImg;if(!i)return;var was=i.stkIn;i.stkIn=e.isIntersecting&&e.intersectionRatio>=.6;if(!i.stkIn)stkRest(i);else if(!was)i.stkLeft=i.stkMax});     // each time it comes: its rounds again
+  stkPick();
+},{threshold:[0,.6]});
+function stkWatch(img,move,rank){     // rank: bigger is newer
+  if(!STK_MOVES[move]||!stkEye)return;
+  img.dataset.mv=move;img.stkRank=rank||0;img.stkLeft=img.stkMax=stkLite()?1:STK_MOVES[move].once?1:6;
+  var box=img.parentNode;box.stkImg=img;stkSeen.add(img);stkEye.observe(box);
+}
+function stkRest(i){clearTimeout(i.stkT);stkStop(i);stkOn.delete(i)}
+function stkPick(){
+  stkSeen.forEach(function(i){if(!i.isConnected){stkRest(i);stkSeen.delete(i);if(stkEye)stkEye.unobserve(i.parentNode)}});     // gone: nothing of it is kept
+  stkExtra.forEach(function(el){if(!el.isConnected)stkStop(el)});
+  var want=Array.from(stkSeen).filter(function(i){return i.stkIn&&(i.stkLeft>0||stkOn.has(i))}).sort(function(a,b){return b.stkRank-a.stkRank}).slice(0,Math.max(0,STK_MAX-stkExtra.size));
+  stkOn.forEach(function(i){if(want.indexOf(i)<0)stkRest(i)});
+  want.forEach(function(i){if(!stkOn.has(i)){stkOn.add(i);stkRound(i)}});
+}
+function stkRound(i){
+  if(!stkOn.has(i))return;
+  if(i.stkLeft--<=0){stkOn.delete(i);stkPick();return}     // its turn is over: the next one moves
+  i.stkSched=1;var a=stkMove(i,i.dataset.mv);if(!a){stkOn.delete(i);return}
+  a.addEventListener('finish',function(){i.stkT=setTimeout(function(){stkRound(i)},2000)});
+}
+// while anything moves: what left the page stops within 0.25 s
+function stkSweepOn(){
+  if(stkSweep)return;
+  stkSweep=setInterval(function(){
+    var gone=Array.from(stkOn).concat(Array.from(stkExtra)).some(function(e){return !e.isConnected});
+    if(gone)stkPick();
+    if(!stkOn.size&&!stkExtra.size){clearInterval(stkSweep);stkSweep=0}
+  },250);
+}
+function stkCame(img,move){
+  if(!move)return;
+  var w=img.closest('.mwrap'),n=w&&Number(w.dataset.id);
+  if(stkEye)stkWatch(img,move,isFinite(n)&&n>0?n:Number.MAX_SAFE_INTEGER);else stkMove(img,move);
+}
 // One of a pack moves for some seconds when it comes. A tap: once more. The browser starts it again only if it seems to be another picture
 function stkAgain(img){
   var s=img.dataset.a||img.src;if(!/\.a\.webp$/.test(s))return;img.dataset.a=s;
