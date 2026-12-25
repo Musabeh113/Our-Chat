@@ -856,14 +856,19 @@ function onMsgImgLoad(img){
 
 /* ---------- Voice note player ---------- */
 var vpAudio=null,vpCur=null;
+/* «0:12␟fx␟robot»: the length, and the voice it was changed to with the add-on «مغيّر الصوت». Everyone sees that it was changed, with the
+   add-on and without it. A voice this version does not know yet has the mask. */
+var VOICES={sinjab:'🐿️',amlaq:'🗿',robot:'🤖',game:'🎮',hijaz:'🎤',mega:'📢',radio:'📻',wadi:'🏔️',bahr:'🌊',battery:'🪫',aks:'⏪'};
+function voiceFx(t){return (/^\d+:\d\d␟fx␟([a-z]{2,10})$/.exec(t||'')||[])[1]||''}
 function voicePlayerHTML(x,src){
-  var dur=parseDur(x.text),bars='',seed=hashStr(x.id||x.attachment_url)||7;
+  var dur=parseDur(x.text),fx=voiceFx(x.text),bars='',seed=hashStr(x.id||x.attachment_url)||7;
   for(var i=0;i<28;i++){seed=(seed*1103515245+12345)&0x7fffffff;bars+='<i style="height:'+(24+(seed%76))+'%"></i>'}
   var enc=!!x._mk;
   return '<div class="vplayer" data-src="'+esc(enc?(src||''):x.attachment_url)+'"'+(enc?' data-e2m="'+esc(x.id)+'"':'')+' data-dur="'+(dur||'')+'">'
     +'<button type="button" class="vp-btn" onclick="vpToggle(this)" aria-label="تشغيل الرسالة الصوتية">'+ic('play')+'</button>'
     +'<div class="vp-body"><div class="vp-wave" onclick="vpSeek(event,this)"><div class="vp-bars">'+bars+'</div><div class="vp-bars fg">'+bars+'</div></div>'
-    +'<div class="vp-time">'+(dur?arDigits(fmtDur(dur)):'رسالة صوتية')+'</div></div>'
+    +'<div class="vp-time">'+(dur?arDigits(fmtDur(dur)):'رسالة صوتية')+'</div>'
+    +(fx?'<button type="button" class="vp-fx" onclick="offerAddon(\'voice\',true)">'+(VOICES[fx]||'🎭')+' صوت معدّل</button>':'')+'</div>'
     +'<button type="button" class="vp-rate'+(vpRate>1?' fast':'')+'" onclick="vpCycleRate()" aria-label="سرعة التشغيل '+vpRateLabel()+'">'+vpRateLabel()+'</button></div>';
 }
 function vpRender(pl,frac,playing,elapsed){
@@ -1111,7 +1116,7 @@ async function retrySend(tmpId,quiet){
   try{
     if(p.kind==='text')return sendTextMessage(p.text,p.chat,p.storyUrl,p.reply,!!p.vo);
     if(p.kind==='file')return sendOneFile(p.file,p.chat,p.reply,!!p.vo,p.row&&isStickerText(p.row.text)?p.row.text:undefined);
-    if(p.kind==='voice')return uploadVoice(p.blob,p.dur,p.chat,p.mime);
+    if(p.kind==='voice')return uploadVoice(p.blob,p.dur,p.chat,p.mime,voiceFx(p.row.text));
     if(p.kind==='loc'){o=parseLoc(p.text);return o&&sendLocationMessage(o.lat,o.lng,p.chat)}
     if(p.kind==='checklist'&&typeof sendChecklistPayload==='function'){o=parseChecklist(p.text);return o&&sendChecklistPayload(o,p.chat)}
     if(p.kind==='ax')return sendTyped(p.text,p.chat,p.reply);
@@ -1917,7 +1922,7 @@ async function startVoice(){
   mediaRec.onstop=onRecStop;
   try{mediaRec.start(1000)}catch(e){mediaRec.start()}
   isRec=true;recStartTs=Date.now();
-  hideEmoji();
+  hideEmoji();drawRecAx();
   $('chatbar').classList.add('hidden');$('recBar').classList.remove('hidden');
   $('recTime').textContent=arDigits('0:00');
   recTimer=setInterval(function(){
@@ -1937,20 +1942,33 @@ function finishVoice(sendIt){
   $('recBar').classList.add('hidden');$('chatbar').classList.remove('hidden');
 }
 function cancelVoiceIfRecording(){if(isRec)finishVoice(false)}
+/* An add-on may have a button here (addons/voice). It ends the recording and gets it, and nothing goes out before a voice is chosen there. */
+var recTo='';
+function drawRecAx(){
+  var l=Addons.items('rec');recTo='';$('recBar').classList.toggle('ax',!!l.length);
+  $('recAx').innerHTML=l.map(function(x){return '<button type="button" class="m-btn tonal" onclick="recTo='+jsq(x.addon)+';finishVoice(true)" aria-label="'+esc(x.label)+'">'+x.pic+'</button>'}).join('');
+}
+async function recToAddon(id,blob,durSec,chatId,mime){
+  var rec={blob:blob,dur:durSec,mime:mime,send:function(b,d,m,fx){uploadVoice(b,d,chatId,m,fx)}};
+  await Addons.open(id,'rec',rec);
+  if(!rec.open&&await uiDialog({title:'لم يُفتح مغيّر الصوت',text:'هل ترسل التسجيل بصوتك الطبيعي؟',okText:'أرسله',cancelText:'احذفه',icon:'mic'}))rec.send(blob,durSec,mime);
+}
 function onRecStop(){
-  var chunks=audioChunks;audioChunks=[];
+  var chunks=audioChunks,to=recTo;audioChunks=[];recTo='';
   var durSec=Math.round((Date.now()-recStartTs)/1000);
   var chatId=recChat,mime=(mediaRec&&mediaRec.mimeType)||recMime||'audio/webm';
   recStream=null;mediaRec=null;
   if(!recSendOnStop)return;
   if(durSec<1||!chunks.length){toast('التسجيل قصير. اضغط المايك وتكلم، ثم اضغط (إرسال).','err');return}
-  uploadVoice(new Blob(chunks,{type:mime.split(';')[0]}),durSec,chatId,mime);
+  var blob=new Blob(chunks,{type:mime.split(';')[0]});
+  if(to)recToAddon(to,blob,durSec,chatId,mime);else uploadVoice(blob,durSec,chatId,mime);
 }
-async function uploadVoice(blob,durSec,chatId,mime){
+// fx: the voice it was changed to, if it was
+async function uploadVoice(blob,durSec,chatId,mime,fx){
   if(!me||!chatId)return;
   var base=(mime||'audio/webm').split(';')[0];
   var ext=base.indexOf('mp4')>=0?'m4a':(base.indexOf('ogg')>=0?'ogg':'webm');
-  var tmpId=newTmpId(),localUrl=URL.createObjectURL(blob),durTxt=fmtDur(durSec);
+  var tmpId=newTmpId(),localUrl=URL.createObjectURL(blob),durTxt=fmtDur(durSec)+(fx?'␟fx␟'+fx:'');
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:durTxt,msg_type:'voice',attachment_url:localUrl,created_at:new Date().toISOString(),_pending:true};
   pendingPayloads[tmpId]={kind:'voice',blob:blob,dur:durSec,chat:chatId,mime:mime,localUrl:localUrl,row:row};
   Unsent.keep(tmpId);

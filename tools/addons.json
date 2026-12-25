@@ -62,5 +62,24 @@
   "price": 0,
   "billingType": "free",
   "license": {"type": "original", "holder": "Our-Chat"}
+ },
+ {
+  "id": "voice",
+  "version": "1.0.0",
+  "minAppVersion": 136,
+  "entry": "main.js",
+  "icon": "🎭",
+  "name": "مغيّر الصوت",
+  "about": "غيّر صوتك في الرسائل الصوتية: سنجاب، عملاق، روبوت، راديو قديم وغيرها",
+  "ui": {"rec": [{"icon": "🎭", "label": "غيّر صوتك"}]},
+  "say": {
+   "added": "🎭 أُضيف مغيّر الصوت. سجّل رسالة صوتية، ثم اضغط 🎭",
+   "ask": "هل تريد إزالة مغيّر الصوت؟",
+   "after": "يختفي زر 🎭 من التسجيل، وما أرسلته يبقى في المحادثات. يمكنك إعادته من المتجر متى شئت.",
+   "removed": "أزلنا مغيّر الصوت"
+  },
+  "price": 0,
+  "billingType": "free",
+  "license": {"type": "original", "holder": "Our-Chat"}
  }
 ]
