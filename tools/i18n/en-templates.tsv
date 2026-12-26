@@ -235,7 +235,7 @@
 دخلت المكالمة كضيف ({s}). إذا كان لديك حساب سجّل دخولك لكي يظهر اسمك.	You joined the call as a guest ({1}). If you have an account, sign in so your name shows.
 {s} يريد الدخول	{1} wants to join
 {s} من مستخدمي Our chat فتح رابط مجموعة "{s}". هل تسمح له بالدخول؟	{1}, an Our chat user, opened the link of group "{2}". Let them in?
-أضف بدون حساب فتح رابط مجموعة "{s}". هل تسمح له بالدخول؟	A guest without an account opened the link of group "{1}". Let them in?
+ضيف بدون حساب فتح رابط مجموعة "{s}". هل تسمح له بالدخول؟	A guest without an account opened the link of group "{1}". Let them in?
 شاهد حالتك ({n})	See your status ({1})
 أصبحت الرسائل الجديدة تختفي بعد {s}	New messages now disappear after {1t}
 مكتومة حتى {s}	Muted until {1}
@@ -307,3 +307,5 @@
 المتصفح يمنع {s} الآن. لكي تسمح له:	The browser is blocking the {1t} now. To allow it:
 إرسال إلى {s}	Send to {1}
 برنامج {s} قديم ولا يعرض شارة «صوت معدّل»، فلا يعمل 🎭 الآن وصوتك طبيعي. اطلب إغلاقه وفتحه من جديد.	{1} has an old version of the app that can't show the "Changed voice" mark, so 🎭 doesn't work now and your voice is natural. Ask them to close the app and open it again.
+قبل {n} دقائق	{1} min ago
+قبل {n} ساعة	{1} hours ago

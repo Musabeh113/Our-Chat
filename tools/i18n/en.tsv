@@ -27,7 +27,7 @@
 دور	Turn
 رفض	Decline
 رمى	threw
-رنّ	rang
+رنّ	Ring
 زهر	Flowers
 س و	h m
 سهل	Easy
@@ -36,7 +36,7 @@
 صار	became
 صعب	Hard
 صوت	Voice
-ضيف	Add
+ضيف	Guest
 طرد	Remove
 على	on
 فاز	won
@@ -88,7 +88,7 @@
 دورك	Your turn
 ذهبي	Gold
 رجوع	Back
-رقمك	your record
+رقمك	Your number
 رميت	You rolled
 زوج)	pairs)
 ساعة	hour
@@ -113,7 +113,7 @@
 لعبة	Game
 لقاء	Meetup
 ماهر	Skilled
-متصل	Online
+متصل	Connected
 مجرة	Galaxy
 مجلس	Majlis
 مرات	times
@@ -312,8 +312,8 @@
 المدينة	City
 النقاط:	Points:
 باقي له	moves left
-بعد سنة	in a year
-بعد يوم	in a day
+بعد سنة	After a year
+بعد يوم	After a day
 بوب آرت	Pop art
 تحتاج ⭐	You need ⭐
 دعوة من	Invite from
@@ -363,7 +363,7 @@
 انضم إلى	Join
 بالإيميل	By email
 بدون حذف	Without deleting
-بعد ساعة	in an hour
+بعد ساعة	After an hour
 بينخصم ⭐	⭐ will be charged
 تعادل! (	Draw! (
 حجم الخط	Font size
@@ -420,7 +420,7 @@
 المجموعات	Groups
 المحادثات	Chats
 بدون إطار	No frame
-بعد أسبوع	in a week
+بعد أسبوع	After a week
 بوم! 💣 +	Boom! 💣 +
 تبي ثيم «	Want the theme "
 تحدّاك في	challenged you in
@@ -429,7 +429,7 @@
 تمت إضافة	Added
 حسب جوالك	By your phone
 دعوة لعبة	Game invite
-رد بالصوت	Voice reply
+رد بالصوت	Voice only
 رد برسالة	Reply with a message
 شوف حالتك	See your status
 ضد أصحابي	Vs my friends
@@ -468,7 +468,7 @@
 الذاكرة مع	Memory with
 الشطرنج مع	Chess with
 الميكروفون	Microphone
-بعد ساعتين	in two hours
+بعد ساعتين	After two hours
 بلوك بلاست	Block Blast
 تحدي اليوم	Daily challenge
 تريد تطلع؟	Do you want to leave?
@@ -524,15 +524,15 @@
 ابحث بالاسم	Search by name
 اتصال فيديو	Video call
 احفظ رسائلك	Save your messages
-اكتب رسالتك	Type your message
+اكتب رسالتك	Type a message
 الرقم يشتغل	The code works
 الكف الفنية	Artistic hand
 المايك شغال	Mic on
 المايك مقفل	Mic muted
 بدء اللعب (	Start game (
-بعد ٣ ساعات	in 3 hours
-بعد ٥ دقائق	in 5 minutes
-بعد نص ساعة	in half an hour
+بعد ٣ ساعات	After 3 hours
+بعد ٥ دقائق	After 5 minutes
+بعد نص ساعة	After half an hour
 تأكيد الرقم	Confirm number
 تذكير مجدول	Scheduled reminder
 تغيير صورتي	Change my photo
@@ -602,15 +602,15 @@
 إيقاف المنبه	Stop alarm
 اسم المجموعة	Group name
 اضغط لكي ترد	Tap to answer
-اكتب رسالتك…	Type your message…
+اكتب رسالتك…	Type a message…
 الحالة انتهت	Status expired
 الرابط منتهي	Link expired
 الصاعقة مسحت	Lightning cleared
 القنبلة مسحت	The bomb cleared
 اللعب الفردي	Solo play
 المتصفح مانع	The browser is blocking
-بعد ١٠ دقائق	in 10 minutes
-بعد ١٠ سنوات	in 10 years
+بعد ١٠ دقائق	After 10 minutes
+بعد ١٠ سنوات	After 10 years
 تسجيل الخروج	Sign out
 تسجيل الدخول	Sign in
 تفجير رائع (	Great blast (
@@ -854,7 +854,7 @@
 (مربع فيه سهم ⬆️)	(square with an arrow ⬆️)
 ) في جوجل درايف ✓	) in Google Drive ✓
 💬 رد على الحالة:	💬 Reply to status:
-🔗 رابط دخول سريع	🔗 Quick sign-in link
+🔗 رابط دخول سريع	🔗 Quick join link
 آخر ظهور قبل ساعة	Last seen an hour ago
 آخر ظهور قبل قليل	Last seen a moment ago
 أشخاص في المجموعة	people in the group
@@ -1079,7 +1079,7 @@
 متصل الآن، سلّم عليه 👋	Online now, say hi 👋
 مثال: جمعة جهات الاتصال	e.g. Contacts get-together
 مجموع الفوز في الألعاب:	Total game wins:
-مستخدم جديد؟ أنشئ حسابك	New user? Create your account
+مستخدم جديد؟ أنشئ حسابك	New here? Create an account
 نافذة المكالمة المصغّرة	Mini call window
 يتصل على المجموعة الآن.	is calling the group now.
 يرجى اختيار صورة صالحة.	Please choose a valid photo.
@@ -1432,7 +1432,7 @@ Our chat: رسائل ومكالمات لك ولأهلك	Our chat: messages and c
 صار خطأ بسيط. تأكد من الإنترنت وجرب مرة ثانية.	A small error happened. Check the internet and try again.
 لا يمكن لأحد إضافتك إلا إذا شاركته رمزك الخاص.	Nobody can add you unless you share your code with them.
 لديك مهمة مكتملة في جدول المهام! استلم نجومك ⭐	You have a finished mission in the missions list! Claim your stars ⭐
-من (حسابي) ← (الخيارات) ← (حجم الخط) اختر (كبير) أو (أكبر).	From (My account) ← (Options) ← (Text size) choose (Large) or (Larger).
+من (حسابي) ← (الخيارات) ← (حجم الخط) اختر (كبير) أو (أكبر).	From (My account) → (Options) → (Text size) choose (Large) or (Larger).
 اختر شي تتذكره. اضغط العين لكي تشوف اللي كتبته.	Choose something you'll remember. Tap the eye to see what you typed.
 انسوت حسابات كثيرة من هذي الشبكة. جرب بعد ساعة.	Many accounts were made from this network. Try in an hour.
 تختار صديقاً وتعطيه لقباً خاصاً يظهر لك أنت فقط	Choose a friend and give them a custom nickname that only you see
@@ -1565,10 +1565,10 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 افتح دردشة الشخص واضغط زر السماعة الخضراء للصوت، أو زر الكاميرا للفيديو. وفي المجموعات اضغط (اتصال) وبعدها (رنّ على الكل).	Open the person's chat and tap the green phone button for voice, or the camera button for video. In groups tap (Call) then (Ring everyone).
 الدائمة تبقى لين تحذفها. المؤقتة تنحذف هي وكل رسايلها تلقائياً بعد الوقت اللي تختاره، وتقدر ترسل رابطها لأي أحد يطلب الدخول.	A permanent group stays until you delete it. A temporary one is deleted with all its messages automatically after the time you choose, and you can send its link to anyone to ask to join.
 نافذة التثبيت التلقائية من Chrome غير متاحة حالياً (إما أن التطبيق مثبت مسبقاً على جهازك أو أن المتصفح لا يدعم التثبيت المباشر).	Chrome's automatic install window isn't available right now (either the app is already installed on your device or the browser doesn't support direct install).
-من صفحة الدخول اضغط (نسيت كلمة المرور؟) واكتب اسمك وإيميلك، ونرسل لك رقم. لازم يكون إيميلك محفوظ في حسابك، فاحفظه من الآن في (حسابي) ← (الحساب).	On the sign-in page tap (Forgot password?) and type your name and email, and we'll send you a number. Your email must be saved in your account, so save it now in (My account) ← (Account).
+من صفحة الدخول اضغط (نسيت كلمة المرور؟) واكتب اسمك وإيميلك، ونرسل لك رقم. لازم يكون إيميلك محفوظ في حسابك، فاحفظه من الآن في (حسابي) ← (الحساب).	On the sign-in page tap (Forgot password?) and type your name and email, and we'll send you a number. Your email must be saved in your account, so save it now in (My account) → (Account).
 كل شخص عنده كود عائلي مثل FAM-AB12C. اطلب كود قريبك واكتبه في (إضافة شخص)، أو أرسل له كودك عبر واتساب وهو يضيفك. بعدها تلقونه عندكم الاثنين.	Everyone has a family code like FAM-AB12C. Ask your relative for their code and type it in (Add person), or send them your code on WhatsApp and they add you. Then you'll both find each other.
 غالباً المتصفح ما عنده إذن للمايك أو الكاميرا. اضغط علامة القفل جنب رابط الموقع واختر (سماح) للمايك والكاميرا، وحدّث الصفحة. وتأكد إن لا يوجد برنامج ثاني يستخدم المايك.	Most likely the browser doesn't have permission for the mic or camera. Tap the lock icon next to the site's link and choose (Allow) for the mic and camera, then refresh the page. And make sure no other app is using the mic.
-افتح (حسابي) ← (الخيارات) واضغط (شغّل التنبيهات ورنين المكالمات) ووافق على الإذن. في الآيفون لازم تثبت التطبيق على الشاشة الرئيسية أول: من Safari اضغط زر المشاركة ثم (إضافة إلى الشاشة الرئيسية).	Open (My account) ← (Options) and tap (Turn on notifications and call ringing) and accept the permission. On iPhone you have to install the app on the home screen first: in Safari tap the Share button then (Add to Home Screen).
+افتح (حسابي) ← (الخيارات) واضغط (شغّل التنبيهات ورنين المكالمات) ووافق على الإذن. في الآيفون لازم تثبت التطبيق على الشاشة الرئيسية أول: من Safari اضغط زر المشاركة ثم (إضافة إلى الشاشة الرئيسية).	Open (My account) → (Options) and tap (Turn on notifications and call ringing) and accept the permission. On iPhone you have to install the app on the home screen first: in Safari tap the Share button then (Add to Home Screen).
 كودي	My code
 الخيارات	Options
 الحساب	Account
@@ -1681,7 +1681,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 كلمة السر غلط.	Wrong password.
 ما قدرنا نفتحه الحين. جرب بعد شوي.	We couldn't open it right now. Try again shortly.
 رمز الربط	Link code
-في جهازك الثاني: حسابي ← الخيارات ← «ربط جهاز ثاني»، وبيطلع لك رمز.	On your other device: My account ← Settings ← "Link another device", and a code will appear.
+في جهازك الثاني: حسابي ← الخيارات ← «ربط جهاز ثاني»، وبيطلع لك رمز.	On your other device: My account → Settings → "Link another device", and a code will appear.
 اكتب الرمز	Type the code
 الرمز غلط.	Wrong code.
 ما لقينا رمز شغال. اطلب رمز جديد من جهازك الثاني.	We didn't find a working code. Get a new code from your other device.
@@ -1778,7 +1778,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 تعذر الاتصال	We couldn't connect
 تم! الآن اطلب من	Great! Now let
 هل تحذف هذه الحالة؟	Delete this status?
-أضف يطلب الدخول	A guest is asking to come in
 خرج من المكالمة	left the call
 اقتربت كثيرًا! بقي	So close! Only
 لم يُحذف الحساب	The account wasn't deleted
@@ -1881,7 +1880,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 تجدد رقمك. اكتب رقمه مرة أخرى.	Their code changed. Type it again.
 تعذر جلب الرسائل الأقدم.	We couldn't load older messages.
 هاتفك سريع، فأبقينا كل الحركات.	Your phone is fast, so we kept all the motion.
-أضف بدون حساب فتح رابط مجموعة "	A guest without an account opened the link of group "
 كبّر النص إذا أردت قراءة أريح	Make the text bigger for easier reading
 يجب أن تضغط (سماح) لكي يرن هاتفك.	You have to tap (Allow) so your phone rings.
 الإنترنت ضعيف… نحاول إعادة الصوت	Weak internet… trying to bring the sound back
@@ -2075,10 +2073,10 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 رقم الإقامة: كم دقيقة بعد الأذان. عدّله حسب مسجدك. الأوقات محسوبة في هاتفك، وقد تختلف دقيقة عن تقويم الأوقاف.	Iqama number: how many minutes after the adhan. Adjust it to your mosque. Times are calculated on your phone and may differ by a minute from the Awqaf calendar.
 افتح دردشة الشخص واضغط زر السماعة الخضراء للصوت، أو زر الكاميرا للفيديو. وفي المجموعات اضغط (اتصال) ثم (رنّ على الكل).	Open the person's chat and tap the green phone button for voice, or the camera button for video. In groups tap (Call) then (Ring everyone).
 الدائمة تبقى حتى تحذفها. المؤقتة تُحذف هي وكل رسائلها تلقائيًا بعد الوقت الذي تختاره، ويمكنك إرسال رابطها لأي شخص ليطلب الدخول.	A permanent group stays until you delete it. A temporary one is deleted with all its messages automatically after the time you choose, and you can send its link to anyone to ask to join.
-من صفحة الدخول اضغط (نسيت كلمة المرور؟) واكتب اسمك وإيميلك، وسنرسل لك رقمًا. يجب أن يكون إيميلك محفوظًا في حسابك، فاحفظه من الآن في (حسابي) ← (الحساب).	On the sign-in page tap (Forgot password?) and type your name and email, and we'll send you a number. Your email must be saved in your account, so save it now in (My account) ← (Account).
+من صفحة الدخول اضغط (نسيت كلمة المرور؟) واكتب اسمك وإيميلك، وسنرسل لك رقمًا. يجب أن يكون إيميلك محفوظًا في حسابك، فاحفظه من الآن في (حسابي) ← (الحساب).	On the sign-in page tap (Forgot password?) and type your name and email, and we'll send you a number. Your email must be saved in your account, so save it now in (My account) → (Account).
 لكل شخص كود عائلي مثل FAM-AB12C. اطلب كود قريبك واكتبه في (إضافة شخص)، أو أرسل له كودك عبر واتساب ليضيفك. بعد ذلك يظهر كل منكما عند الآخر.	Everyone has a family code like FAM-AB12C. Ask your relative for their code and type it in (Add person), or send them your code on WhatsApp and they add you. Then you'll both find each other.
 غالبًا لا يملك المتصفح إذنًا للمايك أو الكاميرا. اضغط علامة القفل بجانب رابط الموقع واختر (سماح) للمايك والكاميرا، وحدّث الصفحة. وتأكد أنه لا يوجد برنامج آخر يستخدم المايك.	Most likely the browser doesn't have permission for the mic or camera. Tap the lock icon next to the site's link and choose (Allow) for the mic and camera, then refresh the page. And make sure no other app is using the mic.
-افتح (حسابي) ← (الخيارات) واضغط (شغّل التنبيهات ورنين المكالمات) ووافق على الإذن. في الآيفون يجب أن تثبّت التطبيق على الشاشة الرئيسية أولًا: من Safari اضغط زر المشاركة ثم (إضافة إلى الشاشة الرئيسية).	Open (My account) ← (Options) and tap (Turn on notifications and call ringing) and accept the permission. On iPhone you have to install the app on the home screen first: in Safari tap the Share button then (Add to Home Screen).
+افتح (حسابي) ← (الخيارات) واضغط (شغّل التنبيهات ورنين المكالمات) ووافق على الإذن. في الآيفون يجب أن تثبّت التطبيق على الشاشة الرئيسية أولًا: من Safari اضغط زر المشاركة ثم (إضافة إلى الشاشة الرئيسية).	Open (My account) → (Options) and tap (Turn on notifications and call ringing) and accept the permission. On iPhone you have to install the app on the home screen first: in Safari tap the Share button then (Add to Home Screen).
 لا تصدر نغمة ولا تنبيه لرسائلها. تصل الرسائل كالمعتاد، والكتم على هذا الهاتف فقط.	No sound or alert for its messages. Messages still arrive, and the mute is on this phone only.
 🔔 ألغِ الكتم	🔔 Unmute
 عاد التنبيه لهذه المحادثة 🔔	Alerts are back on for this chat 🔔
@@ -2167,7 +2165,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 اكتبها مرة أخرى	Type it again
 ربط جهاز آخر	Link another device
 📱 ربط جهاز آخر	📱 Link another device
-في جهازك الآخر: حسابي ← الخيارات ← «ربط جهاز آخر»، وسيظهر لك رمز.	On your other device: My account ← Settings ← "Link another device", and a code will appear.
+في جهازك الآخر: حسابي ← الخيارات ← «ربط جهاز آخر»، وسيظهر لك رمز.	On your other device: My account → Settings → "Link another device", and a code will appear.
 هذا المتصفح لا يدعم التشفير. حدّث المتصفح أو افتح التطبيق من كروم أو سفاري.	This browser doesn't support encryption. Update it, or open the app in Chrome or Safari.
 انتهت مدة هذا الرقم (١٠ دقائق). اضغط (أرسل الرقم مرة أخرى).	This number expired (10 minutes). Tap (Send the number again).
 يعمل التشفير تلقائيًا عندما يتصل جهازك بالإنترنت.	Encryption turns on by itself once your device is online.
@@ -2954,8 +2952,8 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 تم النسخ ✓	Copied ✓
 رسائل مزعجة أو إعلانات	Spam or ads
 إساءة أو تنمّر	Abuse or bullying
-محتوى جنسي أو غير لائق	Sexual or inappropriate content
-تهديد أو خطر على أحد	A threat or danger to someone
+محتوى جنسي أو غير لائق	Sexual or indecent
+تهديد أو خطر على أحد	Threat or danger
 احتيال أو طلب مال	Scam or asking for money
 سبب آخر	Something else
 رسالة تُعرض مرة واحدة	View-once message
@@ -2963,7 +2961,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 الإبلاغ عن	Report
 ماذا حدث؟ (اختياري)	What happened? (optional)
 احظره أيضًا	Block them too
-سنرسل إلى فريق Our-Chat هذه الرسالة وأربع رسائل قبلها من هذه المحادثة، ليراجعوها. من أبلغت عنه لا يعرف أنك أبلغت.	We'll send this message and the four before it in this chat to the Our-Chat team to review. The person you report won't know you reported them.
+سنرسل إلى فريق Our-Chat هذه الرسالة وأربع رسائل قبلها من هذه المحادثة، ليراجعوها. من أبلغت عنه لا يعرف أنك أبلغت.	The Our-Chat team gets this message and the four before it, to review. The person won't know that you reported them.
 أرسل البلاغ	Send report
 🚩 إبلاغ	🚩 Report
 إبلاغ	Report
@@ -3135,3 +3133,18 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 حذف البلاغ	Delete the report
 حذف البلاغ؟	Delete the report?
 يختفي البلاغ من القائمة. الرسالة والإيقاف يبقيان كما هما.	The report leaves the list. The message and any suspension stay as they are.
+ردّ	Answer
+مشفرة	Encrypted
+قبل دقيقة	a minute ago
+قبل دقيقتين	two minutes ago
+إنهاء المكالمة للكل	End the call for everyone
+يخرج الجميع ويتوقف الرابط عن العمل	Everyone leaves and the link stops working
+عندك فقط، أو عندك وعند الطرف الآخر	For you only, or for both of you
+مجلس العائلة	Family majlis
+لقاء الأصحاب	Friends meetup
+سوالف المساء	Evening chat
+جلسة الجمعة	Friday gathering
+لمّة الأهل	Family time
+قعدة الربع	The gang
+اضغط اتصال لتدخل	Tap Call to join
+إرسال القائمة	Send the list

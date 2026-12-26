@@ -47,8 +47,8 @@
       '.rt-time-row{display:flex;gap:8px;align-items:center;justify-content:center;color:#fff}',
       '.rt-time-row input{width:62px;padding:8px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;font-size:calc(16px*var(--fs));text-align:center}',
       '.rt-time-row label{font-size:calc(12px*var(--fs));color:#c9d4e3;display:flex;flex-direction:column;align-items:center;gap:3px}',
-      '.rt-go{background:#34c759;border:0;color:#fff;font-weight:700;font-size:calc(14px*var(--fs));padding:9px;border-radius:12px;cursor:pointer}',
-      '.rt-stop{background:#c0392b}',
+      '.rt-go{background:var(--ok);border:0;color:var(--ok-ink);font-weight:700;font-size:calc(14px*var(--fs));min-height:var(--tap);padding:9px 14px;border-radius:12px;cursor:pointer}',
+      '.rt-stop{background:#c0392b;color:#fff}',
       '.rt-quiz{position:absolute;inset:0;z-index:42;display:none;align-items:center;justify-content:center;padding:14px;pointer-events:auto;background:rgba(0,0,0,.4)}',
       '.rt-quiz.on{display:flex}',
       '.rt-qcard{background:rgba(28,28,32,.97);backdrop-filter:blur(10px);border-radius:18px;padding:16px;width:min(420px,94%);max-height:88%;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.5);color:#fff;display:flex;flex-direction:column;gap:12px}',
@@ -59,7 +59,7 @@
       '.rt-qopt{display:flex;align-items:center;gap:7px}',
       '.rt-qopt input{flex:1;border-radius:10px;border:1px solid #444;background:#111;color:#fff;padding:9px;font-size:calc(14px*var(--fs))}',
       '.rt-qcorrect{width:34px;height:34px;border-radius:9px;border:1px solid #3a4b3a;background:rgba(52,199,89,.15);color:#34c759;font-weight:700;cursor:pointer;flex:none}',
-      '.rt-qcorrect.on{background:#34c759;color:#fff}',
+      '.rt-qcorrect.on{background:var(--ok);color:var(--ok-ink)}',
       '.rt-qdel{width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:18px;cursor:pointer;flex:none}',
       '.rt-qchoice{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;border:1.5px solid #3a4049;background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:12px 14px;font-size:calc(15px*var(--fs));font-weight:600;cursor:pointer}',
       '.rt-qchoice:disabled{cursor:default}',
@@ -278,7 +278,7 @@
       var rk=document.createElement('div'); rk.className='rt-qranks';
       if(Q.result.ranks&&Q.result.ranks.length){
         var hb=document.createElement('b'); hb.textContent='الأوائل'; rk.appendChild(hb);
-        Q.result.ranks.slice(0,5).forEach(function(nm,i){ var sp=document.createElement('span'); sp.className='rt-qrank'; sp.textContent=(i+1)+'. '+nm; rk.appendChild(sp); });
+        Q.result.ranks.slice(0,5).forEach(function(nm,i){ var sp=document.createElement('span'); sp.className='rt-qrank'; sp.innerHTML=(i+1)+'. <bdi>'+esc(nm)+'</bdi>'; rk.appendChild(sp); });
       } else { rk.textContent='لا أحد أجاب صحيحاً'; }
       foot.appendChild(rk);
       var cl=document.createElement('button'); cl.type='button'; cl.className='rt-qcancel'; cl.textContent='إغلاق'; cl.onclick=quizCloseLocalOrSend; foot.appendChild(cl);
