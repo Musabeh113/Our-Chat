@@ -65,7 +65,7 @@
  },
  {
   "id": "voice",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "minAppVersion": 139,
   "entry": "main.js",
   "icon": "🎭",
