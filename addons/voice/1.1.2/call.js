@@ -21,9 +21,8 @@ function end(name){const on=box||fxMine;turn++;answer&&answer(false);shut();if(f
 /* ---------- the sheet ---------- */
 function show(){
   box=document.createElement('div');box.className='grp-tools axc';box.setAttribute('role','group');box.setAttribute('aria-label','غيّر صوتك');
-  box.innerHTML=`<style>.axc{max-height:calc(100% - 20px);overflow:auto;grid-template-columns:repeat(3,minmax(0,1fr))}.meet-stage>.axc{bottom:10px}.axc p{grid-column:1/-1;margin:0 6px 4px;text-align:center;font-size:calc(13px*var(--fs));line-height:1.4;color:var(--meet-sub)}.axc .grp-tool{min-width:0;padding:8px 4px;white-space:normal;overflow-wrap:break-word;text-align:center}[dir=ltr] .axc .grp-tool{font-size:calc(12px*var(--fs))}
-@media(min-width:460px){.axc{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-height:520px) and (min-width:560px){.axc{max-width:700px;grid-template-columns:repeat(10,minmax(0,1fr))}}</style><p>${inRoomCall?'تظهر شارة «صوت معدّل» لكل من في المكالمة':'تظهر شارة «صوت معدّل» عند الطرف الآخر'}</p>${ALL.map(f=>`<button type="button" class="grp-tool" data-v="${f.id}"><b aria-hidden="true">${f.e}</b><span>${f.n}</span></button>`).join('')}`;
+  box.innerHTML=`<style>.axc{max-height:calc(100% - 20px);overflow:auto}[dir=ltr] .axc{grid-template-columns:repeat(4,minmax(0,1fr))}[dir=ltr]:is([data-fs=l],[data-fs=xl]) .axc{grid-template-columns:repeat(3,minmax(0,1fr))}.meet-stage>.axc{bottom:10px}.axc p{grid-column:1/-1;margin:0 6px 4px;text-align:center;font-size:calc(13px*var(--fs));line-height:1.4;color:var(--meet-sub)}[dir=ltr] .axc .grp-tool{font-size:calc(12px*var(--fs))}
+@media(max-height:520px) and (min-width:560px){.axc,[dir=ltr] .axc{max-width:700px;grid-template-columns:repeat(10,minmax(0,1fr))}}</style><p>${inRoomCall?'تظهر شارة «صوت معدّل» لكل من في المكالمة':'تظهر شارة «صوت معدّل» عند الطرف الآخر'}</p>${ALL.map(f=>`<button type="button" class="grp-tool" data-v="${f.id}"><b aria-hidden="true">${f.e}</b><span>${f.n}</span></button>`).join('')}`;
   $(inRoomCall?'grpCallStage':'callAx').closest('.grp-call-stage,.meet-stage').append(box);mark(fxMine);
   box.onclick=e=>{const b=e.target.closest('[data-v]');if(b)pick(ALL.find(f=>f.id===b.dataset.v))};
   document.addEventListener('pointerdown',away,true);

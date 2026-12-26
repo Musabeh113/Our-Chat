@@ -16,9 +16,9 @@ const HTML=()=>`<style>
 .axv-t canvas{position:absolute;inset:0;width:100%;height:100%}.axv-t span{position:absolute;inset:0;display:grid;place-items:center;font-size:min(20vw,80px,9vh);line-height:1}
 .axv-s :focus-visible{outline:2px solid var(--on);outline-offset:2px}
 .axv-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.axv-g button{scroll-margin:260px 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:76px;padding:6px 4px;border:0;border-radius:16px;background:var(--surface-2);color:var(--ink);font-size:calc(13px*var(--fs));font-weight:600;line-height:1.25;text-align:center;overflow-wrap:anywhere;word-break:normal;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.axv-g button{scroll-margin:260px 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px;padding:6px 2px;border:0;border-radius:16px;background:var(--surface-2);color:var(--ink);font-size:calc(13px*var(--fs));font-weight:600;line-height:1.25;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .axv-g button span{font-size:28px;line-height:1.15}.axv-g [aria-pressed=true]{background:var(--c);color:var(--on)}
-@media(max-width:420px){.axv-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){[dir=ltr] .axv-g{gap:6px}[dir=ltr] .axv-g button{padding-inline:0;font-size:calc(12px*var(--fs))}[dir=ltr]:is([data-fs=l],[data-fs=xl]) .axv-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .axv .ed-foot{margin-top:12px}
 @media(max-height:560px){.axv-s{display:grid;grid-template-columns:auto 1fr;column-gap:14px;padding:8px 60px 8px 16px;text-align:start}.axv-t{width:64px;grid-row:1/3}.axv-t span{font-size:30px}.axv-s h3{align-self:end;font-size:calc(18px*var(--fs))}.axv-g{grid-template-columns:repeat(6,minmax(0,1fr))}.axv-g button{min-height:64px;scroll-margin-top:90px}}
 </style><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="axvN">
