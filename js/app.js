@@ -488,10 +488,13 @@ function previewOf(m,isGroup,html){
   else if(t==='call'){var info=callInfo(m);s=L((info.video?'🎥 ':'📞 ')+info.short)}
   else if(t==='timer')s=L('⏳ '+timerLogText(m));
   else if(t==='clear')s=L('🧹 '+clearLogText(m));
+  else if(t==='poll'&&m.poll&&m.poll.ev){s=L('📅 موعد: ');w=String(m.poll.q||'')}
   else if(t==='poll'){s=L('📊 تصويت: ');w=pollQuestion(m)}
+  else if(t==='evrem'){s=L('⏰ تذكير: ');w=txt.split('\n')[0].replace(/^⏰\s*/,'')}
+  else if(t==='auto'){s=L('🤖 ');w=txt}
   else if(t==='ax')w=appWords(Addons.label(txt));     // the name of a sticker, in the language of this phone
   else if(t==='location'){var lc=false;try{var lo=JSON.parse(txt);lc=lo&&lo.live}catch(e){}s=L(lc?'📍 موقع حيّ':'📍 موقع')}
-  else w=txt;
+  else w=typeof fmtPlain==='function'?fmtPlain(txt):txt;
   if(t!=='call'&&t!=='timer'&&t!=='clear'){
     if(me&&m.from_user===me.user)s=L('أنت: ')+s;
     else if(isGroup)s=U(namesByUser[m.from_user]||m.from_user)+L(': ')+s;

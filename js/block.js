@@ -90,10 +90,13 @@ function openChatMenu(){
   if(tb&&tb.dataset.ok){var ts=(typeof chatTimerSec==='object'&&chatTimerSec[chatId])||0;opt('⏳','الرسائل المختفية',ts?('تختفي بعد '+timerLabel(ts)):'مطفية','openTimerPicker()')}
   if(typeof E2E==='object'&&E2E.mode&&E2E.mode(chatId)==='e2e')opt('🔒','التشفير ورقم الأمان','الرسائل هنا مشفرة','openE2EInfo()');
   if(activeIsGroup&&!(typeof activeIsCallRoom==='function'&&activeIsCallRoom())&&typeof openPollCreator==='function')opt('📊','تصويت جديد','سؤال وأجوبة، وكل عضو يختار','openPollCreator()');
+  if(activeIsGroup&&!(typeof activeIsCallRoom==='function'&&activeIsCallRoom())&&typeof openEventCreator==='function')opt('📅','موعد جديد','وقت ومكان، ويختار كل عضو هل سيحضر','openEventCreator()');
+  if(chatId.indexOf('saved_')!==0&&!(typeof activeIsCallRoom==='function'&&activeIsCallRoom())&&typeof openSchedule==='function')opt('⏰','رسالة مجدولة','تُكتب الآن وتُرسَل في وقتها','openSchedule()');
   opt('🧹','مسح المحادثة',(chatId.indexOf('saved_')===0?'من هذا الجهاز، أو حذف نهائي من كل الأجهزة':'من هذا الجهاز عندك فقط'),'clearChatHistory()');
   var ga=$('grpAddBtn');
   if(activeIsGroup&&ga&&!ga.classList.contains('hidden'))opt('👥','أعضاء المجموعة','','openGrpMembersModal()');
   else if(!activeIsGroup&&activeFCode)opt('👤','الملف الشخصي','والحظر من هنا','openFriendModal('+jsq(activeFCode)+')');
+  if(!activeIsGroup&&activeFCode&&chatId.indexOf('saved_')!==0&&typeof openReport==='function')opt('🚩','إبلاغ عن هذا الشخص','يراجعه فريق Our-Chat','openReport(null,'+jsq(activeFCode)+')');
   if(!opts.length){toast('لا توجد خيارات لهذه المحادثة.','ok');return}
   $('chatMenuOpts').innerHTML=opts.join('');
   showModal('chatMenuModal');
