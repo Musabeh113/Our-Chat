@@ -182,16 +182,26 @@ function face(req) {
   }).catch(function() { return fetch(req); });
 }
 /* Add-ons and stickers (js/addons.js). The version is in the address, so such a file never changes. The code of an add-on is put on the
-   phone by the app, which checks it first. A sticker is kept once it was seen, the last 300. */
+   phone by the app, which checks it first. A sticker is kept once it was seen, the last 300 that were seen: one seen again goes to the end
+   of the list (once in the life of this worker), so the ones in use stay, and the oldest unused go first. */
 var ADDON = /\/addons\/(packs\/)?[^\/]+\/[\d.]+\/[^\/]+$/;
-function addon(req, sticker) {
+var stickerSeen = {};
+function keep(event, p) { try { event.waitUntil(p); } catch (e) {} }     // the writing goes on either way
+function addon(req, sticker, event) {
   return caches.open(sticker ? 'ourchat-packs-v1' : 'ourchat-addons-v1').then(function(cache) {
     return cache.match(req.url).then(function(hit) {
-      return hit || fetch(req).then(function(res) {
+      if (hit) {
+        if (sticker && !stickerSeen[req.url]) {
+          stickerSeen[req.url] = 1;
+          keep(event, cache.put(req.url, hit.clone()).catch(function() {}));     // copied before it is given back
+        }
+        return hit;
+      }
+      return fetch(req).then(function(res) {
         if (sticker && res.status === 200) {
-          cache.put(req.url, res.clone()).then(function() { return cache.keys(); }).then(function(keys) {
+          keep(event, cache.put(req.url, res.clone()).then(function() { return cache.keys(); }).then(function(keys) {
             return Promise.all(keys.slice(0, Math.max(0, keys.length - 300)).map(function(k) { return cache.delete(k); }));
-          }).catch(function() {});
+          }).catch(function() {}));
         }
         return res;
       });
@@ -212,7 +222,7 @@ self.addEventListener('fetch', function(event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   var added = ADDON.exec(url.pathname);
-  if (added) { event.respondWith(addon(req, !!added[1])); return; }
+  if (added) { event.respondWith(addon(req, !!added[1], event)); return; }
 
   /* A marked file never changes, so the copy on the phone is as good as a new one */
   if (MARK.test(url.search)) {

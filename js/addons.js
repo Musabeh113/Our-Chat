@@ -180,12 +180,19 @@ var Addons=(function(){
     if(!s)return {html:'<span class="txt">'+esc(alt)+'</span><small class="ax-old">'+esc(appWords('حدّث التطبيق لعرض هذه الرسالة كاملة'))+'</small>'};
     if(GONE.indexOf(s[1])>=0)return {bare:true,html:named(alt)};
     var src=DIR+'packs/'+s[1]+'/'+s[2]+'/'+s[3];
-    return {bare:true,html:'<img class="ax-stk" src="'+src+'.webp" alt="'+esc(alt)+'" width="160" height="160" loading="lazy" decoding="async" onerror="Addons.miss(this)"'+(s[4]?' onload="Addons.move(this,\''+src+'.a.webp\')"':'')+'>'};
+    return {bare:true,html:'<img class="ax-stk" data-ax="'+(s[4]?esc(src+'.a.webp'):'')+'" src="'+src+'.webp" alt="'+esc(alt)+'" width="160" height="160" loading="lazy" decoding="async">'};
   }
   // The one that moves is heavier, and comes later
   function move(img,src){var a=new Image();img.onload=null;a.onload=function(){img.src=src};a.src=src}
   // Never seen here, and no internet: its emoji, large, and its name
   function miss(img){img.outerHTML=named(img.alt)}
+  // Heard here, so a message carries no code
+  function seen(e){
+    var t=e.target,a=t.getAttribute&&t.getAttribute('data-ax');if(a==null)return;
+    if(e.type=='error')return miss(t);
+    t.removeAttribute('data-ax');if(a)move(t,a);
+  }
+  document.addEventListener('load',seen,true);document.addEventListener('error',seen,true);
   function named(t){
     var e=t.split(' ')[0],big=isEmojiOnly(e);if(big)t=t.slice(e.length).trim();
     return '<span>'+(big?'<span class="emo">'+esc(e)+'</span>':'')+(t?'<small class="ax-old noi18n"'+dirAttr(t)+'>'+esc(t)+'</small>':'')+'</span>';
