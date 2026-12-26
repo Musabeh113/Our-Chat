@@ -190,7 +190,13 @@ function qrAdd(pick){
   var inp=$('qrNew'),t=inp&&inp.value.replace(/\s+/g,' ').trim();if(!t)return;
   var l=qrList();if(l.indexOf(t)<0)l.push(t);qrSave(l);openQuickReplies(!!pick);
 }
-function qrDel(i,pick){var l=qrList();l.splice(i,1);qrSave(l);openQuickReplies(!!pick)}
+function qrDel(i,pick){
+  var l=qrList(),t=l.splice(i,1)[0];qrSave(l);openQuickReplies(!!pick);
+  toast('حُذفت الجملة','',{action:'تراجع',onAction:function(){
+    var b=qrList();b.splice(Math.min(i,b.length),0,t);qrSave(b);
+    if($('qrSheet').classList.contains('on'))openQuickReplies(!!pick);
+  }});
+}
 
 /* =========================================================
    3. Reporting

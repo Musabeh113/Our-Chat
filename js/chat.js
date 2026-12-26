@@ -201,6 +201,7 @@ function openGroup(id){
   else{$('grpAddBtn').classList.remove('hidden');$('grpLinkBtn').classList.add('hidden')}
   var tBar=$('tempBannerBar'),endBtn=$('btnEndTempNow');
   if(g&&g.is_temp&&!isCallRoom){
+    $('chatFirstHintBar').classList.add('hidden');     // one bar at a time. The hint waits for the next chat
     tBar.classList.remove('hidden');
     $('tempCountdownTxt').textContent='⏳ مجموعة مؤقتة ('+formatRemainingTime(g.expires_at)+')';
     endBtn.classList.toggle('hidden',!(me&&g.owner===me.user&&!isGuestMode));
@@ -1314,7 +1315,7 @@ function openAttachMenu(e){
   var amE=$('amEvent');if(amE)amE.style.display=(grp&&!guest)?'':'none';
   var amC=$('amSched');if(amC)amC.style.display=(guest||isSavedChat(activeChat))?'none':'';
   var amQ=$('amQuick');if(amQ)amQ.style.display=guest?'none':'';
-  var amS=$('amScreen');if(amS)amS.style.display=grp?'none':'';
+  var amS=$('amScreen');if(amS)amS.style.display=(!grp&&callConnected&&activeCallPeerCode===activeFCode&&canShareScreen())?'':'none';
   var amV=$('amViewOnce');if(amV)amV.style.display=(grp||guest)?'none':''; // view-once: 1:1 only
   m.querySelectorAll('.ax-item').forEach(function(b){b.remove()});
   m.insertAdjacentHTML('beforeend',Addons.items('attach').map(function(x){
@@ -1971,7 +1972,7 @@ function cancelVoiceIfRecording(){if(isRec)finishVoice(false)}
 var recTo='';
 function drawRecAx(){
   var l=Addons.items('rec');recTo='';$('recBar').classList.toggle('ax',!!l.length);
-  $('recAx').innerHTML=l.map(function(x){return '<button type="button" class="m-btn tonal" onclick="recTo='+jsq(x.addon)+';finishVoice(true)" aria-label="'+esc(x.label)+'">'+x.pic+'</button>'}).join('');
+  $('recAx').innerHTML=l.map(function(x){return '<button type="button" class="m-btn tonal" onclick="recTo='+jsq(x.addon)+';finishVoice(true)">'+x.pic+'<span>'+esc(x.label)+'</span></button>'}).join('');
 }
 async function recToAddon(id,blob,durSec,chatId,mime){
   var rec={blob:blob,dur:durSec,mime:mime,send:function(b,d,m,fx){uploadVoice(b,d,chatId,m,fx)}};
@@ -2149,32 +2150,18 @@ function canForwardRow(row,t){
 function ctxForward(){
   $('ctxMenu').classList.add('hidden');
   var r=ctxMsg&&msgRows[ctxMsg.dataset.id];ctxMsg=null;
-  if(!r||!me)return;
-  window._fwdRow=r;
-  var rows=[];
-  (myFriends||[]).forEach(function(c){if(!c||isCallCode(c))return;rows.push({id:cid(me.code,c),name:namesByCode[c]||'صديق'})});
-  (myGroups||[]).forEach(function(g){if(!g||isCallCode(g.code))return;rows.push({id:'group_'+g.id,name:g.name||'مجموعة'})});
-  if(!rows.length){window._fwdRow=null;toast('لا توجد محادثات لإعادة التوجيه إليها','');return}
-  var h='<div class="fwd-list">'+rows.map(function(r){
-    return '<button type="button" class="fwd-item" onclick="forwardTo('+jsq(r.id)+','+jsq(r.name)+')"><span class="fwd-nm noi18n">'+esc(r.name)+'</span></button>';
-  }).join('')+'</div>';
-  uiDialog({title:'إعادة التوجيه إلى…',html:h,okText:'إغلاق',cancelText:false,icon:'send'});
+  if(r&&me)Shared.pass(r,forwardTo);
 }
-function forwardTo(chatId,name){
-  if(typeof hideModal==='function')hideModal('dialogModal');
-  var row=window._fwdRow;window._fwdRow=null;
-  if(!row||!chatId)return;
-  var t=row.msg_type||'text',ok=false;
-  if((t==='text'||t==='story_reply')&&row.text){sendTextMessage(String(row.text),chatId);ok=true}
-  else if(t==='location'){var lo=parseLoc(row.text);if(lo&&!lo.live){sendLocationMessage(lo.lat,lo.lng,chatId);ok=true}}
-  else if(t==='checklist'&&typeof parseChecklist==='function'){var c=parseChecklist(row.text);if(c&&typeof sendChecklistPayload==='function'){sendChecklistPayload(c,chatId);ok=true}}
-  else if(t==='ax'&&row.text){sendTyped(row.text,chatId);ok=true}
-  else if(t==='image'&&isStickerText(row.text)){
-    picOf(row).then(function(b){sendSticker(b,STK.exec(row.text)[1],chatId)},function(){toast('تعذّر إرسال الملصق. تأكد من الإنترنت وحاول مرة أخرى.','err')});ok=true;
-  }
-  if(!ok){toast('لا يمكن إعادة توجيه هذا النوع','err');return}
-  if(isOffline()){toast('لا يوجد إنترنت. سنرسل رسالتك عندما يعود.');return}
-  toast(chatId===activeChat?'أُعيد التوجيه ✓':('أُعيد التوجيه إلى '+(name||'المحادثة')+' ✓'),'');
+/* The same words, place, list or sticker to one chat, as a message of mine. */
+function forwardTo(row,chatId){
+  var t=row.msg_type||'text',x;
+  if((t==='text'||t==='story_reply')&&row.text)sendTextMessage(String(row.text),chatId);
+  else if(t==='location'&&(x=parseLoc(row.text))&&!x.live)sendLocationMessage(x.lat,x.lng,chatId);
+  else if(t==='checklist'&&(x=parseChecklist(row.text)))sendChecklistPayload(x,chatId);
+  else if(t==='ax'&&row.text)sendTyped(row.text,chatId);
+  else if(t==='image'&&isStickerText(row.text))picOf(row).then(function(b){sendSticker(b,STK.exec(row.text)[1],chatId)},function(){toast('تعذّر إرسال الملصق. تأكد من الإنترنت وحاول مرة أخرى.','err')});
+  else{toast('لا يمكن إعادة توجيه هذا النوع','err');return false}
+  return true;
 }
 function ctxCopy(){
   $('ctxMenu').classList.add('hidden');

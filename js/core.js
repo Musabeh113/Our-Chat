@@ -359,6 +359,8 @@ function toast(msg,type,opts){
     t.appendChild(b);
   }
   t.onclick=function(){try{if(opts.onClick)opts.onClick()}catch(x){}remove()};
+  var win=!!document.querySelector('.modal-backdrop.on');
+  w.classList.toggle('on-win',win);w.classList.toggle('in-chat',!win&&$('app').classList.contains('in-chat'));
   w.appendChild(t);
   while(w.children.length>3)w.removeChild(w.firstChild);
   tm=setTimeout(remove,opts.ms||(opts.action?6500:3400));

@@ -200,8 +200,9 @@ function svEl(){
   st.addEventListener('pointerup',function(e){
     clearTimeout(holdT);
     if(held){held=false;svPause(false);return}
-    var r=st.getBoundingClientRect(),x=e.clientX-r.left;
-    if(x>r.width*0.65)svStep(-1);else svStep(1);
+    /* the third on the side where the page begins goes back */
+    var r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+    svStep((document.documentElement.dir==='rtl'?x>.65:x<.35)?-1:1);
   });
   st.addEventListener('pointercancel',function(){clearTimeout(holdT);if(held){held=false;svPause(false)}});
   st.addEventListener('contextmenu',function(e){e.preventDefault()});
