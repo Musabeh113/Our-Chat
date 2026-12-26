@@ -3,6 +3,7 @@
    to the app: fxOf, fxVoice, fxSet and fxCall in js/calls.js. */
 import {FX,chain} from './fx.js';
 
+// What needs the whole recording first is not here, and neither is the siren (pre): nobody should think that the police is calling
 const ALL=[{id:'',e:'🙂',n:'طبيعي'},...FX.filter(f=>!f.back&&!f.slow)];
 let engine,box,turn=0,answer,mine;     // engine: a promise. answer: ends the wait for their phone
 
@@ -53,13 +54,25 @@ async function start(){
   const ac=new AudioContext({latencyHint:'interactive'});
   try{
     await Promise.all([ac.audioWorklet.addModule(new URL('./dsp.js',import.meta.url)),Promise.race([ac.resume(),new Promise((_,no)=>setTimeout(no,2500,new Error('asleep')))])]);
-    const from=ac.createMediaStreamSource(new MediaStream([fxVoice()])),to=new MediaStreamAudioDestinationNode(ac,{channelCount:1}),bad=()=>{if(engine)stop('توقف المؤثر، ورجع صوتك الطبيعي')};let t=-1;
-    ac.bad=bad;return{ac,from,to,track:to.stream.getAudioTracks()[0],watch:setInterval(()=>{if(ac.currentTime===t)bad();t=ac.currentTime},400)};
+    const from=ac.createMediaStreamSource(new MediaStream([fxVoice()])),out=new GainNode(ac),to=new MediaStreamAudioDestinationNode(ac,{channelCount:1}),e={ac,from,out,track:to.stream.getAudioTracks()[0],said:meter(ac,from),heard:meter(ac,out)};
+    const bad=()=>{if(engine)stop('توقف المؤثر، ورجع صوتك الطبيعي')};let t=-1;
+    out.connect(to);ac.bad=bad;e.watch=setInterval(()=>{if(ac.currentTime===t)bad();else if(e.now)e.now.level();t=ac.currentTime},400);return e;
   }catch(x){ac.close();throw x}
 }
-function voice({ac,from,to},f){
+// How much sound went by just now, counted as in LUFS
+function meter(ac,from){
+  const h=new BiquadFilterNode(ac,{type:'highshelf',frequency:1500,gain:4}),l=new BiquadFilterNode(ac,{type:'highpass',frequency:38,Q:-6}),a=new AnalyserNode(ac,{fftSize:16384}),x=new Float32Array(16384);from.connect(h).connect(l).connect(a);
+  return()=>{a.getFloatTimeDomainData(x);let s=0;for(const v of x)s+=v*v;return s};
+}
+// A recording is made as loud as the natural voice before it is sent (render in fx.js). Here that is done little by little, from all that was said
+// until now
+function voice({ac,from,out,said,heard},f){
   const g=new GainNode(ac,{gain:0}),c=chain(ac,from,g,f),go=v=>{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(v,t+.04)};
-  g.connect(to);go(1);return{end(){go(0);setTimeout(()=>{c.end();setTimeout(()=>g.disconnect(),300)},60)}};
+  let I=0,O=0,m=1;g.connect(out);go(1);
+  return{
+    level(){const i=said(),o=heard();if(i<.16)return;if(!I)I=O=4*i;I+=i;O+=o/m/m;m=Math.min(2,Math.max(.4,Math.sqrt(I/O)));c.gain.setTargetAtTime(f.g*m,ac.currentTime,.3)},
+    end(){go(0);setTimeout(()=>{c.end();setTimeout(()=>g.disconnect(),300)},60)}
+  };
 }
 // A moment later, when the microphone itself goes out again
 function rest(){const p=engine;engine=null;if(p)p.then(e=>{clearInterval(e.watch);e.ac.bad=null;if(e.now)e.now.end();e.track.stop();setTimeout(()=>e.ac.close(),500)},()=>{})}
