@@ -164,8 +164,7 @@
     av.classList.add('sq');
     av.src = SEC_AVATAR;
     $('chat-title').classList.remove('hidden');
-    $('chat-title').textContent = 'المساعد';
-    $('chat-title').classList.add('app-word');
+    chatTitle('المساعد', true);
     $('grpAddBtn').classList.add('hidden');
     $('grpLinkBtn').classList.add('hidden');
     $('callAudioBtn').classList.add('hidden');

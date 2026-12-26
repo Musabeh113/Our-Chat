@@ -189,10 +189,11 @@ html.guest-mode #inviteFriendsBtn{display:none}
   padding:10px 16px;padding-top:calc(10px + var(--top,env(safe-area-inset-top)));
   background:var(--surface);border-bottom:1px solid var(--line);z-index:5;
 }
-.brand{display:flex;align-items:center;gap:10px}
-.brand .star-mark{width:34px;height:34px}
-.brand .wordmark{font-size:calc(21px*var(--fs))}
-.top-actions{display:flex;align-items:center;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .star-mark{width:34px;height:34px;flex:none}
+.brand .wordmark{font-size:min(calc(21px*var(--fs)),5.8vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;align-items:center;gap:8px;flex:none}
+@media(max-width:380px){.topbar{gap:8px;padding-inline:12px}.top-actions{gap:4px}}
 .stars-pill{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:6px 13px;border-radius:999px;border:1.5px solid rgba(217,154,30,.38);background:var(--saffron-soft);color:var(--saffron-ink);font-size:calc(14.5px*var(--fs));font-weight:700;line-height:1;transition:transform .1s,background .15s}
 .stars-pill:active{transform:scale(.95)}
 .stars-dot{position:absolute;top:-2px;left:-2px;width:10px;height:10px;border-radius:50%;background:var(--err);border:2px solid var(--surface)}
@@ -266,6 +267,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .av-dot{position:absolute;bottom:1px;right:1px;width:14px;height:14px;border-radius:50%;background:#22a447;border:2.5px solid var(--surface)}
 .ci-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .ci-row1,.ci-row2{display:flex;align-items:center;gap:8px;min-width:0}
+.ci-name,.f-name,.st-name,.chat-peer-txt h2,.wb-who b,.sv-who b{text-align:var(--start)}
 .ci-name{flex:1;min-width:0;font-weight:600;font-size:calc(16px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ci-time{font-size:calc(12.5px*var(--fs));color:var(--sub);flex:0 0 auto}
 .chat-item.unread .ci-time{color:var(--accent);font-weight:600}
@@ -287,18 +289,12 @@ html.guest-mode #inviteFriendsBtn{display:none}
 @keyframes skel{from{opacity:1}to{opacity:.45}}
 
 /* Home helper cards */
-.home-card{
-  margin:6px 4px 10px;padding:14px;border-radius:20px;background:var(--accent-softer);
-  border:1px solid var(--accent-soft);display:flex;flex-direction:column;gap:10px;
-}
-.home-card.warm{background:var(--saffron-soft);border-color:transparent}
-.hc-top{display:flex;gap:12px;align-items:flex-start}
-.hc-ic{width:40px;height:40px;border-radius:12px;background:var(--surface);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.home-card.warm .hc-ic{color:var(--saffron-ink)}
-.hc-title{font-weight:700;font-size:calc(15.5px*var(--fs))}
-.hc-text{font-size:calc(14px*var(--fs));color:var(--sub);margin-top:2px}
-.home-card.warm .hc-text{color:var(--saffron-ink)}
-.hc-acts{display:flex;gap:8px;flex-wrap:wrap}
+/* One row, so that the chats start near the top of a small phone */
+.home-card{margin:4px 4px 8px;padding:8px 12px;padding-inline-end:6px;border-radius:18px;background:var(--saffron-soft);color:var(--saffron-ink);display:flex;align-items:center;gap:8px}
+.hc-ic{display:flex;flex:none}
+.hc-title{flex:1;min-width:0;font-weight:700;font-size:calc(14.5px*var(--fs));line-height:1.35}
+.home-card .m-btn{flex:none}
+.home-card .m-icon-btn{width:36px;height:36px;color:inherit}
 .steps{display:flex;flex-direction:column;gap:6px}
 .step{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface);border:0;text-align:var(--start);width:100%;font-size:calc(15px*var(--fs));font-weight:500;color:var(--ink)}
 .step .svg-ic{color:var(--line)}
@@ -314,7 +310,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .empty-state .es-ic{width:72px;height:72px;margin:0 auto 12px;border-radius:24px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
 .empty-state h3{color:var(--ink);margin:0 0 6px;font-size:calc(18px*var(--fs))}
 .empty-state p{margin:0 auto 16px;max-width:300px;font-size:calc(15px*var(--fs))}
-@media(max-height:700px){#roomsList .empty-state{padding-top:14px}#roomsList .es-ic{display:none}}
+@media(max-height:700px){:is(#roomsList,#tgChatList) .empty-state{padding-top:14px}:is(#roomsList,#tgChatList) .es-ic{display:none}}
 .empty-state .acts{display:flex;flex-direction:column;gap:8px;max-width:300px;margin:0 auto}
 
 /* ========== Family & groups views ========== */
@@ -329,7 +325,8 @@ html.guest-mode #inviteFriendsBtn{display:none}
 }
 .code-card.big .code-pill-big{font-size:calc(26px*var(--fs));padding:10px 22px;background:var(--surface)}
 .cc-acts{display:flex;gap:8px;flex-wrap:wrap}
-.code-card.big .cc-acts{justify-content:center}
+@media(max-width:480px){.cc-acts{gap:6px}.cc-acts .m-btn{flex:1 1 auto;padding-inline:6px;gap:5px}#friendsView .action-tile{padding:10px 12px;gap:10px}#friendsView .at-ic{width:38px;height:38px}}
+.code-card.big :is(.cc-top,.cc-acts){justify-content:center}
 .action-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
 .action-tile{
   display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;border:1px solid var(--line);
@@ -355,6 +352,8 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .f-status{font-size:calc(13px*var(--fs));color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .f-status.online{color:var(--ok);font-weight:600}
 .fr-acts{display:flex;gap:6px;flex:0 0 auto}
+/* beside three buttons a long name and «آخر ظهور…» take a second line */
+@media(max-width:480px){:is(.f-name,.f-status){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.f-name{line-height:1.3}}
 .rooms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .room-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .room-top{display:flex;align-items:center;gap:12px;cursor:pointer}
@@ -431,7 +430,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .bub .sender{font-size:calc(13px*var(--fs));font-weight:700;margin-bottom:2px}
 .bub .txt{white-space:pre-wrap}
 /* people's words keep their own order on any screen: an English word inside an Arabic sentence, or the mark at its end */
-.txt,.chat-link,.vo-content,#i-msg:not(:placeholder-shown){unicode-bidi:plaintext}
+.txt,.chat-link,.vo-content,:is(textarea,#pollQ,#clTitle,#secRemNote,.x-sheet input:not([type]))[placeholder]:not(:placeholder-shown){unicode-bidi:plaintext}
 /* where only one line has room for them they still sit on the side of the rest */
 .poll-q[dir],.po-txt[dir],.cl-it-tx[dir],.cl-ttl-tx[dir],.chat-banner.pinned .pb-txt[dir],#replyBarSnip[dir]{text-align:end}
 .bub .meta{
@@ -753,7 +752,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .mp-tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:4px;margin:12px 0 4px}
 .mp-tabs::before,.mp-tabs::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:var(--surface-2);box-shadow:0 6px 10px -8px rgba(0,0,0,.25)}
 .mp-tabs::before{inset:-28px -8px 0;z-index:-2;border-radius:0;background:var(--surface);box-shadow:none}
-.mp-tab{flex:1;min-width:0;border:0;border-radius:999px;padding:8px 4px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:transparent;color:var(--sub);font-size:calc(12.5px*var(--fs));font-weight:700;line-height:1.2;transition:background .15s,color .15s}
+.mp-tab{flex:1 1 auto;min-width:0;border:0;border-radius:999px;padding:8px 2px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:transparent;color:var(--sub);font-size:calc(12.5px*var(--fs));font-weight:700;line-height:1.2;transition:background .15s,color .15s}
 .mp-tab .mp-tab-ic{font-size:calc(17px*var(--fs));line-height:1}
 .mp-tab.active{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-1)}
 .mp-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -761,6 +760,8 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .mp-speed{padding:4px 0 8px}
 .sec-h{font-size:calc(14px*var(--fs));font-weight:700;color:var(--sub);margin-bottom:8px}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+/* its buttons go under the words where there is no room beside them */
+.set-row.wraps{flex-wrap:wrap}.set-row.wraps>:first-child{flex:1 1 140px}.set-row.wraps>.seg{flex:0 1 auto}
 .set-row .sr-txt{font-weight:600;font-size:calc(15px*var(--fs))}
 .set-row .sr-sub{font-size:calc(13px*var(--fs));color:var(--sub);font-weight:400}
 .seg{display:flex;background:var(--surface-2);border-radius:999px;padding:4px;gap:4px}

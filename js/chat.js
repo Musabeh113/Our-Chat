@@ -140,8 +140,8 @@ async function openChat(code){
   var av=$('chat-av');av.classList.remove('hidden','sq');av.src=getAvatar(code);
   av.onerror=function(){av.onerror=null;av.src=letterAvatar(namesByCode[code]||'؟',code,false)};
   applyFrameToEl($('chat-av-wrap'),code);
-  $('chat-title').classList.remove('hidden','app-word');
-  $('chat-title').textContent=namesByCode[code]||'صديق';
+  $('chat-title').classList.remove('hidden');
+  chatTitle(namesByCode[code]||'صديق');
   $('grpAddBtn').classList.add('hidden');$('grpLinkBtn').classList.add('hidden');
   $('callAudioBtn').classList.remove('hidden');$('callVideoBtn').classList.remove('hidden');
   updateActiveChatStatus();
@@ -160,10 +160,15 @@ async function openChat(code){
       rememberAccount(r.data);
       av.src=getAvatar(code);
       applyFrameToEl($('chat-av-wrap'),code);
-      $('chat-title').textContent=namesByCode[code]||'صديق';
+      chatTitle(namesByCode[code]||'صديق');
       updateActiveChatStatus();
     }
   }catch(e){}
+}
+// What stands on top of the chat: somebody's name, or (ours) words of the app, which are translated.
+function chatTitle(s,ours){
+  var h=$('chat-title');h.classList.toggle('app-word',!!ours);
+  setWords(h,s);if(ours)h.removeAttribute('dir');
 }
 function openGroup(id){
   if(!me&&!isGuestMode)return;
@@ -179,7 +184,7 @@ function openGroup(id){
   var isCallRoom=!!(g&&isCallCode(g.code));
   var av=$('chat-av');av.onerror=null;av.classList.remove('hidden');av.classList.add('sq');av.src=groupAvatar(g);
   $('chat-title').classList.remove('hidden');
-  $('chat-title').textContent=isCallRoom?'مكالمة برابط':(g?g.name:'مجموعة');$('chat-title').classList.toggle('app-word',isCallRoom||!g);
+  chatTitle(isCallRoom?'مكالمة برابط':(g?g.name:'مجموعة'),isCallRoom||!g);
   $('callAudioBtn').classList.add('hidden');$('callVideoBtn').classList.add('hidden');
   var isMyGroup=!!(me&&g&&g.owner===me.user&&!isGuestMode);
   var alreadyInThisCall=(inRoomCall&&sameId(activeCallRoomId,id));
@@ -594,7 +599,7 @@ function sayDays(){
 function sayNames(){
   if(!activeIsGroup)return;
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
-  if(g&&!isCallCode(g.code)){$('chat-title').textContent=g.name;$('chat-av').src=groupAvatar(g)}
+  if(g&&!isCallCode(g.code)){chatTitle(g.name);$('chat-av').src=groupAvatar(g)}
   Array.prototype.forEach.call($('msgs').querySelectorAll('[data-id] .sender'),function(el){
     var r=msgRows[el.closest('[data-id]').dataset.id],n=r&&(namesByUser[r.from_user]||r.from_user);
     if(n&&el.textContent!==n)el.textContent=n;

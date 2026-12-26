@@ -212,7 +212,7 @@ function setFriendEmoji(code,emo){
   lsSet('ourchat_femo_'+me.user,JSON.stringify(friendEmojisByCode));
   syncDisplayNameForCode(code);
   refreshAllViews();
-  if(activeFCode===code)$('chat-title').textContent=namesByCode[code]||'صديق';
+  if(activeFCode===code)chatTitle(namesByCode[code]||'صديق');
   if(selectedProfileCode===code&&$('friendModal').classList.contains('on'))refreshFriendModalUI(code);
 }
 /* True when the name shown for a code is the person's own name or a nickname, not the app's stand-in 'صديق'. */
@@ -607,7 +607,7 @@ function renderChatSidebar(){
   if(window.Shapes&&Shapes.onFind(all,q))return;   /* شكل «برق» يعرض نتائجه بنفسه: الأشخاص والصفحات معًا */
   /* الأدوات (الألعاب، السكرتير، مكالمة برابط) صارت أزرار صغيرة فوق، والمحادثات الحقيقية أول القائمة.
      لو تبحث، تطلع الأدوات بعد بين النتائج */
-  var items=all.filter(function(it){return q?String(it.name).toLowerCase().indexOf(q)>=0:it.type!=='plugin'});
+  var items=all.filter(function(it){return q?(it.type==='plugin'?it.name+'\n'+appWords(it.name):String(it.name)).toLowerCase().indexOf(q)>=0:it.type!=='plugin'});
   var html='';
   /* في الأشكال الأخرى: الحالات في «الساحة» والأدوات في القائمة، فتبقى هنا المحادثات وحدها */
   if(!q&&shapeHas('home')){items=Shapes.onList(items);html+=renderHomeCards()}
@@ -681,7 +681,7 @@ function chatItemHTML(it){
   if(prev.indexOf('class="pv-w ')>=0)prevCls+=' two';
   return '<div class="chat-item'+(isAct?' active':'')+(unread?' unread':'')+'"'+(it.type==='plugin'?'':' data-chat="'+esc(it.chatId)+'"')+' role="button" tabindex="0" onclick="'+onclick+'">'
     +'<div class="av-wrap'+sq+(it.type==='friend'?frameClass(it.id)+storyRing(it.id):'')+'"'+(it.type==='friend'?storyTap(it.id):'')+'>'+av+(it.type==='friend'?frameOverlayHTML(it.id):'')+dot+'</div>'
-    +'<div class="ci-main"><div class="ci-row1"><span class="ci-name'+(it.type==='plugin'?' app-word':'')+'">'+esc(it.name)+'</span>'+(typeof isBlocked==='function'&&it.type==='friend'&&isBlocked(it.id)?'<span class="ci-flag" title="محظور">🚫</span>':'')+(typeof chatMuted==='function'&&chatMuted(it.chatId||('group_'+it.id))?'<span class="ci-flag" title="مكتومة">🔕</span>':'')
+    +'<div class="ci-main"><div class="ci-row1"><span class="ci-name'+(it.type==='plugin'?' app-word"':'"'+dirAttr(it.name))+'>'+esc(it.name)+'</span>'+(typeof isBlocked==='function'&&it.type==='friend'&&isBlocked(it.id)?'<span class="ci-flag" title="محظور">🚫</span>':'')+(typeof chatMuted==='function'&&chatMuted(it.chatId||('group_'+it.id))?'<span class="ci-flag" title="مكتومة">🔕</span>':'')
     +(it.at||it.meta?'<span class="ci-time">'+esc(fmtListTime(it.at||it.meta.created_at))+'</span>':'')+'</div>'
     +'<div class="ci-row2"><span class="ci-prev'+prevCls+'">'+prev+'</span>'+tag
     +(unread?'<span class="unread-badge" aria-label="رسائل جديدة">'+(unread>99?'99+':unread)+'</span>':'')+'</div></div></div>';
@@ -717,16 +717,16 @@ function hideOnboarding(){renderChatSidebar()}
 function dismissPushCard(){pushCardDismissedThisLoad=true;renderChatSidebar()}
 function dismissInstallCard(){renderChatSidebar()}
 function shouldShowPushCard(){
-  if(pushEnabled()||pushCardDismissedThisLoad)return false;
+  if(pushEnabled()||pushCardDismissedThisLoad||!myFriends.length&&!myGroups.length)return false;     // first somebody who could call
   var canAsk=pushSupported()||(isIOS()&&!isStandalone());
   return !!canAsk;
 }
 function renderHomeCards(){
   if(!me||Offline.on())return '';
   if(shouldShowPushCard()){
-    return '<div class="home-card warm"><div class="hc-top"><span class="hc-ic">'+ic('bell')+'</span>'
-      +'<div><div class="hc-title">شغّل التنبيهات ورنين المكالمات</div><div class="hc-text">فعّل الإشعارات لكي يرن جهازك عند وصول رسالة أو مكالمة.</div></div></div>'
-      +'<div class="hc-acts"><button type="button" class="m-btn sm" onclick="enablePush()">تشغيل التنبيهات</button><button type="button" class="m-btn ghost sm" onclick="dismissPushCard()">لاحقاً</button></div></div>';
+    return '<div class="home-card"><span class="hc-ic">'+ic('bell')+'</span><div class="hc-title">شغّل التنبيهات ورنين المكالمات</div>'
+      +'<button type="button" class="m-btn sm" onclick="enablePush()" aria-label="تشغيل التنبيهات">شغّل</button>'
+      +'<button type="button" class="m-icon-btn plain" onclick="dismissPushCard()" aria-label="لاحقاً" title="لاحقاً">'+ic('close','svg-ic-sm')+'</button></div>';
   }
   return '';
 }
@@ -775,7 +775,7 @@ function renderFriends(){
     var st=formatPresence(it.code),c=jsq(it.code),pinned=isPinned('friends',it.code);
     return '<div class="friend-row" role="button" tabindex="0" onclick="'+(shapeHas('home')?'openChat':'openFriendModal')+'('+c+')">'
       +'<div class="av-wrap'+frameClass(it.code)+storyRing(it.code)+'"'+storyTap(it.code)+'><img src="'+esc(getAvatar(it.code))+'" alt=""'+fallbackAvatarAttr(it.name,it.code,false)+'>'+frameOverlayHTML(it.code)+(st.online?'<span class="av-dot"></span>':'')+'</div>'
-      +'<div class="f-info"><div class="f-name">'+(pinned?'📌 ':'')+esc(it.name)+'</div><div class="f-status'+(st.online?' online':'')+'">'+esc(st.text)+'</div></div>'
+      +'<div class="f-info"><div class="f-name"'+dirAttr(it.name)+'>'+(pinned?'📌 ':'')+esc(it.name)+'</div><div class="f-status'+(st.online?' online':'')+'">'+esc(st.text)+'</div></div>'
       +'<div class="fr-acts">'
       +'<button type="button" class="m-icon-btn'+(pinned?' pinned':'')+'" onclick="event.stopPropagation();togglePin(\'friends\','+c+')" aria-label="تثبيت" title="'+(pinned?'إلغاء التثبيت':'تثبيت للأعلى')+'">'+ic('pinTop')+'</button>'
       +'<button type="button" class="m-icon-btn" onclick="event.stopPropagation();openChat('+c+')" aria-label="رسالة لـ'+esc(it.name)+'" title="رسالة">'+ic('chat')+'</button>'
@@ -810,7 +810,7 @@ function renderRooms(){
     var temp=g.is_temp?' <span class="temp-badge">⏳ '+esc(formatRemainingTime(g.expires_at))+'</span>':'';
     var right=g.is_temp
       ?'<button type="button" class="m-btn tonal sm" onclick="copyText('+jsq(getTempGroupUrl(g))+',\'تم نسخ رابط المجموعة ✓\')">'+ic('link','svg-ic-sm')+'<span>نسخ الرابط</span></button>'
-      :'<button type="button" class="m-btn tonal sm" onclick="openGrpMembersModal('+gid+')">'+ic('personAdd','svg-ic-sm')+'<span>إضافة أهل</span></button>';
+      :'<button type="button" class="m-btn tonal sm" onclick="openGrpMembersModal('+gid+')">'+ic('personAdd','svg-ic-sm')+'<span>إضافة شخص</span></button>';
     return '<div class="room-card"><div class="room-top" role="button" tabindex="0" onclick="openGroup('+gid+')">'
       +'<img src="'+esc(groupAvatar(g))+'" alt="">'
       +'<div style="min-width:0;flex:1"><div class="room-name">'+(pinned?'📌 ':'')+esc(g.name)+temp+'</div><div class="room-sub">'+arDigits((g.members||[]).length)+' أشخاص</div></div>'
@@ -984,7 +984,7 @@ function startSubs(u){
       renderChatSidebarSoon();
       if(currentTab==='friends')renderFriends();
       if(activeFCode===p.new.code){
-        $('chat-title').textContent=namesByCode[p.new.code]||'صديق';
+        chatTitle(namesByCode[p.new.code]||'صديق');
         $('chat-av').src=getAvatar(p.new.code);
         applyFrameToEl($('chat-av-wrap'),p.new.code);
         updateActiveChatStatus();

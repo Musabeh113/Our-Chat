@@ -227,12 +227,23 @@ var I18N_NAMEY=['سماح','جواهر','هلال','ورود','شروق'],i18nCu
 var i18nDone=window.WeakMap?new WeakMap():null,i18nOn=false,i18nObs=null,i18nQueue=[],i18nTimer=null;
 
 function i18nWestern(s){return String(s).replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-0x660}).replace(/[۰-۹]/g,function(d){return d.charCodeAt(0)-0x6F0}).replace(/٫/g,'.')}
-function i18nPunct(s){return String(s).replace(/\u066A/g,'%').replace(/،/g,',').replace(/؟/g,'?').replace(/؛/g,';').replace(/[«»]/g,'"').replace(/ـ/g,'')}
-/* "Chess (Chess)" style: a bracket opened in the words closes in the words. */
+/* The Arabic marks around the words, as the page's language writes them. Amharic has « » too, and a full stop of its own (end: the marks after the words) */
+function i18nPunct(s,end){
+  var am=UI_LANG==='am';
+  s=String(s).replace(/\u066A/g,'%').replace(/،/g,am?'፣':',').replace(/؟/g,'?').replace(/؛/g,am?'፤':';').replace(/ـ/g,'');
+  return am?(end?s.replace(/(^|[^.])\.(?!\.)/g,'$1።'):s):s.replace(/[«»]/g,'"');
+}
+/* "Chess (Chess)" style: a bracket or a quote opened in the words closes in the words. */
 function i18nBal(m){
-  var a=m[1],c=m[2],z=m[3],o=(c.match(/\(/g)||[]).length,cl=(c.match(/\)/g)||[]).length;
-  if(o>cl&&z.charAt(0)===')'){c+=')';z=z.slice(1)}
-  else if(cl>o&&a.slice(-1)==='('){c='('+c;a=a.slice(0,-1)}
+  var a=m[1],c=m[2],z=m[3];
+  function n(x){return c.split(x).length-1}
+  function move(p){
+    var o=p[0],e=p[1],more=o===e?n(o)%2:n(o)-n(e);
+    if(more>0&&z.charAt(0)===e){c+=e;z=z.slice(1);return true}
+    if((o===e?more:more<0)&&a.slice(-1)===o){c=o+c;a=a.slice(0,-1);return true}
+    return false;
+  }
+  while(['()','«»','“”','""'].some(move));
   return [m[0],a,c,z];
 }
 /* One sentence: keep what's around the words (emoji, marks), swap the words. */
@@ -247,7 +258,7 @@ function i18nOne(t){
   /* Theme names that are also people's names: only on a theme or piece label. */
   if(I18N_NAMEY.indexOf(key)>=0&&!(i18nCurEl&&i18nCurEl.closest&&i18nCurEl.closest('.lk-name,.sf-name,[class*="skin"]')))return null;
   var i=0;en=en.replace(/\{n\}/g,function(){return i18nWestern(nums[i++]||'')});
-  return i18nPunct(m[1])+en+i18nPunct(m[3]);
+  return i18nPunct(m[1])+en+i18nPunct(m[3],true);
 }
 /* Sentences made in code with a name or a number inside: APP_TR_TPL ("{n}" a number, "{s}" any words).
    In the English, {1} is the first of them; {1t} means those words are translated too (a game or theme name). */
