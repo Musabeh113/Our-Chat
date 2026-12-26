@@ -107,7 +107,7 @@ async function joinRoomCall(fromUserTap,overAll){
   renderStageInfo();
   updateActiveChatStatus();
   updateMiniCallBar();
-  var myId=getRoomSelfId(),myUKey=getRoomUserKey(),myLabel=(me&&(me.name||me.user))||'مشارك';
+  var myUKey=getRoomUserKey(),myLabel=(me&&(me.name||me.user))||'مشارك';
   if(roomCallCh){db.removeChannel(roomCallCh);roomCallCh=null}
   roomCallCh=db.channel('room_av_'+g.code,{config:{broadcast:{self:false}}});
   roomCallCh
@@ -116,7 +116,7 @@ async function joinRoomCall(fromUserTap,overAll){
       if(status==='SUBSCRIBED'){
         var announce=function(){
           if(!inRoomCall||!roomCallCh)return;
-          roomCallCh.send({type:'broadcast',event:'av_sig',payload:{type:'join',from:myId,userKey:myUKey,userName:me?me.user:'',name:myLabel}});
+          roomSend({type:'join',userKey:myUKey,userName:me?me.user:'',name:myLabel});
         };
         announce();setTimeout(announce,700);
         roomAnnounceTimer=setInterval(announce,3500);
@@ -358,7 +358,7 @@ function ensureRemoteRoomTile(peerId,peerName){
     tile.innerHTML='<video id="grp-vid-'+safeId+'" autoplay playsinline muted></video>'
       +'<audio id="grp-aud-'+safeId+'" autoplay playsinline></audio>'
       +'<img class="grp-tile-av" id="grp-av-'+safeId+'" alt="">'
-      +'<div class="grp-tile-name" id="grp-nm-'+safeId+'"><i class="grp-mic-off" role="img" aria-label="المايك مغلق">'+ic('micOff','svg-ic-xs')+'</i><span dir="auto">'+esc(peerName||'مشارك')+'</span></div>';
+      +'<div class="call-fx" id="fx-'+safeId+'" role="status"></div><div class="grp-tile-name" id="grp-nm-'+safeId+'"><i class="grp-mic-off" role="img" aria-label="المايك مغلق">'+ic('micOff','svg-ic-xs')+'</i><span dir="auto">'+esc(peerName||'مشارك')+'</span></div>';
     var emp=$('stageEmpty');if(emp)emp.remove();
     grid.appendChild(tile);
     if(soundOn())tone(660,0,0.12,0.06);
@@ -368,7 +368,7 @@ function ensureRemoteRoomTile(peerId,peerName){
   }
   var av=$('grp-av-'+safeId),nm=peerName||roomPeerNames[peerId]||'مشارك';
   if(av){var src=roomPeerAvatar(peerId,nm);av.onerror=function(){av.onerror=null;av.src=letterAvatar(nm,nm,false)};if(av.getAttribute('src')!==src)av.src=src}
-  tile.classList.toggle('mic-off',roomPeerMic[peerId]===false);
+  tile.classList.toggle('mic-off',roomPeerMic[peerId]===false);fxDraw(peerId);
   refreshTilesLayout();
   renderStageInfo();
   return safeId;
@@ -395,7 +395,7 @@ function removeRemoteRoomTile(peerId){
 }
 function dropRoomPeer(remoteId){
   if(roomPcs[remoteId]){try{roomPcs[remoteId].close()}catch(e){}delete roomPcs[remoteId]}
-  delete roomPendingIce[remoteId];delete roomPeerCam[remoteId];delete roomPeerMic[remoteId];
+  delete roomPendingIce[remoteId];delete roomPeerCam[remoteId];delete roomPeerMic[remoteId];delete fxOf[remoteId];
   if(typeof roomToolsDrop==='function')roomToolsDrop(remoteId);
   if(typeof groupMapDrop==='function')groupMapDrop(remoteId);
   if(typeof wbPeerLeft==='function')wbPeerLeft(remoteId);
@@ -431,7 +431,7 @@ function createRoomPeerConnection(remoteId,remoteName,initiator){
   var safeId=ensureRemoteRoomTile(remoteId,roomPeerNames[remoteId]);
   var p=new RTCPeerConnection({iceServers:ICE_SERVERS,iceCandidatePoolSize:10});
   roomPcs[remoteId]=p;
-  if(roomLocalStream)roomLocalStream.getTracks().forEach(function(t){p.addTrack(t,roomLocalStream)});
+  if(roomLocalStream)roomLocalStream.getTracks().forEach(function(t){p.addTrack(t.kind==='audio'?fxVoice():t,roomLocalStream)});
   p.onicecandidate=function(e){
     if(e.candidate&&roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:{type:'ice',from:getRoomSelfId(),to:remoteId,candidate:e.candidate}});
   };
@@ -469,7 +469,7 @@ function createRoomPeerConnection(remoteId,remoteName,initiator){
   }
   return p;
 }
-function roomSend(o){if(roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:Object.assign({from:getRoomSelfId()},o)})}
+function roomSend(o){if(roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:Object.assign({from:getRoomSelfId(),fx:fxMine},o)})}
 /* One step at a time with each person: my own offer and theirs must not run into each other, nor a second offer overtake the answer before it */
 function roomInTurn(pid,job){
   roomSigQ[pid]=(roomSigQ[pid]||Promise.resolve()).then(function(){
@@ -542,6 +542,7 @@ function handleRoomAvSignal(d){
     });
     window._roomPeerUserKeys[d.from]=d.userKey;
   }
+  if(d.type!=='ice'&&d.type!=='leave')fxHeard(d.from,d);
   if(d.type==='join'||d.type==='offer'||d.type==='answer'||d.type==='ice'){
     roomInTurn(d.from,function(){return roomAgree(d,myId,myUKey)});
   }else if(d.type==='cam_state'){
@@ -594,7 +595,7 @@ async function roomAgree(d,myId,myUKey){
 function toggleRoomMic(){
   if(!roomLocalStream)return;
   roomMicMuted=!roomMicMuted;
-  roomLocalStream.getAudioTracks().forEach(function(t){t.enabled=!roomMicMuted});
+  roomLocalStream.getAudioTracks().concat(fxTrack||[]).forEach(function(t){t.enabled=!roomMicMuted});
   updateRoomCallButtons();
   updateMiniCallBar();
   sendRoomState();
@@ -688,6 +689,7 @@ function updateRoomCallButtons(){
     cBtn.setAttribute('aria-pressed',roomCamOn?'false':'true');
     cBtn.setAttribute('aria-label',roomCamOn?'أغلق الكاميرا':'شغّل الكاميرا');
   }
+  drawCallAx();
   if(typeof wbSync==='function')wbSync();
 }
 function leaveRoomCall(keepStageHidden){
@@ -711,7 +713,7 @@ function leaveRoomCall(keepStageHidden){
   roomPcs={};roomPendingIce={};window._roomPeerUserKeys={};
   if(roomLocalStream){roomLocalStream.getTracks().forEach(function(t){t.stop()});roomLocalStream=null}
   stopMicBoost();
-  inRoomCall=false;activeCallRoomId=null;roomMicMuted=false;roomCamOn=false;
+  inRoomCall=false;activeCallRoomId=null;roomMicMuted=false;roomCamOn=false;if(wasIn)fxEnd();
   updateMiniCallBar();
   roomSigQ={};roomPeerCam={};roomPeerMic={};
   $('grpVideosGrid').innerHTML='';
@@ -746,7 +748,7 @@ function updateMiniCallBar(){
     var pName=namesByCode[pCode]||'صديق';
     fNm.classList.toggle('noi18n',hasRealName(pCode));
     fNm.textContent=pName;
-    fSub.textContent=callConnected?arDigits(fmtDur((Date.now()-callStartTs)/1000)):(callAccepted?'رد! جاري الربط…':'يرن…');
+    fSub.textContent=fxLine()+(callConnected?arDigits(fmtDur((Date.now()-callStartTs)/1000)):(callAccepted?'رد! جاري الربط…':'يرن…'));
     fAv.src=getAvatar(pCode);
     mBtn.classList.toggle('off',micMuted);
     mBtn.innerHTML=micMuted?SVG_MIC_OFF:SVG_MIC;
@@ -772,7 +774,7 @@ function updateMiniCallBar(){
     var peersCnt=Object.keys(roomPcs).length;
     fNm.classList.toggle('noi18n',!!(g&&!isCallCode(g.code)&&g.name));
     fNm.textContent=(g&&!isCallCode(g.code))?(g.name||'مجموعة'):'مكالمة بالرابط';
-    fSub.textContent=peersCnt?('معك '+arDigits(peersCnt)+' بالصوت'):'في المكالمة';
+    fSub.textContent=fxLine()+(peersCnt?('معك '+arDigits(peersCnt)+' بالصوت'):'في المكالمة');
     fAv.src=g?groupAvatar(g):CALL_AVATAR;
     mBtn.classList.toggle('off',roomMicMuted);
     mBtn.innerHTML=roomMicMuted?SVG_MIC_OFF:SVG_MIC;
@@ -836,6 +838,42 @@ function minimizeOneToOneCall(){
   updateMiniCallBar();
 }
 function returnToActiveRoomCall(){expandFloatingCall()}
+/* ---------- A changed voice ----------
+   An add-on (addons/voice) can change my voice in a call. Whoever hears it has to know: their app writes «صوت معدّل» by my name, and plays
+   two short notes when it starts, for someone with the phone at the ear. An app that does so says it: its signals have fx, the voice it has
+   now, '' for the natural one. While someone here has an app too old for that, my voice stays natural. */
+var fxOf={},fxMine='',fxTrack=null;     // fxOf: the others' voices, null for an old app. In a call of two there is only 'call'
+var fxCall=null;     // the add-on leaves here: end(), for when it has to stop (a name: who came in with an old app), and seen(), for when their phone shows the mark
+function fxDraw(k){var el=$('fx-'+k.replace(/[^a-zA-Z0-9_-]/g,'_'));if(el)el.textContent=fxOf[k]?fxSay(fxOf[k]):''}
+function fxHeard(k,d){
+  var v=typeof d.fx==='string'&&/^[a-z]{0,10}$/.test(d.fx)?d.fx:null;if(v===fxOf[k])return;
+  if(v&&!fxOf[k]){tone(988,0,0.13,0.1);tone(1319,0.14,0.24,0.1)}
+  fxOf[k]=v;fxDraw(k);updateMiniCallBar();
+  if(v===null&&fxCall)fxCall.end(d.name||'مشارك');
+}
+/* Where there is room for one line: the small window, the board */
+function fxLine(){for(var k in fxOf)if(fxOf[k])return fxSay(fxOf[k])+' · ';return ''}
+function fxVoice(){var s=roomLocalStream||localStream;return fxTrack||(s&&s.getAudioTracks()[0])||null}
+/* My voice is v from now on, and track goes out in place of the microphone */
+function fxSet(v,track){
+  fxMine=v;fxTrack=v?track:null;if(v)track.enabled=!(inRoomCall?roomMicMuted:micMuted);
+  if(inRoomCall)sendRoomState();else if(inCall)sendSigTo(activeCallPeerCode,{type:'fx_state',fx:v});
+  var t=fxVoice();
+  if(screenMixDest)mixVoice(t);
+  else (inRoomCall?Object.keys(roomPcs).map(function(k){return roomPcs[k]}):pc?[pc]:[]).forEach(function(p){
+    var s=p.getSenders().find(function(x){return x.track&&x.track.kind==='audio'});if(s)s.replaceTrack(t).catch(function(){});
+  });
+  drawCallAx();
+}
+function fxEnd(){var c=fxCall;fxCall=fxTrack=null;fxMine='';fxOf={};fxDraw('call');drawCallAx();if(c)c.end()}
+/* Its button. Blue, with the face of the voice, while it is on */
+function drawCallAx(){
+  var h=Addons.items('call').map(function(x){
+    return '<button type="button"'+(fxMine?' class="on"':'')+' onclick="Addons.open('+jsq(x.addon)+',\'call\')" aria-label="'+esc(x.label)+'">'+(fxMine?'<span class="ax-ic">'+VOICES[fxMine]+'</span>':x.pic)+'<span>'+esc(x.label)+'</span></button>';
+  }).join('');
+  $('callAx').innerHTML=callConnected?h:'';$('grpAx').innerHTML=inRoomCall?h:'';
+}
+
 /* =========================================================
    One-to-one calls
    ========================================================= */
@@ -1026,7 +1064,7 @@ async function startCall(withVideo){
     pc=makePc();
     localStream.getTracks().forEach(function(t){pc.addTrack(t,localStream)});
     var offer=await pc.createOffer();await pc.setLocalDescription(offer);
-    sendSigTo(activeCallPeerCode,{type:'offer',sdp:offer,video:isVideoCall});
+    sendSigTo(activeCallPeerCode,{type:'offer',sdp:offer,video:isVideoCall,fx:''});
     keepRinging(activeCallPeerCode,isVideoCall?'vcall':'call');
     if(!callAccepted)$('callStatus').textContent='يرن…';
   }catch(e){toast('تعذر بدء المكالمة، حاول مرة أخرى.','err');endCall(true);return}
@@ -1080,7 +1118,7 @@ function makePc(){
         $('callOverlay').classList.remove('ringing');
         $('callStatus').textContent='متصل';
         if(callTimerInt)clearInterval(callTimerInt);
-        callTimerInt=setInterval(function(){var tStr=arDigits(fmtDur((Date.now()-callStartTs)/1000));$('callStatus').textContent='متصل '+tStr;if(callMinimizedToPip&&$('fcpSub'))$('fcpSub').textContent=tStr},1000);
+        callTimerInt=setInterval(function(){var tStr=arDigits(fmtDur((Date.now()-callStartTs)/1000));$('callStatus').textContent='متصل '+tStr;if(callMinimizedToPip&&$('fcpSub'))$('fcpSub').textContent=fxLine()+tStr},1000);
       }
     }else if(st==='disconnected'){
       if(callConnected)$('callStatus').textContent='الإنترنت ضعيف… نحاول إعادة الصوت';
@@ -1122,7 +1160,7 @@ async function handleSig(data){
   if(data.type==='ring_again'){
     if(inCall&&callIsOutgoing&&!callAccepted&&activeCallPeerCode===data.fromCode&&pc&&pc.localDescription){
       clearInterval(ringPhoneTimer);
-      sendSigTo(data.fromCode,{type:'offer',sdp:pc.localDescription,video:isVideoCall});
+      sendSigTo(data.fromCode,{type:'offer',sdp:pc.localDescription,video:isVideoCall,fx:''});
       waitForAnswer(40000);
     }
     return;
@@ -1150,15 +1188,20 @@ async function handleSig(data){
   }else if(data.type==='offer_renego'&&pc){
     await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
     var ansR=await pc.createAnswer();await pc.setLocalDescription(ansR);
-    sendSigTo(data.fromCode,{type:'answer',sdp:ansR});
+    sendSigTo(data.fromCode,{type:'answer',sdp:ansR,fx:fxMine});
   }else if(data.type==='answer'&&pc){
-    callAccepted=true;clearTimeout(callNoAnswerTimer);
+    callAccepted=true;clearTimeout(callNoAnswerTimer);fxHeard('call',data);
     stopRingtone();
     if(!callConnected)$('callStatus').textContent='رد! جاري الربط…';
     try{if(pc.signalingState==='have-local-offer'){await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));await flushPendingIce()}}catch(e){}
   }else if(data.type==='ice'){
     if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(new RTCIceCandidate(data.candidate))}catch(e){}}
     else{if(!window._pendIce)window._pendIce=[];window._pendIce.push(data.candidate)}
+  }else if(data.type==='fx_state'){
+    if(!inCall||!callAccepted||activeCallPeerCode!==data.fromCode)return;     // the other devices of this account get it too
+    fxHeard('call',data);sendSigTo(data.fromCode,{type:'fx_seen'});
+  }else if(data.type==='fx_seen'){
+    if(fxCall)fxCall.seen();
   }else if(data.type==='draw'){
     if(typeof wbOnRemote==='function')wbOnRemote(data);
   }else if(data.type==='cam_state'){
@@ -1189,7 +1232,7 @@ async function acceptCall(withVideo){
   cancelVoiceIfRecording();vpStop();
   var data=window._pendOffer;window._pendOffer=null;
   callAccepted=true;tellMyDevices('answer',{id:callIdOf(data)},'call-'+data.fromCode);
-  activeCallPeerCode=data.fromCode;isVideoCall=!!withVideo;micMuted=false;camOff=!isVideoCall;
+  activeCallPeerCode=data.fromCode;isVideoCall=!!withVideo;micMuted=false;camOff=!isVideoCall;fxHeard('call',data);
   $('callStatus').textContent='جاري الربط…';
   try{
     localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:isVideoCall?{facingMode:'user'}:false});
@@ -1207,7 +1250,7 @@ async function acceptCall(withVideo){
     await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
     await flushPendingIce();
     var ans=await pc.createAnswer();await pc.setLocalDescription(ans);
-    sendSigTo(activeCallPeerCode,{type:'answer',sdp:ans});
+    sendSigTo(activeCallPeerCode,{type:'answer',sdp:ans,fx:''});
     renderActiveCallControls();
     if(!isGuestMode&&me&&activeFCode!==data.fromCode)openChat(data.fromCode);
   }catch(e){toast('تعذر الرد على المكالمة، حاول مرة أخرى.','err');endCall()}
@@ -1215,7 +1258,7 @@ async function acceptCall(withVideo){
 function toggleMic(){
   if(!localStream)return;
   micMuted=!micMuted;
-  localStream.getAudioTracks().forEach(function(t){t.enabled=!micMuted});
+  localStream.getAudioTracks().concat(fxTrack||[]).forEach(function(t){t.enabled=!micMuted});
   renderActiveCallControls();
 }
 async function toggleCam(){
@@ -1257,14 +1300,17 @@ async function switchCallCamera(){
 /* Screen sharing in a one-to-one call. Browsers allow it on computers only (phones can watch it,
    not send it). The screen goes out on the call's video line, so the other side needs nothing new. */
 var screenSharing=false,screenTrack=null,screenPrevTrack=null,screenSender=null;
-var screenAudioTrack=null,screenAudioSender=null,screenPrevAudioTrack=null,screenMixCtx=null,screenMixDest=null;
+var screenAudioTrack=null,screenAudioSender=null,screenPrevAudioTrack=null,screenMixCtx=null,screenMixDest=null,screenMixVoice=null;
+function mixVoice(t){
+  if(screenMixVoice)screenMixVoice.disconnect();
+  screenMixVoice=screenMixCtx.createMediaStreamSource(new MediaStream([t]));screenMixVoice.connect(screenMixDest);
+}
 function mixInScreenAudio(sat){
   try{
     var AC=window.AudioContext||window.webkitAudioContext; if(!AC||!pc){try{sat.stop()}catch(e){}return;}
     screenMixCtx=new AC();
     screenMixDest=screenMixCtx.createMediaStreamDestination();
-    var micTrack=localStream&&localStream.getAudioTracks()[0];
-    if(micTrack){try{screenMixCtx.createMediaStreamSource(new MediaStream([micTrack])).connect(screenMixDest)}catch(e){}}
+    try{mixVoice(fxVoice())}catch(e){}
     try{screenMixCtx.createMediaStreamSource(new MediaStream([sat])).connect(screenMixDest)}catch(e){}
     var mixed=screenMixDest.stream.getAudioTracks()[0];
     if(mixed){ var asender=pc.getSenders().find(function(x){return x.track&&x.track.kind==='audio'}); if(asender){screenPrevAudioTrack=asender.track;screenAudioSender=asender;asender.replaceTrack(mixed);} }
@@ -1273,10 +1319,10 @@ function mixInScreenAudio(sat){
   }catch(e){ try{sat.stop()}catch(_){} }
 }
 function unmixScreenAudio(){
-  try{ if(screenAudioSender){ var mic=localStream&&localStream.getAudioTracks()[0]; var back=(mic&&mic.readyState==='live')?mic:((screenPrevAudioTrack&&screenPrevAudioTrack.readyState==='live')?screenPrevAudioTrack:null); screenAudioSender.replaceTrack(back); } }catch(e){}
+  try{ if(screenAudioSender){ var mic=fxVoice(); var back=(mic&&mic.readyState==='live')?mic:((screenPrevAudioTrack&&screenPrevAudioTrack.readyState==='live')?screenPrevAudioTrack:null); screenAudioSender.replaceTrack(back); } }catch(e){}
   if(screenAudioTrack){try{screenAudioTrack.onended=null;screenAudioTrack.stop()}catch(e){}}
   try{if(screenMixCtx)screenMixCtx.close()}catch(e){}
-  screenAudioTrack=null;screenAudioSender=null;screenPrevAudioTrack=null;screenMixCtx=null;screenMixDest=null;
+  screenAudioTrack=null;screenAudioSender=null;screenPrevAudioTrack=null;screenMixCtx=screenMixDest=screenMixVoice=null;
 }
 function canShareScreen(){
   var md=navigator.mediaDevices;
@@ -1344,7 +1390,7 @@ function renderActiveCallControls(){
   html+=ctrlBtnHTML('','minimizeOneToOneCall()',ic('chat'),'الدردشة','فتح الدردشة');
   html+=ctrlBtnHTML('hang','endCall()',SVG_HANGUP,'إنهاء','إنهاء المكالمة');
   var row=$('callActs');row.classList.add('in-call');row.innerHTML=html;
-  syncLocalPip();
+  syncLocalPip();drawCallAx();
   if(board)wbSync();
   updateMiniCallBar();
 }
@@ -1377,6 +1423,7 @@ function endCall(silent){
   $('remoteAudio').srcObject=null;
   var rv=$('remoteVideo');rv.srcObject=null;rv.classList.remove('on','screen');
   var lv=$('localVideo');lv.srcObject=null;lv.classList.remove('on','screen');currentFacingMode='user';syncLocalPip();
+  if(!inRoomCall)fxEnd();
   callMinimizedToPip=false;updateMiniCallBar();
   var ov=$('callOverlay');ov.classList.remove('on','ringing','minimized');ringOver('callOverlay');
   if(wasConnected){toast('انتهت المكالمة ('+arDigits(fmtDur(dur))+')','ok',{icon:'phone'});if(soundOn())tone(392,0,0.18,0.06)}

@@ -884,6 +884,16 @@ details.edit-box[open] summary::after{content:'−'}
 .ctrl-btn.accept{background:#1e9e45;width:76px;border-radius:30px;animation:acceptBounce 1.4s ease-in-out infinite}
 @keyframes acceptBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 #remoteAudio{display:none}
+/* whose voice is changed, and the button that changes mine (addons/voice) */
+.call-fx{background:#f0bd52;color:#2b2000;border-radius:999px;padding:3px 12px;font-size:calc(13.5px*var(--fs));font-weight:700;line-height:1.4;white-space:nowrap}
+.call-fx:empty{display:none}
+.meet-call-top .call-fx{margin-top:5px}
+.grp-tile .call-fx{position:absolute;top:8px;left:8px;z-index:3;max-width:calc(100% - 16px);padding:3px 9px;font-size:calc(12px*var(--fs));overflow:hidden;text-overflow:ellipsis}
+.hand-up .call-fx{top:48px}
+#callAx{position:absolute;bottom:12px;right:12px;z-index:9}
+#callAx button,#grpAx button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:40px;height:44px;border:0;border-radius:22px;padding:0 14px 0 10px;background:var(--meet-btn);color:#fff;font-size:calc(14px*var(--fs));font-weight:600}
+#grpAx button{height:40px;padding:0}#grpAx span+span{display:none}
+#callAx .on,#grpAx .on{background:var(--meet-pick);color:var(--meet-pick-ink)}
 
 /* ========== السبورة ==========
    One rule for every button here: blue means chosen. */

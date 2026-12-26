@@ -3052,11 +3052,11 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 📅 موعد: 	📅 Event: 
 ⏰ تذكير: 	⏰ Reminder: 
 مغيّر الصوت	Voice changer
-غيّر صوتك في الرسائل الصوتية: سنجاب، عملاق، روبوت، راديو قديم وغيرها	Change your voice in voice messages: squirrel, giant, robot, old radio and more
+غيّر صوتك في الرسائل الصوتية والمكالمات: سنجاب، عملاق، روبوت، راديو قديم وغيرها	Change your voice in voice messages and calls: squirrel, giant, robot, old radio and more
 غيّر صوتك	Change your voice
-🎭 أُضيف مغيّر الصوت. سجّل رسالة صوتية، ثم اضغط 🎭	🎭 Voice changer added. Record a voice message, then tap 🎭
+أُضيف مغيّر الصوت. اضغط 🎭 وأنت تسجّل رسالة صوتية، أو في مكالمة	Voice changer added. Tap 🎭 while you record a voice message, or in a call
 هل تريد إزالة مغيّر الصوت؟	Remove the voice changer?
-يختفي زر 🎭 من التسجيل، وما أرسلته يبقى في المحادثات. يمكنك إعادته من المتجر متى شئت.	The 🎭 button goes away from the recording bar, and what you sent stays in the chats. You can add it again from the store any time.
+يختفي زر 🎭 من التسجيل والمكالمات، وما أرسلته يبقى في المحادثات. يمكنك إعادته من المتجر متى شئت.	The 🎭 button goes away from the recording bar and from calls, and what you sent stays in the chats. You can add it again from the store any time.
 أزلنا مغيّر الصوت	Voice changer removed
 صوت معدّل	Changed voice
 لم يُفتح مغيّر الصوت	The voice changer didn't open
@@ -3082,3 +3082,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 نجهّز الصوت…	Getting the voice ready…
 لا يعمل هذا المؤثر على هاتفك	This effect doesn't work on your phone
 لم يجهز الصوت. حاول مرة أخرى.	The voice isn't ready. Try again.
+تظهر شارة «صوت معدّل» لكل من في المكالمة	Everyone in the call sees a "Changed voice" mark
+تظهر شارة «صوت معدّل» عند الطرف الآخر	The other person sees a "Changed voice" mark
+لم يبدأ المؤثر. تأكد من الإنترنت وحاول مرة أخرى.	The effect didn't start. Check the internet and try again.
+توقف المؤثر، ورجع صوتك الطبيعي	The effect stopped, and your natural voice is back

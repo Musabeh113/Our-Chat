@@ -107,7 +107,7 @@
     var gr=(g('myGroups')||[]).find(function(x){return sameId(x.id,activeCallRoomId)});
     return (gr&&!isCallCode(gr.code))?{t:gr.name||'مجموعة',own:!!gr.name}:{t:'مكالمة بالرابط',own:false};
   }
-  function callState(){ var e=$(wb.room?'stageCount':'callStatus'), t=e?e.textContent:''; return wb.room?t.replace(/^[^:]*:\s*/,''):t; }
+  function callState(){ var e=$(wb.room?'stageCount':'callStatus'), t=e?e.textContent:''; return fxLine()+(wb.room?t.replace(/^[^:]*:\s*/,''):t); }
   function myStream(){
     if(wb.room)return (roomLocalStream&&roomCamOn&&roomLocalStream.getVideoTracks().length)?roomLocalStream:null;
     if(screenSharing&&screenTrack){ if(!myScreen||myScreen.getVideoTracks()[0]!==screenTrack)myScreen=new MediaStream([screenTrack]); return myScreen; }

@@ -869,6 +869,7 @@ var vpAudio=null,vpCur=null;
 /* «0:12␟fx␟robot»: the length, and the voice it was changed to with the add-on «مغيّر الصوت». Everyone sees that it was changed, with the
    add-on and without it. A voice this version does not know yet has the mask. */
 var VOICES={sinjab:'🐿️',amlaq:'🗿',robot:'🤖',game:'🎮',hijaz:'🎤',mega:'📢',radio:'📻',wadi:'🏔️',bahr:'🌊',battery:'🪫',aks:'⏪'};
+function fxSay(v){return (VOICES[v]||'🎭')+' صوت معدّل'}
 function voiceFx(t){return (/^\d+:\d\d␟fx␟([a-z]{2,10})$/.exec(t||'')||[])[1]||''}
 function voicePlayerHTML(x,src){
   var dur=parseDur(x.text),fx=voiceFx(x.text),bars='',seed=hashStr(x.id||x.attachment_url)||7;
@@ -878,7 +879,7 @@ function voicePlayerHTML(x,src){
     +'<button type="button" class="vp-btn" onclick="vpToggle(this)" aria-label="تشغيل الرسالة الصوتية">'+ic('play')+'</button>'
     +'<div class="vp-body"><div class="vp-wave" onclick="vpSeek(event,this)"><div class="vp-bars">'+bars+'</div><div class="vp-bars fg">'+bars+'</div></div>'
     +'<div class="vp-time">'+(dur?arDigits(fmtDur(dur)):'رسالة صوتية')+'</div>'
-    +(fx?'<button type="button" class="vp-fx" onclick="offerAddon(\'voice\',true)">'+(VOICES[fx]||'🎭')+' صوت معدّل</button>':'')+'</div>'
+    +(fx?'<button type="button" class="vp-fx" onclick="offerAddon(\'voice\',true)">'+fxSay(fx)+'</button>':'')+'</div>'
     +'<button type="button" class="vp-rate'+(vpRate>1?' fast':'')+'" onclick="vpCycleRate()" aria-label="سرعة التشغيل '+vpRateLabel()+'">'+vpRateLabel()+'</button></div>';
 }
 function vpRender(pl,frac,playing,elapsed){
