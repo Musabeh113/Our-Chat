@@ -1119,10 +1119,7 @@ window.refreshStarsUI = function(){
   if($('scMisDot')) $('scMisDot').classList.toggle('hidden', claimable <= 0);
   if($('storeStarsCount')) $('storeStarsCount').textContent = arDigits(stars);
   var uEl = $('storeStarsUnit');
-  if(uEl){
-    var isAr = (typeof UI_LANG === 'undefined' || UI_LANG === 'ar');
-    uEl.textContent = isAr ? ((stars >= 3 && stars <= 10) ? 'نجوم' : 'نجمة') : (stars === 1 ? 'نجمة' : 'نجوم');
-  }
+  if(uEl) uEl.textContent = (UI_LANG === 'ar' ? stars >= 3 && stars <= 10 : stars !== 1) ? 'نجوم' : 'نجمة';
   if($('shopActStars')) $('shopActStars').textContent = arDigits(stars);
   if($('onlineFrStars')) $('onlineFrStars').textContent = arDigits(stars);
   var badge = $('storeClaimableBadge');
@@ -1605,7 +1602,7 @@ function previewOnlineFrameUrl(){
   }
 
   if(!u){
-    if(hint) hint.textContent = 'الصق رابط صورة الإطار (PNG شفاف) لمعاينته على صورتك';
+    if(hint) hint.textContent = 'الصق رابط صورة إطار بخلفية شفافة لتجربته على صورتك قبل الشراء';
     return;
   }
   if(!/^https?:\/\/\S+$/i.test(u)){

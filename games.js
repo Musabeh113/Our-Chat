@@ -336,7 +336,7 @@
     '.mc-rank{width:26px;text-align:center;font-weight:800;flex:0 0 auto}',
     '.mc-av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:var(--surface)}',
     '.mc-main{flex:1;min-width:0}',
-    '.mc-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.mc-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:var(--start)}',
     '.mc-meta{color:var(--sub);font-size:calc(12.5px*var(--fs))}',
     '.mc-score{font-weight:800;font-size:calc(16px*var(--fs));flex:0 0 auto}',
     '.mc-vs{display:flex;gap:6px;align-items:center;font-weight:800;flex:0 0 auto}',
@@ -946,12 +946,14 @@ function gmFriendPlayerInfo(code){
   };
 }
 
+/* A robot's name is a word of the app, so it is made in the language of this phone. Sentences with a name in them («دور {s}…») leave the name as it is:
+   it may be a person's, and people are called «نجمة» or «بحر» too. */
 function gmBotPlayerInfo(idx, label){
   var bCode = 'BOT_' + idx;
   return {
     code: bCode,
-    name: label || ('روبوت ' + arDigits(idx)),
-    avatar: (typeof letterAvatar === 'function') ? letterAvatar((typeof UI_LANG !== 'undefined' && UI_LANG === 'en') ? 'R' : ((typeof UI_LANG !== 'undefined' && UI_LANG === 'am') ? 'ሮ' : 'ر'), bCode, false) : '',
+    name: appWords(label || ('روبوت ' + arDigits(idx))),
+    avatar: (typeof letterAvatar === 'function') ? letterAvatar({ en: 'R', am: 'ሮ' }[UI_LANG] || 'ر', bCode, false) : '',
     frame: 'none',
     isBot: true
   };
@@ -1170,14 +1172,11 @@ function rpGameFits(g){
   if(!g || g === 'any') return true;
   return g === (selectedGameType || 'xo');
 }
-function rpReadyFriendSet(gType){
-  var map = {};
-  (rpList || []).forEach(function(p){
-    if(!p || !p.code) return;
-    var fits = (!p.game || p.game === 'any' || p.game === gType);
-    if(fits && (p.is_friend || rpIsFriend(p.code))) map[p.code] = true;
-  });
-  return map;
+/* Your own friends among them: they are marked in the list of friends, and not named a second time here */
+function rpReadyFriends(){
+  var on = {};
+  rpList.forEach(function(p){ if(rpGameFits(p.game) && rpIsFriend(p.code)) on[p.code] = true; });
+  return on;
 }
 function rpRender(ok){
   var box = $('gmReadyBox');
@@ -1200,17 +1199,16 @@ function rpRender(ok){
       + '<button type="button" class="m-btn sm tonal" onclick="rpSetReady(60)">ساعة واحدة</button>'
       + '</div></div>';
   }
-  var list = rpList.filter(function(p){ return rpGameFits(p.game) && !p.is_friend && !rpIsFriend(p.code); });
+  var list = rpList.filter(function(p){ return rpGameFits(p.game) && !rpIsFriend(p.code); });
   if(ok === false && !rpList.length){
     h += '<div class="field-hint">لم نستطع تحميل القائمة الآن.</div>';
   }else if(!list.length){
     h += '<div class="field-hint">لا أحد جاهز الآن لهذه اللعبة من أصحاب أصحابك.</div>';
   }else{
     h += list.map(function(p){
-      var nm = p.is_friend ? (namesByCode[p.code] || p.name) : p.name;
+      var nm = p.name;
       var lv = rpLevel(p.wins);
-      var via = p.is_friend ? '<span class="rp-sub">صديقك</span>'
-        : (p.via_name ? '<span class="rp-sub"><span>صديق لـ</span> ' + esc(p.via_name) + '</span>' : '');
+      var via = p.via_name ? '<span class="rp-sub"><span>صديق لـ</span> ' + esc(p.via_name) + '</span>' : '';
       return '<div class="member-row add rp-row">'
         + '<img src="' + esc(letterAvatar(nm, p.code, false)) + '" alt="">'
         + '<div style="flex:1;min-width:0"><div class="mr-name">' + esc(nm) + '</div>'
@@ -1222,7 +1220,7 @@ function rpRender(ok){
     }).join('');
   }
   box.innerHTML = h;
-  if(typeof renderFriendsGamePicker === 'function') renderFriendsGamePicker();
+  renderFriendsGamePicker();
 }
 async function rpSetReady(min){
   if(rpBusy || !db || !me) return;
@@ -1273,7 +1271,7 @@ function renderFriendsGamePicker(){
   if(!box) return;
   var isMulti = isMultiFriendGame(selectedGameType);
 
-  var readyMap = (typeof rpReadyFriendSet === 'function') ? rpReadyFriendSet(selectedGameType || 'xo') : {};
+  var readyMap = rpReadyFriends();
   var ordered = myFriends.slice().sort(function(a, b){
     var ra = readyMap[a] ? 0 : 1, rb = readyMap[b] ? 0 : 1;
     return ra - rb;
@@ -5547,8 +5545,11 @@ function ntGetBest(n){ var v = parseFloat(localStorage.getItem(ntBestKey(n)) || 
 function ntSetBest(n, sec){ try{ var b = ntGetBest(n); if(!b || sec < b) localStorage.setItem(ntBestKey(n), String(sec)); }catch(e){} }
 function ntFmt(sec){ return Number(sec).toFixed(1); } // Western digits, one decimal
 function ntStatusText(t){ var st = $('ntStatus'); if(st) st.textContent = t; }
-// Rainbow: warm (1) → cool → pink (last), each tile its own colour.
-function ntColor(v){ var h = Math.round(((v - 1) / Math.max(1, ntN * ntN - 1)) * 320); var l = (h >= 30 && h <= 195) ? 26 : (h >= 210 && h <= 265 ? 43 : 37); return 'hsl(' + h + ',72%,' + l + '%)'; }
+// Rainbow: warm (1) → cool → pink (last), each tile its own colour. From orange to cyan the tile is light and its number dark: every number is at least 4.7:1.
+function ntPaint(v){
+  var h = Math.round(((v - 1) / Math.max(1, ntN * ntN - 1)) * 320), light = h > 16 && h < 204;
+  return 'background:hsl(' + h + ',72%,' + (light ? 52 : 45) + '%)' + (light ? ';color:#101820;text-shadow:none' : '');
+}
 function numTrackShuffle(){
   var m = ntTotal(), a = [];
   for(var i = 1; i <= m; i++) a.push(i);
@@ -5560,7 +5561,7 @@ function numTrackRender(){
   grid.style.gridTemplateColumns = 'repeat(' + ntN + ',1fr)';
   grid.innerHTML = ntOrder.map(function(v, i){
     var done = v < ntNext;
-    return '<button type="button" class="nt-tile' + (done ? ' done' : '') + '" data-i="' + i + '" style="background:' + ntColor(v) + '" onclick="onNumTile(' + i + ')"><span class="noi18n">' + v + '</span></button>';
+    return '<button type="button" class="nt-tile' + (done ? ' done' : '') + '" data-i="' + i + '" style="' + ntPaint(v) + '" onclick="onNumTile(' + i + ')"><span class="noi18n">' + v + '</span></button>';
   }).join('');
   var best = ntGetBest(ntN), bEl = $('ntBest');
   if(bEl) bEl.textContent = best ? (ntFmt(best) + ' ث') : '—';
@@ -5894,15 +5895,16 @@ async function mcRenderFriends(){
     var nm = mcName(x.other_code);
     var lead = x.my_wins > x.their_wins ? 'النتيجة لصالحك 💪' : (x.my_wins < x.their_wins ? ('النتيجة لصالح \u2068' + esc(nm) + '\u2069') : 'تعادل');
     return '<div class="mc-row">' + mcAvatar(x.other_code)
-      + '<div class="mc-main"><div class="mc-name" dir="auto">' + esc(nm) + '</div><div class="mc-meta"><span>' + lead + '</span> · <span>آخر لعبة ' + esc(mcAgo(x.last_at)) + '</span></div></div>'
+      + '<div class="mc-main"><div class="mc-name"' + dirAttr(nm) + '>' + esc(nm) + '</div><div class="mc-meta"><span>' + lead + '</span> · <span>آخر لعبة ' + esc(mcAgo(x.last_at)) + '</span></div></div>'
       + '<div class="mc-vs"><span class="w">' + arDigits(x.my_wins) + '</span><span>-</span><span class="l">' + arDigits(x.their_wins) + '</span></div>'
       + '</div>';
   }).join('');
   if(matches.length){
     h += '<div class="mc-h">🕘 آخر المباريات</div>';
     h += matches.slice(0, 15).map(function(m){
+      var nm = mcName(m.other_code);
       return '<div class="mc-row">' + mcAvatar(m.other_code)
-        + '<div class="mc-main"><div class="mc-name" dir="auto">' + esc(mcName(m.other_code)) + '</div><div class="mc-meta"><span class="app-word">' + esc(mcGameLabel(m.game)) + '</span> · <span>' + esc(mcAgo(m.at)) + '</span></div></div>'
+        + '<div class="mc-main"><div class="mc-name"' + dirAttr(nm) + '>' + esc(nm) + '</div><div class="mc-meta"><span class="app-word">' + esc(mcGameLabel(m.game)) + '</span> · <span>' + esc(mcAgo(m.at)) + '</span></div></div>'
         + (m.won ? '<span class="mc-tag w">فزت</span>' : '<span class="mc-tag l">خسرت</span>')
         + '</div>';
     }).join('');

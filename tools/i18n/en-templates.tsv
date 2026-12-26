@@ -11,7 +11,7 @@
 فاتتك دعوة لعب {s} من {s}	You missed a {1t} invite from {2}
 {s} قبل تحديك 🎮	{1} accepted your challenge 🎮
 دعوة لعبة {s}	{1t} game invite
-جاهز يلعب معك {s} الحين. تبدأون؟	{1t} is ready to play with you now. Start?
+جاهز يلعب معك {s} الحين. تبدأون؟	Ready to play {1t} with you now. Start?
 {s} يدعوك للعب {s}. هل تريد القبول؟	{1} invites you to play {2t}. Accept?
 فاتتك دعوة لعب من {s}	You missed a game invite from {1}
 {s} انضم إلى اللعبة ✓	{1} joined the game ✓
@@ -25,17 +25,17 @@
 السلم والثعبان ({n} لاعبين — {s})	Snakes and ladders ({1} players — {2t})
 السلم والثعبان ({n} لاعبين)	Snakes and ladders ({1} players)
 (مربع {n} • {n} رمية)	(square {1} • {2} rolls)
-دور {s}…	{1t}'s turn…
+دور {s}…	{1}'s turn…
  — سلم! صعود إلى {n} 🪜	 — Ladder! Up to {1} 🪜
  — ثعبان! نزول إلى {n} 🐍	 — Snake! Down to {1} 🐍
 أحسنت! وصلت إلى ١٠٠ في {n} رمية 🎉	Well done! You reached 100 in {1} rolls 🎉
-وصل {s} إلى ١٠٠ وفاز!	{1t} reached 100 and won!
+وصل {s} إلى ١٠٠ وفاز!	{1} reached 100 and won!
 غادر {s} — تستمر اللعبة بين الباقين	{1} left — the game goes on with the rest
 غادر {s} — مبروك! فزت بالانسحاب 🎉	{1} left — Congrats! You won by forfeit 🎉
 أونو ({n} لاعبين — {s})	UNO ({1} players — {2t})
 أونو ({n} لاعبين)	UNO ({1} players)
 {n} لاعبين	{1} players
-فاز {s} في أونو!	{1t} won UNO!
+فاز {s} في أونو!	{1} won UNO!
 {s}: أونو! 🃏	{1}: UNO! 🃏
 غادر {s} أونو.	{1} left UNO.
 الشطرنج ضد الروبوت ({s})	Chess against the robot ({1t})
@@ -67,7 +67,7 @@
 مبروك! طابقت كل البطاقات في {n} 🎉	Congrats! You matched all the cards in {1} 🎉
 تعادل! ({n} - {n}) 🤝	Draw! ({1} - {2}) 🤝
 مبروك! فزت بـ {n} أزواج 🎉	Congrats! You won with {1} pairs 🎉
-فاز {s}!	{1t} won!
+فاز {s}!	{1} won!
 قبل {n} دقيقة	{1} min ago
 قبل {n} ساعات	{1} hours ago
 قبل {n} أيام	{1} days ago
@@ -204,7 +204,7 @@
 إصدار: {s}	Version: {1}
 تختفي بعد {s}	Disappear after {1t}
 الرسائل الجديدة تختفي بعد {s}	New messages disappear after {1t}
-جاهز للعب معك {s} الآن. هل تبدؤون؟	{1t} is ready to play with you now. Start?
+جاهز للعب معك {s} الآن. هل تبدؤون؟	Ready to play {1t} with you now. Start?
 أنجزت مهمة اليوم: {s} ⭐	Today's mission done: {1t} ⭐
 الكومبو ×{n} بقي له {n} حركة. فجّر خطًا لكي يكبر 🔥	Combo ×{1} has {2} moves left. Clear a line to grow it 🔥
 اقتربت كثيرًا! بقي {n} نقطة لتكسر رقمك ({n}) 🔥	So close! {1} more points to beat your record ({2}) 🔥
@@ -298,10 +298,10 @@
 {s} اتصل عليك ({n})	{1} called you ({2})
 فاتتك مكالمة جماعية في {s}	You missed a group call in {1}
 دعوة جديدة لمجموعة {s}	New invite to the group {1}
-رمى {s} {n}	{1t} rolled {2}
-رمى {s} {n} — سلم! صعود إلى {n} 🪜	{1t} rolled {2} — Ladder! Up to {3} 🪜
-رمى {s} {n} — ثعبان! نزول إلى {n} 🐍	{1t} rolled {2} — Snake! Down to {3} 🐍
-فاز {s} في أونو	{1t} won UNO
+رمى {s} {n}	{1} rolled {2}
+رمى {s} {n} — سلم! صعود إلى {n} 🪜	{1} rolled {2} — Ladder! Up to {3} 🪜
+رمى {s} {n} — ثعبان! نزول إلى {n} 🐍	{1} rolled {2} — Snake! Down to {3} 🐍
+فاز {s} في أونو	{1} won UNO
 آخر لعبة {s}	last game {1t}
 ⏰ المُذكّر: {s}	⏰ Reminder: {1}
 المتصفح يمنع {s} الآن. لكي تسمح له:	The browser is blocking the {1t} now. To allow it:
