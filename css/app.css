@@ -173,7 +173,7 @@ html.is-join #guestWaitScreen{display:flex}
 .invite-banner{display:flex;gap:12px;align-items:center;background:var(--surface-2);border:1.5px solid var(--ok);border-radius:18px;padding:12px 14px;margin:0 0 16px;text-align:var(--start);font-size:calc(15px*var(--fs))}
 .invite-banner .ib-emoji{font-size:calc(28px*var(--fs));line-height:1}
 .invite-banner b{color:var(--ink)}
-.invite-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border-radius:999px;border:0;background:var(--ok);color:#fff;font:inherit;font-weight:600;font-size:calc(14px*var(--fs));cursor:pointer}
+.invite-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border-radius:999px;border:0;background:var(--ok);color:var(--ok-ink);font:inherit;font-weight:600;font-size:calc(14px*var(--fs));cursor:pointer}
 .invite-pill svg{width:18px;height:18px;fill:currentColor}
 html.guest-mode #inviteFriendsBtn{display:none}
 .back-link{display:inline-flex;align-items:center;gap:6px}
@@ -1572,8 +1572,8 @@ html.app-locked body{overflow:hidden}
 .poll-link{background:none;border:0;padding:4px 2px;color:var(--accent);font:inherit;font-size:calc(13.5px*var(--fs));font-weight:600;cursor:pointer}
 .poll-link:disabled{color:var(--sub);cursor:default}
 .poll-opts{display:flex;flex-direction:column;gap:8px}
-.poll-opt-row{display:flex;gap:6px;align-items:center}
-.poll-opt-row input{flex:1;margin:0}
+.poll-opt-row,.cl-opt-row{display:flex;gap:6px;align-items:center}
+.poll-opt-row input,.cl-opt-row input{flex:1;margin:0}
 .poll-multi{display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer}
 .poll-multi input{width:auto;margin:0}
 .poll-voters{display:flex;flex-direction:column;gap:10px;text-align:start}
