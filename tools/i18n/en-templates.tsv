@@ -1,5 +1,5 @@
 روبوت {n}	Robot {1}
-البرنامج المختار: {s}	Chosen program: {1}
+البرنامج المختار: {s}	Selected game: {1t}
 بدء اللعب ({n} لاعبين) وإرسال الدعوات	Start playing ({1} players) and send the invites
 دعوة لعبة {s} من {s}	{1t} game invite from {2}
 تم إرسال الدعوات إلى {n} أصدقاء! ابدأ اللعب الآن ✓	Invites sent to {1} friends! Start playing now ✓
@@ -25,17 +25,17 @@
 السلم والثعبان ({n} لاعبين — {s})	Snakes and ladders ({1} players — {2t})
 السلم والثعبان ({n} لاعبين)	Snakes and ladders ({1} players)
 (مربع {n} • {n} رمية)	(square {1} • {2} rolls)
-دور {s}…	{1}'s turn…
+دور {s}…	{1t}'s turn…
  — سلم! صعود إلى {n} 🪜	 — Ladder! Up to {1} 🪜
  — ثعبان! نزول إلى {n} 🐍	 — Snake! Down to {1} 🐍
 أحسنت! وصلت إلى ١٠٠ في {n} رمية 🎉	Well done! You reached 100 in {1} rolls 🎉
-وصل {s} إلى ١٠٠ وفاز!	{1} reached 100 and won!
+وصل {s} إلى ١٠٠ وفاز!	{1t} reached 100 and won!
 غادر {s} — تستمر اللعبة بين الباقين	{1} left — the game goes on with the rest
 غادر {s} — مبروك! فزت بالانسحاب 🎉	{1} left — Congrats! You won by forfeit 🎉
 أونو ({n} لاعبين — {s})	UNO ({1} players — {2t})
 أونو ({n} لاعبين)	UNO ({1} players)
 {n} لاعبين	{1} players
-فاز {s} في أونو!	{1} won UNO!
+فاز {s} في أونو!	{1t} won UNO!
 {s}: أونو! 🃏	{1}: UNO! 🃏
 غادر {s} أونو.	{1} left UNO.
 الشطرنج ضد الروبوت ({s})	Chess against the robot ({1t})
@@ -67,7 +67,7 @@
 مبروك! طابقت كل البطاقات في {n} 🎉	Congrats! You matched all the cards in {1} 🎉
 تعادل! ({n} - {n}) 🤝	Draw! ({1} - {2}) 🤝
 مبروك! فزت بـ {n} أزواج 🎉	Congrats! You won with {1} pairs 🎉
-فاز {s}!	{1} won!
+فاز {s}!	{1t} won!
 قبل {n} دقيقة	{1} min ago
 قبل {n} ساعات	{1} hours ago
 قبل {n} أيام	{1} days ago
@@ -298,10 +298,10 @@
 {s} اتصل عليك ({n})	{1} called you ({2})
 فاتتك مكالمة جماعية في {s}	You missed a group call in {1}
 دعوة جديدة لمجموعة {s}	New invite to the group {1}
-رمى {s} {n}	{1} rolled {2}
-رمى {s} {n} — سلم! صعود إلى {n} 🪜	{1} rolled {2} — Ladder! Up to {3} 🪜
-رمى {s} {n} — ثعبان! نزول إلى {n} 🐍	{1} rolled {2} — Snake! Down to {3} 🐍
-فاز {s} في أونو	{1} won UNO
+رمى {s} {n}	{1t} rolled {2}
+رمى {s} {n} — سلم! صعود إلى {n} 🪜	{1t} rolled {2} — Ladder! Up to {3} 🪜
+رمى {s} {n} — ثعبان! نزول إلى {n} 🐍	{1t} rolled {2} — Snake! Down to {3} 🐍
+فاز {s} في أونو	{1t} won UNO
 آخر لعبة {s}	last game {1t}
 ⏰ المُذكّر: {s}	⏰ Reminder: {1}
 المتصفح يمنع {s} الآن. لكي تسمح له:	The browser is blocking the {1t} now. To allow it:
@@ -309,3 +309,10 @@
 برنامج {s} قديم ولا يعرض شارة «صوت معدّل»، فلا يعمل 🎭 الآن وصوتك طبيعي. اطلب إغلاقه وفتحه من جديد.	{1} has an old version of the app that can't show the "Changed voice" mark, so 🎭 doesn't work now and your voice is natural. Ask them to close the app and open it again.
 قبل {n} دقائق	{1} min ago
 قبل {n} ساعة	{1} hours ago
+اللعبة المختارة: {s}	Selected game: {1t}
+لديه دقيقة واحدة للرد على دعوة {s}، وإذا لم يرد يمكنك المحاولة مرة أخرى.	They have one minute to answer the {1t} invite; if they don't answer, try again.
+التالي: {n}	Next: {1}
+(زوج واحد)	(1 pair)
+(زوجان)	(2 pairs)
+زوج واحد	1 pair
+زوجان	2 pairs
