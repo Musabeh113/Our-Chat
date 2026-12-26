@@ -127,7 +127,7 @@
     '.store-balance-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:18px;background:var(--saffron-soft);color:var(--saffron-ink);margin-bottom:10px;flex-wrap:wrap}',
     '.store-bal-num{font-size:calc(18px*var(--fs));font-weight:800;display:inline-flex;align-items:center;gap:6px}',
     '.store-quick-nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}',
-    '.store-quick-nav button{flex:1 1 auto;min-width:0;min-height:44px;padding:8px 12px;border-radius:14px;font-size:calc(13.5px*var(--fs));line-height:1.25;white-space:normal}',
+    '#starsThemeModal .store-quick-nav button{flex:1 1 auto;min-width:0;min-height:44px;padding:8px 12px;border-radius:14px;font-size:calc(13.5px*var(--fs));line-height:1.25;white-space:normal}',
     '.shop-sub-h{font-size:calc(13.5px*var(--fs));font-weight:700;color:var(--sub);margin:10px 2px 8px}',
     '.shop-frames-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}',
     '.shop-frame-card{border:1.5px solid var(--line);border-radius:16px;padding:10px 6px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--ink);transition:border-color .15s,background .15s,transform .1s}',
