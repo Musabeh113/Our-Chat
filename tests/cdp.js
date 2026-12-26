@@ -370,6 +370,8 @@ async function launchMobilePage({ mockOrigin, mockWsOrigin, initLang }) {
     `--user-data-dir=${tmpDir}`,
     '--window-size=390,844',
     '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost',
+    // Through a proxy the rule above does not hold, and the page would reach the real server
+    '--no-proxy-server',
     '--use-fake-ui-for-media-stream',
     '--use-fake-device-for-media-stream',
     '--autoplay-policy=no-user-gesture-required',
@@ -470,6 +472,12 @@ async function launchMobilePage({ mockOrigin, mockWsOrigin, initLang }) {
         var el = document.querySelector(${selJson});
         if (!el) return { ok: false, reason: 'element not found' };
         el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+        // While a sheet slides in, the button leaves the place that was measured, and the tap lands on the one next to it
+        var moving = document.getAnimations().some(function (a) {
+          var e = a.effect;
+          return e && e.target && e.target.contains(el) && a.playState !== 'finished' && e.getComputedTiming().endTime !== Infinity;
+        });
+        if (moving) return { ok: false, reason: 'element is still moving' };
         var cs = getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) {
           return { ok: false, reason: 'element not visible' };
@@ -538,7 +546,10 @@ async function launchMobilePage({ mockOrigin, mockWsOrigin, initLang }) {
         proc.once('exit', () => { clearTimeout(t); resolve(); });
       });
     }
-    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+    // Chrome goes on writing there for a moment after it closes
+    for (let i = 0; i < 20; i++) {
+      try { fs.rmSync(tmpDir, { recursive: true, force: true }); break; } catch { await sleep(100); }
+    }
   }
 
   return {
