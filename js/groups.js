@@ -15,8 +15,9 @@ function switchCreateGrpMode(mode){
   if(isTemp&&!$('i-tgname').value.trim())fillRandomTempName();
 }
 function fillRandomTempName(){
-  var prefixes=['مجلس','ديوانية','سوالف','لقاء','جلسة','قعدة'],topics=['جهات الاتصال','الخير','المساء','الربع','اللمة','العائلة'];
-  $('i-tgname').value=prefixes[Math.floor(Math.random()*prefixes.length)]+' '+topics[Math.floor(Math.random()*topics.length)];
+  function one(l){return l[Math.floor(Math.random()*l.length)]}
+  $('i-tgname').value=UI_LANG==='ar'?one(['مجلس','ديوانية','سوالف','لقاء','جلسة','قعدة'])+' '+one(['الأهل','الخير','المساء','الربع','اللمة','العائلة'])
+    :appWords(one(['مجلس العائلة','لقاء الأصحاب','سوالف المساء','جلسة الجمعة','لمّة الأهل','قعدة الربع']));
 }
 function toggleCustomDaysInput(){$('tg-custom-days-wrap').classList.toggle('hidden',$('i-tg-dur').value!=='custom_days')}
 function computeTempExpiryISO(){
@@ -129,7 +130,7 @@ function openGrpMembersModal(gid){
   $('gm-current-members').innerHTML=(inThisCall?(g.members||[]).slice().sort(function(a,b){return (here[a]?1:0)-(here[b]?1:0)}):(g.members||[])).map(function(mu){
     var isSelf=!!(me&&mu===me.user);
     var isGrpOwner=(mu===g.owner);
-    var badge=isGuestName(mu)?' <span class="temp-badge">أضف</span>':(isGrpOwner?' <span class="temp-badge" style="background:var(--accent-soft);color:var(--accent)">المدير</span>':'');
+    var badge=isGuestName(mu)?' <span class="temp-badge">ضيف</span>':(isGrpOwner?' <span class="temp-badge" style="background:var(--accent-soft);color:var(--accent)">المدير</span>':'');
     var nm=isSelf?'أنت':(namesByUser[mu]||mu);
     var acts='';
     if(here[mu])badge+=' <span class="temp-badge here">في المكالمة</span>';
@@ -140,7 +141,7 @@ function openGrpMembersModal(gid){
       }
     }
     if(canKickMembers&&!isSelf&&(!inThisCall||here[mu])){
-      acts+='<button type="button" class="m-btn danger-soft sm" onclick="kickMemberFromGroup('+jsq(g.id)+','+jsq(mu)+',this)">'+ic('trash','svg-ic-sm')+'<span>طرد</span></button>';
+      acts+='<button type="button" class="m-btn danger-soft sm kick" aria-label="طرد" onclick="kickMemberFromGroup('+jsq(g.id)+','+jsq(mu)+',this)">'+ic('trash','svg-ic-sm')+'<span>طرد</span></button>';
     }
     var curCode=isSelf?(me?me.code:''):(codeByUser[mu]||'');
     return '<div class="member-row"><span class="member-av-wrap'+frameClass(curCode)+'"><img src="'+esc(avatarForUser(mu))+'" alt="">'+frameOverlayHTML(curCode)+'</span><span class="mr-name">'+(isSelf?'<span class="app-word">أنت</span>':esc(nm))+badge+'</span>'+(acts?'<div class="fr-acts">'+acts+'</div>':'')+'</div>';
@@ -652,7 +653,7 @@ function handleIncomingGuestKnock(data){
   var label=isMember?(data.memberName||data.memberUser):('Guest '+nextNum);
   pendingGuestKnock={guestId:data.guestId,authId:data.authId||'',groupId:g.id,groupCode:g.code,groupName:g.name,guestNum:isMember?null:nextNum,guestName:label,memberUser:isMember?data.memberUser:null};
   $('gk-title').textContent=label+' يريد الدخول';
-  $('gk-desc').textContent=isMember?(label+' من مستخدمي Our chat فتح رابط مجموعة "'+g.name+'". هل تسمح له بالدخول؟'):('أضف بدون حساب فتح رابط مجموعة "'+g.name+'". هل تسمح له بالدخول؟');
+  $('gk-desc').textContent=isMember?(label+' من مستخدمي Our chat فتح رابط مجموعة "'+g.name+'". هل تسمح له بالدخول؟'):('ضيف بدون حساب فتح رابط مجموعة "'+g.name+'". هل تسمح له بالدخول؟');
   showModal('guestKnockModal');
   if(!(typeof groupMuted==='function'&&groupMuted(g.id)))startRingtone(true);
 }

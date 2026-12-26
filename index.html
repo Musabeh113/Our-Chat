@@ -87,6 +87,11 @@ window.addEventListener('beforeinstallprompt',function(e){
   </div>
 
   <div id="pg-welcome">
+    <div class="seg lang-pick noi18n" id="langPick" role="group" aria-label="اللغة · Language · ቋንቋ">
+      <button type="button" lang="ar" onclick="pickLang('ar')">العربية</button>
+      <button type="button" lang="en" onclick="pickLang('en')">English</button>
+      <button type="button" lang="am" onclick="pickLang('am')">አማርኛ</button>
+    </div>
     <div id="inviteBanner" class="invite-banner hidden" role="status"><span class="ib-emoji" aria-hidden="true">👋</span><span id="inviteBannerTxt"></span></div>
     <div class="welcome-hero">
       <div class="star-mark" aria-hidden="true"><i></i><i></i><b><span></span><span></span><span></span></b></div>
@@ -602,7 +607,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 
 <div id="grpMembersModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('grpMembersModal')">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gm-title">
-    <div class="modal-hdr"><h3 id="gm-title">أعضاء المجموعة</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('grpMembersModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
+    <div class="modal-hdr"><h3 id="gm-title" class="noi18n" dir="auto"></h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('grpMembersModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div id="gm-temp-link-box" class="link-box hidden">
       <div class="lb-title">🔗 رابط دخول سريع</div>
       <div class="lb-sub">من يفتحه يطلب الدخول، وأنت توافق أو ترفض.</div>
@@ -630,7 +635,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <div id="guestKnockModal" class="modal-backdrop top">
   <div class="modal-card center-txt" role="alertdialog" aria-modal="true" aria-labelledby="gk-title">
     <div class="modal-ic ring"><i data-ic="bell"></i></div>
-    <h2 id="gk-title" style="margin:4px 0;font-size:calc(20px*var(--fs))">أضف يطلب الدخول</h2>
+    <h2 id="gk-title" style="margin:4px 0;font-size:calc(20px*var(--fs))">ضيف يطلب الدخول</h2>
     <p id="gk-desc" class="dlg-body"></p>
     <div class="btn-pair">
       <button type="button" class="m-btn success lg" onclick="approveGuestKnock()">اسمح له</button>
@@ -694,9 +699,8 @@ window.addEventListener('beforeinstallprompt',function(e){
 
 <div id="chatMenuModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('chatMenuModal')">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="chatMenuTitle">
-    <h2 id="chatMenuTitle" style="margin:4px 0 12px;font-size:calc(20px*var(--fs));text-align:center">خيارات المحادثة</h2>
+    <div class="modal-hdr"><h3 id="chatMenuTitle">خيارات المحادثة</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('chatMenuModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div id="chatMenuOpts" class="timer-opts"></div>
-    <button type="button" class="m-btn ghost lg" style="width:100%;margin-top:12px" onclick="hideModal('chatMenuModal')">رجوع</button>
   </div>
 </div>
 
@@ -802,7 +806,7 @@ window.addEventListener('beforeinstallprompt',function(e){
             <button type="button" class="m-icon-btn plain" onclick="onChatBack()" aria-label="رجوع" title="رجوع"><i data-ic="back"></i></button>
             <div class="chat-peer" onclick="onChatPeerClick()" role="button" tabindex="0">
               <div id="chat-av-wrap" class="chat-av-wrap"><img id="chat-av" alt=""></div>
-              <div class="chat-peer-txt"><div class="ct-line"><h2 id="chat-title"></h2><span id="muteBtn" class="hdr-state hidden" role="button" tabindex="0" onclick="event.stopPropagation();openMutePicker()" title="المحادثة مكتومة" aria-label="المحادثة مكتومة">🔕</span><span id="timerBtn" class="hdr-state hidden" role="button" tabindex="0" onclick="event.stopPropagation();openTimerPicker()" title="الرسائل المختفية" aria-label="الرسائل المختفية">⏳</span></div><div class="st-line"><span id="e2eLock" class="e2e-lock hidden" role="button" tabindex="0" onclick="openE2EInfo(event)" title="مشفرة من طرف لطرف" aria-label="مشفرة من طرف لطرف">🔒 مشفرة</span><span id="chat-status" class="status-pill"></span></div></div>
+              <div class="chat-peer-txt"><div class="ct-line"><h2 id="chat-title"></h2><span id="muteBtn" class="hdr-state hidden" role="button" tabindex="0" onclick="event.stopPropagation();openMutePicker()" title="المحادثة مكتومة" aria-label="المحادثة مكتومة">🔕</span><span id="timerBtn" class="hdr-state hidden" role="button" tabindex="0" onclick="event.stopPropagation();openTimerPicker()" title="الرسائل المختفية" aria-label="الرسائل المختفية">⏳</span></div><div class="st-line"><span id="e2eLock" class="e2e-lock hidden" role="button" tabindex="0" onclick="openE2EInfo(event)" title="مشفرة من طرف لطرف" aria-label="مشفرة من طرف لطرف">🔒<b>مشفرة</b></span><span id="chat-status" class="status-pill"></span></div></div>
             </div>
             <div class="chat-hdr-acts">
               <button type="button" class="m-icon-btn success hidden" id="callAudioBtn" onclick="startCall(false)" aria-label="اتصال صوت" title="اتصال صوت"><i data-ic="phone"></i></button>

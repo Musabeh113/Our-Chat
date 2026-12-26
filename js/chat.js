@@ -116,6 +116,7 @@ function resetChatHeaderToNormal(){
   $('grpJoinCallBtn').classList.add('hidden');
   $('grpLeaveCallBtn').classList.add('hidden');
   $('grpEndAdminBtn').classList.add('hidden');
+  $('activeChatBox').classList.remove('call-room');
   $('attachBtn').classList.remove('hidden');
   $('mainActBtn').classList.remove('hidden');
   $('i-msg').placeholder='اكتب رسالتك…';
@@ -188,6 +189,7 @@ function openGroup(id){
   showGrpStage(alreadyInThisCall);
   if(alreadyInThisCall)renderLocalRoomTile();
   $('grpEndAdminBtn').classList.toggle('hidden',!(isCallRoom&&isMyGroup));
+  $('activeChatBox').classList.toggle('call-room',isCallRoom);
   updateMiniCallBar();
   if(isGuestMode){$('grpAddBtn').classList.add('hidden');$('grpLinkBtn').classList.add('hidden')}
   else if(isCallRoom){$('grpAddBtn').classList.add('hidden');$('grpLinkBtn').classList.remove('hidden')}
@@ -270,7 +272,7 @@ function updateActiveChatStatus(){
   if(hasActiveTyping()){renderTypingStatus();return}
   if(activeIsGroup){
     var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
-    if(g&&isCallCode(g.code))el.textContent=inRoomCall?'المكالمة جارية':'اضغط (اتصال) لكي تدخل';
+    if(g&&isCallCode(g.code))el.textContent=inRoomCall?'المكالمة جارية':'اضغط اتصال لتدخل';
     else if(g){
       var names=(g.members||[]).map(function(u){return {me:!!(me&&u===me.user),n:namesByUser[u]||u}});
       /* Member names stay as written when the screen is in English; only 'أنت' and the count are translated. */

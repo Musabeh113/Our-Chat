@@ -793,8 +793,7 @@ function renderRooms(){
   if(!groups.length){
     rEl.innerHTML=q?'<div class="list-note">لم نعثر على مجموعة بهذا الاسم.</div>'
       :'<div class="empty-state" style="grid-column:1/-1"><div class="es-ic">'+ic('forum')+'</div><h3>ليس لديك مجموعات حتى الآن</h3>'
-      +'<p>أنشئ مجموعة للأهل: تتحدثون معًا في مكان واحد، وتجرون مكالمة جماعية.</p><div class="acts">'
-      +'<button type="button" class="m-btn lg" onclick="openCreateGrpModal(\'perm\')">'+ic('plus')+'<span>أنشئ مجموعة</span></button></div></div>';
+      +'<p>أنشئ مجموعة للأهل: تتحدثون معًا في مكان واحد، وتجرون مكالمة جماعية.</p></div>';
     return;
   }
   groups.sort(function(a,b){
