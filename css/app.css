@@ -106,11 +106,11 @@ h1,h2,h3{font-weight:700;line-height:1.3}
    A finger needs about 44 dots (--tap). Round each of these there is a place that can be pressed and is not seen:
    --hit is how far it goes over and under what is seen, --hitx how far beside it. A new small button gets its name in both lists.
    It must not be position:static anywhere, or that place would grow over whatever is behind it. */
-:where(.m-btn.sm,.invite-pill,.seg button,.chip,.sc-chip,.stars-pill,.rb-e,.look-stars,.forgot-link,.privacy-link,.del-acc-link,.txt-btn,.x-pill,.vo-open,.poll-link,.ev-place,.x-li-t,.reacts,.dots-btn,.st-plus,.hdr-state,.e2e-lock,.chat-hdr-acts .m-icon-btn,.home-card .m-icon-btn,.fcp-btn,.rt-x,.rt-qdel,.rt-qcorrect,.rt-lower){position:relative}
-:where(.m-btn.sm,.invite-pill,.seg button,.chip,.sc-chip,.stars-pill,.rb-e,.look-stars,.forgot-link,.privacy-link,.del-acc-link,.txt-btn,.x-pill,.vo-open,.poll-link,.ev-place,.x-li-t,.reacts,.dots-btn,.st-plus,.hdr-state,.e2e-lock,.chat-hdr-acts .m-icon-btn,.home-card .m-icon-btn,.fcp-btn,.rt-x,.rt-qdel,.rt-qcorrect,.rt-lower)::after{content:"";position:absolute;inset:var(--hit,-4px) var(--hitx,0px)}
+:where(.m-btn.sm,.invite-pill,.seg button,.chip,.sc-chip,.stars-pill,.rb-e,.look-stars,.forgot-link,.privacy-link,.del-acc-link,.txt-btn,.x-pill,.vo-open,.poll-link,.ev-place,.x-li-t,.reacts,.dots-btn,.st-plus,.hdr-state,.e2e-lock,.chat-hdr-acts .m-icon-btn,.home-card .m-icon-btn,.fcp-btn,.rt-x,.rt-qdel,.rt-qcorrect,.rt-lower,.wb-sg,.wb-size){position:relative}
+:where(.m-btn.sm,.invite-pill,.seg button,.chip,.sc-chip,.stars-pill,.rb-e,.look-stars,.forgot-link,.privacy-link,.del-acc-link,.txt-btn,.x-pill,.vo-open,.poll-link,.ev-place,.x-li-t,.reacts,.dots-btn,.st-plus,.hdr-state,.e2e-lock,.chat-hdr-acts .m-icon-btn,.home-card .m-icon-btn,.fcp-btn,.rt-x,.rt-qdel,.rt-qcorrect,.rt-lower,.wb-sg,.wb-size)::after{content:"";position:absolute;inset:var(--hit,-4px) var(--hitx,0px)}
 .sc-chip,.stars-pill,.rb-e{--hit:-3px}
 .forgot-link,.del-acc-link,.look-stars{--hit:-7px}
-.privacy-link{--hit:-12px}
+.privacy-link,.privacy-note .forgot-link{--hit:-12px}
 .txt-btn,.ev-place,.x-pill{--hit:-10px}
 .vo-open,.poll-link,.x-li-t{--hit:-10px;--hitx:-6px}
 .reacts,.dots-btn{--hit:-8px;--hitx:-4px}
@@ -372,7 +372,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .f-status.online{color:var(--ok);font-weight:600}
 .fr-acts{display:flex;gap:6px;flex:0 0 auto}
 /* beside three buttons a long name and «آخر ظهور…» take a second line */
-@media(max-width:480px){:is(.f-name,.f-status){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.f-name{line-height:1.3}}
+@media(max-width:480px){.friend-row :is(.f-name,.f-status){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.friend-row .f-name{line-height:1.3}.friend-row .f-status{-webkit-line-clamp:3}}
 .rooms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .room-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .room-top{display:flex;align-items:center;gap:12px;cursor:pointer}
@@ -592,6 +592,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .rec-bar.ax:not(.sh-hold) .rec-hint,.rec-bar.ax>.m-btn svg{display:none}
 .rec-bar.ax{gap:6px}.rec-bar.ax .m-btn{padding-inline:12px}.rec-bar.ax .rec-mid{gap:6px}
 #recAx{display:contents}#recAx .m-btn{padding-inline:10px;gap:6px;min-width:0;font-size:calc(14px*var(--fs));line-height:1.2;text-align:start}
+@media(max-width:480px){html[data-fs="xl"] .rec-bar.ax:not(.sh-hold){flex-wrap:wrap}html[data-fs="xl"] #recAx .m-btn{order:1;flex:1 1 100%}}     /* large words: a line of its own */
 
 /* ========== Group call stage ========== */
 .grp-call-stage{
@@ -951,7 +952,7 @@ details.edit-box[open] summary::after{content:'−'}
 [dir=ltr] .wb-back{padding:0 14px 0 10px!important}
 .wb-who{flex:1;min-width:0;line-height:1.3;padding-inline-start:2px}
 .wb-who b{display:block;font-size:calc(15.5px*var(--fs));font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wb-who small{display:block;font-size:calc(12.5px*var(--fs));color:var(--meet-sub);font-variant-numeric:tabular-nums;overflow:hidden;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.wb-who small{font-size:calc(12.5px*var(--fs));color:var(--meet-sub);font-variant-numeric:tabular-nums;overflow:hidden;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .wb-c{flex:none;width:42px;height:42px;border-radius:50%;background:var(--meet-btn);display:flex;align-items:center;justify-content:center}
 .wb-c.off{background:var(--meet-off);color:var(--meet-off-ink)}
 .wb-c.end{background:var(--meet-end);width:52px;border-radius:999px}
@@ -1005,7 +1006,7 @@ details.edit-box[open] summary::after{content:'−'}
 .wb-size svg{width:26px;height:26px}
 .wb-size.on{background:var(--meet-pick);color:var(--meet-pick-ink)!important}
 .wb-tools{position:relative;display:flex;align-items:flex-start;padding-top:6px}
-.wb-tool{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;font-size:calc(12px*var(--fs));font-weight:600;line-height:1.25;color:var(--meet-sub)!important;text-align:center}
+.wb-tool{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;font-size:min(calc(12px*var(--fs)),max(3.7vw,12px));font-weight:600;line-height:1.25;color:var(--meet-sub)!important;text-align:center}
 .wb-tool svg{width:46px;height:34px;padding:5px 11px;border-radius:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#fff;transition:background .12s}
 .wb-tool.on svg{background:var(--meet-pick);color:var(--meet-pick-ink)}
 .wb-tool.on{color:#fff!important}
@@ -1228,7 +1229,7 @@ details.edit-box[open] summary::after{content:'−'}
 .sd-tick{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px var(--sub);color:transparent}
 .sd-row.on .sd-tick{box-shadow:none;background:var(--accent);color:var(--accent-ink)}
 #sdSend{margin:0}
-#sdSend span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sdSend span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 /* while a name is being typed, or with the phone on its side: the room is for the names and the button */
 @media(max-height:520px){.sd-what{display:none}.sd-list{min-height:96px}}
 
