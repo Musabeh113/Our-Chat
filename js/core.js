@@ -639,10 +639,10 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
    Boot
    ========================================================= */
 var APP_BUILD_VER='2026-12-27-v148';
-var APP_BUILD_AT='2026-12-27T02:02:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_AT='2026-12-27T02:29:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'d6970c0bebff','games.js':'faa6a8ac8813','js/shapes.js':'da3b9ebbfefa','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'2cd72471f4ad','js/i18n-en.js':'afdd19a6f3cc','js/i18n-am.js':'41a4deab613d'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'d6970c0bebff','games.js':'3f06de0448a6','js/shapes.js':'da3b9ebbfefa','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'2cd72471f4ad','js/i18n-en.js':'afdd19a6f3cc','js/i18n-am.js':'41a4deab613d'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
