@@ -16,7 +16,7 @@ export function open(ctx){
 }
 const tooOld=n=>toast(`برنامج ${n} قديم ولا يعرض شارة «صوت معدّل»، فلا يعمل 🎭 الآن وصوتك طبيعي. اطلب إغلاقه وفتحه من جديد.`,'err',{ms:9000});
 // The call ended, this was taken away, or someone came in with an app that is too old: their name
-function end(name){turn++;answer&&answer(false);shut();if(fxMine)fxSet('');rest();if(name)tooOld(name)}
+function end(name){const on=box||fxMine;turn++;answer&&answer(false);shut();if(fxMine)fxSet('');rest();if(name&&on)tooOld(name)}
 
 /* ---------- the sheet ---------- */
 function show(){

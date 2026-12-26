@@ -843,13 +843,13 @@ function returnToActiveRoomCall(){expandFloatingCall()}
    two short notes when it starts, for someone with the phone at the ear. An app that does so says it: its signals have fx, the voice it has
    now, '' for the natural one. While someone here has an app too old for that, my voice stays natural. */
 var fxOf={},fxMine='',fxTrack=null;     // fxOf: the others' voices, null for an old app. In a call of two there is only 'call'
-var fxCall=null;     // the add-on leaves here: end(), for when it has to stop, and seen(), for when their phone shows the mark
+var fxCall=null;     // the add-on leaves here: end(), for when it has to stop (a name: who came in with an old app), and seen(), for when their phone shows the mark
 function fxDraw(k){var el=$('fx-'+k.replace(/[^a-zA-Z0-9_-]/g,'_'));if(el)el.textContent=fxOf[k]?fxSay(fxOf[k]):''}
 function fxHeard(k,d){
   var v=typeof d.fx==='string'&&/^[a-z]{0,10}$/.test(d.fx)?d.fx:null;if(v===fxOf[k])return;
   if(v&&!fxOf[k]){tone(988,0,0.13,0.1);tone(1319,0.14,0.24,0.1)}
   fxOf[k]=v;fxDraw(k);updateMiniCallBar();
-  if(v===null&&fxMine)fxCall.end(d.name);
+  if(v===null&&fxCall)fxCall.end(d.name||'مشارك');
 }
 /* Where there is room for one line: the small window, the board */
 function fxLine(){for(var k in fxOf)if(fxOf[k])return fxSay(fxOf[k])+' · ';return ''}
