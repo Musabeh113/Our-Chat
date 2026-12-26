@@ -100,7 +100,8 @@
     '.uno-card.wild{--k1:#3b3f7a;--k2:#15173a;--kc:#15173a}',
     '.uno-card .uc-b{width:44px;height:44px;border-radius:50% 50% 50% 14%;background:#fff;color:var(--kc);display:flex;align-items:center;justify-content:center;font-size:calc(21px*var(--fs));line-height:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12),0 2px 5px rgba(0,0,0,.18)}',
     '.uno-card .uc-b.sm{font-size:calc(17px*var(--fs))}',
-    '.uno-card.wild .uc-b{background:conic-gradient(#e5484d 0 25%,#2f6fe4 0 50%,#1f9d57 0 75%,#f2b632 0);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}',
+    '.uno-card.wild .uc-b{background:radial-gradient(circle,#15173a 0 56%,transparent 58%),conic-gradient(#e5484d 0 25%,#2f6fe4 0 50%,#1f9d57 0 75%,#f2b632 0);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}',
+    '.uno-card>span{direction:ltr}',
     '.uno-card .uc-i{position:absolute;font-size:calc(11px*var(--fs));line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35)}',
     '.uno-card .uc-i.a{top:5px;left:6px}.uno-card .uc-i.z{bottom:5px;right:6px;transform:rotate(180deg)}',
     '.uno-card.wild.as-red{box-shadow:0 0 0 3px #e5484d,0 4px 12px rgba(0,0,0,.35)}.uno-card.wild.as-blue{box-shadow:0 0 0 3px #2f6fe4,0 4px 12px rgba(0,0,0,.35)}.uno-card.wild.as-green{box-shadow:0 0 0 3px #1f9d57,0 4px 12px rgba(0,0,0,.35)}.uno-card.wild.as-yellow{box-shadow:0 0 0 3px #f2b632,0 4px 12px rgba(0,0,0,.35)}',
@@ -121,7 +122,7 @@
     '.uno-log .ul-row{display:flex;align-items:center;gap:5px}',
     '.uno-log .ul-row:last-child{color:#fff}',
     '.uno-log .ul-nm{max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.uno-log .ul-chip{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:6px;font-size:calc(11px*var(--fs));font-weight:900;color:#fff;border:1.5px solid #fff}',
+    '.uno-log .ul-chip{direction:ltr;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:6px;font-size:calc(11px*var(--fs));font-weight:900;color:#fff;border:1.5px solid #fff}',
     '.uno-log .ul-chip.red{background:#e5484d}.uno-log .ul-chip.blue{background:#2f6fe4}.uno-log .ul-chip.green{background:#1f9d57}.uno-log .ul-chip.yellow{background:#f2b632;color:#2a1d00}',
     '.uno-burst{position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);font-size:calc(46px*var(--fs));font-weight:900;color:#fff;text-shadow:0 0 18px var(--uc),0 3px 0 rgba(0,0,0,.35);pointer-events:none;animation:unoBurst .9s ease-out forwards}',
     '@keyframes unoBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-80%) scale(1.4)}}',
@@ -250,7 +251,7 @@
     '.bb-combo{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:calc(14px*var(--fs));color:#f97316;margin:-2px 0 4px}',
     '.bb-combo i{width:8px;height:8px;border-radius:50%;background:#f97316;display:inline-block}',
     '.bb-combo i.off{background:var(--line)}',
-    '.bb-extra{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}',
+    '.bb-extra{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;margin-top:8px}',
     '.bb-rank{display:flex;align-items:center;gap:8px;justify-content:center;font-size:calc(12.5px*var(--fs));color:var(--sub);margin:2px 0 4px}',
     '.bb-rank b{color:var(--ink)}',
     '.bb-meter{flex:0 0 90px;height:7px;border-radius:99px;background:var(--surface-2);overflow:hidden}',
@@ -263,8 +264,8 @@
     '.bb-over .bb-meter{flex:none;width:100%;height:10px;margin:6px 0}',
     '.bb-over-small{font-size:calc(12.5px*var(--fs));color:var(--sub);margin:4px 0}',
     '.bb-over .m-btn.lg{margin-top:8px;font-size:calc(17px*var(--fs))}',
-    '.bb-skins{display:flex;gap:6px;flex-wrap:wrap}',
-    '.bb-skin{border:2px solid transparent;background:var(--surface);border-radius:12px;padding:6px 10px;font-weight:700;font-size:calc(13px*var(--fs))}',
+    '.bb-skins{display:flex;gap:8px;flex-wrap:wrap}',
+    '.bb-skin{border:2px solid transparent;background:var(--surface);border-radius:12px;padding:6px 10px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:calc(13px*var(--fs))}',
     '.bb-skin.on{border-color:var(--accent)}',
     '.bb-skin.lock{opacity:.55}',
     '#bbPlayModal.skin-candy .bb-c0{background:linear-gradient(145deg,#ffb3c7,#ff7aa2)}#bbPlayModal.skin-candy .bb-c1{background:linear-gradient(145deg,#b3d4ff,#7aa8ff)}#bbPlayModal.skin-candy .bb-c2{background:linear-gradient(145deg,#b8f5c9,#6fdc95)}#bbPlayModal.skin-candy .bb-c3{background:linear-gradient(145deg,#fff1a8,#ffd25e)}#bbPlayModal.skin-candy .bb-c4{background:linear-gradient(145deg,#e2c6ff,#bf8cff)}#bbPlayModal.skin-candy .bb-c5{background:linear-gradient(145deg,#b5f3f6,#68dbe3)}#bbPlayModal.skin-candy .bb-c6{background:linear-gradient(145deg,#ffd2b0,#ffa76b)}',
@@ -273,7 +274,7 @@
     '#bbPlayModal.skin-neon .bb-c0{background:#111;box-shadow:inset 0 0 0 2px #ff2d75,0 0 8px #ff2d75}#bbPlayModal.skin-neon .bb-c1{background:#111;box-shadow:inset 0 0 0 2px #2d9bff,0 0 8px #2d9bff}#bbPlayModal.skin-neon .bb-c2{background:#111;box-shadow:inset 0 0 0 2px #39ff88,0 0 8px #39ff88}#bbPlayModal.skin-neon .bb-c3{background:#111;box-shadow:inset 0 0 0 2px #ffe63d,0 0 8px #ffe63d}#bbPlayModal.skin-neon .bb-c4{background:#111;box-shadow:inset 0 0 0 2px #c04dff,0 0 8px #c04dff}#bbPlayModal.skin-neon .bb-c5{background:#111;box-shadow:inset 0 0 0 2px #2dfff1,0 0 8px #2dfff1}#bbPlayModal.skin-neon .bb-c6{background:#111;box-shadow:inset 0 0 0 2px #ff8a2d,0 0 8px #ff8a2d}',
     '#bbPlayModal.skin-gold .bb-c0,#bbPlayModal.skin-gold .bb-c1,#bbPlayModal.skin-gold .bb-c2,#bbPlayModal.skin-gold .bb-c3,#bbPlayModal.skin-gold .bb-c4,#bbPlayModal.skin-gold .bb-c5,#bbPlayModal.skin-gold .bb-c6{box-shadow:inset 2px 2px 0 rgba(255,255,255,.6),inset -2px -2px 0 rgba(90,50,0,.35)}',
     '#bbPlayModal.skin-gold .bb-c0,#bbPlayModal.skin-gold .bb-c3,#bbPlayModal.skin-gold .bb-c6{background:linear-gradient(145deg,#fff2b3,#d4a017 55%,#8a6100)}#bbPlayModal.skin-gold .bb-c1,#bbPlayModal.skin-gold .bb-c4{background:linear-gradient(145deg,#f5f5f5,#b8b8b8 55%,#6e6e6e)}#bbPlayModal.skin-gold .bb-c2,#bbPlayModal.skin-gold .bb-c5{background:linear-gradient(145deg,#ffd9b3,#c07a3a 55%,#6b3a10)}',
-    '.bb-chip{border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:700;font-size:calc(13px*var(--fs))}',
+    '.bb-chip{border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:4px 10px;min-height:30px;--hit:-8.5px;min-width:0;flex:0 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:calc(13px*var(--fs));line-height:1.2;text-align:center}',
     '.bb-chip.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}',
     '.bb-stats{margin-top:10px;text-align:start;background:var(--surface-2);border-radius:14px;padding:10px 12px}',
     '.bb-stats h4{margin:2px 0 6px;font-size:calc(14px*var(--fs))}',
@@ -328,15 +329,15 @@
     '.mc-open{margin-bottom:10px}',
     '.mc-tabs{justify-content:center;margin:2px auto 10px}',
     '.mc-body{max-height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}',
-    '.mc-sub{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}',
-    '.mc-sub .seg button{padding:5px 10px;min-height:30px;font-size:calc(13px*var(--fs))}',
+    '.mc-sub{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}',
+    '.mc-sub .seg button{padding:6px 12px;min-height:44px;font-size:calc(13px*var(--fs))}',
     '.mc-h{font-weight:800;margin:6px 2px 0;font-size:calc(15px*var(--fs))}',
     '.mc-row{display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:14px;padding:8px 10px}',
     '.mc-row.me{outline:2px solid var(--accent)}',
     '.mc-rank{width:26px;text-align:center;font-weight:800;flex:0 0 auto}',
     '.mc-av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:var(--surface)}',
     '.mc-main{flex:1;min-width:0}',
-    '.mc-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.mc-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:var(--start)}',
     '.mc-meta{color:var(--sub);font-size:calc(12.5px*var(--fs))}',
     '.mc-score{font-weight:800;font-size:calc(16px*var(--fs));flex:0 0 auto}',
     '.mc-vs{display:flex;gap:6px;align-items:center;font-weight:800;flex:0 0 auto}',
@@ -360,12 +361,12 @@
     + '#bbPlayModal .bb-rank>span:not(.bb-meter){min-width:0;overflow:hidden;text-overflow:ellipsis}'
     + '#bbPlayModal .bb-meter{flex:0 0 60px;height:6px}'
     + '#bbPlayModal .bb-combo{font-size:calc(12.5px*var(--fs));margin:0 0 2px}'
-    + '#bbPlayModal .bb-board-wrap{max-width:min(344px,calc(100vh - 332px));max-width:min(344px,calc(100dvh - 332px))}'
+    + '#bbPlayModal .bb-board-wrap{max-width:min(344px,calc(100vh - 336px));max-width:min(344px,calc(100dvh - 336px))}'
     + '#bbPlayModal .bb-board{max-width:100%;margin:4px auto;gap:2.5px;border-radius:14px}'
     + '#bbPlayModal .bb-tray{max-width:min(344px,100%);margin:6px auto 4px;gap:6px;min-height:76px;--bb-mc:12px}'
     + '#bbPlayModal .bb-slot{min-height:76px;padding:5px;border-radius:14px}'
     + '#bbPlayModal .bb-extra{margin-top:4px;gap:5px;flex-wrap:nowrap}'
-    + '#bbPlayModal .bb-chip{padding:6px 8px;min-height:40px;font-size:calc(12px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}'
+    + '#bbPlayModal .bb-chip{--hit:0px;padding:6px 8px;min-height:44px;font-size:calc(12px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}'
     + '#sudokuPlayModal .sd-bar{padding:5px 12px;margin-bottom:4px;border-radius:12px;font-size:calc(13px*var(--fs))}'
     + '#sudokuPlayModal .sd-board{margin:4px auto;max-width:min(356px,calc(100vh - 315px));max-width:min(356px,calc(100dvh - 315px))}'
     + '#sudokuPlayModal .sd-pad{max-width:356px;gap:5px;margin:6px auto 2px}'
@@ -389,7 +390,13 @@
     + '#slPlayModal .gm-players-bar{margin:2px 0 4px;gap:4px}'
     + '#slPlayModal .sl-wrap{margin:4px auto;max-width:min(340px,calc(100vh - 285px));max-width:min(340px,calc(100dvh - 285px))}'
     + '#slPlayModal .sl-dice-row{margin:6px 0 2px}'
-    + '}'
+    + '}',
+    '#gmStepStore .seg button{padding:8px 6px;min-width:0;font-size:calc(13.5px*var(--fs));line-height:1.25}',
+    '#gmStepStore .seg button>span:last-child{white-space:nowrap}',
+    '#gmReadyBox .rp-me{flex-direction:column;align-items:stretch;gap:8px}',
+    '#gmReadyBox .rp-me.on{flex-direction:row;align-items:center}',
+    '#gmReadyBox .rp-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}',
+    '#gmReadyBox .rp-btns button{min-width:0;min-height:44px;padding:6px 4px;font-size:calc(13px*var(--fs));white-space:normal;line-height:1.2}'
   ].join('\n');
 
   var styleEl = document.createElement('style');
@@ -403,9 +410,9 @@
     + '    <div class="modal-hdr"><h3>المتجر</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'gamesModal\')" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
     + '    <div id="gmStepStore">'
     + '      <div class="seg" role="tablist" style="margin-bottom:10px">'
-    + '        <button type="button" class="on" id="stTabGames" onclick="storeSetStoreTab(\'games\')">🎮 ألعاب</button>'
-    + '        <button type="button" id="stTabFeatures" onclick="storeSetStoreTab(\'features\')">✨ مميزات</button>'
-    + '        <button type="button" id="stTabExtras" onclick="storeSetStoreTab(\'extras\')">🧩 إضافات</button>'
+    + '        <button type="button" class="on" id="stTabGames" onclick="storeSetStoreTab(\'games\')"><span aria-hidden="true">🎮</span> <span>ألعاب</span></button>'
+    + '        <button type="button" id="stTabFeatures" onclick="storeSetStoreTab(\'features\')"><span aria-hidden="true">✨</span> <span>مميزات</span></button>'
+    + '        <button type="button" id="stTabExtras" onclick="storeSetStoreTab(\'extras\')"><span aria-hidden="true">🧩</span> <span>إضافات</span></button>'
     + '      </div>'
     + '      <div id="storeGamesSection">'
     + '        <button type="button" class="m-btn tonal full mc-open" style="margin-bottom:8px" onclick="openMyChallenges()">🏆 تحدياتي وترتيبك بين أصحابك</button>'
@@ -627,7 +634,7 @@
             id: 'games_store_entry',
             chatId: 'games_store_entry',
             name: 'الألعاب',
-            subtitle: 'المتجر: ألعاب (XO • أونو • الثعبان • شطرنج • سودوكو • بلوك بلاست • الذاكرة) ⭐',
+            subtitle: 'المتجر: ألعاب (XO • أونو • الثعبان • شطرنج • سودوكو • بلوك بلاست • الذاكرة • تتبّع الأرقام) ⭐',
             avatar: GAMES_AVATAR,
             onclick: 'openGamesModal()'
           };
@@ -940,12 +947,14 @@ function gmFriendPlayerInfo(code){
   };
 }
 
+/* A robot's name is a word of the app, so it is made in the language of this phone. Sentences with a name in them («دور {s}…») leave the name as it is:
+   it may be a person's, and people are called «نجمة» or «بحر» too. */
 function gmBotPlayerInfo(idx, label){
   var bCode = 'BOT_' + idx;
   return {
     code: bCode,
-    name: label || ('روبوت ' + arDigits(idx)),
-    avatar: (typeof letterAvatar === 'function') ? letterAvatar('ر', bCode, false) : '',
+    name: appWords(label || ('روبوت ' + arDigits(idx))),
+    avatar: (typeof letterAvatar === 'function') ? letterAvatar({ en: 'R', am: 'ሮ' }[UI_LANG] || 'ر', bCode, false) : '',
     frame: 'none',
     isBot: true
   };
@@ -991,7 +1000,7 @@ function confirmStoreSelection(){
     showGamesStep('bot');
     return;
   }
-  $('gmSelectedGameLbl').textContent = 'البرنامج المختار: ' + gameTitleById(selectedGameType);
+  $('gmSelectedGameLbl').textContent = 'اللعبة المختارة: ' + gameTitleById(selectedGameType);
 
   var hasSolo = (selectedGameType === 'snakes' || selectedGameType === 'blockblast' || selectedGameType === 'memory' || selectedGameType === 'numtrack');
   var soloBtn = $('btnSoloGameMode');
@@ -1097,7 +1106,7 @@ function openFriendsForGame(){
     return;
   }
 
-  renderFriendsGamePicker();
+  renderFriendsGamePicker(true);
   showGamesStep('friends');
 }
 
@@ -1151,7 +1160,7 @@ async function rpRefresh(){
   if(!me || isGuestMode){ box.innerHTML = ''; return; }
   if(!rpList.length && !rpMine.until) box.innerHTML = '<div class="field-hint">جاري التحميل…</div>';
   var ok = await Promise.all([rpLoadMine(), rpLoadList()]).then(function(x){ return x[1]; });
-  rpRender(ok);
+  rpRender(ok, true);
   clearInterval(rpTick);
   rpTick = setInterval(function(){
     var st = $('gmStepFriends');
@@ -1164,7 +1173,13 @@ function rpGameFits(g){
   if(!g || g === 'any') return true;
   return g === (selectedGameType || 'xo');
 }
-function rpRender(ok){
+/* Your own friends among them: they are marked in the list of friends, and not named a second time here */
+function rpReadyFriends(){
+  var on = {};
+  rpList.forEach(function(p){ if(rpGameFits(p.game) && rpIsFriend(p.code)) on[p.code] = true; });
+  return on;
+}
+function rpRender(ok, first){
   var box = $('gmReadyBox');
   if(!box) return;
   var gType = selectedGameType || 'xo';
@@ -1185,17 +1200,16 @@ function rpRender(ok){
       + '<button type="button" class="m-btn sm tonal" onclick="rpSetReady(60)">ساعة واحدة</button>'
       + '</div></div>';
   }
-  var list = rpList.filter(function(p){ return rpGameFits(p.game); });
+  var list = rpList.filter(function(p){ return rpGameFits(p.game) && !rpIsFriend(p.code); });
   if(ok === false && !rpList.length){
     h += '<div class="field-hint">لم نستطع تحميل القائمة الآن.</div>';
   }else if(!list.length){
     h += '<div class="field-hint">لا أحد جاهز الآن لهذه اللعبة من أصحاب أصحابك.</div>';
   }else{
     h += list.map(function(p){
-      var nm = p.is_friend ? (namesByCode[p.code] || p.name) : p.name;
+      var nm = p.name;
       var lv = rpLevel(p.wins);
-      var via = p.is_friend ? '<span class="rp-sub">صديقك</span>'
-        : (p.via_name ? '<span class="rp-sub"><span>صديق لـ</span> ' + esc(p.via_name) + '</span>' : '');
+      var via = p.via_name ? '<span class="rp-sub"><span>صديق لـ</span> ' + esc(p.via_name) + '</span>' : '';
       return '<div class="member-row add rp-row">'
         + '<img src="' + esc(letterAvatar(nm, p.code, false)) + '" alt="">'
         + '<div style="flex:1;min-width:0"><div class="mr-name">' + esc(nm) + '</div>'
@@ -1207,6 +1221,7 @@ function rpRender(ok){
     }).join('');
   }
   box.innerHTML = h;
+  if(myFriends.length) renderFriendsGamePicker(first);
 }
 async function rpSetReady(min){
   if(rpBusy || !db || !me) return;
@@ -1251,24 +1266,33 @@ function rpOnPlaySig(d){
 /* After a reload, know at once whether you are still shown as ready (so invites reach you) */
 if(typeof me !== 'undefined' && me && !isGuestMode) rpLoadMine();
 
-function renderFriendsGamePicker(){
+/* Those who are ready come first. They are arranged when the list opens, and then stay where they are while the badges change:
+   nobody moves under your finger, so the wrong phone does not ring. */
+var gmPickOrder = [];
+function renderFriendsGamePicker(arrange){
   var box = $('gmFriendsGameList');
   var startBtn = $('btnStartMultiFriendGame');
   if(!box) return;
   var isMulti = isMultiFriendGame(selectedGameType);
 
-  box.innerHTML = myFriends.map(function(code){
+  var ready = rpReadyFriends();
+  if(arrange || gmPickOrder.slice().sort().join() !== myFriends.slice().sort().join()){
+    gmPickOrder = myFriends.slice().sort(function(a, b){ return (ready[b] ? 1 : 0) - (ready[a] ? 1 : 0); });
+  }
+  box.innerHTML = gmPickOrder.map(function(code){
     var nm = namesByCode[code] || code;
     var isOn = !!onlineCodes[code];
     var isSel = selectedInviteFriends.indexOf(code) >= 0;
-    var badge = isOn
-      ? '<span class="temp-badge" style="background:var(--ok-soft);color:var(--ok)">متصل الآن</span>'
-      : '<span class="temp-badge">غير متصل (سيرن له)</span>';
+    var badge = ready[code]
+      ? '<span class="temp-badge" style="background:var(--ok-soft);color:var(--ok)">🎯 جاهز للعب الآن</span>'
+      : (isOn
+          ? '<span class="temp-badge" style="background:var(--ok-soft);color:var(--ok)">متصل الآن</span>'
+          : '<span class="temp-badge">غير متصل (سيرن له)</span>');
     var fc = (typeof frameClass === 'function') ? frameClass(code) : '';
     var ov = (typeof frameOverlayHTML === 'function') ? frameOverlayHTML(code) : '';
     var actionBtn = isMulti
       ? '<button type="button" class="m-btn sm ' + (isSel ? '' : 'tonal') + '" onclick="toggleMultiFriendSelect(' + jsq(code) + ')">' + (isSel ? 'محدد ✓' : 'تحديد') + '</button>'
-      : '<button type="button" class="m-btn success sm" onclick="inviteFriendToGame(' + jsq(code) + ')">مشاركة</button>';
+      : '<button type="button" class="m-btn success sm" onclick="inviteFriendToGame(' + jsq(code) + ')">دعوة</button>';
     return '<div class="member-row add" style="' + (isSel ? 'outline:2px solid var(--accent);' : '') + '">'
       + '<span class="member-av-wrap' + fc + '"><img src="' + esc(getAvatar(code)) + '" alt=""' + fallbackAvatarAttr(nm, code, false) + '>' + ov + '</span>'
       + '<div style="flex:1;min-width:0"><div class="mr-name">' + esc(nm) + '</div><div>' + badge + '</div></div>'
@@ -1424,7 +1448,7 @@ function startGameRingCountdown(friendCode, friendName, sessId, gType){
   activeGameSessionId = sessId;
   window._ringingGameType = gType || 'xo';
   $('gmRingTitle').textContent = 'جارٍ الرنين على ' + friendName + '…';
-  $('gmRingSub').textContent = 'لديه دقيقة واحدة للرد على دعوة ' + gameTitleById(gType) + '، وإذا لم يرد عليك المحاولة مرة أخرى.';
+  $('gmRingSub').textContent = 'لديه دقيقة واحدة للرد على دعوة ' + gameTitleById(gType) + '، وإذا لم يرد يمكنك المحاولة مرة أخرى.';
   updateGmRingTimerText();
   showGamesStep('ringing');
   if(typeof startRingtone === 'function') startRingtone(false);
@@ -2817,13 +2841,7 @@ function unoAvatarHtml(p){
   return '<span class="gm-pchip-av' + fc + '"><img src="' + esc(avUrl) + '" alt="">' + ovImg + '</span>';
 }
 
-function unoPName(p){
-  var nm = (p && p.name) || '';
-  if(p && /^BOT_/.test(p.code || '') && typeof i18nText === 'function'){
-    var t = i18nText(nm); if(t) return t;
-  }
-  return nm;
-}
+function unoPName(p){ return (p && p.name) || ''; }
 
 function renderUnoUI(){
   var n = unoPlayers.length || 2;
@@ -5327,6 +5345,11 @@ function memApplyRemoteState(st){
   renderMemoryUI();
 }
 
+function memPairsLabel(n){
+  if(n === 1) return 'زوج واحد';
+  if(n === 2) return 'زوجان';
+  return arDigits(n) + ' أزواج';
+}
 function renderMemoryPlayersBar(){
   var bar = $('memPlayersBar');
   if(!bar) return;
@@ -5340,7 +5363,7 @@ function renderMemoryPlayersBar(){
     bar.innerHTML = memPlayers.map(function(p, idx){
       return gmPlayerChipHTML(p, {
         active: (!memOver && memTurn === idx),
-        extra: '(' + arDigits(memScores[idx] || 0) + ' زوج)'
+        extra: '(' + memPairsLabel(memScores[idx] || 0) + ')'
       });
     }).join('');
   }
@@ -5356,7 +5379,7 @@ function renderMemoryUI(){
   grid.innerHTML = memCards.map(function(c, idx){
     var isOpen = c.open || c.matched;
     var cls = 'mem-card' + (c.matched ? ' matched' : (isOpen ? ' open' : ''));
-    var content = isOpen ? esc(c.sym) : '<span class="mem-q">؟</span>';
+    var content = isOpen ? esc(c.sym) : '<span class="mem-q">' + (UI_LANG === 'ar' ? '؟' : '?') + '</span>';
     return '<button type="button" class="' + cls + '" onclick="onMemoryCardClick(' + idx + ')">' + content + '</button>';
   }).join('');
 
@@ -5518,8 +5541,11 @@ function ntGetBest(n){ var v = parseFloat(localStorage.getItem(ntBestKey(n)) || 
 function ntSetBest(n, sec){ try{ var b = ntGetBest(n); if(!b || sec < b) localStorage.setItem(ntBestKey(n), String(sec)); }catch(e){} }
 function ntFmt(sec){ return Number(sec).toFixed(1); } // Western digits, one decimal
 function ntStatusText(t){ var st = $('ntStatus'); if(st) st.textContent = t; }
-// Rainbow: warm (1) → cool → pink (last), each tile its own colour.
-function ntColor(v){ var h = Math.round(((v - 1) / Math.max(1, ntN * ntN - 1)) * 320); return 'hsl(' + h + ',68%,50%)'; }
+// Rainbow: warm (1) → cool → pink (last), each tile its own colour. From orange to cyan the tile is light and its number dark: every number is at least 4.7:1.
+function ntPaint(v){
+  var h = Math.round(((v - 1) / Math.max(1, ntN * ntN - 1)) * 320), light = h > 16 && h < 204;
+  return 'background:hsl(' + h + ',72%,' + (light ? 52 : 45) + '%)' + (light ? ';color:#101820;text-shadow:none' : '');
+}
 function numTrackShuffle(){
   var m = ntTotal(), a = [];
   for(var i = 1; i <= m; i++) a.push(i);
@@ -5531,7 +5557,7 @@ function numTrackRender(){
   grid.style.gridTemplateColumns = 'repeat(' + ntN + ',1fr)';
   grid.innerHTML = ntOrder.map(function(v, i){
     var done = v < ntNext;
-    return '<button type="button" class="nt-tile' + (done ? ' done' : '') + '" data-i="' + i + '" style="background:' + ntColor(v) + '" onclick="onNumTile(' + i + ')"><span class="noi18n">' + v + '</span></button>';
+    return '<button type="button" class="nt-tile' + (done ? ' done' : '') + '" data-i="' + i + '" style="' + ntPaint(v) + '" onclick="onNumTile(' + i + ')"><span class="noi18n">' + v + '</span></button>';
   }).join('');
   var best = ntGetBest(ntN), bEl = $('ntBest');
   if(bEl) bEl.textContent = best ? (ntFmt(best) + ' ث') : '—';
@@ -5593,11 +5619,11 @@ function onNumTile(i){
   if(ntMode !== 'friend' && ntNext === 1){ // solo: the first correct tap starts the clock
     ntStartTs = Date.now(); ntRunning = true;
     ntStopTimer(); ntTimerInt = setInterval(ntTick, 100);
-    ntStatusText('تابع…');
   }
   if(tile) tile.classList.add('done');
   if(typeof playXoTapSound === 'function') playXoTapSound('X');
   ntNext++;
+  if(ntNext <= ntTotal()) ntStatusText('التالي: ' + ntNext);
   if(ntMode === 'friend') ntSendPkt({ t: 'prog', prog: ntNext - 1 });
   if(ntNext > ntTotal()){
     ntRunning = false; ntStopTimer();
@@ -5863,17 +5889,18 @@ async function mcRenderFriends(){
   var h = '<div class="mc-h">🤜🤛 النتيجة مع كل صديق</div>';
   h += rivals.map(function(x){
     var nm = mcName(x.other_code);
-    var lead = x.my_wins > x.their_wins ? 'النتيجة لصالحك 💪' : (x.my_wins < x.their_wins ? ('النتيجة لصالح ' + esc(nm)) : 'تعادل');
+    var lead = x.my_wins > x.their_wins ? 'النتيجة لصالحك 💪' : (x.my_wins < x.their_wins ? ('النتيجة لصالح \u2068' + esc(nm) + '\u2069') : 'تعادل');
     return '<div class="mc-row">' + mcAvatar(x.other_code)
-      + '<div class="mc-main"><div class="mc-name">' + esc(nm) + '</div><div class="mc-meta">' + lead + ' · آخر لعبة ' + esc(mcAgo(x.last_at)) + '</div></div>'
+      + '<div class="mc-main"><div class="mc-name"' + dirAttr(nm) + '>' + esc(nm) + '</div><div class="mc-meta"><span>' + lead + '</span> · <span>آخر لعبة ' + esc(mcAgo(x.last_at)) + '</span></div></div>'
       + '<div class="mc-vs"><span class="w">' + arDigits(x.my_wins) + '</span><span>-</span><span class="l">' + arDigits(x.their_wins) + '</span></div>'
       + '</div>';
   }).join('');
   if(matches.length){
     h += '<div class="mc-h">🕘 آخر المباريات</div>';
     h += matches.slice(0, 15).map(function(m){
+      var nm = mcName(m.other_code);
       return '<div class="mc-row">' + mcAvatar(m.other_code)
-        + '<div class="mc-main"><div class="mc-name"><span class="app-word">' + esc(mcGameLabel(m.game)) + ' ضد</span> ' + esc(mcName(m.other_code)) + '</div><div class="mc-meta">' + esc(mcAgo(m.at)) + '</div></div>'
+        + '<div class="mc-main"><div class="mc-name"' + dirAttr(nm) + '>' + esc(nm) + '</div><div class="mc-meta"><span class="app-word">' + esc(mcGameLabel(m.game)) + '</span> · <span>' + esc(mcAgo(m.at)) + '</span></div></div>'
         + (m.won ? '<span class="mc-tag w">فزت</span>' : '<span class="mc-tag l">خسرت</span>')
         + '</div>';
     }).join('');
