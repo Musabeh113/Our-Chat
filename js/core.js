@@ -147,7 +147,7 @@ var UI_LANG=(function(){var l=null;try{l=localStorage.getItem('ui_lang')}catch(e
 function uiLocale(){return UI_LANG==='en'?'en-US':(UI_LANG==='am'?'am-ET':'ar-EG')}
 function arDigits(s){if(UI_LANG!=='ar')return String(s);return String(s).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.charAt(+d)})}
 function fmtDur(sec){sec=Math.max(0,Math.round(sec||0));var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(s<10?'0':'')+s}
-function parseDur(t){var m=String(t||'').match(/^(\d+):(\d{2})$/);return m?(parseInt(m[1],10)*60+parseInt(m[2],10)):0}
+function parseDur(t){var m=String(t||'').match(/^(\d+):(\d{2})(?:␟fx␟[a-z]{2,10})?$/);return m?(parseInt(m[1],10)*60+parseInt(m[2],10)):0}
 function sameId(a,b){return String(a)===String(b)}
 function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
 function isStandalone(){try{return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
@@ -636,11 +636,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-25-v136';
-var APP_BUILD_AT='2026-12-26T06:39:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-26-v137';
+var APP_BUILD_AT='2026-12-26T06:55:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'348a3b521660','games.js':'4b2c9e1ce1d2','js/shapes.js':'da3b9ebbfefa','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'92bc320c8bd8','js/i18n-en.js':'fa45602d849f','js/i18n-am.js':'e946eabc2607'};
+var APP_FILES={'secretary.js':'30ec48d8b0cf','theme.js':'348a3b521660','games.js':'4b2c9e1ce1d2','js/shapes.js':'da3b9ebbfefa','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'ad9aca2e4326','js/i18n-en.js':'2c469fe26be1','js/i18n-am.js':'15debc006f7d'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
