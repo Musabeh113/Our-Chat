@@ -65,6 +65,7 @@ var Admin=(function(){
     if(r.msg_exists)h+='<button type="button" class="m-btn ghost sm" data-a="del">🗑 <span>احذف الرسالة</span></button>';
     if(r.target&&!r.target_banned)h+='<button type="button" class="m-btn danger sm" data-a="ban">⛔ <span>أوقف الحساب</span></button>';
     if(r.target_banned)h+='<button type="button" class="m-btn ghost sm" data-a="unban">🔓 <span>ارفع الإيقاف</span></button>';
+    h+='<button type="button" class="m-btn ghost sm" data-a="drop">✖ <span>حذف البلاغ</span></button>';
     h+='</div>';
     h+='<div class="adm-acts adm-ban-pick hidden"><span class="x-hint">إلى متى؟</span>'
       +'<button type="button" class="m-btn ghost sm" data-a="d1">يوم</button>'
@@ -111,6 +112,10 @@ var Admin=(function(){
       call=['admin_delete_reported',{p_id:id}];
     }
     else if(a==='unban')call=['admin_unban',{p_id:id}];
+    else if(a==='drop'){
+      ok=await uiConfirm('حذف البلاغ؟','يختفي البلاغ من القائمة. الرسالة والإيقاف يبقيان كما هما.','احذف',true);
+      call=['admin_report_delete',{p_id:id}];
+    }
     else if(a==='forever'){
       ok=await uiConfirm('إيقاف نهائي؟','لن يستطيع صاحب الحساب إرسال الرسائل بعد الآن، حتى ترفع الإيقاف.','أوقفه نهائيًا',true,'info');
       call=['admin_ban',{p_id:id,p_days:null}];
