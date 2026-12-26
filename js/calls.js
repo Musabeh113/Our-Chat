@@ -732,10 +732,10 @@ function leaveRoomCall(keepStageHidden){
 /* Until someone moves it, the small window of a call stands under the head of the chat and its banners. */
 function placePip(){
   var pip=$('floatingCallPip');if(!pip.classList.contains('on')||pip.dataset.moved)return;
-  var top=$('app').classList.contains('in-chat')?$('msgs').getBoundingClientRect().top:0;
+  var top=$('app').classList.contains('in-chat')?$('msgsScroll').getBoundingClientRect().top:0;
   pip.style.top=top>0?Math.round(top+8)+'px':'';
 }
-if(window.ResizeObserver)new ResizeObserver(placePip).observe($('msgs'));     // a banner came or went
+if(window.ResizeObserver)new ResizeObserver(placePip).observe($('msgsScroll'));     // a banner came or went
 function updateMiniCallBar(){
   var pip=$('floatingCallPip');if(!pip)return;
   makeElementDraggable(pip,function(){ if(inCall||inRoomCall)expandFloatingCall(); });
