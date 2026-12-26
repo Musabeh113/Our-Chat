@@ -214,7 +214,7 @@ async function upsertFriendOverride(code,nextNick,nextAvUrl){
   syncDisplayNameForCode(code);
   refreshAllViews();
   if(activeFCode===code){
-    $('chat-title').textContent=namesByCode[code]||'صديق';
+    chatTitle(namesByCode[code]||'صديق');
     $('chat-av').src=getAvatar(code);
     applyFrameToEl($('chat-av-wrap'),code);
   }

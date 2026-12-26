@@ -109,7 +109,7 @@ function renderStoriesBar(){
     var nm=namesByCode[c]||'صديق';
     html+='<div class="st-item" role="listitem"><button type="button" class="st-btn" onclick="openStories('+jsq(c)+',true)" aria-label="حالة '+esc(nm)+'">'
       +'<span class="av-wrap st-av'+storyRingClass(c)+'"><img src="'+esc(getAvatar(c))+'" alt=""'+fallbackAvatarAttr(nm,c,false)+'></span>'
-      +'<span class="st-name">'+esc(nm)+'</span></button></div>';
+      +'<span class="st-name"'+dirAttr(nm)+'>'+esc(nm)+'</span></button></div>';
   });
   /* أصحابك المتصلين الحين (بدون حالة): نقطة خضرا، والضغط يفتح المحادثة */
   var onl=(myFriends||[]).filter(function(c){return !hasStory(c)&&typeof onlineCodes!=='undefined'&&onlineCodes[c]&&!(typeof isBlocked==='function'&&isBlocked(c))}).slice(0,15);
@@ -117,7 +117,7 @@ function renderStoriesBar(){
     var nm=namesByCode[c]||'صديق';
     html+='<div class="st-item st-online" role="listitem"><button type="button" class="st-btn" onclick="openChat('+jsq(c)+')" aria-label="'+esc(nm)+' متصل الآن">'
       +'<span class="av-wrap st-av"><img src="'+esc(getAvatar(c))+'" alt=""'+fallbackAvatarAttr(nm,c,false)+'><span class="av-dot"></span></span>'
-      +'<span class="st-name">'+esc(nm)+'</span></button></div>';
+      +'<span class="st-name"'+dirAttr(nm)+'>'+esc(nm)+'</span></button></div>';
   });
   if(!codes.length&&!onl.length)html+='<div class="st-hint">أضف صورة لحالتك واختر مدة بقائها؛ ولا يراها إلا أصحابك</div>';
   return html+'</div>';
@@ -200,8 +200,9 @@ function svEl(){
   st.addEventListener('pointerup',function(e){
     clearTimeout(holdT);
     if(held){held=false;svPause(false);return}
-    var r=st.getBoundingClientRect(),x=e.clientX-r.left;
-    if(x>r.width*0.65)svStep(-1);else svStep(1);
+    /* the third on the side where the page begins goes back */
+    var r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+    svStep((document.documentElement.dir==='rtl'?x>.65:x<.35)?-1:1);
   });
   st.addEventListener('pointercancel',function(){clearTimeout(holdT);if(held){held=false;svPause(false)}});
   st.addEventListener('contextmenu',function(e){e.preventDefault()});
@@ -226,7 +227,7 @@ function openStories(code,fromBar){
   $('svViewers').classList.add('hidden');
   var nm=code===me.code?'حالتك':(namesByCode[code]||'صديق');
   var av=$('svAv');av.onerror=function(){av.onerror=null;av.src=letterAvatar(nm,code,false)};av.src=getAvatar(code);
-  $('svName').textContent=nm;
+  setWords($('svName'),nm);
   svShow();
   if(!svState.timer)svState.timer=setInterval(svTick,50);
 }

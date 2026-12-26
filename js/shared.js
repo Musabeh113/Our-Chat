@@ -3,6 +3,7 @@
    In the gallery, in the files or in another app: «share», then this app. The service worker puts what came in a box on the phone (sw.js),
    the app takes it out and asks who gets it: one chat or more. From there each file goes like one that was chosen inside a chat
    (sendOneFile in chat.js), and words like words that were written there. Without the send button nothing goes to anybody.
+   A message that is passed on to other chats asks in the same window (pass).
    Taking it out empties the box. What nobody asked for within a quarter of an hour (it came before anyone signed in) is thrown away.
    ========================================================= */
 var Shared=(function(){
@@ -62,11 +63,19 @@ var Shared=(function(){
     if(!files.length&&!s.text)return;
     if(!chats().length){toast('أضف صديقًا أولًا، ثم شارك الملف معه.','err');return}
     if(files.length>MAX){files=files.slice(0,MAX);toast(arDigits('نرسل أول '+MAX+' ملفًا فقط. شارك الباقي بعدها.'),'',{ms:6000})}
-    drop();
-    cur={files:files,text:s.text,pics:[]};
     if(hasLayer('lightbox'))closeLightbox();
     if(hasLayer('story'))closeStoryViewer();
     voClose();
+    open({files:files,text:s.text,pics:[]},'إرسال إلى…');
+  }
+  // A message that is passed on (ctxForward in chat.js) asks the same. give(row,chatId) sends it to one chat.
+  function pass(row,give){
+    if(chats().length)open({files:[],text:'',pics:[],row:row,give:give},'إعادة التوجيه إلى…');
+    else toast('لا توجد محادثات لإعادة التوجيه إليها','');
+  }
+  function open(c,title){
+    drop();cur=c;
+    $('sdTitle').textContent=title;
     $('sdFind').value='';
     $('sdWhat').innerHTML=whatHTML();
     draw();
@@ -95,6 +104,7 @@ var Shared=(function(){
   }
   function whatHTML(){
     var f=cur.files,n=f.length,h='';
+    if(cur.row)return '<p class="sd-words">'+previewOf(Object.assign({},cur.row,{from_user:''}),false,true)+'</p>';
     if(n)h+='<div class="sd-files"><div class="sd-pics">'+f.slice(0,n>4?3:4).map(picHTML).join('')+(n>4?'<span class="sd-pic noi18n">+'+arDigits(n-3)+'</span>':'')+'</div>'
       +'<div class="sd-about">'+(n===1?'<b class="noi18n" dir="auto">'+esc(f[0].name)+'</b>':'<b>'+howMany(f)+'</b>')
       +'<small>'+sizeWords(f.reduce(function(a,x){return a+x.size},0))+'</small></div></div>';
@@ -134,6 +144,11 @@ var Shared=(function(){
     var s=cur,l=chosen(),ok=true,stop=null,i,k,id;
     if(!s||!l.length)return;
     hideModal('sharedModal');
+    if(s.row){
+      if(!l.every(function(it){return s.give(s.row,it.chatId)}))return;
+      toast(isOffline()?'لا يوجد إنترنت. سنرسل رسالتك عندما يعود.':l.length>1||l[0].chatId===activeChat?'أُعيد التوجيه ✓':'أُعيد التوجيه إلى '+l[0].name+' ✓');
+      return;
+    }
     // To one person or group: their chat opens, and there it is seen going. Not over a call, a game or another window that is open.
     if(l.length===1&&!i18nBusy()&&!uiLayers.some(function(x){return x!=='chat'})){if(l[0].type==='friend')openChat(l[0].id);else openGroup(l[0].id)}
     else if(isOffline())toast('لا يوجد إنترنت. سنرسل رسالتك عندما يعود.');
@@ -145,5 +160,5 @@ var Shared=(function(){
     }
     if(stop){stop();if(ok)toast('أُرسلت ✓','ok')}
   }
-  return {look:look,here:here,draw:draw,pick:pick,send:send,asking:function(){return !!cur}};
+  return {look:look,here:here,pass:pass,draw:draw,pick:pick,send:send,asking:function(){return !!cur}};
 })();
