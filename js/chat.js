@@ -646,13 +646,18 @@ function isEmojiOnly(t){
     return n<=3;
   }catch(e){return false}
 }
+// Links, and the shape of the words around them (*bold* _slanted_ ~struck~ ||hidden|| `fixed`: js/extras.js)
 function linkifyText(s){
-  var escaped=esc(s);
-  return escaped.replace(/((?:https?:\/\/|www\.)[^\s<>"']+|[a-zA-Z0-9-]+\.(?:github\.io|com|net|org|io|app|me|co|ae)(?:\/[^\s<>"']*)?)/gi,function(m){
-    var clean=m.replace(/[.,!?؛،)]+$/,''),trail=m.slice(clean.length);
+  s=String(s==null?'':s);
+  var re=/((?:https?:\/\/|www\.)[^\s<>"']+|[a-zA-Z0-9-]+\.(?:github\.io|com|net|org|io|app|me|co|ae)(?:\/[^\s<>"']*)?)/gi,out='',last=0,m;
+  var words=function(t){t=esc(t);return typeof fmtInline==='function'?fmtInline(t):t};
+  while((m=re.exec(s))){
+    var clean=m[0].replace(/[.,!?؛،)]+$/,''),trail=m[0].slice(clean.length);
     var href=/^https?:\/\//i.test(clean)?clean:('https://'+clean);
-    return '<a class="chat-link" href="'+href+'" target="_blank" rel="noopener noreferrer">'+clean+'</a>'+trail;
-  });
+    out+=words(s.slice(last,m.index))+'<a class="chat-link" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(clean)+'</a>'+esc(trail);
+    last=re.lastIndex;
+  }
+  return out+words(s.slice(last));
 }
 function msgHTML(x,cont,isNew){
   var mine=!!(me&&x.from_user===me.user),t=x.msg_type||'text';
@@ -716,7 +721,12 @@ function msgHTML(x,cont,isNew){
     body=sender+voicePlayerHTML(x)+meta;
   }else if(t==='poll'&&typeof pollOf==='function'&&pollOf(x)){
     bcls+=' poll-bub';
-    body=pollBodyHTML(x,sender,meta);
+    body=pollOf(x).ev&&typeof evBodyHTML==='function'?evBodyHTML(x,sender,meta):pollBodyHTML(x,sender,meta);
+  }else if(t==='auto'&&typeof autoHTML==='function'){
+    body=autoHTML(x,sender,sp,meta);
+  }else if(t==='evrem'&&typeof evremHTML==='function'){
+    bcls+=' evrem-bub';
+    body=evremHTML(x,sender,sp,meta);
   }else if(t==='location'){
     var lo=parseLoc(x.text);
     if(lo&&lo.live){
@@ -745,7 +755,7 @@ function msgHTML(x,cont,isNew){
   }else{
     var txt=String(x.text||'');
     if(isEmojiOnly(txt)){bcls+=' emoji-only'+(ed?' ed':'');body=sender+'<span class="emo">'+esc(txt)+'</span>'+meta}
-    else body=sender+'<span class="txt">'+linkifyText(txt)+'</span>'+Addons.foot(x.id)+sp+meta;
+    else body=sender+'<span class="txt">'+linkifyText(txt)+'</span>'+(typeof lpSlot==='function'&&!x._pending&&!x._failed?lpSlot(txt):'')+Addons.foot(x.id)+sp+meta;
   }
   if(x.reply_to){
     var rq='<button type="button" class="reply-quote" onclick="jumpToMsg('+jsq(String(x.reply_to))+')">'+ic('reply','svg-ic-xs')+(x.reply_snip?'<span class="rq-snip noi18n"'+dirAttr(x.reply_snip)+'>'+esc(x.reply_snip)+'</span>':'<span class="rq-snip">رسالة</span>')+'</button>';
@@ -1164,9 +1174,11 @@ function replySnipOf(row){
   if(t==='voice')return '🎤 رسالة صوتية';
   if(t==='file')return '📄 '+String(row.text||'ملف');
   if(t==='location')return '📍 موقع';
-  if(t==='poll')return '📊 تصويت';
+  if(t==='poll')return row.poll&&row.poll.ev?'📅 '+String(row.poll.q||'موعد'):'📊 تصويت';
+  if(t==='evrem')return '⏰ '+String(row.text||'').split('\n')[0].replace(/^⏰\s*/,'');
   if(t==='ax')return Addons.label(row.text);
-  return String((row&&row.text)||'').replace(/\s+/g,' ').trim().slice(0,80);
+  var w=String((row&&row.text)||'');if(typeof fmtPlain==='function')w=fmtPlain(w);
+  return w.replace(/\s+/g,' ').trim().slice(0,80);
 }
 function startReply(id){
   var row=msgRows[id];
@@ -1291,6 +1303,9 @@ function openAttachMenu(e){
   var grp=!!activeIsGroup, guest=!!isGuestMode;
   var amG=$('amGame');if(amG)amG.style.display=guest?'none':'';
   var amP=$('amPoll');if(amP)amP.style.display=(grp&&!guest)?'':'none';
+  var amE=$('amEvent');if(amE)amE.style.display=(grp&&!guest)?'':'none';
+  var amC=$('amSched');if(amC)amC.style.display=(guest||isSavedChat(activeChat))?'none':'';
+  var amQ=$('amQuick');if(amQ)amQ.style.display=guest?'none':'';
   var amS=$('amScreen');if(amS)amS.style.display=grp?'none':'';
   var amV=$('amViewOnce');if(amV)amV.style.display=(grp||guest)?'none':''; // view-once: 1:1 only
   m.querySelectorAll('.ax-item').forEach(function(b){b.remove()});
@@ -1619,6 +1634,7 @@ async function sendTextMessage(v,chatId,storyUrl,replyInfo,once){   // once: sen
   try{sealed=await E2E.seal(chatId,me.user,mType,plain)}catch(e){sealFailed(tmpId,e);return false}
   var insRow={chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType};
   if(vo)insRow.view_once=true;
+  var named=typeof mentionsFor==='function'?mentionsFor(chatId,v):null;if(named)insRow.mentions=named;
   if(storyUrl)insRow.attachment_url=storyUrl;
   Unsent.onWay(tmpId,sealed);
   try{ins=await db.from('messages').insert(insRow).select().single()}catch(e){ins={error:e}}
@@ -2085,6 +2101,7 @@ function showCtx(e,wrap){
   if(!unsent&&t==='video')items.push(['download','حفظ الفيديو','ctxSaveFile()','']);
   if(!unsent&&(t==='file'||t==='voice'))items.push(['download','تنزيل','ctxSaveFile()','']);
   if(!unsent&&!row._e2eFail&&!row._mkFail&&t!=='call'&&t!=='timer'&&t!=='clear')Addons.items('msg:menu',isStk?'sticker':t).forEach(function(x){items.push(['',esc(x.label),'ctxAddon('+jsq(x.addon)+')','',x.pic])});
+  if(!unsent&&me&&!isGuestMode&&row.from_user&&row.from_user!==me.user&&!isSavedChat(activeChat)&&!isNaN(Number(wrap.dataset.id))&&typeof ctxReport==='function')items.push(['','إبلاغ','ctxReport()','danger','<span class="ctx-emo" aria-hidden="true">🚩</span>']);
   if(wrap.dataset.del)items.push(['trash','حذف الرسالة',unsent?'ctxDropUnsent()':'ctxDelete()','danger']);
   var canReact=!isNaN(Number(wrap.dataset.id))&&!!me;
   if(!items.length&&!canReact)return;
@@ -2225,7 +2242,7 @@ function fileFail(t){if(!needsNet())toast(t,'err')}
 function e2mRowUrl(id){var row=msgRows[id];return row&&row._mk?E2E.mediaUrl(row):Promise.reject(new Error('no_row'))}
 function e2mSel(id){return '[data-e2m="'+String(id).replace(/["\\]/g,'')+'"]'}
 var _e2mT=null;
-function e2mHydrateSoon(){if(_e2mT)return;_e2mT=setTimeout(function(){_e2mT=null;e2mHydrate()},0)}
+function e2mHydrateSoon(){if(typeof lpSoon==='function')lpSoon();if(_e2mT)return;_e2mT=setTimeout(function(){_e2mT=null;e2mHydrate()},0)}
 function e2mHydrate(){
   document.querySelectorAll('.img-open[data-e2m]:not([data-e2m-st])').forEach(function(b){
     var id=b.getAttribute('data-e2m');if(!msgRows[id])return;

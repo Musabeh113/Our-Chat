@@ -66,7 +66,7 @@
  {
   "id": "voice",
   "version": "1.0.0",
-  "minAppVersion": 136,
+  "minAppVersion": 137,
   "entry": "main.js",
   "icon": "🎭",
   "name": "مغيّر الصوت",
