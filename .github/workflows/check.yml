@@ -1,0 +1,34 @@
+# Runs on every pull request, on what main would be after the merge. What it looks at is written in tools/check.js
+name: check
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: check-${{ github.event.number }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Is somebody else changing the same files?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.number }}
+        run: node tools/busy.js "$NUMBER"
+      - name: Can it go into main?
+        env:
+          BRANCH: ${{ github.head_ref }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          git update-ref refs/remotes/origin/main HEAD^1
+          BASE=$(git rev-parse HEAD^1) node tools/check.js
+      - name: Try the app
+        if: hashFiles('tests/run.sh') != ''
+        run: bash tests/run.sh
