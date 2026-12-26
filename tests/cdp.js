@@ -513,7 +513,14 @@ async function launchMobilePage({ mockOrigin, mockWsOrigin, initLang }) {
         if (!hit || (hit !== el && !el.contains(hit))) {
           return { ok: false, reason: 'element obscured by ' + (hit ? (hit.tagName + (hit.id ? '#' + hit.id : '') + (hit.className ? '.' + String(hit.className).trim().split(/\\s+/).join('.') : '')) : 'nothing') };
         }
-        return { ok: true, x: cx, y: cy };
+        // The words of a page that has just appeared are still being translated, and what is under them moves
+        return new Promise(function (done) {
+          requestAnimationFrame(function () { requestAnimationFrame(function () {
+            var b = el.getBoundingClientRect();
+            var still = Math.abs(b.left - r.left) < 1 && Math.abs(b.top - r.top) < 1 && Math.abs(b.height - r.height) < 1;
+            done(still ? { ok: true, x: cx, y: cy } : { ok: false, reason: 'element is still moving' });
+          }); });
+        });
       })()`);
 
       if (probe && probe.ok) {
