@@ -118,6 +118,7 @@ function applyAppLanguage(lang, silent){
 
   var sel = $('langSelect');
   if(sel && sel.value !== code) sel.value = code;
+  document.querySelectorAll('#langPick button').forEach(function(b){var on=b.lang===code;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
 
   // Bottom / top nav tabs
   var tc = $('tab-chats'); if(tc && tc.children[1]) tc.children[1].textContent = t.chatsTab;
@@ -176,6 +177,8 @@ function applyAppLanguage(lang, silent){
     i18nReloadSoon();
   }
 }
+/* The three languages on the first screen, for someone who cannot read this one */
+function pickLang(code){if(code!==getAppLang())applyAppLanguage(code)}
 /* The page language is what the page was drawn with. A new choice reloads the page,
    but never while a call is ringing, being set up or running: it waits for the call to end. */
 var i18nPageLang=(typeof UI_LANG!=='undefined')?UI_LANG:'ar',i18nReloadTimer=null,i18nTouched=false;

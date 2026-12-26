@@ -84,6 +84,8 @@ function openChatMenu(){
   if(!activeChat||!me||isGuestMode)return;
   var chatId=activeChat,opts=[];
   function opt(icon,title,sub,fn){opts.push('<button type="button" class="timer-opt" onclick="hideModal(\'chatMenuModal\');'+fn+'"><span class="cm-ic">'+icon+'</span><span class="to-txt"><b>'+esc(title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></button>')}
+  var ga=$('grpAddBtn');
+  if(activeIsGroup&&ga&&!ga.classList.contains('hidden'))opt('👥','أعضاء المجموعة','','openGrpMembersModal()');
   var mb=$('muteBtn');
   if(mb&&mb.dataset.ok){var mu=chatMuted(chatId);opt(mu?'🔕':'🔔',mu?'المحادثة مكتومة':'كتم المحادثة',mu?muteUntilText(chatId):'لا تصدر نغمة ولا تنبيه','openMutePicker()')}
   var tb=$('timerBtn');
@@ -92,10 +94,10 @@ function openChatMenu(){
   if(activeIsGroup&&!(typeof activeIsCallRoom==='function'&&activeIsCallRoom())&&typeof openPollCreator==='function')opt('📊','تصويت جديد','سؤال وأجوبة، وكل عضو يختار','openPollCreator()');
   if(activeIsGroup&&!(typeof activeIsCallRoom==='function'&&activeIsCallRoom())&&typeof openEventCreator==='function')opt('📅','موعد جديد','وقت ومكان، ويختار كل عضو هل سيحضر','openEventCreator()');
   if(chatId.indexOf('saved_')!==0&&!(typeof activeIsCallRoom==='function'&&activeIsCallRoom())&&typeof openSchedule==='function')opt('⏰','رسالة مجدولة','تُكتب الآن وتُرسَل في وقتها','openSchedule()');
-  opt('🧹','مسح المحادثة',(chatId.indexOf('saved_')===0?'من هذا الجهاز، أو حذف نهائي من كل الأجهزة':'من هذا الجهاز عندك فقط'),'clearChatHistory()');
-  var ga=$('grpAddBtn');
-  if(activeIsGroup&&ga&&!ga.classList.contains('hidden'))opt('👥','أعضاء المجموعة','','openGrpMembersModal()');
-  else if(!activeIsGroup&&activeFCode)opt('👤','الملف الشخصي','والحظر من هنا','openFriendModal('+jsq(activeFCode)+')');
+  opt('🧹','مسح المحادثة',(chatId.indexOf('saved_')===0?'من هذا الجهاز، أو حذف نهائي من كل الأجهزة':activeIsGroup?'من هذا الجهاز عندك فقط':'عندك فقط، أو عندك وعند الطرف الآخر'),'clearChatHistory()');
+  var eb=$('grpEndAdminBtn');     // on a phone there is no room for it in the header
+  if(eb&&!eb.classList.contains('hidden'))opt('📵','إنهاء المكالمة للكل','يخرج الجميع ويتوقف الرابط عن العمل','endAndDeleteRoomNow()');
+  if(!activeIsGroup&&activeFCode)opt('👤','الملف الشخصي','والحظر من هنا','openFriendModal('+jsq(activeFCode)+')');
   if(!activeIsGroup&&activeFCode&&chatId.indexOf('saved_')!==0&&typeof openReport==='function')opt('🚩','إبلاغ عن هذا الشخص','يراجعه فريق Our-Chat','openReport(null,'+jsq(activeFCode)+')');
   if(!opts.length){toast('لا توجد خيارات لهذه المحادثة.','ok');return}
   $('chatMenuOpts').innerHTML=opts.join('');

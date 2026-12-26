@@ -47,7 +47,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" id="fontMain" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" media="print" onload="if(!document.documentElement.classList.contains('rocket'))this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=111aa5750c1c">
+<link rel="stylesheet" href="./css/app.css?v=eb218a08c8c1">
 </head>
 <body>
 <script>
@@ -87,6 +87,11 @@ window.addEventListener('beforeinstallprompt',function(e){
   </div>
 
   <div id="pg-welcome">
+    <div class="seg lang-pick noi18n" id="langPick" role="group" aria-label="اللغة · Language · ቋንቋ">
+      <button type="button" lang="ar" onclick="pickLang('ar')">العربية</button>
+      <button type="button" lang="en" onclick="pickLang('en')">English</button>
+      <button type="button" lang="am" onclick="pickLang('am')">አማርኛ</button>
+    </div>
     <div id="inviteBanner" class="invite-banner hidden" role="status"><span class="ib-emoji" aria-hidden="true">👋</span><span id="inviteBannerTxt"></span></div>
     <div class="welcome-hero">
       <div class="star-mark" aria-hidden="true"><i></i><i></i><b><span></span><span></span><span></span></b></div>
@@ -602,7 +607,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 
 <div id="grpMembersModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('grpMembersModal')">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gm-title">
-    <div class="modal-hdr"><h3 id="gm-title">أعضاء المجموعة</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('grpMembersModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
+    <div class="modal-hdr"><h3 id="gm-title" class="noi18n" dir="auto"></h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('grpMembersModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div id="gm-temp-link-box" class="link-box hidden">
       <div class="lb-title">🔗 رابط دخول سريع</div>
       <div class="lb-sub">من يفتحه يطلب الدخول، وأنت توافق أو ترفض.</div>
@@ -630,7 +635,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <div id="guestKnockModal" class="modal-backdrop top">
   <div class="modal-card center-txt" role="alertdialog" aria-modal="true" aria-labelledby="gk-title">
     <div class="modal-ic ring"><i data-ic="bell"></i></div>
-    <h2 id="gk-title" style="margin:4px 0;font-size:calc(20px*var(--fs))">أضف يطلب الدخول</h2>
+    <h2 id="gk-title" style="margin:4px 0;font-size:calc(20px*var(--fs))">ضيف يطلب الدخول</h2>
     <p id="gk-desc" class="dlg-body"></p>
     <div class="btn-pair">
       <button type="button" class="m-btn success lg" onclick="approveGuestKnock()">اسمح له</button>
@@ -694,9 +699,8 @@ window.addEventListener('beforeinstallprompt',function(e){
 
 <div id="chatMenuModal" class="modal-backdrop" onclick="if(event.target===this)hideModal('chatMenuModal')">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="chatMenuTitle">
-    <h2 id="chatMenuTitle" style="margin:4px 0 12px;font-size:calc(20px*var(--fs));text-align:center">خيارات المحادثة</h2>
+    <div class="modal-hdr"><h3 id="chatMenuTitle">خيارات المحادثة</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('chatMenuModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div id="chatMenuOpts" class="timer-opts"></div>
-    <button type="button" class="m-btn ghost lg" style="width:100%;margin-top:12px" onclick="hideModal('chatMenuModal')">رجوع</button>
   </div>
 </div>
 
@@ -802,7 +806,7 @@ window.addEventListener('beforeinstallprompt',function(e){
             <button type="button" class="m-icon-btn plain" onclick="onChatBack()" aria-label="رجوع" title="رجوع"><i data-ic="back"></i></button>
             <div class="chat-peer" onclick="onChatPeerClick()" role="button" tabindex="0">
               <div id="chat-av-wrap" class="chat-av-wrap"><img id="chat-av" alt=""></div>
-              <div class="chat-peer-txt"><div class="ct-line"><h2 id="chat-title"></h2><span id="muteBtn" class="hdr-state hidden" role="button" tabindex="0" onclick="event.stopPropagation();openMutePicker()" title="المحادثة مكتومة" aria-label="المحادثة مكتومة">🔕</span><span id="timerBtn" class="hdr-state hidden" role="button" tabindex="0" onclick="event.stopPropagation();openTimerPicker()" title="الرسائل المختفية" aria-label="الرسائل المختفية">⏳</span></div><div class="st-line"><span id="e2eLock" class="e2e-lock hidden" role="button" tabindex="0" onclick="openE2EInfo(event)" title="مشفرة من طرف لطرف" aria-label="مشفرة من طرف لطرف">🔒 مشفرة</span><span id="chat-status" class="status-pill"></span></div></div>
+              <div class="chat-peer-txt"><div class="ct-line"><h2 id="chat-title"></h2><span id="muteBtn" class="hdr-state hidden" role="button" tabindex="0" onclick="event.stopPropagation();openMutePicker()" title="المحادثة مكتومة" aria-label="المحادثة مكتومة">🔕</span><span id="timerBtn" class="hdr-state hidden" role="button" tabindex="0" onclick="event.stopPropagation();openTimerPicker()" title="الرسائل المختفية" aria-label="الرسائل المختفية">⏳</span></div><div class="st-line"><span id="e2eLock" class="e2e-lock hidden" role="button" tabindex="0" onclick="openE2EInfo(event)" title="مشفرة من طرف لطرف" aria-label="مشفرة من طرف لطرف">🔒<b>مشفرة</b></span><span id="chat-status" class="status-pill"></span></div></div>
             </div>
             <div class="chat-hdr-acts">
               <button type="button" class="m-icon-btn success hidden" id="callAudioBtn" onclick="startCall(false)" aria-label="اتصال صوت" title="اتصال صوت"><i data-ic="phone"></i></button>
@@ -994,33 +998,33 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=e65de901a3ce"></script>
-<script src="./js/app.js?v=20d120083930"></script>
+<script src="./js/core.js?v=e24d16aed98d"></script>
+<script src="./js/app.js?v=48f2e0c09616"></script>
 <script src="./js/addons.js?v=04e314ca3018"></script>
-<script src="./js/chat.js?v=8a608e1e4400"></script>
+<script src="./js/chat.js?v=c4d24f26875b"></script>
 <script src="./js/unsent.js?v=60b38f22b64d"></script>
 <script src="./js/offline.js?v=826fe88b94cc"></script>
 <script src="./js/kept.js?v=f7a0d94aba55"></script>
 <script src="./js/reads.js?v=640de54fb6d7"></script>
 <script src="./js/timer.js?v=26ded16eaf1e"></script>
 <script src="./js/family.js?v=675614dd6bce"></script>
-<script src="./js/groups.js?v=d72a330d8b21"></script>
-<script src="./js/calls.js?v=5be909f727e4"></script>
-<script src="./js/i18n.js?v=5e8275bfab60"></script>
+<script src="./js/groups.js?v=ec2b48478993"></script>
+<script src="./js/calls.js?v=803afd545f17"></script>
+<script src="./js/i18n.js?v=f70c4fb9fe10"></script>
 <script src="./js/stories.js?v=80eff3b0f9ca"></script>
 <script src="./js/backup.js?v=28b95db8d008"></script>
 <script src="./js/speed.js?v=fc8698974767"></script>
 <script src="./js/wallpaper.js?v=4e3ffde6d47f"></script>
-<script src="./js/qrart.js?v=6cc0a2c3f8a9"></script>
-<script src="./js/block.js?v=f671577a00ab"></script>
+<script src="./js/qrart.js?v=9dd9ce9a7484"></script>
+<script src="./js/block.js?v=93a45947c694"></script>
 <script src="./js/e2e.js?v=911c03410735"></script>
 <script src="./js/security.js?v=f7f55aeb3b4b"></script>
 <script src="./js/poll.js?v=b8438ca44512"></script>
 <script src="./js/checklist.js?v=3cc7dc1583b4"></script>
 <script src="./js/viewonce.js?v=03d825ae9f69"></script>
 <script src="./js/board.js?v=06209b33924c"></script>
-<script src="./js/roomtools.js?v=8d40664907e0"></script>
-<script src="./js/groupmap.js?v=f2762b380e3d"></script>
+<script src="./js/roomtools.js?v=91c0fff915b2"></script>
+<script src="./js/groupmap.js?v=69e0bef5877b"></script>
 <script src="./js/extras.js?v=73bbc672a6c0"></script>
 <script src="./js/shared.js?v=a5d68a0269b9"></script>
 <script src="./js/vendor/supabase.js?v=2e557c6c1caa"></script>

@@ -191,7 +191,7 @@ function refreshTilesLayout(){
     var isPinned=(t.id===pinnedPeerId);
     t.classList.toggle('pinned',isPinned);
     var pinBadge=t.querySelector('.pin-badge');
-    if(isPinned&&!pinBadge){var nameDiv=t.querySelector('.grp-tile-name');if(nameDiv){var b=document.createElement('span');b.className='pin-badge';b.textContent='📌 مثبت';nameDiv.appendChild(b)}}
+    if(isPinned&&!pinBadge){var nameDiv=t.querySelector('.grp-tile-name');if(nameDiv){var b=document.createElement('span');b.className='pin-badge app-word';b.textContent='📌 مثبت';nameDiv.appendChild(b)}}
     else if(!isPinned&&pinBadge)pinBadge.remove();
   });
   if(pinnedPeerId){var tt=$(pinnedPeerId);if(tt)grid.prepend(tt)}
@@ -358,7 +358,7 @@ function ensureRemoteRoomTile(peerId,peerName){
     tile.innerHTML='<video id="grp-vid-'+safeId+'" autoplay playsinline muted></video>'
       +'<audio id="grp-aud-'+safeId+'" autoplay playsinline></audio>'
       +'<img class="grp-tile-av" id="grp-av-'+safeId+'" alt="">'
-      +'<div class="call-fx" id="fx-'+safeId+'" role="status"></div><div class="grp-tile-name" id="grp-nm-'+safeId+'"><i class="grp-mic-off" role="img" aria-label="المايك مغلق">'+ic('micOff','svg-ic-xs')+'</i><span dir="auto">'+esc(peerName||'مشارك')+'</span></div>';
+      +'<div class="call-fx" id="fx-'+safeId+'" role="status"></div><div class="grp-tile-name" id="grp-nm-'+safeId+'"><i class="grp-mic-off app-word" role="img" aria-label="المايك مغلق">'+ic('micOff','svg-ic-xs')+'</i><span dir="auto">'+esc(peerName||'مشارك')+'</span></div>';
     var emp=$('stageEmpty');if(emp)emp.remove();
     grid.appendChild(tile);
     if(soundOn())tone(660,0,0.12,0.06);
@@ -1437,7 +1437,7 @@ function showCallUI(status,incoming,peerCode){
   $('callPeerName').textContent=pName;
   if(incoming){
     var tw=$('toastWrap');if(tw)tw.innerHTML='';
-    var h=ctrlBtnHTML('accept','acceptCall('+(isVideoCall?'true':'false')+')',isVideoCall?SVG_CAM:SVG_PHONE,'رد');
+    var h=ctrlBtnHTML('accept','acceptCall('+(isVideoCall?'true':'false')+')',isVideoCall?SVG_CAM:SVG_PHONE,'ردّ');     // with its shadda: «رد» alone is the reply to a message, and has other words in English
     if(isVideoCall)h+=ctrlBtnHTML('','acceptCall(false)',SVG_MIC,'رد بالصوت');
     h+=ctrlBtnHTML('hang','rejectCall()',SVG_HANGUP,'رفض');
     $('callActs').classList.remove('in-call');

@@ -283,7 +283,8 @@ function qrArtDraw(canvas,opts){
     ctx.font='800 26px system-ui,Tahoma,sans-serif';ctx.direction='ltr';ctx.fillStyle='#fff';ctx.fillText('Our chat',W/2,758);
   }else if(artMode){
   }else{
-    ctx.fillText('صوّرني وأضفني 👋',W/2,826);
+    if(UI_LANG!=='ar')ctx.direction='ltr';
+    ctx.fillText(qrArtSay(),W/2,826);
     ctx.font='800 28px system-ui,Tahoma,sans-serif';ctx.direction='ltr';
     ctx.fillStyle=qrArtGrad(ctx,W/2-90,0,W/2+90,0,pal.ink);ctx.fillText('Our chat',W/2,892);
   }
@@ -291,6 +292,7 @@ function qrArtDraw(canvas,opts){
   return canvas;
 }
 
+function qrArtSay(){return appWords('صوّرني وأضفني 👋')}
 function qrArtLoadAvatar(src,cb){
   if(!src){cb(null);return}
   if(src===qrArtAvatarSrc&&qrArtAvatar){cb(qrArtAvatar);return}
@@ -309,7 +311,7 @@ function qrArtOpts(avatar){
 function renderMyQrArt(force){
   var cv=$('myQrCanvas');if(!cv||!me||!me.code)return;
   var pr=qrArtPrefs(),src=(typeof getAvatar==='function')?getAvatar(me.code):'';
-  var key=[qrArtUrl(),me.name||me.user||'',pr.pal.id,pr.shape.id,pr.frame,src].join('|');
+  var key=[qrArtUrl(),me.name||me.user||'',pr.pal.id,pr.shape.id,pr.frame,src,qrArtSay()].join('|');
   var lbl=$('qrStyleLbl');if(lbl)lbl.textContent=pr.pal.name+' · '+pr.shape.name+(QR_FRAME_NAMES[pr.frame]?' · '+QR_FRAME_NAMES[pr.frame]:'');
   var hb=$('qrHandBtn');if(hb)hb.classList.toggle('on',pr.frame!=='card');
   if(!force&&key===qrArtLast)return;

@@ -46,8 +46,8 @@
       '.gm-pin.me{border-color:#34c759}',
       '.gm-row a{margin-inline-start:auto;color:#5aa9ff;text-decoration:none;font-weight:600}',
       '.gm-bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.1)}',
-      '.gm-share{flex:1;background:#34c759;border:0;color:#fff;font-weight:700;font-size:calc(14px*var(--fs));padding:11px;border-radius:12px;cursor:pointer}',
-      '.gm-share.on{background:#c0392b}',
+      '.gm-share{flex:1;background:var(--ok);border:0;color:var(--ok-ink);font-weight:700;font-size:calc(14px*var(--fs));padding:11px;border-radius:12px;cursor:pointer}',
+      '.gm-share.on{background:#c0392b;color:#fff}',
       '.gm-empty{color:#c9d4e3;text-align:center;padding:10px;font-size:calc(13px*var(--fs))}'
     ].join('');
     document.head.appendChild(s);
