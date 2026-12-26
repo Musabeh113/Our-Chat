@@ -332,7 +332,7 @@
 مجموعات	Groups
 مجموعة:	Group:
 محد لعب	Nobody played
-مربع QR	QR square
+مربع QR	QR code
 مفعّل ✓	On ✓
 ندوّره…	Looking…
 نقطة 🤝	points 🤝
@@ -660,7 +660,7 @@
 أضف 20 صديقاً	Add 20 friends
 أضف 30 صديقاً	Add 30 friends
 أضف 50 صديقاً	Add 50 friends
-أضف اللي جنبي	Add who's next to me
+أضف اللي جنبي	Add nearby
 أنت: الأبيض ⚪	You: White ⚪
 أنت: الأسود ⚫	You: Black ⚫
 أنهها واحذفها	End and delete it
@@ -702,7 +702,7 @@
 ما انقبل طلبك	Your request wasn't accepted
 مبروك! فزت بـ	Congrats! You won
 مجموعة عائلية	Family group
-مربع QR لكودك	QR square for your code
+مربع QR لكودك	Your QR code
 مساء الخير 🌙	Good evening 🌙
 مكالمة جماعية	Group call
 مكالمة كاميرا	Camera call
@@ -728,7 +728,7 @@
 الحين. تبدأون؟	now. Ready to start?
 الذاكرة فردي (	Solo memory (
 الساعة (الوقت)	Clock (time)
-المساعد	Personal secretary
+المساعد	Assistant
 السلم والثعبان	Snakes and ladders
 الكاميرا شغالة	Camera on
 الكاميرا مقفلة	Camera off
@@ -1020,7 +1020,7 @@
 تم تفعيل إطار صورتك ✓	Your photo frame is on ✓
 ثلاث خانات فقط وتبدأ.	Only three fields and you're in.
 حفظ الرسائل والمُذكّر	Saving messages and reminder
-خيارات المساعد	Personal secretary options
+خيارات المساعد	Assistant options
 شراء وتفعيل الإطار (⭐	Buy and turn on the frame (⭐
 صاحب المجموعة أنهاها.	The group owner ended it.
 صاحب المكالمة أنهاها.	The call owner ended it.
@@ -1028,7 +1028,7 @@
 كيف أرسل رسالة صوتية؟	How do I send a voice message?
 معاينة الإطار جاهزة ✓	Frame preview ready ✓
 ,true,this)">إيه، أضفه	Yes, add them
-⏰ تنبيه المساعد	⏰ Personal secretary alert
+⏰ تنبيه المساعد	⏰ Assistant reminder
 🕌 شغّلنا تنبيه الصلاة	🕌 Prayer alert is on
 أحدد عدد الأيام بنفسي…	I'll set the number of days…
 أحسنت! وصلت إلى ١٠٠ في	Well done! You reached 100 in
@@ -1532,7 +1532,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 لم يتم تحميل الصورة بنجاح بعد؛ تأكد أن الرابط مباشر لصورة PNG/WebP.	The image hasn't loaded yet; make sure the link points directly to a PNG/WebP image.
 أضف صديقاً أولاً من قسم (جهات الاتصال) لتتمكن من استخدام هذه الميزة.	Add a friend first from (Contacts) to use this feature.
 أنجز المهام واستلم نجومك، وبعدها اشترِ الثيمات والإطارات من «حسابي»:	Finish missions and claim your stars, then buy themes and frames from "My account":
-ما لقينا أحد بهذا الرقم. تأكد إنه فاتح «أضف اللي جنبي» وإن الرقم صح.	We found nobody with this number. Make sure they have "Add who's next to me" open and the number is right.
+ما لقينا أحد بهذا الرقم. تأكد إنه فاتح «أضف اللي جنبي» وإن الرقم صح.	We found nobody with this number. Make sure they have "Add nearby" open and the number is right.
 القنبلة 💣 تمسح ٣×٣ حولها. حطها وين ما تبي، حتى فوق المربعات المليانة	The bomb 💣 clears 3×3 around it. Put it wherever you want, even on filled squares
 تبان ورا الرسايل عندك أنت بس. صورتك تبقى في جوالك وما ترتفع لأي مكان.	It shows behind the messages for you only. Your photo stays on your phone and isn't uploaded anywhere.
 💡 اكتب رسالتك واضغط (إرسال). وللرسالة الصوتية اضغط 🎤 مرة وحدة وتكلم.	💡 Write your message and tap (Send). For a voice message tap 🎤 once and talk.
@@ -1541,7 +1541,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 <select class="pr-iqsel" aria-label="الإقامة بعد الأذان بكم دقيقة لصلاة	Iqama, how many minutes after the adhan for prayer
 تعال دردش معي في Our chat 👋 افتح الرابط وسجّل، وبنصير عند بعض على طول:	Come chat with me on Our chat 👋 Open the link and sign up, and we'll be connected right away:
 يغيّر شكل التطبيق عندك أنت بس. اضغط على أي ثيم تشوف شكله قبل ما تشتريه.	It changes how the app looks for you only. Tap any theme to see it before you buy it.
-افتحوا «أضف اللي جنبي» في الجوالين. واحد يكتب رقم الثاني، والثاني يوافق.	Open "Add who's next to me" on both phones. One types the other's number, and the other accepts.
+افتحوا «أضف اللي جنبي» في الجوالين. واحد يكتب رقم الثاني، والثاني يوافق.	Open "Add nearby" on both phones. One types the other's number, and the other accepts.
 الكاميرا ما فتحت. تقدر تختار صورة المربع من الاستوديو أو تكتب الكود بيدك.	The camera didn't open. You can pick the square's photo from your gallery or type the code yourself.
 جميع أفراد العائلة في مكان واحد: رسائل نصية وصوتية ومكالمات صوتية ومرئية.	The whole family in one place: text and voice messages, and voice and video calls.
 رسائل نصية وصوتية ومكالمات صوت وفيديو في مكان واحد. ثلاث خانات فقط وتبدأ.	Text and voice messages and voice and video calls in one place. Just three fields and you start.
@@ -1759,7 +1759,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 شاهد حالتك (	See your status (
 نحتاج إذنًا	Permission needed
 المتصفح يمنع	The browser is blocking
-أضف من بجانبي	Add who's next to me
+أضف من بجانبي	Add nearby
 جاهز للعب معك	Ready to play with you
 رقم الشخص الذي بجانبك	The code of who's next to you
 لم يُقبل طلبك	Your request wasn't accepted
@@ -2049,14 +2049,14 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 حدّثنا حماية الحسابات. سجّل دخولك مرة واحدة فقط، وبعدها يبقى محفوظًا.	We updated account protection. Sign in just once, and it stays saved after that.
 أنشئ مجموعة للأهل: تتحدثون معًا في مكان واحد، وتجرون مكالمة جماعية.	Make a family group: you all talk together at once, and make group calls.
 هذا الحساب يدخل بحساب Google. اضغط (المتابعة باستخدام Google) في الأسفل.	This account signs in with Google. Tap (Continue with Google) below.
-لم نجد أحدًا بهذا الرقم. تأكد أنه فتح «أضف من بجانبي» وأن الرقم صحيح.	We found nobody with this number. Make sure they have "Add who's next to me" open and the number is right.
+لم نجد أحدًا بهذا الرقم. تأكد أنه فتح «أضف من بجانبي» وأن الرقم صحيح.	We found nobody with this number. Make sure they have "Add nearby" open and the number is right.
 القنبلة 💣 تمسح ٣×٣ حولها. ضعها أينما تريد، حتى فوق المربعات الممتلئة	The bomb 💣 clears 3×3 around it. Put it wherever you want, even on filled squares
 تظهر خلف الرسائل عندك أنت فقط. صورتك تبقى في هاتفك ولا تُرفع إلى أي مكان.	It shows behind the messages for you only. Your photo stays on your phone and isn't uploaded anywhere.
 💡 اكتب رسالتك واضغط (إرسال). وللرسالة الصوتية اضغط 🎤 مرة واحدة وتكلم.	💡 Write your message and tap (Send). For a voice message tap 🎤 once and talk.
 تعذر فتح التطبيق. تأكد أن الإنترنت يعمل واضغط (إعادة المحاولة).	We couldn't open the app. Make sure the internet is on and tap (Try again).
 تعال دردش معي في Our chat 👋 افتح الرابط وسجّل، وسنكون متصلين مباشرة:	Come chat with me on Our chat 👋 Open the link and sign up, and we'll be connected right away:
 يغيّر شكل التطبيق عندك أنت فقط. اضغط على أي ثيم لترى شكله قبل أن تشتريه.	It changes how the app looks for you only. Tap any theme to see it before you buy it.
-افتحا «أضف من بجانبي» في الهاتفين. يكتب أحدكما رقم الآخر، ويوافق الآخر.	Open "Add who's next to me" on both phones. One types the other's number, and the other accepts.
+افتحا «أضف من بجانبي» في الهاتفين. يكتب أحدكما رقم الآخر، ويوافق الآخر.	Open "Add nearby" on both phones. One types the other's number, and the other accepts.
 لم تُفتح الكاميرا. يمكنك اختيار صورة المربع من الاستوديو أو كتابة الكود بنفسك.	The camera didn't open. You can pick the square's photo from your gallery or type the code yourself.
 مستخدم في برنامج آخر (مثل مكالمة أو تطبيق كاميرا). أغلقه وحاول مرة أخرى.	It's being used by another app (like a call or a camera app). Close it and try again.
 يصلك التنبيه والتطبيق مفتوح أو في الخلفية. إذا أغلقته بالكامل، فلن يصل حاليًا.	The alert reaches you when the app is open or in the background. If you close it fully, it doesn't reach you yet.
@@ -2423,7 +2423,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 تعذّر تحميل الصورة	Couldn't load the photo
 جارٍ استلام صورة…	Receiving a photo…
 فُتحت السبورة في المكالمة	The whiteboard was opened in the call
-السبورة	Whiteboard
+السبورة	Board
 ملء الشاشة	Full screen
 تصغير	Make smaller
 أرسل رابط المكالمة	Send the call link
@@ -3051,7 +3051,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 ⏰ تذكير: 	⏰ Reminder: 
 مغيّر الصوت	Voice changer
 غيّر صوتك في الرسائل الصوتية والمكالمات: سنجاب، عملاق، روبوت، راديو قديم وغيرها	Change your voice in voice messages and calls: squirrel, giant, robot, old radio and more
-غيّر صوتك	Change your voice
+غيّر صوتك	Change voice
 أُضيف مغيّر الصوت. اضغط 🎭 وأنت تسجّل رسالة صوتية، أو في مكالمة	Voice changer added. Tap 🎭 while you record a voice message, or in a call
 هل تريد إزالة مغيّر الصوت؟	Remove the voice changer?
 يختفي زر 🎭 من التسجيل والمكالمات، وما أرسلته يبقى في المحادثات. يمكنك إعادته من المتجر متى شئت.	The 🎭 button goes away from the recording bar and from calls, and what you sent stays in the chats. You can add it again from the store any time.
@@ -3148,3 +3148,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 قعدة الربع	The gang
 اضغط اتصال لتدخل	Tap Call to join
 إرسال القائمة	Send the list
+جاري فتح الخريطة…	Opening the map…
+لم نستطع فتح الخريطة. تأكد من الإنترنت، ثم أغلقها وافتحها.	We couldn't open the map. Check your internet, then close it and open it again.
+حُذفت الجملة	Reply deleted

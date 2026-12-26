@@ -128,9 +128,8 @@
     if(m.classList.contains('hidden')){
       var b = $('secPlusBtn') ? $('secPlusBtn').getBoundingClientRect() : $('chatbar').getBoundingClientRect();
       m.style.bottom = Math.max(12, window.innerHeight - b.top + 8) + 'px';
-      var leftPos = Math.max(10, Math.min(b.left, window.innerWidth - 235));
-      m.style.left = leftPos + 'px';
       m.classList.remove('hidden');
+      m.style.left = Math.max(10, Math.min(b.left, window.innerWidth - m.offsetWidth - 10)) + 'px';
     }else{
       m.classList.add('hidden');
     }
@@ -164,8 +163,7 @@
     av.classList.add('sq');
     av.src = SEC_AVATAR;
     $('chat-title').classList.remove('hidden');
-    $('chat-title').textContent = 'المساعد';
-    $('chat-title').classList.add('app-word');
+    chatTitle('المساعد', true);
     $('grpAddBtn').classList.add('hidden');
     $('grpLinkBtn').classList.add('hidden');
     $('callAudioBtn').classList.add('hidden');

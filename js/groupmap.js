@@ -36,6 +36,7 @@
       '.gm-top span{flex:1;min-width:0}',
       '.gm-top button{flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--meet-btn);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}',
       '.gm-map{flex:1;min-height:140px;background:#1a1d22}',
+      '.gm-say{margin:0;height:100%;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:#c9d4e3;font-size:calc(15px*var(--fs));line-height:1.6}',
       '.gm-list{max-height:34%;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,.1)}',
       '.gm-row{display:flex;align-items:center;gap:8px;font-size:calc(13.5px*var(--fs))}',
       '.gm-row .gm-dot{width:10px;height:10px;border-radius:50%;background:#0a84ff;flex:none}',
@@ -101,10 +102,13 @@
     gm.open=true; gm.fit=''; box.classList.add('on');
     if(typeof pushLayer==='function')pushLayer('gmap');
     syncFs(); syncShareBtn();
-    lazyLeaflet(function(L){ initMap(L); render(); });
+    if(!gm.map)mapSays('جاري فتح الخريطة…');
+    lazyLeaflet(function(L){ mapSays(L?'':'لم نستطع فتح الخريطة. تأكد من الإنترنت، ثم أغلقها وافتحها.'); initMap(L); render(); });
     render();
     try{ var b=$('grpMapBtn'); if(b)b.classList.add('is-on'); }catch(e){}
   }
+  /* on the empty place of the map, while there is no map */
+  function mapSays(s){ if(mapEl&&!gm.map)mapEl.innerHTML=s?'<p class="gm-say">'+s+'</p>':''; }
   function close(fromPop){
     if(gm.open&&!fromPop&&typeof dropLayer==='function')dropLayer('gmap');
     gm.open=false; if(box)box.classList.remove('on');

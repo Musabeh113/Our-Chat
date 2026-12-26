@@ -276,9 +276,15 @@ function roomUsersHere(){
 /* The classroom tools of a group call (raise hand, react, timer, quiz, map) in one small sheet, each with its name */
 function toggleGrpTools(){
   var t=$('grpTools');if(!t)return;
-  if(t.classList.contains('hidden')){t.classList.remove('hidden');setTimeout(function(){document.addEventListener('pointerdown',grpToolsOutside,true)},0)}
+  if(t.classList.contains('hidden')){belowBoardHead();t.classList.remove('hidden');setTimeout(function(){document.addEventListener('pointerdown',grpToolsOutside,true)},0)}
   else closeGrpTools();
   var b=$('grpToolsBtn');if(b)b.setAttribute('aria-expanded',t.classList.contains('hidden')?'false':'true');
+}
+/* On the board the tools open under its head and under the line of the timer and the raised hands, so all of it stays in sight. */
+function belowBoardHead(){
+  var st=$('grpCallStage'),low=0;
+  st.querySelectorAll('.wb-top,.wb-head,.rt-strip.on').forEach(function(e){low=Math.max(low,e.getBoundingClientRect().bottom)});
+  if(low)st.style.setProperty('--wb-below',Math.round(low-st.getBoundingClientRect().top+8)+'px');
 }
 function closeGrpTools(){
   var t=$('grpTools');if(t)t.classList.add('hidden');
@@ -311,6 +317,7 @@ function makeElementDraggable(el,onTap){
     if(!dragging)return;
     var pt=e.touches?e.touches[0]:e;
     moved=Math.max(moved,Math.abs(pt.clientX-startX)+Math.abs(pt.clientY-startY));
+    if(moved>=8)el.dataset.moved='1';
     var isFixed=(getComputedStyle(el).position==='fixed');
     var parent=isFixed?{clientWidth:window.innerWidth,clientHeight:window.innerHeight}:(el.offsetParent||el.parentElement);
     if(!parent)return;
@@ -328,7 +335,7 @@ function makeElementDraggable(el,onTap){
   }
   /* the phone was turned: back to its own corner, or it could be left outside the screen */
   var lastW=window.innerWidth;
-  window.addEventListener('resize',function(){if(window.innerWidth===lastW)return;lastW=window.innerWidth;el.style.left=el.style.top=el.style.right=el.style.bottom=''});
+  window.addEventListener('resize',function(){if(window.innerWidth===lastW)return;lastW=window.innerWidth;el.style.left=el.style.top=el.style.right=el.style.bottom='';delete el.dataset.moved});
   el.addEventListener('mousedown',onDown);window.addEventListener('mousemove',onMove);window.addEventListener('mouseup',onUp);
   el.addEventListener('touchstart',onDown,{passive:true});window.addEventListener('touchmove',onMove,{passive:true});window.addEventListener('touchend',onUp);
 }
@@ -722,10 +729,20 @@ function leaveRoomCall(keepStageHidden){
   if(!keepStageHidden&&activeIsGroup)$('grpJoinCallBtn').classList.remove('hidden');
   if(wasIn){updateActiveChatStatus();if(soundOn())tone(392,0,0.18,0.06)}
 }
+/* Until someone moves it, the small window of a call stands under the head of the chat and its banners. */
+function placePip(){
+  var pip=$('floatingCallPip');if(!pip.classList.contains('on')||pip.dataset.moved)return;
+  var top=$('app').classList.contains('in-chat')?$('msgsScroll').getBoundingClientRect().top:0;
+  pip.style.top=top>0?Math.round(top+8)+'px':'';
+}
+if(window.ResizeObserver)new ResizeObserver(placePip).observe($('msgsScroll'));     // a banner came or went
 function updateMiniCallBar(){
-  var bar=$('miniCallBar');if(bar)bar.classList.add('hidden');
   var pip=$('floatingCallPip');if(!pip)return;
   makeElementDraggable(pip,function(){ if(inCall||inRoomCall)expandFloatingCall(); });
+
+  /* no second call from the head of another chat. In the chat of this very call the button brings it back (startCall) */
+  var other=inCall&&activeCallPeerCode!==activeFCode;
+  $('callAudioBtn').setAttribute('aria-disabled',other);$('callVideoBtn').setAttribute('aria-disabled',other);
 
   var show1to1=!!(inCall&&callMinimizedToPip);
   var showRoom=!!(inRoomCall&&activeCallRoomId&&(roomMinimizedToPip||activeChat!==('group_'+activeCallRoomId)));
@@ -736,7 +753,7 @@ function updateMiniCallBar(){
     return;
   }
 
-  pip.classList.add('on');
+  pip.classList.add('on');placePip();
   var fVid=$('fcpVideo'),fAv=$('fcpAv'),fNm=$('fcpName'),fSub=$('fcpSub');
   var mBtn=$('fcpMicBtn'),cBtn=$('fcpCamBtn');
   var exBtn=pip.querySelector('.fcp-btn.expand'),hgBtn=pip.querySelector('.fcp-btn.hang');
@@ -747,7 +764,7 @@ function updateMiniCallBar(){
     var pCode=activeCallPeerCode;
     var pName=namesByCode[pCode]||'صديق';
     fNm.classList.toggle('noi18n',hasRealName(pCode));
-    fNm.textContent=pName;
+    setWords(fNm,pName);
     fSub.textContent=fxLine()+(callConnected?arDigits(fmtDur((Date.now()-callStartTs)/1000)):(callAccepted?'رد! جاري الربط…':'يرن…'));
     fAv.src=getAvatar(pCode);
     mBtn.classList.toggle('off',micMuted);
@@ -773,7 +790,7 @@ function updateMiniCallBar(){
     var g=myGroups.find(function(x){return sameId(x.id,activeCallRoomId)});
     var peersCnt=Object.keys(roomPcs).length;
     fNm.classList.toggle('noi18n',!!(g&&!isCallCode(g.code)&&g.name));
-    fNm.textContent=(g&&!isCallCode(g.code))?(g.name||'مجموعة'):'مكالمة بالرابط';
+    setWords(fNm,(g&&!isCallCode(g.code))?(g.name||'مجموعة'):'مكالمة بالرابط');
     fSub.textContent=fxLine()+(peersCnt?('معك '+arDigits(peersCnt)+' بالصوت'):'في المكالمة');
     fAv.src=g?groupAvatar(g):CALL_AVATAR;
     mBtn.classList.toggle('off',roomMicMuted);
@@ -1036,7 +1053,7 @@ function finalizeCallLog(){
 async function startCall(withVideo){
   if(activeIsGroup||!activeFCode)return;
   if(needsNet())return;
-  if(inCall){toast('لديك مكالمة جارية الآن.','err');return}
+  if(inCall){if(activeCallPeerCode===activeFCode)expandFloatingCall();else toast('لديك مكالمة جارية الآن.','err');return}
   if(inRoomCall){
     if(!(await uiConfirm('أنت في مكالمة جماعية','هل تريد الخروج منها والاتصال؟','اخرج واتصل',false,'phone')))return;
     leaveRoomCall(true);

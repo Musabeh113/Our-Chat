@@ -26,7 +26,8 @@
       '@keyframes rtUp{0%{opacity:0;transform:translateY(10px) scale(.7)}12%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-160px) scale(1.05)}}',
       '.rt-strip{display:none;align-items:center;justify-content:center;gap:8px;min-width:0}',
       '.rt-strip.on{display:flex}',
-      'html[data-fs="xl"] .rt-strip{flex-wrap:wrap}@media(max-width:350px){.rt-strip{flex-wrap:wrap}}',
+      /* a name that has no room beside the time takes a line of its own */
+      '@media(max-width:480px){.rt-strip{flex-wrap:wrap}}',
       '.rt-hands{display:none;align-items:center;gap:6px;flex:0 1 auto;min-width:0}',
       '.rt-hands.on{display:flex}',
       '.rt-hand-row{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;background:var(--meet-card);color:#fff;font-size:calc(14px*var(--fs));font-weight:600}',

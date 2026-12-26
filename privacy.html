@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>سياسة الخصوصية | Our chat</title>
-<meta name="description" content="سياسة الخصوصية لتطبيق Our chat: وش نحفظ، وليش، ومن يقدر يشوفه.">
+<meta name="description" content="سياسة الخصوصية لتطبيق Our chat: ماذا نحفظ، ولماذا، ومن يستطيع رؤيته.">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <style>
   :root{--bg:#f6f7fb;--card:#ffffff;--ink:#1b1f2a;--sub:#5b6375;--line:#e3e6ee;--acc:#1a5fd0}
   @media (prefers-color-scheme:dark){:root{--bg:#11141b;--card:#1a1e27;--ink:#eef1f7;--sub:#a3abbd;--line:#2a303c;--acc:#7aa7ff}}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Readex Pro",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.8}
-  main{max-width:720px;margin:0 auto;padding:24px 18px 48px}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Readex Pro",system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Sans Ethiopic",Nyala,Kefa,sans-serif;line-height:1.8}
+  main{max-width:720px;margin:0 auto;padding:16px 18px 48px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 20px}
   h1{font-size:1.6rem;margin:0 0 4px}
   h2{font-size:1.15rem;margin:26px 0 6px}
@@ -19,60 +19,192 @@
   .sub{color:var(--sub);margin:0 0 10px;font-size:.95rem}
   ul{padding-inline-start:22px;margin:6px 0}
   a{color:var(--acc)}
-  .back{display:inline-block;margin-bottom:14px;text-decoration:none;font-weight:600}
+  .langs{display:flex;gap:8px;margin-bottom:4px}
+  .langs a,.back{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600}
+  .langs a{padding:0 14px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink)}
+  .langs a[aria-current]{border-color:var(--acc);color:var(--acc)}
 </style>
 </head>
 <body>
+<!-- The same page three times. A change in one language is made in all three, and in the date on top of each. -->
 <main>
-  <a class="back" href="./">‹ الرجوع إلى Our chat</a>
-  <div class="card">
-    <h1>سياسة الخصوصية</h1>
-    <p class="sub">تطبيق Our chat. آخر تحديث: 25 ديسمبر 2026.</p>
+  <nav class="langs" dir="rtl" aria-label="اللغة · Language · ቋንቋ">
+    <a href="#ar" lang="ar" aria-current="true">العربية</a>
+    <a href="#en" lang="en">English</a>
+    <a href="#am" lang="am">አማርኛ</a>
+  </nav>
 
-    <p>Our chat تطبيق تواصل للأهل والأصحاب: رسائل نصية وصوتية وصور، ومكالمات صوت وفيديو، وألعاب بسيطة. هذي الصفحة توضح وش نحفظ عنك، وليش، ومن يقدر يشوفه.</p>
+  <section lang="ar" dir="rtl">
+    <a class="back" href="./">‹ الرجوع إلى Our chat</a>
+    <div class="card">
+      <h1>سياسة الخصوصية</h1>
+      <p class="sub">تطبيق Our chat. آخر تحديث: 27 ديسمبر 2026.</p>
 
-    <h2>وش نحفظ</h2>
-    <ul>
-      <li><b>حسابك:</b> الاسم اللي تختاره في التطبيق، ورمز الصديق، وقائمة أصحابك ومجموعاتك.</li>
-      <li><b>كلمة المرور:</b> محفوظة بشكل مشفّر، وما أحد يقدر يقرأها.</li>
-      <li><b>البريد الإلكتروني (اختياري):</b> إذا كتبته وقت التسجيل، نستخدمه بس عشان نرسل لك رقم استرجاع إذا نسيت كلمة المرور.</li>
-      <li><b>الدخول بحساب Google:</b> إذا اخترته، نستلم من Google اسمك وإيميلك وصورة حسابك. نستخدمها عشان ندخّلك فقط، وما نعرض إيميلك لأي أحد في التطبيق.</li>
-      <li><b>الرسائل والصور والتسجيلات الصوتية:</b> نحفظها عشان توصل للي أرسلتها له، وتقدر ترجع لها.</li>
-      <li><b>وين وصلت في القراءة:</b> نحفظ لكل محادثة وقت آخر رسالة قريتها، عشان ما يقول لك جهازك الثاني إن عندك رسايل جديدة وأنت قريتها. ما يشوفه إلا أنت، وينحذف مع حسابك.</li>
-      <li><b>اللي يبقى على جوالك:</b> عشان يفتح التطبيق على طول، وتقرأ محادثاتك حتى من غير إنترنت، يحفظ جوالك أسماء أصحابك وصورهم، وآخر رسايل كل محادثة، والصور والتسجيلات اللي فتحتها. الرسايل واللي فيها تنحفظ على الجوال مشفّرة. رسالة العرض مرة واحدة ما نحفظ اللي فيها، والرسالة المختفية تنمسح إذا خلص وقتها. وإذا شاركت ملف من برنامج ثاني مع التطبيق، يبقى على جوالك لين تختار مين يستلمه، وما ينرسل لأحد إلا إذا ضغطت إرسال. والملصقات اللي تسويها من صورك أو تحفظها في «ملصقاتي» تبقى على جوالك بس، مشفّرة، وتنمسح إذا أزلت «ملصقاتي». وإذا طلعت من حسابك ينمسح كل هذا من الجوال.</li>
-      <li><b>صور الحالة:</b> الصورة اللي تحطها على حالتك يشوفها بس أصحابك اللي أنت عندهم وهم عندك. أنت تختار: تنحذف بعد ٢٤ ساعة، أو تبقى لين تحذفها. نحفظ مين شافها عشان تعرف أنت بس، وينحذف هذا مع الحالة.</li>
-      <li><b>التفاعل بالإيموجي:</b> لما تحط إيموجي على رسالة، نحفظه مع الرسالة ويشوفه بس اللي في نفس المحادثة. وينحذف مع الرسالة.</li>
-      <li><b>إنجازات الألعاب:</b> لما تفوز على صاحب لك في لعبة، نحفظ اسم اللعبة ومين فاز على مين والوقت، عشان يبان عدد فوزك في بروفايلك. يشوفه بس أصحابك اللي أنت عندهم وهم عندك، وتقدر تخفيه من «حسابي».</li>
-      <li><b>المكالمات:</b> الصوت والصورة يمرون بين الأجهزة وقت المكالمة ولا نسجلهم. نحفظ بس سطر في المحادثة إن صارت مكالمة.</li>
-      <li><b>التنبيهات:</b> إذا شغّلت تنبيهات الجوال، نحفظ عنوان التنبيه الخاص بجهازك عشان يوصلك تنبيه المكالمة أو الدعوة أو الرسالة الجديدة. تنبيه الرسالة فيه اسم المرسل واسم المجموعة بس، وما فيه كلام الرسالة. ونحفظ التنبيهات اللي وصلت كل جهاز، عشان تروح منه إذا قريت الرسالة أو رديت على المكالمة من جهازك الثاني. وإذا طلعت من حسابك ينمسح هذا كله.</li>
-      <li><b>تذكيرات السكرتير:</b> محفوظة في جهازك أنت فقط.</li>
-      <li><b>«أضف اللي جنبي»:</b> يعطيك رقم من ٤ أرقام يشتغل ٥ دقايق. اللي يكتب رقمك يشوف اسمك وصورتك، وما يصير صديقك إلا إذا وافقت. ما نطلب موقعك، والرقم ينحذف من عندنا خلال نص ساعة.</li>
-      <li><b>النسخة الاحتياطية في جوجل درايف (اختياري):</b> لما تضغط الزر، تطلب من جوجل إذن تحفظ ملفات في درايف حقك. التطبيق يكتب نسخة من رسايلك في ملفين داخل مجلد «Our chat»، ويقدر يشوف بس الملفات اللي هو سواها، مو باقي ملفاتك. النسخة تكون عندك أنت، وما نحفظ عندنا أي شي من درايف.</li>
-    </ul>
+      <p>Our chat تطبيق تواصل للأهل والأصحاب: رسائل نصية وصوتية وصور، ومكالمات صوت وفيديو، وألعاب بسيطة. هذه الصفحة توضح ماذا نحفظ عنك، ولماذا، ومن يستطيع رؤيته.</p>
 
-    <h2>من يقدر يشوف بياناتك</h2>
-    <ul>
-      <li>رسائلك يشوفها بس اللي في نفس المحادثة أو المجموعة.</li>
-      <li>ما أحد يقدر يضيفك إلا إذا عطيته رمزك.</li>
-      <li>ما نبيع بياناتك، وما نستخدمها للإعلانات.</li>
-    </ul>
+      <h2>ماذا نحفظ</h2>
+      <ul>
+        <li><b>حسابك:</b> الاسم الذي تختاره في التطبيق، وكودك، وقائمة أصحابك ومجموعاتك.</li>
+        <li><b>كلمة المرور:</b> محفوظة بشكل مشفّر، ولا يستطيع أحد قراءتها.</li>
+        <li><b>البريد الإلكتروني (اختياري):</b> إذا كتبته عند التسجيل، نستخدمه فقط لنرسل لك رقم استرجاع إذا نسيت كلمة المرور.</li>
+        <li><b>الدخول بحساب Google:</b> إذا اخترته، نستلم من Google اسمك وبريدك وصورة حسابك. نستخدمها لدخولك فقط، ولا نعرض بريدك لأي أحد في التطبيق.</li>
+        <li><b>الرسائل والصور والتسجيلات الصوتية:</b> نحفظها لتصل إلى من أرسلتها إليه، ولتستطيع الرجوع إليها.</li>
+        <li><b>أين وصلت في القراءة:</b> نحفظ لكل محادثة وقت آخر رسالة قرأتها، حتى لا يقول لك جهازك الثاني إن عندك رسائل جديدة وأنت قرأتها. لا يراه إلا أنت، ويُحذف مع حسابك.</li>
+        <li><b>ما يبقى على هاتفك:</b> لكي يفتح التطبيق فورًا، وتقرأ محادثاتك حتى بدون إنترنت، يحفظ هاتفك أسماء أصحابك وصورهم، وآخر رسائل كل محادثة، والصور والتسجيلات التي فتحتها. تُحفظ الرسائل وما فيها على الهاتف مشفّرة. رسالة العرض مرة واحدة لا نحفظ ما فيها، والرسالة المختفية تُمسح عندما ينتهي وقتها. وإذا شاركت ملفًا من برنامج آخر مع التطبيق، يبقى على هاتفك حتى تختار من يستلمه، ولا يُرسل إلى أحد إلا إذا ضغطت إرسال. والملصقات التي تصنعها من صورك أو تحفظها في «ملصقاتي» تبقى على هاتفك فقط، مشفّرة، وتُمسح إذا أزلت «ملصقاتي». وإذا خرجت من حسابك يُمسح كل هذا من الهاتف.</li>
+        <li><b>صور الحالة:</b> الصورة التي تضعها على حالتك يراها فقط أصحابك الذين أنت عندهم وهم عندك. أنت تختار: تُحذف بعد ٢٤ ساعة، أو تبقى حتى تحذفها. نحفظ من رآها لتعرف أنت فقط، ويُحذف هذا مع الحالة.</li>
+        <li><b>التفاعل بالإيموجي:</b> عندما تضع إيموجي على رسالة، نحفظه مع الرسالة ويراه فقط من في المحادثة نفسها. ويُحذف مع الرسالة.</li>
+        <li><b>إنجازات الألعاب:</b> عندما تفوز على صاحب لك في لعبة، نحفظ اسم اللعبة ومن فاز على من والوقت، ليظهر عدد فوزك في صفحتك. يراه فقط أصحابك الذين أنت عندهم وهم عندك، وتستطيع إخفاءه من «حسابي».</li>
+        <li><b>المكالمات:</b> الصوت والصورة يمران بين الأجهزة وقت المكالمة ولا نسجلهما. نحفظ فقط سطرًا في المحادثة بأن مكالمة حدثت.</li>
+        <li><b>التنبيهات:</b> إذا شغّلت تنبيهات الهاتف، نحفظ عنوان التنبيه الخاص بجهازك ليصلك تنبيه المكالمة أو الدعوة أو الرسالة الجديدة. تنبيه الرسالة فيه اسم المرسل واسم المجموعة فقط، وليس فيه كلام الرسالة. ونحفظ التنبيهات التي وصلت إلى كل جهاز، لكي تختفي منه إذا قرأت الرسالة أو رددت على المكالمة من جهازك الثاني. وإذا خرجت من حسابك يُمسح هذا كله.</li>
+        <li><b>المساعد:</b> تذكيراتك محفوظة في جهازك أنت فقط. وما تكتبه للمساعد يُرسل إلى Google Gemini ليفهمه ويرد عليك.</li>
+        <li><b>«أضف من بجانبي»:</b> يعطيك رقمًا من ٤ أرقام يعمل ٥ دقائق. من يكتب رقمك يرى اسمك وصورتك، ولا يصبح صديقك إلا إذا وافقت. لا نطلب موقعك، ويُحذف الرقم من عندنا خلال نصف ساعة.</li>
+        <li><b>النسخة الاحتياطية في جوجل درايف (اختياري):</b> عندما تضغط الزر، تطلب من جوجل إذنًا لحفظ ملفات في درايف الخاص بك. يكتب التطبيق نسخة من رسائلك في ملفين داخل مجلد «Our chat»، ويستطيع أن يرى فقط الملفات التي أنشأها هو، لا باقي ملفاتك. النسخة عندك أنت، ولا نحفظ عندنا أي شيء من درايف.</li>
+      </ul>
 
-    <h2>الخدمات اللي نستخدمها</h2>
-    <ul>
-      <li><b>Supabase:</b> لحفظ الحسابات والرسائل والصور وتسجيل الدخول.</li>
-      <li><b>GitHub Pages:</b> لاستضافة صفحات التطبيق.</li>
-      <li><b>Google:</b> لتسجيل الدخول، وللنسخة الاحتياطية في جوجل درايف، إذا اخترتهم.</li>
-      <li><b>Resend:</b> لإرسال إيميل رقم الاسترجاع.</li>
-      <li><b>خدمة التنبيهات في متصفحك:</b> لإيصال تنبيهات الجوال، إذا شغّلتها.</li>
-    </ul>
+      <h2>من يستطيع رؤية بياناتك</h2>
+      <ul>
+        <li>رسائلك يراها فقط من في المحادثة أو المجموعة نفسها.</li>
+        <li>لا يستطيع أحد إضافتك إلا إذا عرف كودك، أو البريد المحفوظ في حسابك.</li>
+        <li>لا نبيع بياناتك، ولا نستخدمها للإعلانات.</li>
+      </ul>
 
-    <h2>حذف بياناتك</h2>
-    <p>تقدر تحذف حسابك بنفسك من داخل التطبيق: افتح صفحتك واضغط «حذف حسابي نهائياً» تحت زر تسجيل الخروج. ينحذف حسابك ورسائلك وصورك ومحادثاتك الخاصة، وتنشال من عند أصحابك ومن المجموعات. إذا كنت المالك لمجموعة فيها ناس، تنتقل ملكيتها لعضو ثاني.</p>
-    <p>وإذا ما قدرت تدخل حسابك، اطلب الحذف من <a href="https://github.com/Musabeh113/Our-Chat/issues" rel="noopener">صفحة التطبيق على GitHub</a>.</p>
+      <h2>الخدمات التي نستخدمها</h2>
+      <ul>
+        <li><b>Supabase:</b> لحفظ الحسابات والرسائل والصور وتسجيل الدخول.</li>
+        <li><b>GitHub Pages:</b> لاستضافة صفحات التطبيق.</li>
+        <li><b>Google:</b> لتسجيل الدخول، وللنسخة الاحتياطية في جوجل درايف، إذا اخترتهما. وGemini لفهم ما تكتبه للمساعد.</li>
+        <li><b>Resend:</b> لإرسال رقم الاسترجاع إلى بريدك.</li>
+        <li><b>خدمة التنبيهات في متصفحك:</b> لإيصال تنبيهات الهاتف، إذا شغّلتها.</li>
+      </ul>
 
-    <h2>التغييرات</h2>
-    <p>إذا غيّرنا هذي السياسة، نحدّث التاريخ اللي فوق.</p>
-  </div>
+      <h2>حذف بياناتك</h2>
+      <p>تستطيع حذف حسابك بنفسك من داخل التطبيق: افتح صفحتك واضغط «حذف حسابي نهائياً» تحت زر تسجيل الخروج. يُحذف حسابك ورسائلك وصورك ومحادثاتك الخاصة، وتُزال من عند أصحابك ومن المجموعات. إذا كنت مالك مجموعة فيها أشخاص، تنتقل ملكيتها إلى عضو آخر.</p>
+      <p>وإذا لم تستطع دخول حسابك، اطلب الحذف من <a href="https://github.com/Musabeh113/Our-Chat/issues" rel="noopener">صفحة التطبيق على GitHub</a>.</p>
+
+      <h2>التغييرات</h2>
+      <p>إذا غيّرنا هذه السياسة، نحدّث التاريخ الذي في الأعلى.</p>
+    </div>
+  </section>
+
+  <section lang="en" dir="ltr" hidden>
+    <a class="back" href="./">‹ Back to Our chat</a>
+    <div class="card">
+      <h1>Privacy policy</h1>
+      <p class="sub">The Our chat app. Last updated: 27 December 2026.</p>
+
+      <p>Our chat is an app for family and friends: text and voice messages, photos, voice and video calls, and simple games. This page says what we keep about you, why, and who can see it.</p>
+
+      <h2>What we keep</h2>
+      <ul>
+        <li><b>Your account:</b> the name you choose in the app, your code, and the list of your friends and groups.</li>
+        <li><b>Password:</b> kept in an encrypted form that nobody can read.</li>
+        <li><b>Email (optional):</b> if you gave it when you signed up, we use it only to send you a reset number if you forget your password.</li>
+        <li><b>Signing in with Google:</b> if you choose it, Google gives us your name, your email and your account picture. We use them only to sign you in, and we do not show your email to anybody in the app.</li>
+        <li><b>Messages, photos and voice recordings:</b> we keep them so that they reach the person you sent them to, and so that you can come back to them.</li>
+        <li><b>How far you have read:</b> for each chat we keep the time of the last message you read, so that your second device does not tell you about messages you have already read. Only you can see it, and it is deleted with your account.</li>
+        <li><b>What stays on your phone:</b> so that the app opens at once, and you can read your chats even without internet, your phone keeps the names and pictures of your friends, the latest messages of each chat, and the photos and recordings you have opened. The messages and what is in them are kept encrypted on the phone. We do not keep what is in a view-once message, and a disappearing message is erased when its time is over. If you share a file from another app with this one, it stays on your phone until you choose who gets it, and it goes to nobody unless you tap Send. The stickers you make from your photos or save in "My stickers" stay on your phone only, encrypted, and are erased if you remove "My stickers". When you sign out, all of this is erased from the phone.</li>
+        <li><b>Status photos:</b> the photo you put on your status is seen only by friends who have you, and whom you have. You choose: it is deleted after 24 hours, or it stays until you delete it. We keep who has seen it so that you alone know, and that is deleted with the status.</li>
+        <li><b>Emoji reactions:</b> when you put an emoji on a message, we keep it with the message, and only the people in the same chat see it. It is deleted with the message.</li>
+        <li><b>Game wins:</b> when you beat a friend in a game, we keep the name of the game, who beat whom, and the time, so that your number of wins shows on your page. Only friends who have you, and whom you have, see it, and you can hide it in "My account".</li>
+        <li><b>Calls:</b> sound and picture pass between the devices during the call, and we do not record them. We keep only a line in the chat saying that there was a call.</li>
+        <li><b>Notifications:</b> if you turn on phone notifications, we keep the notification address of your device, so that you hear about a call, an invitation or a new message. The notification of a message has only the name of the sender and the name of the group, not the words of the message. We also keep the notifications that reached each device, so that they disappear from it if you read the message or answer the call on your other device. When you sign out, all of this is erased.</li>
+        <li><b>The assistant:</b> your reminders are kept on your own device only. What you write to the assistant is sent to Google Gemini, so that it can understand it and answer you.</li>
+        <li><b>"Add nearby":</b> gives you a number of 4 digits that works for 5 minutes. Whoever types your number sees your name and picture, and becomes your friend only if you agree. We do not ask for your location, and we delete the number within half an hour.</li>
+        <li><b>Backup in Google Drive (optional):</b> when you tap the button, you ask Google for permission to keep files in your Drive. The app writes a copy of your messages in two files inside a folder called "Our chat", and it can see only the files it made itself, not the rest of your files. The copy is with you, and we keep nothing from Drive.</li>
+      </ul>
+
+      <h2>Who can see your data</h2>
+      <ul>
+        <li>Only the people in the same chat or group see your messages.</li>
+        <li>Nobody can add you unless they know your code, or the email saved in your account.</li>
+        <li>We do not sell your data, and we do not use it for ads.</li>
+      </ul>
+
+      <h2>Services we use</h2>
+      <ul>
+        <li><b>Supabase:</b> to keep accounts, messages and photos, and to sign you in.</li>
+        <li><b>GitHub Pages:</b> to host the pages of the app.</li>
+        <li><b>Google:</b> to sign you in, and for the backup in Google Drive, if you choose them. And Gemini, to understand what you write to the assistant.</li>
+        <li><b>Resend:</b> to send the reset number to your email.</li>
+        <li><b>The notification service of your browser:</b> to deliver phone notifications, if you turn them on.</li>
+      </ul>
+
+      <h2>Deleting your data</h2>
+      <p>You can delete your account yourself from inside the app: open your page and tap "Delete my account forever" under the sign-out button. Your account, your messages, your photos and your private chats are deleted, and you are removed from your friends' lists and from groups. If you own a group with people in it, it passes to another member.</p>
+      <p>If you cannot sign in to your account, ask for it to be deleted on <a href="https://github.com/Musabeh113/Our-Chat/issues" rel="noopener">the app's page on GitHub</a>.</p>
+
+      <h2>Changes</h2>
+      <p>If we change this policy, we change the date at the top.</p>
+    </div>
+  </section>
+
+  <section lang="am" dir="ltr" hidden>
+    <a class="back" href="./">‹ ወደ Our chat ተመለስ</a>
+    <div class="card">
+      <h1>የግላዊነት ፖሊሲ</h1>
+      <p class="sub">የOur chat መተግበሪያ። መጨረሻ የተሻሻለው፦ ዲሴምበር 27፣ 2026።</p>
+
+      <p>Our chat ለቤተሰብና ለጓደኞች የመገናኛ መተግበሪያ ነው፦ የጽሑፍና የድምጽ መልዕክቶች፣ ፎቶዎች፣ የድምጽና የቪዲዮ ጥሪዎች፣ እና ቀላል ጨዋታዎች። ይህ ገጽ ስለ እርስዎ ምን እንደምናስቀምጥ፣ ለምን እንደምናስቀምጥ እና ማን ማየት እንደሚችል ይገልጻል።</p>
+
+      <h2>ምን እናስቀምጣለን</h2>
+      <ul>
+        <li><b>መለያዎ፦</b> በመተግበሪያው ውስጥ የሚመርጡት ስም፣ ኮድዎ፣ እና የጓደኞችዎና የቡድኖችዎ ዝርዝር።</li>
+        <li><b>የይለፍ ቃል፦</b> በተመሰጠረ መልክ ይቀመጣል፣ ማንም ሊያነበው አይችልም።</li>
+        <li><b>ኢሜይል (አማራጭ)፦</b> ሲመዘገቡ ካስገቡት፣ የይለፍ ቃልዎን ከረሱ የመመለሻ ቁጥር ለመላክ ብቻ እንጠቀምበታለን።</li>
+        <li><b>በGoogle መግባት፦</b> ከመረጡት፣ ከGoogle ስምዎን፣ ኢሜይልዎንና የመለያዎን ፎቶ እንቀበላለን። እርስዎን ለማስገባት ብቻ እንጠቀምባቸዋለን፣ ኢሜይልዎንም በመተግበሪያው ውስጥ ለማንም አናሳይም።</li>
+        <li><b>መልዕክቶች፣ ፎቶዎችና የድምጽ ቅጂዎች፦</b> ለላኩለት ሰው እንዲደርሱና እርስዎም ተመልሰው እንዲያዩዋቸው እናስቀምጣቸዋለን።</li>
+        <li><b>እስከ የት እንዳነበቡ፦</b> ለእያንዳንዱ ውይይት በመጨረሻ ያነበቡትን መልዕክት ሰዓት እናስቀምጣለን፣ ሁለተኛው መሣሪያዎ ያነበቧቸውን መልዕክቶች እንደ አዲስ እንዳይነግርዎት። እርስዎ ብቻ ያዩታል፣ ከመለያዎ ጋርም ይሰረዛል።</li>
+        <li><b>በስልክዎ ላይ የሚቀረው፦</b> መተግበሪያው ወዲያውኑ እንዲከፈትና ያለ ኢንተርኔትም ውይይቶችዎን እንዲያነቡ፣ ስልክዎ የጓደኞችዎን ስምና ፎቶ፣ የእያንዳንዱን ውይይት የቅርብ ጊዜ መልዕክቶች፣ እና የከፈቷቸውን ፎቶዎችና የድምጽ ቅጂዎች ያስቀምጣል። መልዕክቶቹና በውስጣቸው ያለው በስልኩ ላይ ተመስጥረው ይቀመጣሉ። አንድ ጊዜ በሚታይ መልዕክት ውስጥ ያለውን አናስቀምጥም፣ የሚጠፋ መልዕክትም ጊዜው ሲያልቅ ይጠፋል። ከሌላ መተግበሪያ ፋይል ወደዚህ መተግበሪያ ካጋሩ፣ ማን እንደሚቀበለው እስኪመርጡ ድረስ በስልክዎ ላይ ይቆያል፣ «ላክ»ን ካልነኩ ለማንም አይላክም። ከፎቶዎችዎ የሚሠሯቸው ወይም በ«የእኔ ስቲከሮች» ውስጥ የሚያስቀምጧቸው ስቲከሮች ተመስጥረው በስልክዎ ላይ ብቻ ይቀራሉ፣ «የእኔ ስቲከሮች»ን ካስወገዱም ይጠፋሉ። ከመለያዎ ሲወጡ ይህ ሁሉ ከስልኩ ይጠፋል።</li>
+        <li><b>የሁኔታ ፎቶዎች፦</b> በሁኔታዎ ላይ የሚያስቀምጡትን ፎቶ የሚያዩት እርስ በርስ የተጨመራችሁ ጓደኞች ብቻ ናቸው። ምርጫው የእርስዎ ነው፦ ከ24 ሰዓት በኋላ ይሰረዛል፣ ወይም እስኪሰርዙት ድረስ ይቆያል። ማን እንዳየው እርስዎ ብቻ እንዲያውቁ እናስቀምጣለን፣ ይህም ከሁኔታው ጋር ይሰረዛል።</li>
+        <li><b>በኢሞጂ ምላሽ፦</b> በመልዕክት ላይ ኢሞጂ ሲያስቀምጡ ከመልዕክቱ ጋር እናስቀምጠዋለን፣ የሚያዩትም በዚያው ውይይት ውስጥ ያሉ ብቻ ናቸው። ከመልዕክቱ ጋር ይሰረዛል።</li>
+        <li><b>የጨዋታ ድሎች፦</b> ጓደኛዎን በጨዋታ ሲያሸንፉ፣ የድሎችዎ ቁጥር በገጽዎ ላይ እንዲታይ የጨዋታውን ስም፣ ማን ማንን እንዳሸነፈና ሰዓቱን እናስቀምጣለን። የሚያዩት እርስ በርስ የተጨመራችሁ ጓደኞች ብቻ ናቸው፣ ከ«መለያዬ» ሊደብቁትም ይችላሉ።</li>
+        <li><b>ጥሪዎች፦</b> በጥሪ ጊዜ ድምጽና ምስል በመሣሪያዎቹ መካከል ያልፋሉ፣ እኛ አንቀዳቸውም። ጥሪ እንደነበረ የሚገልጽ አንድ መስመር ብቻ በውይይቱ ውስጥ እናስቀምጣለን።</li>
+        <li><b>ማሳወቂያዎች፦</b> የስልክ ማሳወቂያዎችን ካበሩ፣ የጥሪ፣ የግብዣ ወይም የአዲስ መልዕክት ማሳወቂያ እንዲደርስዎት የመሣሪያዎን የማሳወቂያ አድራሻ እናስቀምጣለን። የመልዕክት ማሳወቂያ የላኪውን ስምና የቡድኑን ስም ብቻ ይይዛል፣ የመልዕክቱን ቃላት አይይዝም። ወደ እያንዳንዱ መሣሪያ የደረሱትን ማሳወቂያዎችም እናስቀምጣለን፣ በሌላው መሣሪያዎ መልዕክቱን ሲያነቡ ወይም ጥሪውን ሲመልሱ ከዚያ እንዲጠፉ። ከመለያዎ ሲወጡ ይህ ሁሉ ይጠፋል።</li>
+        <li><b>ረዳት፦</b> ማስታወሻዎችዎ በእርስዎ መሣሪያ ላይ ብቻ ይቀመጣሉ። ለረዳቱ የሚጽፉት እንዲገባውና እንዲመልስልዎት ወደ Google Gemini ይላካል።</li>
+        <li><b>«አጠገቤ ያለውን ጨምር»፦</b> ለ5 ደቂቃ የሚሠራ ባለ 4 አሃዝ ቁጥር ይሰጥዎታል። ቁጥርዎን የሚጽፍ ሰው ስምዎንና ፎቶዎን ያያል፣ ጓደኛዎ የሚሆነው ግን እርስዎ ከተስማሙ ብቻ ነው። አካባቢዎን አንጠይቅም፣ ቁጥሩም በግማሽ ሰዓት ውስጥ ከእኛ ዘንድ ይሰረዛል።</li>
+        <li><b>በGoogle Drive ውስጥ ምትኬ (አማራጭ)፦</b> ቁልፉን ሲነኩ፣ በDriveዎ ውስጥ ፋይሎችን ለማስቀመጥ ከGoogle ፈቃድ ይጠይቃሉ። መተግበሪያው የመልዕክቶችዎን ቅጂ «Our chat» በሚባል አቃፊ ውስጥ በሁለት ፋይሎች ይጽፋል፣ ማየት የሚችለውም ራሱ የፈጠራቸውን ፋይሎች ብቻ ነው፣ ሌሎች ፋይሎችዎን አይደለም። ቅጂው በእርስዎ ዘንድ ነው፣ ከDrive ምንም ነገር አናስቀምጥም።</li>
+      </ul>
+
+      <h2>ውሂብዎን ማን ማየት ይችላል</h2>
+      <ul>
+        <li>መልዕክቶችዎን የሚያዩት በዚያው ውይይት ወይም ቡድን ውስጥ ያሉ ብቻ ናቸው።</li>
+        <li>ኮድዎን ወይም በመለያዎ ውስጥ የተቀመጠውን ኢሜይል ካላወቀ በስተቀር ማንም ሊጨምርዎት አይችልም።</li>
+        <li>ውሂብዎን አንሸጥም፣ ለማስታወቂያም አንጠቀምበትም።</li>
+      </ul>
+
+      <h2>የምንጠቀምባቸው አገልግሎቶች</h2>
+      <ul>
+        <li><b>Supabase፦</b> መለያዎችን፣ መልዕክቶችንና ፎቶዎችን ለማስቀመጥና እርስዎን ለማስገባት።</li>
+        <li><b>GitHub Pages፦</b> የመተግበሪያውን ገጾች ለማስተናገድ።</li>
+        <li><b>Google፦</b> ከመረጧቸው፣ ለመግባትና በGoogle Drive ውስጥ ምትኬ ለማስቀመጥ። Gemini ደግሞ ለረዳቱ የሚጽፉትን ለመረዳት።</li>
+        <li><b>Resend፦</b> የመመለሻ ቁጥሩን ወደ ኢሜይልዎ ለመላክ።</li>
+        <li><b>የአሳሽዎ የማሳወቂያ አገልግሎት፦</b> ካበሯቸው፣ የስልክ ማሳወቂያዎችን ለማድረስ።</li>
+      </ul>
+
+      <h2>ውሂብዎን መሰረዝ</h2>
+      <p>መለያዎን ከመተግበሪያው ውስጥ ራስዎ መሰረዝ ይችላሉ፦ ገጽዎን ይክፈቱና ከመውጫው ቁልፍ በታች ያለውን «መለያዬን ለዘለቄታው ሰርዝ» ይንኩ። መለያዎ፣ መልዕክቶችዎ፣ ፎቶዎችዎና የግል ውይይቶችዎ ይሰረዛሉ፣ ከጓደኞችዎ ዝርዝርና ከቡድኖችም ይወገዳሉ። ሰዎች ያሉበት ቡድን ባለቤት ከሆኑ፣ ባለቤትነቱ ወደ ሌላ አባል ይተላለፋል።</p>
+      <p>ወደ መለያዎ መግባት ካልቻሉ፣ እንዲሰረዝ <a href="https://github.com/Musabeh113/Our-Chat/issues" rel="noopener">በGitHub ላይ ባለው የመተግበሪያው ገጽ</a> ይጠይቁ።</p>
+
+      <h2>ለውጦች</h2>
+      <p>ይህን ፖሊሲ ከቀየርን፣ ከላይ ያለውን ቀን እንቀይራለን።</p>
+    </div>
+  </section>
 </main>
+<script>
+/* In the language of the app on this phone. An address that ends in #en or #am says it by itself. */
+(function(){
+  var titles={ar:'سياسة الخصوصية',en:'Privacy policy',am:'የግላዊነት ፖሊሲ'};
+  function show(){
+    var l=location.hash.slice(1);
+    if(!titles[l]){try{l=localStorage.getItem('ui_lang')}catch(e){}}
+    if(!titles[l])l='ar';
+    document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
+    document.title=titles[l]+' | Our chat';
+    document.querySelectorAll('section').forEach(function(s){s.hidden=s.lang!==l});
+    document.querySelectorAll('.langs a').forEach(function(a){if(a.lang===l)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+  }
+  addEventListener('hashchange',show);show();
+})();
+</script>
 </body>
 </html>
