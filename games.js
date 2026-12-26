@@ -101,6 +101,7 @@
     '.uno-card .uc-b{width:44px;height:44px;border-radius:50% 50% 50% 14%;background:#fff;color:var(--kc);display:flex;align-items:center;justify-content:center;font-size:calc(21px*var(--fs));line-height:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12),0 2px 5px rgba(0,0,0,.18)}',
     '.uno-card .uc-b.sm{font-size:calc(17px*var(--fs))}',
     '.uno-card.wild .uc-b{background:radial-gradient(circle,#15173a 0 56%,transparent 58%),conic-gradient(#e5484d 0 25%,#2f6fe4 0 50%,#1f9d57 0 75%,#f2b632 0);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}',
+    '.uno-card>span{direction:ltr}',
     '.uno-card .uc-i{position:absolute;font-size:calc(11px*var(--fs));line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35)}',
     '.uno-card .uc-i.a{top:5px;left:6px}.uno-card .uc-i.z{bottom:5px;right:6px;transform:rotate(180deg)}',
     '.uno-card.wild.as-red{box-shadow:0 0 0 3px #e5484d,0 4px 12px rgba(0,0,0,.35)}.uno-card.wild.as-blue{box-shadow:0 0 0 3px #2f6fe4,0 4px 12px rgba(0,0,0,.35)}.uno-card.wild.as-green{box-shadow:0 0 0 3px #1f9d57,0 4px 12px rgba(0,0,0,.35)}.uno-card.wild.as-yellow{box-shadow:0 0 0 3px #f2b632,0 4px 12px rgba(0,0,0,.35)}',
@@ -273,7 +274,7 @@
     '#bbPlayModal.skin-neon .bb-c0{background:#111;box-shadow:inset 0 0 0 2px #ff2d75,0 0 8px #ff2d75}#bbPlayModal.skin-neon .bb-c1{background:#111;box-shadow:inset 0 0 0 2px #2d9bff,0 0 8px #2d9bff}#bbPlayModal.skin-neon .bb-c2{background:#111;box-shadow:inset 0 0 0 2px #39ff88,0 0 8px #39ff88}#bbPlayModal.skin-neon .bb-c3{background:#111;box-shadow:inset 0 0 0 2px #ffe63d,0 0 8px #ffe63d}#bbPlayModal.skin-neon .bb-c4{background:#111;box-shadow:inset 0 0 0 2px #c04dff,0 0 8px #c04dff}#bbPlayModal.skin-neon .bb-c5{background:#111;box-shadow:inset 0 0 0 2px #2dfff1,0 0 8px #2dfff1}#bbPlayModal.skin-neon .bb-c6{background:#111;box-shadow:inset 0 0 0 2px #ff8a2d,0 0 8px #ff8a2d}',
     '#bbPlayModal.skin-gold .bb-c0,#bbPlayModal.skin-gold .bb-c1,#bbPlayModal.skin-gold .bb-c2,#bbPlayModal.skin-gold .bb-c3,#bbPlayModal.skin-gold .bb-c4,#bbPlayModal.skin-gold .bb-c5,#bbPlayModal.skin-gold .bb-c6{box-shadow:inset 2px 2px 0 rgba(255,255,255,.6),inset -2px -2px 0 rgba(90,50,0,.35)}',
     '#bbPlayModal.skin-gold .bb-c0,#bbPlayModal.skin-gold .bb-c3,#bbPlayModal.skin-gold .bb-c6{background:linear-gradient(145deg,#fff2b3,#d4a017 55%,#8a6100)}#bbPlayModal.skin-gold .bb-c1,#bbPlayModal.skin-gold .bb-c4{background:linear-gradient(145deg,#f5f5f5,#b8b8b8 55%,#6e6e6e)}#bbPlayModal.skin-gold .bb-c2,#bbPlayModal.skin-gold .bb-c5{background:linear-gradient(145deg,#ffd9b3,#c07a3a 55%,#6b3a10)}',
-    '.bb-chip{border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:4px 10px;min-height:44px;min-width:0;flex:0 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:calc(13px*var(--fs));line-height:1.2;text-align:center}',
+    '.bb-chip{border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:4px 10px;min-height:30px;--hit:-8.5px;min-width:0;flex:0 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:calc(13px*var(--fs));line-height:1.2;text-align:center}',
     '.bb-chip.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}',
     '.bb-stats{margin-top:10px;text-align:start;background:var(--surface-2);border-radius:14px;padding:10px 12px}',
     '.bb-stats h4{margin:2px 0 6px;font-size:calc(14px*var(--fs))}',
@@ -365,7 +366,7 @@
     + '#bbPlayModal .bb-tray{max-width:min(344px,100%);margin:6px auto 4px;gap:6px;min-height:76px;--bb-mc:12px}'
     + '#bbPlayModal .bb-slot{min-height:76px;padding:5px;border-radius:14px}'
     + '#bbPlayModal .bb-extra{margin-top:4px;gap:5px;flex-wrap:nowrap}'
-    + '#bbPlayModal .bb-chip{padding:6px 8px;min-height:44px;font-size:calc(12px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}'
+    + '#bbPlayModal .bb-chip{--hit:0px;padding:6px 8px;min-height:44px;font-size:calc(12px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}'
     + '#sudokuPlayModal .sd-bar{padding:5px 12px;margin-bottom:4px;border-radius:12px;font-size:calc(13px*var(--fs))}'
     + '#sudokuPlayModal .sd-board{margin:4px auto;max-width:min(356px,calc(100vh - 315px));max-width:min(356px,calc(100dvh - 315px))}'
     + '#sudokuPlayModal .sd-pad{max-width:356px;gap:5px;margin:6px auto 2px}'
@@ -1105,7 +1106,7 @@ function openFriendsForGame(){
     return;
   }
 
-  renderFriendsGamePicker();
+  renderFriendsGamePicker(true);
   showGamesStep('friends');
 }
 
@@ -1159,7 +1160,7 @@ async function rpRefresh(){
   if(!me || isGuestMode){ box.innerHTML = ''; return; }
   if(!rpList.length && !rpMine.until) box.innerHTML = '<div class="field-hint">جاري التحميل…</div>';
   var ok = await Promise.all([rpLoadMine(), rpLoadList()]).then(function(x){ return x[1]; });
-  rpRender(ok);
+  rpRender(ok, true);
   clearInterval(rpTick);
   rpTick = setInterval(function(){
     var st = $('gmStepFriends');
@@ -1178,7 +1179,7 @@ function rpReadyFriends(){
   rpList.forEach(function(p){ if(rpGameFits(p.game) && rpIsFriend(p.code)) on[p.code] = true; });
   return on;
 }
-function rpRender(ok){
+function rpRender(ok, first){
   var box = $('gmReadyBox');
   if(!box) return;
   var gType = selectedGameType || 'xo';
@@ -1220,7 +1221,7 @@ function rpRender(ok){
     }).join('');
   }
   box.innerHTML = h;
-  renderFriendsGamePicker();
+  if(myFriends.length) renderFriendsGamePicker(first);
 }
 async function rpSetReady(min){
   if(rpBusy || !db || !me) return;
@@ -1265,22 +1266,24 @@ function rpOnPlaySig(d){
 /* After a reload, know at once whether you are still shown as ready (so invites reach you) */
 if(typeof me !== 'undefined' && me && !isGuestMode) rpLoadMine();
 
-function renderFriendsGamePicker(){
+/* Those who are ready come first. They are arranged when the list opens, and then stay where they are while the badges change:
+   nobody moves under your finger, so the wrong phone does not ring. */
+var gmPickOrder = [];
+function renderFriendsGamePicker(arrange){
   var box = $('gmFriendsGameList');
   var startBtn = $('btnStartMultiFriendGame');
   if(!box) return;
   var isMulti = isMultiFriendGame(selectedGameType);
 
-  var readyMap = rpReadyFriends();
-  var ordered = myFriends.slice().sort(function(a, b){
-    var ra = readyMap[a] ? 0 : 1, rb = readyMap[b] ? 0 : 1;
-    return ra - rb;
-  });
-  box.innerHTML = ordered.map(function(code){
+  var ready = rpReadyFriends();
+  if(arrange || gmPickOrder.slice().sort().join() !== myFriends.slice().sort().join()){
+    gmPickOrder = myFriends.slice().sort(function(a, b){ return (ready[b] ? 1 : 0) - (ready[a] ? 1 : 0); });
+  }
+  box.innerHTML = gmPickOrder.map(function(code){
     var nm = namesByCode[code] || code;
     var isOn = !!onlineCodes[code];
     var isSel = selectedInviteFriends.indexOf(code) >= 0;
-    var badge = readyMap[code]
+    var badge = ready[code]
       ? '<span class="temp-badge" style="background:var(--ok-soft);color:var(--ok)">🎯 جاهز للعب الآن</span>'
       : (isOn
           ? '<span class="temp-badge" style="background:var(--ok-soft);color:var(--ok)">متصل الآن</span>'
@@ -5382,8 +5385,7 @@ function renderMemoryUI(){
   grid.innerHTML = memCards.map(function(c, idx){
     var isOpen = c.open || c.matched;
     var cls = 'mem-card' + (c.matched ? ' matched' : (isOpen ? ' open' : ''));
-    var qMark = (typeof UI_LANG !== 'undefined' && UI_LANG === 'ar') ? '؟' : '?';
-    var content = isOpen ? esc(c.sym) : '<span class="mem-q">' + qMark + '</span>';
+    var content = isOpen ? esc(c.sym) : '<span class="mem-q">' + (UI_LANG === 'ar' ? '؟' : '?') + '</span>';
     return '<button type="button" class="' + cls + '" onclick="onMemoryCardClick(' + idx + ')">' + content + '</button>';
   }).join('');
 
