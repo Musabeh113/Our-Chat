@@ -2,6 +2,7 @@
 
 const { startMockServers, CHAT_ID } = require('./mock-server');
 const { launchMobilePage } = require('./cdp');
+const { runAllGamesSuite, closeGameModal } = require('./games');
 
 const SPECS = [
   {
@@ -55,27 +56,30 @@ async function waitForMock(checkFn, label, timeoutMs = 10000) {
   throw new Error(`Timed out waiting for mock condition: ${label}`);
 }
 
-async function runStep(lang, stepName, fn) {
+async function runStep(lang, stepName, fn, logs) {
   const start = Date.now();
   try {
     await fn();
-    console.log(`  PASS [${lang}] ${stepName} (${Date.now() - start}ms)`);
+    logs.push({ err: false, text: `  PASS [${lang}] ${stepName} (${Date.now() - start}ms)` });
   } catch (err) {
-    console.error(`  FAIL [${lang}] ${stepName} (${Date.now() - start}ms): ${err.message}`);
+    logs.push({ err: true, text: `  FAIL [${lang}] ${stepName} (${Date.now() - start}ms): ${err.message}` });
     throw err;
   }
 }
 
-async function runLanguage(mock, spec) {
-  console.log(`\n=== Language: ${spec.lang} (${spec.dir}) ===`);
-  mock.reset();
-  const page = await launchMobilePage({
-    mockOrigin: mock.mockOrigin,
-    mockWsOrigin: mock.mockWsOrigin,
-    initLang: spec.lang,
-  });
+async function runLanguage(spec) {
+  const logs = [{ err: false, text: `\n=== Language: ${spec.lang} (${spec.dir}) ===` }];
+  const mock = await startMockServers();
+  let page = null;
+  let error = null;
 
   try {
+    page = await launchMobilePage({
+      mockOrigin: mock.mockOrigin,
+      mockWsOrigin: mock.mockWsOrigin,
+      initLang: spec.lang,
+    });
+
     await runStep(spec.lang, 'open_app', async () => {
       await page.goto(`${mock.appUrl}/index.html`);
       await page.waitFor(
@@ -100,7 +104,7 @@ async function runLanguage(mock, spec) {
 
       const overflow = await page.evalJS('({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })');
       assert(overflow.sw <= overflow.iw + 2, `horizontal overflow on welcome: scrollWidth=${overflow.sw}, innerWidth=${overflow.iw}`);
-    });
+    }, logs);
 
     await runStep(spec.lang, 'login', async () => {
       await page.click('#pg-welcome button[onclick*="pg(\'login\')"]');
@@ -121,7 +125,7 @@ async function runLanguage(mock, spec) {
         `(function(){ var t = document.getElementById("tab-chats"); return t && t.textContent.includes(${JSON.stringify(spec.chatsTab)}); })()`,
         `chats tab translated to "${spec.chatsTab}"`
       );
-    });
+    }, logs);
 
     await runStep(spec.lang, 'send_message', async () => {
       await page.click(`#tgChatList .chat-item[data-chat="${CHAT_ID}"]`);
@@ -161,7 +165,7 @@ async function runLanguage(mock, spec) {
         (m) => m.chat_id === CHAT_ID && m.msg_type === 'text' && m.text === spec.sampleMsg
       );
       assert(!!match, `message "${spec.sampleMsg}" not recorded by mock server`);
-    });
+    }, logs);
 
     await runStep(spec.lang, 'call_screen', async () => {
       await page.click('#callAudioBtn');
@@ -210,7 +214,7 @@ async function runLanguage(mock, spec) {
         'document.getElementById("activeChatBox").classList.contains("hidden") && !document.getElementById("app").classList.contains("in-chat")',
         'returned to chats list'
       );
-    });
+    }, logs);
 
     await runStep(spec.lang, 'start_game', async () => {
       await page.waitFor('typeof window.openGamesModal === "function"', 'games.js loaded');
@@ -247,29 +251,35 @@ async function runLanguage(mock, spec) {
 
       const overflow = await page.evalJS('({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })');
       assert(overflow.sw <= overflow.iw + 2, `horizontal overflow on XO modal: scrollWidth=${overflow.sw}, innerWidth=${overflow.iw}`);
-    });
+      await closeGameModal(page, 'xoPlayModal');
+    }, logs);
+
+    await runStep(spec.lang, 'games_all_viewports', async () => {
+      await runAllGamesSuite(page, spec);
+    }, logs);
 
     const errors = page.getErrors();
     assert(errors.length === 0, `uncaught JS errors (${errors.length}): ${errors.join(' | ')}`);
+  } catch (err) {
+    error = err;
+    logs.push({ err: true, text: `\n[${spec.lang}] FAILED: ${err.message}` });
   } finally {
-    await page.close();
+    if (page) await page.close();
+    await mock.close();
   }
+
+  return { lang: spec.lang, logs, error };
 }
 
 async function main() {
-  const mock = await startMockServers();
+  const results = await Promise.all(SPECS.map((spec) => runLanguage(spec)));
   let failed = false;
-  try {
-    for (const spec of SPECS) {
-      try {
-        await runLanguage(mock, spec);
-      } catch (err) {
-        failed = true;
-        console.error(`\n[${spec.lang}] FAILED: ${err.message}`);
-      }
+  for (const r of results) {
+    for (const line of r.logs) {
+      if (line.err) console.error(line.text);
+      else console.log(line.text);
     }
-  } finally {
-    await mock.close();
+    if (r.error) failed = true;
   }
 
   if (failed) {

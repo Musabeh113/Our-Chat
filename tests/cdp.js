@@ -451,7 +451,7 @@ async function launchMobilePage({ mockOrigin, mockWsOrigin, initLang }) {
         lastVal = await evalJS(expr);
         if (lastVal) return lastVal;
       } catch {}
-      await sleep(100);
+      await sleep(40);
     }
     throw new Error(`Timed out waiting for: ${label} (last value: ${JSON.stringify(lastVal)})`);
   }
@@ -459,6 +459,21 @@ async function launchMobilePage({ mockOrigin, mockWsOrigin, initLang }) {
   async function goto(url) {
     await cdp.send('Page.navigate', { url });
     await waitFor('document.readyState === "complete"', `page load ${url}`, 15000);
+  }
+
+  async function setViewport(width, height, deviceScaleFactor = 2) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor,
+      mobile: true,
+    });
+    await evalJS('new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(r); }); })');
+  }
+
+  async function screenshot(filePath) {
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(filePath, Buffer.from(data, 'base64'));
   }
 
   async function click(selector, timeoutMs = 15000) {
@@ -506,7 +521,7 @@ async function launchMobilePage({ mockOrigin, mockWsOrigin, initLang }) {
         break;
       }
       lastReason = (probe && probe.reason) || lastReason;
-      await sleep(100);
+      await sleep(40);
     }
 
     if (!point) {
@@ -556,6 +571,8 @@ async function launchMobilePage({ mockOrigin, mockWsOrigin, initLang }) {
     evalJS,
     waitFor,
     goto,
+    setViewport,
+    screenshot,
     click,
     type,
     getErrors: () => pageErrors.slice(),
