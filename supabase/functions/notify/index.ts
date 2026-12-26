@@ -1,7 +1,7 @@
 // Our chat: "notify" Edge Function
 // Tells a phone that something happened while the app is closed (Web Push).
 //
-// Three ways in:
+// Four ways in:
 //   1. { mid } from the database itself, right after a message is saved (trigger messages_push).
 //      It needs no sign-in: the database says who to tell, once for each message. Someone who has the app open
 //      in front of them gets a few seconds to read it there, before their other devices are told.
@@ -9,6 +9,8 @@
 //      this person's others (ring_taken and mark_read). The database says which, once for each number.
 //   3. { kind, target_codes, ... } from a signed-in person who calls or invites. Only friends and
 //      people who share a group with them, and a few times a minute at most.
+//   4. { report } from the database: someone sent a report, so the admins are told (migration 20261226120000).
+//      Once for each report. It says how many wait, never what the report says.
 //
 // What goes out says what happened and who did it, never what a message says. The phone puts it into
 // words in its own language (sw.js).
@@ -44,7 +46,7 @@ type Device = { endpoint: string; sub: webpush.PushSubscription; sender: string 
 type Alert = Record<string, unknown>;
 
 // How long an alert is worth delivering if the phone is off (seconds). A call from an hour ago should not ring.
-const LIFE: Record<string, number> = { call: 35, vcall: 35, gcall: 60, game: 60, chal: 60, ginv: 86400, msg: 86400, test: 60, note: 3600, clear: 86400 };
+const LIFE: Record<string, number> = { rep: 86400, call: 35, vcall: 35, gcall: 60, game: 60, chal: 60, ginv: 86400, msg: 86400, test: 60, note: 3600, clear: 86400 };
 const READING = 4000; // for someone who may be reading it now. Longer than the breath in messages_push (3 seconds)
 const AWAKE = 3000; // an app that is open behind something else takes its alert down by itself meanwhile (push_took)
 
@@ -143,6 +145,18 @@ Deno.serve(async (req) => {
         await send((data || []) as Device[], "clear", (d) => ({ at, tags: (d as Device & { tags: string[] }).tags }));
       });
       return reply({ ok: true });
+    }
+
+    // 4. A new report: the admins' devices
+    if (body.report !== undefined) {
+      const id = Number(body.report);
+      if (!Number.isSafeInteger(id) || id <= 0) return reply({ ok: false, error: "bad_request" }, 400);
+      const { data, error } = await admin.rpc("push_report_targets", { p_id: id, p_key: key });
+      if (error) throw error;
+      const rows = (data || []) as (Device & { open: number })[];
+      if (!rows.length) return reply({ ok: true, sent: 0 });
+      const sent = await send(rows.map((r) => ({ ...r, sender: "Our chat" })), "rep", (d) => ({ n: Number((d as Device & { open: number }).open) || 1, note: "🚩 بلاغ جديد" }));
+      return reply({ ok: true, sent });
     }
 
     // 3. A call or an invitation

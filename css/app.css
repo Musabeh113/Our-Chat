@@ -2031,3 +2031,17 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
 .lp-card b{font-size:calc(14px*var(--fs));line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lp-card small{font-size:calc(12.5px*var(--fs));opacity:.85;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .lp-card span{font-size:calc(12px*var(--fs));opacity:.7}
+
+/* The reports page (js/admin.js) */
+.adm-badge{display:inline-block;min-width:20px;padding:1px 7px;margin-inline-start:6px;border-radius:999px;background:#e53935;color:#fff;font-size:calc(12px*var(--fs));line-height:18px}
+.adm-card{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin:10px 0;background:var(--surface)}
+.adm-card.new{border-color:#e53935}
+.adm-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.adm-chip{font-size:calc(12px*var(--fs));padding:2px 9px;border-radius:999px;background:var(--line);white-space:nowrap}
+.adm-card.new .adm-chip{background:#e53935;color:#fff}
+.adm-when,.adm-code{opacity:.7;font-size:calc(12.5px*var(--fs))}
+.adm-who,.adm-note,.adm-ban{margin-top:4px;font-size:calc(14px*var(--fs))}
+.adm-ban{color:#e53935;font-weight:600}
+.adm-many{color:#e53935}
+.adm-ex{margin-top:8px;padding:9px 11px;border-radius:12px;background:var(--surface-2);white-space:pre-wrap;word-break:break-word;font-size:calc(13px*var(--fs));max-height:220px;overflow:auto}
+.adm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}

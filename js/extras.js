@@ -511,6 +511,31 @@ function lpFill(u){
 }
 
 /* =========================================================
+   8. Admins and stopped accounts (supabase: my_status). One small question when the app opens.
+      An admin's phone then downloads the reports page (js/admin.js). Nobody else downloads it.
+   ========================================================= */
+var myStatus=null,banShown=false;
+async function statusCheck(again){
+  if(!me||isGuestMode||typeof db==='undefined')return;
+  var r;try{r=await db.rpc('my_status')}catch(e){return}
+  if(!r||r.error||!r.data||!me)return;
+  myStatus=r.data;
+  if(myStatus.ban&&(!banShown||again))showBanned(myStatus.ban);
+  if(!myStatus.admin)return;
+  if(window.Admin)Admin.start(myStatus);
+  else loadScript([fileUrl('js/admin.js')],function(){if(window.Admin)Admin.start(myStatus)});
+}
+function showBanned(b){
+  banShown=true;
+  var until=b&&b.until,h='<p class="x-hint">'+esc(xTr(until?'أوقف فريق Our-Chat حسابك مؤقتًا بعد بلاغ عنه. لا تستطيع إرسال الرسائل أو نشر حالة حتى':'أوقف فريق Our-Chat حسابك نهائيًا بعد بلاغ عنه، لأنه خالف قواعد البرنامج. لا تستطيع إرسال الرسائل أو نشر حالة.'))
+    +(until?' <b class="noi18n">'+esc(xWhen(until))+'</b>':'')+'</p>'
+    +'<p class="x-hint">تستطيع قراءة محادثاتك القديمة.</p>'
+    +'<button type="button" class="m-btn lg full" onclick="hideModal(\'banSheet\')">حسنًا</button>'
+    +'<button type="button" class="m-btn ghost full" style="margin-top:8px" onclick="hideModal(\'banSheet\');doLogout()">تسجيل الخروج</button>';
+  xSheet('banSheet','⛔ حسابك موقوف',h);
+}
+
+/* =========================================================
    Hooks into the rest of the app
    ========================================================= */
 (function(){

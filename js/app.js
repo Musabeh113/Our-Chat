@@ -86,6 +86,7 @@ async function startMine(how,q){
   startGlobalUnreadSub();
   if(typeof loadStories==='function')loadStories();
   if(typeof loadBlocks==='function')loadBlocks();if(typeof E2E!=='undefined')E2E.init();
+  if(typeof statusCheck==='function')statusCheck();     // an admin, or a stopped account (extras.js)
   setupPresence();
   setupGlobalCallCh();
   setupTempRoomsListeners();
