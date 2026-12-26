@@ -127,7 +127,7 @@
     '.store-balance-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:18px;background:var(--saffron-soft);color:var(--saffron-ink);margin-bottom:10px;flex-wrap:wrap}',
     '.store-bal-num{font-size:calc(18px*var(--fs));font-weight:800;display:inline-flex;align-items:center;gap:6px}',
     '.store-quick-nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}',
-    '.store-quick-nav button{flex:1;min-width:92px}',
+    '.store-quick-nav button{flex:1 1 auto;min-width:0;min-height:44px;padding:8px 12px;border-radius:14px;font-size:calc(13.5px*var(--fs));line-height:1.25;white-space:normal}',
     '.shop-sub-h{font-size:calc(13.5px*var(--fs));font-weight:700;color:var(--sub);margin:10px 2px 8px}',
     '.shop-frames-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}',
     '.shop-frame-card{border:1.5px solid var(--line);border-radius:16px;padding:10px 6px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--ink);transition:border-color .15s,background .15s,transform .1s}',
@@ -205,13 +205,13 @@
     + '    <div class="modal-hdr"><h3>⭐ النجوم والمهام</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'starsThemeModal\')" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
     + '    <div id="thStepMain">'
     + '      <div class="store-balance-bar">'
-    + '        <div><div style="font-size:calc(12.5px*var(--fs));opacity:.85">رصيدك الحالي</div><div class="store-bal-num"><span>⭐</span><span id="storeStarsCount">0</span><span>نجمة</span></div></div>'
+    + '        <div><div style="font-size:calc(12.5px*var(--fs));opacity:.85">رصيدك الحالي</div><div class="store-bal-num"><span>⭐</span><span id="storeStarsCount">0</span><span id="storeStarsUnit">نجمة</span></div></div>'
     + '        <button type="button" class="m-btn sm" onclick="scrollThemeTo(\'storeMissionsSection\')">🎯 جمع نجوم</button>'
     + '      </div>'
     + '      <div class="store-quick-nav">'
     + '        <button type="button" class="m-btn tonal sm" onclick="openMyLookSection()">🎨 الثيمات والإطارات</button>'
     + '        <button type="button" class="m-btn tonal sm" onclick="scrollThemeTo(\'storeMissionsSection\')">📋 جدول المهام</button>'
-    + '        <button type="button" class="m-btn tonal sm" onclick="scrollThemeTo(\'storeAddonsSection\')">🧩 الإضافات</button>'
+    + '        <button type="button" class="m-btn tonal sm" onclick="scrollThemeTo(\'storeAddonsSection\')">🧩 <span style="white-space:nowrap">الإضافات</span></button>'
     + '      </div>'
     + '      <details id="storeShopSection" class="store-acc" open>'
     + '        <summary><span class="acc-title-wrap"><span>🎁 مميزات الأصدقاء</span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
@@ -238,7 +238,7 @@
     + '    <div id="thStepShopAction" class="hidden">'
     + '      <div class="store-balance-bar" style="padding:8px 12px;margin-bottom:10px">'
     + '        <span id="shopActTitle" style="font-weight:700"></span>'
-    + '        <span class="store-bal-num" style="font-size:calc(15px*var(--fs))"><span>⭐</span><span id="shopActStars">0</span></span>'
+    + '        <span class="store-bal-num" style="font-size:calc(14.5px*var(--fs))"><span style="font-weight:600;opacity:.85">رصيدك:</span><span>⭐</span><span id="shopActStars">0</span></span>'
     + '      </div>'
     + '      <div class="field-hint">١) اختر الصديق من قائمتك:</div>'
     + '      <div id="shopFriendsPick" class="shop-friend-pick"></div>'
@@ -264,11 +264,11 @@
     + '    <div id="thStepOnlineFrame" class="hidden">'
     + '      <div class="store-balance-bar" style="padding:8px 12px;margin-bottom:10px">'
     + '        <span style="font-weight:700">🌐 إطار خاص من أونلاين (⭐ ٦٠)</span>'
-    + '        <span class="store-bal-num" style="font-size:calc(15px*var(--fs))"><span>⭐</span><span id="onlineFrStars">0</span></span>'
+    + '        <span class="store-bal-num" style="font-size:calc(14.5px*var(--fs))"><span style="font-weight:600;opacity:.85">رصيدك:</span><span>⭐</span><span id="onlineFrStars">0</span></span>'
     + '      </div>'
     + '      <div class="online-fr-prev-box">'
     + '        <span id="onlineFrPrevWrap" class="online-fr-prev"><img id="onlineFrPrevAv" alt=""></span>'
-    + '        <div class="field-hint" id="onlineFrPrevHint" style="text-align:center">الصق رابط صورة الإطار (PNG شفاف) لمعاينته على صورتك</div>'
+    + '        <div class="field-hint" id="onlineFrPrevHint" style="text-align:center">الصق رابط صورة إطار بخلفية شفافة لتجربته على صورتك قبل الشراء</div>'
     + '      </div>'
     + '      <label for="i-online-frame" style="margin-top:4px">رابط الإطار من الإنترنت:</label>'
     + '      <input id="i-online-frame" type="url" dir="ltr" placeholder="https://example.com/frame.png" oninput="previewOnlineFrameUrl()" autocomplete="off">'
@@ -1118,6 +1118,11 @@ window.refreshStarsUI = function(){
   if($('topStarsDot')) $('topStarsDot').classList.toggle('hidden', claimable <= 0);
   if($('scMisDot')) $('scMisDot').classList.toggle('hidden', claimable <= 0);
   if($('storeStarsCount')) $('storeStarsCount').textContent = arDigits(stars);
+  var uEl = $('storeStarsUnit');
+  if(uEl){
+    var isAr = (typeof UI_LANG === 'undefined' || UI_LANG === 'ar');
+    uEl.textContent = isAr ? ((stars >= 3 && stars <= 10) ? 'نجوم' : 'نجمة') : (stars === 1 ? 'نجمة' : 'نجوم');
+  }
   if($('shopActStars')) $('shopActStars').textContent = arDigits(stars);
   if($('onlineFrStars')) $('onlineFrStars').textContent = arDigits(stars);
   var badge = $('storeClaimableBadge');
@@ -1132,17 +1137,29 @@ window.refreshStarsUI = function(){
 };
 
 /* ===== الإضافات ===== ما في الفهرس (addons/catalog.json)، ويشغّلها js/addons.js */
+function addonWhereHint(m){
+  var ui = (m && m.ui) || {};
+  if(ui.emoji) return 'تجدها في لوحة الوجوه داخل أي محادثة';
+  if(ui.rec && ui.call) return 'تجدها عند زر 🎭 أثناء تسجيل رسالة صوتية أو في مكالمة';
+  if(ui.rec) return 'تجدها عند زر 🎭 أثناء تسجيل رسالة صوتية';
+  if(ui.call) return 'تجدها أثناء المكالمة';
+  return '';
+}
 window.renderStoreAddons = function(){
   var put = function(html){ ['storeAddonsList','storeFeaturesList'].forEach(function(id){ var box = $(id); if(box) box.innerHTML = html; }); };
   Addons.catalog().then(function(list){
     put(list.filter(function(m){ return !m.gone; }).map(function(m){
+      var isOn = !!Addons.state().on[m.id];
+      var where = (isOn && !hasSettings(m)) ? addonWhereHint(m) : '';
       return '<div class="shop-perk-card" style="cursor:default;flex-wrap:wrap">'
         + (m.pics ? '<div class="ax-pics">' + m.pics.map(function(p){ return '<img src="./addons/packs/' + p + '.webp" alt="" width="84" height="84" loading="lazy" decoding="async">'; }).join('') + '</div>' : '')
         + '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 150px">'
         + '<span style="font-size:calc(24px*var(--fs));flex:0 0 auto">' + esc(m.icon) + '</span>'
-        + '<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">' + esc(m.name) + '</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">' + esc(m.about) + '</div></div>'
+        + '<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">' + esc(m.name) + '</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">' + esc(m.about) + '</div>'
+        + (where ? '<div style="font-size:calc(12.5px*var(--fs));color:var(--ink);font-weight:600;margin-top:4px">' + esc(where) + '</div>' : '')
         + '</div>'
-        + (Addons.state().on[m.id]
+        + '</div>'
+        + (isOn
             ? '<span style="display:flex;gap:6px;flex:0 0 auto">' + (hasSettings(m) ? '<button type="button" class="m-btn tonal sm" onclick="openAddon(' + jsq(m.id) + ')">افتح</button>' : '') + '<button type="button" class="m-btn ghost sm" onclick="removeAddon(' + jsq(m.id) + ')">أزل</button></span>'
             : '<button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="addAddon(' + jsq(m.id) + ',this)">أضف (مجاني)</button>')
         + '</div>';
@@ -1291,7 +1308,7 @@ function renderStoreMissions(){
       actionHtml = '<span class="m-lock-badge">غير مكتملة</span>';
     }
     return '<tr>'
-      + '<td><div style="font-weight:600">' + esc(m.title) + '</div>' + progTxt + '</td>'
+      + '<td><div style="font-weight:600">' + esc(arDigits(m.title)) + '</div>' + progTxt + '</td>'
       + '<td class="m-star-cell">⭐ ' + arDigits(m.stars) + '</td>'
       + '<td style="text-align:var(--end)">' + actionHtml + '</td>'
       + '</tr>';
@@ -1299,7 +1316,7 @@ function renderStoreMissions(){
 
   var foot = '<div class="missions-foot" style="padding:8px 10px;background:var(--surface-2);border-top:1px solid var(--line)">'
     + '<span style="font-size:calc(12.5px*var(--fs));font-weight:700;color:var(--sub)">🏆 المستوى ' + arDigits(stageNum) + ' • أنجزت ' + arDigits(claimedCount) + ' مهمة</span>'
-    + (claimedCount > 0 ? '<button type="button" class="m-btn ghost sm" style="min-height:30px;padding:4px 10px" onclick="toggleCompletedMissionsView()">' + (storeShowCompletedMissions ? 'إخفاء المستلمة' : 'عرض المستلمة (' + arDigits(claimedCount) + ')') + '</button>' : '')
+    + (claimedCount > 0 ? '<button type="button" class="m-btn ghost sm" style="min-height:44px;padding:6px 12px" onclick="toggleCompletedMissionsView()">' + (storeShowCompletedMissions ? 'إخفاء المستلمة' : 'عرض المستلمة (' + arDigits(claimedCount) + ')') + '</button>' : '')
     + '</div>';
 
   wrap.innerHTML = '<table class="missions-tbl">'
