@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-26-v144';
+var CACHE_NAME = 'ourchat-shell-2026-12-26-v145';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,14 +16,14 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-26-v139';
+var APP_VER = '2026-12-26-v140';
 var FILES = [
-  './index.html?v=474df0165c19',
-  './css/app.css?v=6ec3c611fbfd',
-  './js/core.js?v=dd4e2e76d09b',
-  './js/app.js?v=f210cbdf520e',
+  './index.html?v=d4a2aacd022f',
+  './css/app.css?v=111aa5750c1c',
+  './js/core.js?v=7de0d281870a',
+  './js/app.js?v=20d120083930',
   './js/addons.js?v=e33d67a2bcc0',
-  './js/chat.js?v=bb1fa3a55943',
+  './js/chat.js?v=8a608e1e4400',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=826fe88b94cc',
   './js/kept.js?v=f7a0d94aba55',
@@ -47,7 +47,7 @@ var FILES = [
   './js/board.js?v=06209b33924c',
   './js/roomtools.js?v=8d40664907e0',
   './js/groupmap.js?v=f2762b380e3d',
-  './js/extras.js?v=370c5b0b9011',
+  './js/extras.js?v=73bbc672a6c0',
   './js/shared.js?v=a5d68a0269b9',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=30ec48d8b0cf',
@@ -60,8 +60,8 @@ var FILES = [
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=fc750ef1c818',
-  './js/i18n-am.js?v=b81d9d9803dd'
+  './js/i18n-en.js?v=66468beeb5ff',
+  './js/i18n-am.js?v=4d15f4b28ea8'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
@@ -311,13 +311,13 @@ var RINGS = ['call', 'vcall', 'gcall', 'game', 'chal'];
 var SAY = {
   ar: { msg: 'رسالة جديدة', two: 'رسالتان جديدتان', few: '{n} رسائل جديدة', many: '{n} رسالة جديدة', by: 'رسالة جديدة من {p}', men: '{p} أشار إليك',
     call: '📞 مكالمة صوتية', vcall: '📹 مكالمة فيديو', gcall: '📞 مكالمة جماعية من {p}', ginv: 'أضافك {p} إلى المجموعة', game: '🎮 دعوة لعبة {g}', chal: '🎮 قبل تحديك في {g}',
-    test: 'التنبيهات تعمل ✓', testb: 'هكذا يصلك تنبيه المكالمات والرسائل.', other: 'لديك إشعار جديد', done: 'تم على جهازك الآخر ✓' },
+    test: 'التنبيهات تعمل ✓', testb: 'هكذا يصلك تنبيه المكالمات والرسائل.', other: 'لديك إشعار جديد', done: 'تم على جهازك الآخر ✓', rep: '🚩 بلاغ جديد', reps: '🚩 {n} بلاغات تنتظر المراجعة' },
   en: { msg: 'New message', many: '{n} new messages', by: 'New message from {p}', men: '{p} mentioned you',
     call: '📞 Voice call', vcall: '📹 Video call', gcall: '📞 Group call from {p}', ginv: '{p} added you to the group', game: '🎮 {g} game invite', chal: '🎮 Accepted your challenge in {g}',
-    test: 'Notifications are on ✓', testb: 'This is how calls and messages will reach you.', other: 'You have a new notification', done: 'Done on your other device ✓' },
+    test: 'Notifications are on ✓', testb: 'This is how calls and messages will reach you.', other: 'You have a new notification', done: 'Done on your other device ✓', rep: '🚩 New report', reps: '🚩 {n} reports waiting for review' },
   am: { msg: 'አዲስ መልዕክት', many: '{n} አዲስ መልዕክቶች', by: 'አዲስ መልዕክት ከ{p}', men: '{p} ጠቅሶዎታል',
     call: '📞 የድምጽ ጥሪ', vcall: '📹 የቪዲዮ ጥሪ', gcall: '📞 የቡድን ጥሪ ከ{p}', ginv: '{p} ወደ ቡድኑ ጨምሮዎታል', game: '🎮 የ{g} ጨዋታ ግብዣ', chal: '🎮 በ{g} ፈተናዎን ተቀብሏል',
-    test: 'ማሳወቂያዎች በርተዋል ✓', testb: 'የጥሪና የመልዕክት ማሳወቂያ እንዲህ ይደርስዎታል።', other: 'አዲስ ማሳወቂያ አለዎት', done: 'በሌላው መሣሪያዎ ላይ ተከናውኗል ✓' }
+    test: 'ማሳወቂያዎች በርተዋል ✓', testb: 'የጥሪና የመልዕክት ማሳወቂያ እንዲህ ይደርስዎታል።', other: 'አዲስ ማሳወቂያ አለዎት', done: 'በሌላው መሣሪያዎ ላይ ተከናውኗል ✓', rep: '🚩 አዲስ ሪፖርት', reps: '🚩 {n} ሪፖርቶች ግምገማ ይጠብቃሉ' }
 };
 var GAME_NAMES = {
   xo: ['إكس أو', 'Tic-tac-toe', 'ኤክስ ኦ'], uno: ['أونو', 'UNO', 'UNO'], snakes: ['السلم والثعبان', 'Snakes and ladders', 'እባብና መሰላል'],
@@ -355,6 +355,7 @@ function pushWords(d, lang, n) {
   if (d.k === 'msg') return [place, put(n === 1 ? (d.gname ? s.by : s.msg) : n === 2 && s.two ? s.two : n < 11 && s.few ? s.few : s.many)];
   if (d.k === 'gcall' || d.k === 'ginv') return [place, put(s[d.k])];
   if (d.k === 'test') return [s.test, s.testb];
+  if (d.k === 'rep') { n = Number(d.n) || 1; return ['Our chat', put(n > 1 ? s.reps : s.rep)]; }     /* to an admin: a report came (js/admin.js) */
   if (s[d.k] && RINGS.indexOf(d.k) >= 0) return [from, put(s[d.k])];
   return [d.title || from, d.note || d.body || s.other];
 }
@@ -432,11 +433,11 @@ self.addEventListener('notificationclick', function(event) {
       for (var i = 0; i < list.length; i++) {
         var c = list[i];
         if ('focus' in c) {
-          c.postMessage(chat ? { type: 'OPEN_CHAT', chat: chat } : { type: 'OPEN_CALL', callerCode: code });
+          c.postMessage(d.k === 'rep' ? { type: 'OPEN_ADMIN' } : chat ? { type: 'OPEN_CHAT', chat: chat } : { type: 'OPEN_CALL', callerCode: code });
           return c.focus();
         }
       }
-      if (self.clients.openWindow) return self.clients.openWindow(chat ? './?chat=' + encodeURIComponent(chat) : code ? './?call_from=' + encodeURIComponent(code) : './');
+      if (self.clients.openWindow) return self.clients.openWindow(d.k === 'rep' ? './?admin=reports' : chat ? './?chat=' + encodeURIComponent(chat) : code ? './?call_from=' + encodeURIComponent(code) : './');
     })
   );
 });

@@ -1,0 +1,129 @@
+/* =========================================================
+   The reports page (v140). Only an admin's phone downloads this file: the server says who that is
+   (supabase: my_status, is_admin), and every step here asks the server, which checks it again.
+   An admin sees only the words that the person who reported sent with the report. Nothing else of the chat is opened.
+   It is not in the files that every phone keeps (sw.js): it comes from the internet when an admin opens the app.
+   ========================================================= */
+var Admin=(function(){
+  var REASON={spam:'رسائل مزعجة أو إعلانات',abuse:'إساءة أو تنمّر',sexual:'محتوى جنسي أو غير لائق',danger:'تهديد أو خطر على أحد',scam:'احتيال أو طلب مال',other:'سبب آخر'};
+  var DONE={reviewed:'تمت المراجعة',deleted:'حُذفت الرسالة',banned:'أُوقف نهائيًا',suspended_1:'أُوقف يومًا',suspended_7:'أُوقف أسبوعًا',suspended_30:'أُوقف شهرًا',unbanned:'رُفع الإيقاف'};
+  var open=0,rows=[],started=false,told=false,busy=false;
+
+  function tr(s){return typeof xTr==='function'?xTr(s):s}
+  function num(n){return typeof arDigits==='function'?arDigits(n):String(n)}
+  function when(iso){return typeof xWhen==='function'?xWhen(iso):String(iso||'')}
+
+  /* The button in «حسابي» > «الخيارات», with the number of reports that wait */
+  function button(){
+    var ax=$('axProfile');if(!ax)return;
+    var sec=$('adminSec');
+    if(!sec){
+      ax.insertAdjacentHTML('beforebegin','<section class="prof-sec" id="adminSec"><div class="sec-h">🚩 <span>البلاغات</span></div>'
+        +'<div class="look-hint">تظهر لك وحدك لأنك مشرف Our-Chat.</div>'
+        +'<button type="button" class="m-btn tonal full" onclick="Admin.show()">🚩 <span>البلاغات</span> <b class="adm-badge hidden" id="adminBadge"></b></button></section>');
+    }
+    var b=$('adminBadge');if(b){b.textContent=num(open);b.classList.toggle('hidden',!open)}
+  }
+
+  function start(st){
+    open=(st&&st.open)||0;
+    button();
+    if(!started){
+      started=true;
+      if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='OPEN_ADMIN')show()});
+      document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')count()});
+    }
+    if(/[?&]admin=reports/.test(location.search)){
+      try{history.replaceState({},document.title,location.pathname)}catch(e){}
+      show();
+    }else if(open&&!told){
+      told=true;
+      toast(open===1?tr('وصلك بلاغ جديد'):tr('لديك بلاغات جديدة')+': '+num(open),'',{icon:'info',ms:6000,action:tr('افتح'),onAction:show});
+    }
+  }
+
+  async function count(){
+    var r;try{r=await db.rpc('my_status')}catch(e){return}
+    if(r&&!r.error&&r.data&&r.data.admin){open=r.data.open||0;button()}
+  }
+
+  function card(r){
+    var isNew=r.status==='new',h='';
+    h+='<div class="adm-card'+(isNew?' new':'')+'" data-id="'+r.id+'">';
+    h+='<div class="adm-top"><b>'+esc(tr(REASON[r.reason]||REASON.other))+'</b><span class="adm-chip">'+esc(tr(isNew?'جديد':(DONE[r.action]||'تمت المراجعة')))+'</span></div>';
+    h+='<div class="adm-when">'+esc(when(r.at))+'</div>';
+    h+='<div class="adm-who"><span>المُبلِّغ:</span> <b class="noi18n">'+esc(r.reporter_name||r.reporter||'')+'</b> <span class="noi18n adm-code">'+esc(r.reporter_code||'')+'</span></div>';
+    h+='<div class="adm-who"><span>المُبلَّغ عنه:</span> <b class="noi18n">'+esc(r.target_name||r.target||'')+'</b> <span class="noi18n adm-code">'+esc(r.target_code||'')+'</span>'
+      +(r.target_reports>1?' · <span class="adm-many">'+esc(tr('بلاغات عنه'))+': '+num(r.target_reports)+'</span>':'')+'</div>';
+    if(r.target_banned)h+='<div class="adm-ban">⛔ <span>'+esc(tr(r.target_ban_until?'موقوف حتى':'موقوف نهائيًا'))+'</span>'+(r.target_ban_until?' <span class="noi18n">'+esc(when(r.target_ban_until))+'</span>':'')+'</div>';
+    if(r.note)h+='<div class="adm-note"><span>ماذا كتب المُبلِّغ:</span> <span class="noi18n">'+esc(r.note)+'</span></div>';
+    if(r.excerpt)h+='<div class="adm-ex noi18n" dir="auto">'+esc(r.excerpt)+'</div>';
+    else h+='<div class="x-hint">لا توجد رسائل مع هذا البلاغ.</div>';
+    h+='<div class="adm-acts">';
+    h+=isNew?'<button type="button" class="m-btn tonal sm" data-a="done">✓ <span>تمت المراجعة</span></button>'
+            :'<button type="button" class="m-btn ghost sm" data-a="reopen">↩ <span>أعِده جديدًا</span></button>';
+    if(r.msg_exists)h+='<button type="button" class="m-btn ghost sm" data-a="del">🗑 <span>احذف الرسالة</span></button>';
+    if(r.target&&!r.target_banned)h+='<button type="button" class="m-btn danger sm" data-a="ban">⛔ <span>أوقف الحساب</span></button>';
+    if(r.target_banned)h+='<button type="button" class="m-btn ghost sm" data-a="unban">🔓 <span>ارفع الإيقاف</span></button>';
+    h+='</div>';
+    h+='<div class="adm-acts adm-ban-pick hidden"><span class="x-hint">إلى متى؟</span>'
+      +'<button type="button" class="m-btn ghost sm" data-a="d1">يوم</button>'
+      +'<button type="button" class="m-btn ghost sm" data-a="d7">أسبوع</button>'
+      +'<button type="button" class="m-btn ghost sm" data-a="d30">شهر</button>'
+      +'<button type="button" class="m-btn danger sm" data-a="forever">نهائيًا</button></div>';
+    return h+'</div>';
+  }
+
+  function draw(){
+    var m=$('adminSheet');if(!m)return;
+    var body=m.querySelector('.x-body'),waiting=rows.filter(function(r){return r.status==='new'}).length;
+    open=waiting;button();
+    body.innerHTML='<p class="x-hint">'+(waiting?esc(tr('بلاغات تنتظر المراجعة'))+': <b>'+num(waiting)+'</b>':esc(tr('لا توجد بلاغات جديدة ✓')))+'</p>'
+      +'<p class="x-hint">الموقوف لا يستطيع إرسال الرسائل أو نشر حالة أو إنشاء مجموعة حتى ينتهي الإيقاف.</p>'
+      +(rows.length?rows.map(card).join(''):'<p class="x-hint">لم يصل أي بلاغ بعد.</p>');
+  }
+
+  async function load(){
+    var r;try{r=await db.rpc('admin_reports',{p_limit:100})}catch(e){r={error:e}}
+    if(r.error){
+      var m=$('adminSheet');if(m)m.querySelector('.x-body').innerHTML='<p class="x-hint">'+esc(tr('لم أستطع جلب البلاغات، حاول مرة أخرى.'))+'</p>';
+      return;
+    }
+    rows=r.data||[];draw();
+  }
+
+  function show(){
+    if(!me||(typeof needsNet==='function'&&needsNet()))return;
+    var m=xSheet('adminSheet','🚩 البلاغات','<p class="x-hint">جارٍ التحميل…</p>');
+    if(!m.dataset.wired){m.dataset.wired='1';m.addEventListener('click',onTap)}
+    load();
+  }
+
+  async function onTap(e){
+    var b=e.target.closest('button[data-a]');if(!b||busy)return;
+    var c=b.closest('.adm-card'),id=c&&Number(c.dataset.id),a=b.dataset.a;if(!id)return;
+    if(a==='ban'){c.querySelector('.adm-ban-pick').classList.toggle('hidden');return}
+    var call=null,ok=true;
+    if(a==='done')call=['admin_report_done',{p_id:id,p_open:false}];
+    else if(a==='reopen')call=['admin_report_done',{p_id:id,p_open:true}];
+    else if(a==='del'){
+      ok=await uiConfirm('حذف الرسالة؟','تُحذف الرسالة التي في البلاغ من المحادثة عند الجميع، ولا يمكن إرجاعها.','احذف',true);
+      call=['admin_delete_reported',{p_id:id}];
+    }
+    else if(a==='unban')call=['admin_unban',{p_id:id}];
+    else if(a==='forever'){
+      ok=await uiConfirm('إيقاف نهائي؟','لن يستطيع صاحب الحساب إرسال الرسائل بعد الآن، حتى ترفع الإيقاف.','أوقفه نهائيًا',true,'info');
+      call=['admin_ban',{p_id:id,p_days:null}];
+    }
+    else if(/^d(1|7|30)$/.test(a))call=['admin_ban',{p_id:id,p_days:Number(a.slice(1))}];
+    if(!ok||!call)return;
+    busy=true;b.disabled=true;
+    var r;try{r=await db.rpc(call[0],call[1])}catch(x){r={error:x}}
+    busy=false;b.disabled=false;
+    if(r.error){toast(/not_allowed/.test(String(r.error.message||''))?'لا يمكن تنفيذ هذا على هذا الحساب.':'لم أستطع تنفيذ ذلك، حاول مرة أخرى.','err');return}
+    toast('تم ✓','ok');
+    load();
+  }
+
+  return {start:start,show:show,count:count};
+})();
