@@ -2112,7 +2112,7 @@ function showCtx(e,wrap){
   var menu=$('ctxMenu'),myE=me?reactsOf(row)[me.user]:null;
   menu.innerHTML=(canReact?'<div class="react-bar" role="group" aria-label="تفاعل">'+REACT_EMOJIS.map(function(e,i){
       return '<button type="button" class="rb-e'+(myE===e?' on':'')+'" onclick="ctxReact('+i+')" aria-label="تفاعل '+e+'">'+e+'</button>'}).join('')+'</div>':'')
-    +items.map(function(it){return '<button type="button" class="ctx-item '+it[3]+'" role="menuitem" onclick="'+it[2]+'">'+(it[4]||ic(it[0],'svg-ic-sm'))+'<span>'+it[1]+'</span></button>'}).join('');
+    +items.map(function(it){return '<button type="button" class="ctx-item '+it[3]+'" role="menuitem" onclick="'+it[2]+'">'+(it[4]||ic(it[0],'svg-ic-sm'+(it[0]==='send'?' flip-x':'')))+'<span>'+it[1]+'</span></button>'}).join('');
   menu.classList.remove('hidden');
   var x=(e&&e.clientX)||window.innerWidth/2,y=(e&&e.clientY)||window.innerHeight/2;
   var mw=menu.offsetWidth||200,mh=menu.offsetHeight||120;

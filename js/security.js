@@ -67,7 +67,6 @@ function _lockRender(){
   if(bio)bio.classList.toggle('invisible',!(_lockMode==='unlock'&&c&&c.bio));
   $('alForgot').classList.toggle('hidden',_lockMode!=='unlock');
   $('alCancel').classList.toggle('hidden',_lockMode==='unlock');
-  el.classList.toggle('setup',_lockMode!=='unlock');
 }
 function _lockMsg(txt,bad){var m=$('alMsg');if(!m)return;m.textContent=txt||'';m.classList.toggle('bad',!!bad);
   if(bad){var d=$('alDots');if(d){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}}}

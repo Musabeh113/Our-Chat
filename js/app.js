@@ -662,6 +662,7 @@ function chatItemHTML(it){
     if(st.online)dot='<span class="av-dot" title="متصل الآن"></span>';
     if(it.meta){prev=previewOf(it.meta,false,true)}
     else if(it.at)prev='&nbsp;';     // they did talk, but the words are not here
+    else if(isBlocked(it.id))prev='محظور';
     else{prev=st.online?'متصل الآن، سلّم عليه 👋':'اضغط وابدأ الدردشة';prevCls=st.online?' online':''}
     onclick='openChat('+jsq(it.id)+')';
   }else{
