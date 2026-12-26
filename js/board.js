@@ -225,7 +225,7 @@
   function sync(){
     if(!wrap||!wb.active)return;
     settle('',20000);
-    var t=callTitle(); ui.name.classList.toggle('noi18n',t.own); txt(ui.name,t.t); txt(ui.time,callState());
+    var t=callTitle(); ui.name.classList.toggle('noi18n',t.own); ui.name.dir=t.own?wordsDir(t.t):''; txt(ui.name,t.t); txt(ui.time,callState());
     var mOff=wb.room?roomMicMuted:micMuted, cOff=wb.room?!roomCamOn:camOff;
     state(ui.mic,mOff,mOff?SVG_MIC_OFF:SVG_MIC,mOff?'شغّل المايك':'كتم المايك',true);
     state(ui.cam,cOff,cOff?SVG_CAM_OFF:SVG_CAM,cOff?'شغّل الكاميرا':'أغلق الكاميرا',false);

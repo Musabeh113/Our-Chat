@@ -77,7 +77,7 @@ Only the names below, never a colour by hand. Dark mode and about twenty looks (
 
 - Every text size is `calc(15px*var(--fs))`, because people can make the text 16% or 32% larger. The steps: 20 the title of a page, 19 of a sheet, 16 what is read, 15 and 14 buttons and rows, 13 what helps, 12 a time or a number and nothing smaller. Weights 400, 600 and 700.
 - What holds words has `min-height`, never `height`.
-- What is touched is at least `--tap` (44px), and 8px from the next one.
+- What is touched is at least `--tap` (44px), and 8px from the next one. Where a button has to look smaller, put its name in the two lists of «Easy to hit» in `css/app.css`: they give it an unseen place around it.
 - Gaps of 6, 8, 10 and 12. The side of a page is 14 to 16.
 - Corners: 999px a button, a chip, a search field. 14 to 18 a card, a row. 26 a sheet.
 - The bottom edge of the phone: `env(safe-area-inset-bottom)`.
