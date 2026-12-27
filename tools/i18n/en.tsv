@@ -3181,3 +3181,28 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 أنت تقبل من يدخل. الكل يكتب، وفي المكالمة يتكلم المتحدث فقط.	You approve who joins. Everyone writes, and in a call only the speaker talks.
 أنت تقبل من يدخل. المدراء فقط يكتبون ويتكلمون، ومن يرفع يده تعطيه الكلمة.	You approve who joins. Only managers write and talk, and you give the floor to whoever raises a hand.
 أنت تقبل من يدخل. الكل يكتب ويتكلم.	You approve who joins. Everyone writes and talks.
+هدوء	Quiet
+الآن: الكل يكتب	Now: everyone can write
+الكل يكتب	Everyone writes
+الآن: المدراء فقط	Now: managers only
+المتحدث فقط	Speaker only
+الآن: الكل يتكلم	Now: everyone can talk
+الكل يتكلم	Everyone talks
+الآن: المتحدث فقط	Now: speaker only
+المدراء فقط يكتبون الآن	Only managers can write now
+الكل يكتب الآن	Everyone can write now
+المتحدث فقط يتكلم الآن	Only the speaker can talk now
+الكل يتكلم الآن	Everyone can talk now
+أسكتك مدير المجموعة	A group manager silenced you
+أعطِه الكلمة	Give the floor
+التالي	Next
+أنهِ كلمته	End turn
+لك الكلمة الآن	You have the floor now
+لا يسمعك أحد حتى تفتح المايك.	No one can hear you until you open the mic.
+افتح المايك	Open mic
+أغلق المايك	Mute mic
+المايك مفتوح	Mic is open
+رفعت يدك. دورك التالي	You raised your hand. You're next
+أنزلها	Lower
+ادخل	Join
+التحكم بالهدوء	Quiet controls
