@@ -274,6 +274,16 @@ function refreshCallPeople(){
   var m=$('grpMembersModal');
   if(inRoomCall&&m.classList.contains('on')&&m.classList.contains('in-call'))openGrpMembersModal(activeCallRoomId);
 }
+/* What people see for somebody in the call. The phone of a guest says "Guest 3"; the group knows the name that he wrote at the door */
+function roomShown(n){return isGuestName(n)?shownName(n,roomCallGroup()):n}
+/* The name on his place on the screen, and the word guest, which is never cut off */
+function roomNameTile(pid,n){
+  var el=$('grp-nm-'+pid.replace(/[^a-zA-Z0-9_-]/g,'_'));if(!el)return;
+  var says=guestSays(n,roomCallGroup()),sp=el.querySelector('span'),em=el.querySelector('em');
+  if(sp)sp.textContent=says||n;
+  if(says&&!em){em=document.createElement('em');em.className='app-word';em.textContent='ضيف';if(sp)sp.after(em)}
+  else if(!says&&em)em.remove();
+}
 /* Who of the group is in the call with me now: accounts, and guests by the name they have in the group */
 function roomUsersHere(){
   var k=window._roomPeerUserKeys||{},here={};
@@ -382,9 +392,8 @@ function ensureRemoteRoomTile(peerId,peerName){
     grid.appendChild(tile);
     if(soundOn())tone(660,0,0.12,0.06);
     refreshCallPeople();
-  }else if(peerName){
-    var nmEl=$('grp-nm-'+safeId);if(nmEl){var sp=nmEl.querySelector('span');if(sp)sp.textContent=peerName}
   }
+  if(peerName)roomNameTile(peerId,peerName);
   var av=$('grp-av-'+safeId),nm=peerName||roomPeerNames[peerId]||'مشارك';
   if(av){var src=roomPeerAvatar(peerId,nm);av.onerror=function(){av.onerror=null;av.src=letterAvatar(nm,nm,false)};if(av.getAttribute('src')!==src)av.src=src}
   tile.classList.toggle('mic-off',roomPeerMic[peerId]===false);fxDraw(peerId);
@@ -843,6 +852,7 @@ function roomRules(){
     else Object.keys(roomSeen).forEach(function(pid){if(roomWho(pid)===w)dropRoomPeer(pid)});
   });
   roomWere=now;
+  Object.keys(roomPcs).forEach(function(pid){if(isGuestName(roomPeerNames[pid]))roomNameTile(pid,roomPeerNames[pid])});
   roomArrange();
   if(!roomMaySpeak(getRoomSelfId())&&(!roomMicMuted||roomCamOn)){
     roomMicMuted=true;roomCamOn=false;                          // when it is my turn again, I open them myself
@@ -954,7 +964,7 @@ function handleRoomAvSignal(d){
   }else if(d.type==='leave'){
     var nm=roomPeerNames[d.from];
     dropRoomPeer(d.from);roomRules();
-    if(nm&&!d.quiet)toast(nm+' خرج من المكالمة','',{icon:'phone',ms:2500});
+    if(nm&&!d.quiet)toast(roomShown(nm)+' خرج من المكالمة','',{icon:'phone',ms:2500});
   }else if(d.type==='people')roomPeople(d);
 }
 function roomAgreed(d,p){p._theirs=callIdOf(d);p._agreed=Date.now();if(roomSeen[d.from])roomSeen[d.from].tries=0}

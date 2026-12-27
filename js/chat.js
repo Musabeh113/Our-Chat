@@ -283,7 +283,7 @@ function updateActiveChatStatus(){
     var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
     if(g&&isCallCode(g.code))el.textContent=inRoomCall?'المكالمة جارية':'اضغط اتصال لتدخل';
     else if(g){
-      var names=(g.members||[]).map(function(u){return {me:!!(me&&u===me.user),n:namesByUser[u]||u}});
+      var names=(g.members||[]).map(function(u){return {me:!!(me&&u===me.user),n:shownName(u,g)}});
       /* Member names stay as written when the screen is in English; only 'أنت' and the count are translated. */
       el.innerHTML=names.slice(0,4).map(function(x){return x.me?'<span>أنت</span>':'<span class="noi18n">'+esc(x.n)+'</span>'}).join(UI_LANG!=='ar'?', ':'، ')+(names.length>4?'<span> و'+arDigits(names.length-4)+' غيرهم</span>':'');
     }else el.textContent='مجموعة';
@@ -305,7 +305,7 @@ function sendTyping(kind){
 function hasActiveTyping(){var now=Date.now();return Object.keys(typingUsers).some(function(k){return typingUsers[k].until>now})}
 function onTypingSignal(d){
   if(!d||!me||d.u===me.user)return;
-  typingUsers[d.u]={n:d.n||d.u,k:d.k,until:Date.now()+4200};
+  typingUsers[d.u]={n:isGuestName(d.u)?shownName(d.u):d.n||d.u,k:d.k,until:Date.now()+4200};
   renderTypingStatus();
 }
 function clearTyping(u){if(typingUsers[u]){delete typingUsers[u];updateActiveChatStatus()}}
@@ -605,7 +605,7 @@ function sayNames(){
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
   if(g&&!isCallCode(g.code)){chatTitle(g.name);$('chat-av').src=groupAvatar(g)}
   Array.prototype.forEach.call($('msgs').querySelectorAll('[data-id] .sender'),function(el){
-    var r=msgRows[el.closest('[data-id]').dataset.id],n=r&&(namesByUser[r.from_user]||r.from_user);
+    var r=msgRows[el.closest('[data-id]').dataset.id],n=r&&shownName(r.from_user,g);
     if(n&&el.textContent!==n)el.textContent=n;
   });
 }
@@ -676,7 +676,7 @@ function msgHTML(x,cont,isNew){
   if(t==='timer')return timerLogHTML(x);
   if(t==='clear')return clearLogHTML(x);
   var sender='';
-  if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(namesByUser[x.from_user]||x.from_user)+'</div>';
+  if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(shownName(x.from_user))+'</div>';
   // «معدّلة» goes in already translated: a longer word put in later would push the last message off the screen
   var ed=x.edited_at?'<span class="mt mt-ed">'+esc((typeof i18nText==='function'&&i18nOn&&i18nText('معدّلة'))||'معدّلة')+'<span> · </span></span>':'',tm=esc(fmtTime(x.created_at));
   var meta='<span class="meta">'+ed+'<span class="mt">'+tm+'</span>'+(mine?tickHTML(x):'')+'</span>';
@@ -826,8 +826,8 @@ function showReactors(btn){
   var w=btn.closest('.mwrap'),row=w&&msgRows[w.dataset.id];if(!row)return;
   var r=reactsOf(row),by={};
   Object.keys(r).forEach(function(k){var e=r[k];if(REACT_ALLOWED.indexOf(e)<0)return;
-    var nm=(me&&k===me.user)?'أنت':(namesByUser[k]||k);(by[e]=by[e]||[]).push(nm)});
-  var lines=Object.keys(by).map(function(e){return e+' '+by[e].join('، ')});
+    var nm=(me&&k===me.user)?appWords('أنت'):shownName(k);(by[e]=by[e]||[]).push(nm)});
+  var lines=Object.keys(by).map(function(e){return e+' '+by[e].join(UI_LANG==='ar'?'، ':', ')});
   if(!lines.length)return;
   var mineE=me&&r[me.user];
   toast(lines.join('  ·  '),'',mineE?{action:'أزل تفاعلي',onAction:function(){doReact(w.dataset.id,mineE)}}:undefined);
@@ -1195,7 +1195,7 @@ function replySnipOf(row){
 function startReply(id){
   var row=msgRows[id];
   if(!row||row._pending||row._failed||isNaN(Number(id)))return;
-  var who=(me&&row.from_user===me.user)?'نفسك':(namesByUser[row.from_user]||(activeIsGroup?row.from_user:'صديقك'));
+  var who=(me&&row.from_user===me.user)?'نفسك':activeIsGroup?shownName(row.from_user):namesByUser[row.from_user]||'صديقك';
   pendingReply={to:String(row.id),snip:replySnipOf(row),chat:activeChat,who:who};
   var bar=$('replyBar');
   if(bar){var w=$('replyBarWho'),s=$('replyBarSnip');if(w)w.textContent='رد على '+who;if(s)setWords(s,pendingReply.snip);bar.classList.remove('hidden')}

@@ -21,7 +21,7 @@ function ce(t,id,c){var e=document.createElement(t);if(id)e.id=id;if(c)e.classNa
 function cl(e,s){return e.target.closest(s)}
 function grp(id){var k=id!=null?id:activeGrpId;return (myGroups||[]).find(function(x){return sameId(x.id,k)})||null}
 function myU(){return me?me.user:''}
-function nmOf(u){return u===myU()?'أنت':(namesByUser[u]||u)}
+function nmOf(u,g){return u===myU()?'أنت':guestSays(u,g)||namesByUser[u]||u}     // the word guest stands beside it (meta)
 function inCall(g){return !!(g&&inRoomCall&&sameId(activeCallRoomId,g.id))}
 function drop(a,u){return Array.isArray(a)?a.filter(function(x){return x!==u}):a}
 function tog(e,on){if(e)e.classList.toggle('hidden',!on)}
@@ -94,7 +94,7 @@ function enhanceMembers(g){
 
   var rk=function(u){return u===g.owner?0:grpAdmin(g,u)?1:2},soon=Infinity,cur=$('gm-current-members');
   cur.innerHTML=mems.slice().sort(function(a,b){return (rk(a)-rk(b))||(inC?(here[a]?1:0)-(here[b]?1:0):0)}).map(function(u){
-    var self=u===myU(),nm=nmOf(u),fc=self?(me?me.code:''):(codeByUser[u]||'');
+    var self=u===myU(),nm=nmOf(u,g),fc=self?(me?me.code:''):(codeByUser[u]||'');
     var mh=meta(g,u,r,here,c.manage||self,0,function(t){if(t<soon)soon=t});
     var ring=((inC||r.type==='friends')&&c.ring&&!here[u]&&!self&&!isGuestName(u)&&fc)?dv('fr-acts',bt('m-btn success sm gpB','data-c="'+esc(fc)+'"',ib('bell','رنّ'))):'';
     var tap=!!perms(g,u);
@@ -114,7 +114,7 @@ function openPerson(gOrId,u){
   var g=(gOrId&&typeof gOrId==='object')?gOrId:grp(gOrId),p=perms(g,u);if(!p)return false;
   mkSheet('gpP','gpPn',dv('gpPh','<span id="gpA"></span>'+dv('gpI','<h3 id="gpPn" class="gpPn"></h3><div id="gpPs" class="gpM"></div>')+xBtn()),'gpPb',function(e){var b=cl(e,'[data-a]');if(b)onAct(b)},function(){pSt=null});
   pSt={gid:g.id,u:u};
-  var nm=nmOf(u),fc=codeByUser[u]||'',t=grpSilentUntil(g,u),isSpk=grpIn(g.speakers,u),h='';
+  var nm=nmOf(u,g),fc=codeByUser[u]||'',t=grpSilentUntil(g,u),isSpk=grpIn(g.speakers,u),h='';
   $('gpA').outerHTML=av(u,nm,fc,' id="gpA"');$('gpPn').innerHTML='<span class="noi18n" dir="auto">'+esc(nm)+'</span>';$('gpPs').innerHTML=meta(g,u,p.r,whoHere(g),0,1);
   if(t&&t<Infinity)armExp(t);
   if(p.spk)h+=isSpk?pbt('tonal full','spk',' data-on="0"',ib('micOff','أنهِ كلمته')):pbt('full','spk',' data-on="1"',ib('mic','أعطِه الكلمة'));
@@ -128,7 +128,7 @@ function openPerson(gOrId,u){
 }
 async function onAct(btn){
   if(!pSt)return;var g=grp(pSt.gid),u=pSt.u,o=btn.dataset,a=o.a;if(!g||!u)return;
-  var d=g.id,nm=nmOf(u);
+  var d=g.id,nm=nmOf(u,g);
   if(a==='spk'){
     var on=o.on==='1';if(!(await grpDo(d,'group_speaker',{p_user:u,p_on:on},btn)))return;
     if(on){if(g.muted&&u in g.muted){delete g.muted[u];groupChanged()}if(window.rtHands&&window.rtLowerHand)try{rtHands().forEach(function(x){if(x.user===u)rtLowerHand(x.id)})}catch(e){}}

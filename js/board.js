@@ -96,7 +96,7 @@
   }
   function selfId(){ return wb.room?(typeof getRoomSelfId==='function'?getRoomSelfId():''):(g('me')?me.code:''); }
   function theirName(d){
-    if(d.wb)return (g('roomPeerNames')&&roomPeerNames[d.from])||'مشارك';
+    if(d.wb)return roomShown((g('roomPeerNames')&&roomPeerNames[d.from])||'مشارك');
     return (g('namesByCode')&&namesByCode[d.fromCode])||d.fromName||'صديق';
   }
   function callTitle(){
@@ -590,7 +590,7 @@
     if(a==='state'){
       if(wb.session&&wb.isHost)return;
       if(!wb.session&&d.host===selfId()){ start(selfId(),''); wb.allowOthers=d.allow!==false; }     // it was mine: I left the call and came back
-      else if(!wb.session)start(d.host||d.from,String(d.hostName||theirName(d)));
+      else if(!wb.session)start(d.host||d.from,roomShown(String(d.hostName||''))||theirName(d));
       L=wb.late={mode:d.mode||'',at:{},seen:{},photo:false}; for(m in wb.sheets)wb.sheets[m].forEach(function(s){L.seen[s.id]=1});
       if(typeof d.allow==='boolean'&&!wb.isHost)wb.canDraw=d.allow;
       takeMode(d);

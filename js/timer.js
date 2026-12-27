@@ -77,7 +77,7 @@ async function pickTimer(s){
 }
 function timerLogText(x){
   var s=parseInt(x&&x.text,10)||0,mine=!!(me&&x&&x.from_user===me.user);
-  var who=mine?'أنت':(namesByUser[x.from_user]||x.from_user||'');
+  var who=mine?'أنت':shownName(x&&x.from_user,chatGroup(x&&x.chat_id));
   if(!s)return who+' '+(mine?'طفّيت':'أطفأ')+' الرسائل المختفية';
   return who+' '+(mine?'شغّلت':'شغّل')+' الرسائل المختفية: الجديدة تختفي بعد '+timerLabel(s);
 }

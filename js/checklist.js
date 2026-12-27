@@ -54,7 +54,7 @@
     Object.keys(map).forEach(function(u){
       if(me&&u===me.user)return;
       var arr=map[u];if(Array.isArray(arr)&&arr.indexOf(i)>=0){
-        out.push((typeof namesByUser!=='undefined'&&namesByUser[u])||'صديقك');
+        out.push(isGuestName(u)?shownName(u):namesByUser[u]||'صديقك');
       }
     });
     return out;

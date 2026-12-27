@@ -147,7 +147,7 @@
     else pts.forEach(function(p){
       var row=document.createElement('div'); row.className='gm-row';
       var av=document.createElement('img'); av.className='gm-av'+(p.me?' me':''); av.alt=''; av.src=markerSrc(p); av.onerror=(function(pp){return function(){this.onerror=null;this.src=letterFallback(pp);};})(p);
-      var nm=document.createElement('span'); nm.textContent=p.me?(selfName()+' (أنت)'):p.name;
+      var nm=document.createElement('span'); nm.textContent=roomShown(p.name)+(p.me?' (أنت)':'');
       var a=document.createElement('a'); a.href='https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lng+'#map=16/'+p.lat+'/'+p.lng; a.target='_blank'; a.rel='noopener'; a.textContent='فتح';
       row.appendChild(av); row.appendChild(nm); row.appendChild(a); listEl.appendChild(row);
     });
@@ -156,7 +156,7 @@
       var L=gm.L, seen={};
       pts.forEach(function(p){ seen[p.id]=1;
         if(gm.layer[p.id]){ gm.layer[p.id].setLatLng([p.lat,p.lng]); }
-        else { gm.layer[p.id]=L.marker([p.lat,p.lng],{icon:avatarIcon(L,p)}).addTo(gm.map).bindPopup(esc(p.me?selfName()+' (أنت)':p.name)); }
+        else { gm.layer[p.id]=L.marker([p.lat,p.lng],{icon:avatarIcon(L,p)}).addTo(gm.map).bindPopup(esc(roomShown(p.name)+(p.me?' (أنت)':''))); }
       });
       Object.keys(gm.layer).forEach(function(id){ if(!seen[id]){ try{gm.map.removeLayer(gm.layer[id])}catch(e){} delete gm.layer[id]; } });
       /* Show everyone when the map opens or someone new appears. Not on every step somebody takes: that would pull the map away while you look around. */

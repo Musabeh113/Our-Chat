@@ -62,9 +62,9 @@ function rMod(){
   const l=lOf(g.id),n=l.length;l.forEach(a=>{seen[a.id]=1});
   T('gdT',n?`عند الباب (${arDigits(n)})`:'عند الباب');V('gdOk',n>=2);if(n>=2)T('gdOk',`اقبل الكل (${arDigits(n)})`);
   $('gdL').innerHTML=n?l.map(a=>{
-    const acc=!!a.who,nm=acc?(a.name||namesByUser[a.who]||a.who):'ضيف بلا حساب',w=a.words&&String(a.words).trim(),c=acc&&codeByUser[a.who];
-    const av=c?getAvatar(c):letterAvatar(acc?nm:'ض',acc?a.who:'gd_'+a.id,0);
-    return `<div class="gdr"><img class="gdav" src="${esc(av)}" alt=""${fallbackAvatarAttr(nm,acc?a.who:'gd_'+a.id,0)}><div class="gdin"><div class="gdn">${acc?U(nm):esc(nm)}</div><div class="gds">${w?U(`«${w}»`):esc(ago(a.at))}</div></div><div class="gda">${B('m-btn success sm gdok','اقبل',`data-id="${a.id}"`)}${B('m-icon-btn gdno',ic('close','svg-ic-sm'),`data-id="${a.id}" aria-label="رفض"`)}</div></div>`;
+    const acc=!!a.who,w=a.words&&String(a.words).trim(),nm=acc?(a.name||namesByUser[a.who]||a.who):w||'ضيف بلا حساب',c=acc&&codeByUser[a.who];
+    const av=c?getAvatar(c):letterAvatar(nm,acc?a.who:'gd_'+a.id,0);
+    return `<div class="gdr"><img class="gdav" src="${esc(av)}" alt=""${fallbackAvatarAttr(nm,acc?a.who:'gd_'+a.id,0)}><div class="gdin"><div class="gdn">${acc||w?U(nm):esc(nm)}</div><div class="gds">${!w?esc(ago(a.at)):acc?U(`«${w}»`):`<span>ضيف بلا حساب</span> · <span>${esc(ago(a.at))}</span>`}</div></div><div class="gda">${B('m-btn success sm gdok','اقبل',`data-id="${a.id}"`)}${B('m-icon-btn gdno',ic('close','svg-ic-sm'),`data-id="${a.id}" aria-label="رفض"`)}</div></div>`;
   }).join(''):'<div class="empty-state"><p>لا أحد عند الباب الآن.</p></div>';
   const cl=grpRules(g).join==='closed';
   $('gdF').innerHTML=B(`m-btn ${cl?'tonal':'ghost'} sm`,`${ic(cl?'key':'lock','svg-ic-sm')}<span>${cl?'افتح الباب':'أغلق الباب'}</span>`,'id="gdTg"')+(n>=2?B('m-btn danger-soft sm','ارفض الكل','id="gdNo"'):'');
@@ -106,7 +106,7 @@ const endAsk=(t,s,gst)=>{clrT();ask.on=0;hideB();setGW(0,t,s||'',gst?1:'رجوع
 function setForm(g,gst,lbl,ph,btTxt,req){
   let b=$('gdBox');if(!b&&$(WS)){style();b=mk('form','gdBox','gdask hidden');$(WS).insertBefore(b,$('gwBtn'))}
   if(!b)return;
-  const inp=`<input id="gdIn" maxlength="80"${req?' autocomplete="name"':''} placeholder="${ph}">`;
+  const inp=`<input id="gdIn" maxlength="${req?30:80}"${req?' autocomplete="name"':''} placeholder="${ph}">`;
   const bt=`<button type="submit" class="m-btn ${req?'lg full':'tonal sm'}" id="gdBt">${btTxt}</button>`;
   b.innerHTML=`<label for="gdIn">${lbl}</label>${req?`${inp}<div class="msg" id="gdM"></div>${bt}`:`<div class="gdar">${inp}${bt}</div><div class="msg" id="gdM"></div>`}`;
   V('gdBox',1);
@@ -162,7 +162,7 @@ async function startAsk(g,gst){
   if(gst){
     if(grpRules(g).join==='closed')return endAsk(CL,'',1);
     setGW(0,'طلب الدخول',null,0);$('gwSub').innerHTML=U(g.name||'');
-    return setForm(g,1,'اسمك (يراه المدراء فقط)','اكتب اسمك','اطلب الدخول',1);
+    return setForm(g,1,'اسمك (يراه كل من في المجموعة)','اكتب اسمك','اطلب الدخول',1);
   }
   memberKnocking=true;setGW(1,'نطلب لك الدخول…','','إلغاء');
   const r=await askRpc(g.code,null);if(ask.on)(r.error?endAsk(grpWhy(r.error),'',0):onAsk(r.data,g,0,1));

@@ -111,7 +111,7 @@
   }
 
   /* ---------------- quick emoji ---------------- */
-  function sendEmoji(e){ floatEmoji(e,selfName()); send({rt_t:'emoji',e:e}); closeMenu(); }
+  function sendEmoji(e){ floatEmoji(e,roomShown(selfName())); send({rt_t:'emoji',e:e}); closeMenu(); }
   function floatEmoji(e,name){
     if(!build())return;
     var el=document.createElement('div'); el.className='rt-float';
@@ -149,7 +149,7 @@
     handsPanel.classList.toggle('on',own||!!ids.length);
     if(!own&&ids.length){
       var r=document.createElement('div'); r.className='rt-hand-row';
-      r.innerHTML='<span class="rt-i">✋</span><span class="nm" dir="auto">'+esc(ids.map(function(id){return rt.hands[id]}).join('، '))+'</span>';
+      r.innerHTML='<span class="rt-i">✋</span><span class="nm" dir="auto">'+esc(ids.map(function(id){return roomShown(rt.hands[id])}).join('، '))+'</span>';
       var lb=document.createElement('button'); lb.type='button'; lb.className='rt-lower';
       lb.textContent='إنزال كل الأيدي'; lb.onclick=lowerAll;
       handsPanel.appendChild(r); if(lowers(self()))handsPanel.appendChild(lb);
@@ -288,7 +288,7 @@
       var rk=document.createElement('div'); rk.className='rt-qranks';
       if(Q.result.ranks&&Q.result.ranks.length){
         var hb=document.createElement('b'); hb.textContent='الأوائل'; rk.appendChild(hb);
-        Q.result.ranks.slice(0,5).forEach(function(nm,i){ var sp=document.createElement('span'); sp.className='rt-qrank'; sp.innerHTML=(i+1)+'. <bdi>'+esc(nm)+'</bdi>'; rk.appendChild(sp); });
+        Q.result.ranks.slice(0,5).forEach(function(nm,i){ var sp=document.createElement('span'); sp.className='rt-qrank'; sp.innerHTML=(i+1)+'. <bdi>'+esc(roomShown(nm))+'</bdi>'; rk.appendChild(sp); });
       } else { rk.textContent='لا أحد أجاب صحيحاً'; }
       foot.appendChild(rk);
       var cl=document.createElement('button'); cl.type='button'; cl.className='rt-qcancel'; cl.textContent='إغلاق'; cl.onclick=quizCloseLocalOrSend; foot.appendChild(cl);
@@ -338,7 +338,7 @@
   function onSignal(d){
     if(!d||d.from===self())return;
     switch(d.rt_t){
-      case 'emoji': floatEmoji(d.e||'👍', d.name||''); break;
+      case 'emoji': floatEmoji(d.e||'👍', roomShown(d.name||'')); break;
       case 'hand': if(d.up)rt.hands[d.from]=d.name||'مشارك'; else delete rt.hands[d.from]; renderHands(); break;
       case 'lower': if(!lowers(d.from))break; rt.hands={}; renderHands(); break;
       case 'hand_down': if(!lowers(d.from))break; delete rt.hands[d.of]; renderHands(); break;

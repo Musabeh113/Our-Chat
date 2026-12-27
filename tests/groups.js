@@ -356,6 +356,32 @@ async function main() {
       assert.deepStrictEqual([mgr.tool, mgr.text], [true, ['🚪 ١ يطلب الدخول', 'عرض']]);
     });
 
+    await step('guest_by_the_name_he_wrote', async () => {
+      // two groups with a "Guest 1" each: he is somebody else in the other
+      await page.evalJS(`db.from('groups').insert({ name: 'اجتماع', code: 'MEET1', owner: 'testuser', members: ['testuser'], is_temp: false, rules: { type: 'meeting', join: 'ask' } }).then(loadGroups).then(() => 1)`);
+      const other = await page.evalJS('myGroups.find((g) => g.code === "MEET1").id');
+      const ask = (id, gid, words) => ({ id, group_id: String(gid), who: null, name: null, words, at: new Date().toISOString() });
+      await set({ owner: 'testuser', members: ['testuser', 'sara', 'ali'], admins: [] });
+      mock.state.group_asks.splice(0, 9, ask(901, classGid, 'أبو خالد'), ask(902, other, 'أم سعيد'));
+      await page.evalJS('document.querySelectorAll(".toast").forEach((t) => t.remove()); groupDoorRefresh().then(() => 1)');
+      await page.click('#grpDoorBar');
+      await page.waitFor('document.getElementById("grpDoorModal").classList.contains("on")', 'the door');
+      assert.deepStrictEqual(await page.evalJS('[document.querySelector("#gdL .gdn").textContent, document.querySelector("#gdL .gds span").textContent]'), ['أبو خالد', 'ضيف بلا حساب']);
+      await page.click('#gdL .gdok');
+      await page.waitFor(`guestSays('Guest 1', ${G}) === 'أبو خالد'`, 'let in with his name');
+      await page.evalJS(`hideModal('grpDoorModal'); db.rpc('group_answer', { p_gid: '${other}', p_ids: [902], p_ok: true }).then(loadGroups).then(() => 1)`);
+      assert.deepStrictEqual(await page.evalJS(`[previewOf({ chat_id: 'group_${classGid}', from_user: 'Guest 1', text: 'سلام' }, true), previewOf({ chat_id: 'group_${other}', from_user: 'Guest 1', text: 'سلام' }, true),
+        previewOf({ chat_id: 'group_${other}', from_user: 'Guest 2', text: 'سلام' }, true), callInfo({ chat_id: 'group_${other}', from_user: 'Guest 1', text: 'مكالمة جماعية' }).short]`),
+        ['أبو خالد (ضيف): سلام', 'أم سعيد (ضيف): سلام', 'Guest 2: سلام', 'أم سعيد (ضيف) بدأ مكالمة جماعية']);
+      assert.ok(await page.evalJS(`msgHTML({ id: 1, chat_id: activeChat, from_user: 'Guest 1', text: 'سلام', created_at: new Date().toISOString() }).includes('>أبو خالد (ضيف)<')`), 'over his message');
+      assert.ok(await page.evalJS('updateActiveChatStatus(), document.getElementById("chat-status").textContent.includes("أبو خالد (ضيف)")'), 'in the head of the chat');
+      await page.evalJS(`openGrpMembersModal(${JSON.stringify(classGid)}); 1`);
+      assert.deepStrictEqual(await page.evalJS(`[...document.querySelector('.gpT[data-u="Guest 1"]').querySelectorAll('.gpN, .gpM')].map((e) => e.textContent)`), ['أبو خالد', 'ضيف']);
+      await page.evalJS('hideModal("grpMembersModal"); 1');
+      assert.deepStrictEqual((await turn([{ id: 'p2', user: 'Guest 1', name: 'Guest 1' }])).text, ['أبو خالد', 'أعطِه الكلمة']);
+      assert.deepStrictEqual(await page.evalJS(`[mentionsFor('group_${classGid}', '@أبو_خالد نعم'), mentionsFor('group_${other}', '@أبو_خالد نعم')]`), [['Guest 1'], null]);
+    });
+
     await step('leaving_names_the_next_owner', async () => {
       await set({ owner: 'testuser', members: ['testuser', 'fatima', 'sara', 'Guest 1'], admins: ['sara'] });
       await page.evalJS(`document.getElementById('btnLeaveOrDelGrp').dataset.gid = ${JSON.stringify(String(classGid))}; leaveGroup(); 1`);

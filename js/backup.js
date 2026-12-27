@@ -72,7 +72,7 @@ function backupChatTitle(chatId){
   var other=chatId.split('_').filter(function(c){return c!==me.code})[0]||'';
   return 'محادثة مع '+(namesByCode[other]||other);
 }
-function backupWho(u){return (me&&u===me.user)?'أنت':(namesByUser[u]||u||'')}
+function backupWho(u,chatId){return (me&&u===me.user)?'أنت':shownName(u,chatGroup(chatId))}
 async function collectBackupMessages(){
   var ids=allMyChatIds(),all=[];
   for(var i=0;i<ids.length;i+=25){
@@ -94,7 +94,7 @@ function buildBackupFiles(rows){
   Object.keys(byChat).forEach(function(id){
     chats.push({id:id,title:backupChatTitle(id),messages:byChat[id].map(function(m){
       // A locked file: its link holds scrambled bytes, so the copy keeps the file's key with it.
-      var o={at:m.created_at,from:m.from_user,from_name:backupWho(m.from_user),type:m.msg_type||'text',text:m.text||'',file:(m._mBase||m.attachment_url)||null,reactions:m.reactions||{}};
+      var o={at:m.created_at,from:m.from_user,from_name:backupWho(m.from_user,m.chat_id),type:m.msg_type||'text',text:m.text||'',file:(m._mBase||m.attachment_url)||null,reactions:m.reactions||{}};
       if(m._mk)o.file_key={alg:'AES-256-GCM',key:m._mk.k,iv:m._mk.iv,aad:'ourchat-media1',type:m._mk.m};
       return o;
     })});

@@ -463,7 +463,7 @@ function callInfo(m){
   var video=txt.indexOf('كاميرا')>=0||txt.indexOf('فيديو')>=0;
   var detail=(txt.split('،')[1]||'').trim();
   var missed=/لم يتم الرد|مشغول|ألغيت|فائتة/.test(detail);
-  var who=namesByUser[m.from_user]||m.from_user||'';
+  var who=shownName(m.from_user,chatGroup(m.chat_id));
   var short;
   if(group)short=mine?'بدأت مكالمة جماعية':(who+' بدأ مكالمة جماعية');
   else if(mine)short=(video?'مكالمة فيديو منك':'مكالمة صوتية منك')+(detail?' ('+detail+')':'');
@@ -499,7 +499,7 @@ function previewOf(m,isGroup,html){
   else w=typeof fmtPlain==='function'?fmtPlain(txt):txt;
   if(t!=='call'&&t!=='timer'&&t!=='clear'){
     if(me&&m.from_user===me.user)s=L('أنت: ')+s;
-    else if(isGroup)s=U(namesByUser[m.from_user]||m.from_user)+L(': ')+s;
+    else if(isGroup)s=U(shownName(m.from_user,chatGroup(m.chat_id)))+L(': ')+s;
   }
   if(!html)return (s+w).replace(/\s+/g,' ').trim();
   /* words that run the other way get a box of their own, so a long message shows its beginning and not its end */
@@ -1058,7 +1058,7 @@ function notifyIncoming(m){
   _notifyAt[m.chat_id]=now;
   var isGrp=m.chat_id.indexOf('group_')===0;
   var g=isGrp?myGroups.find(function(x){return 'group_'+x.id===m.chat_id}):null;
-  var who=namesByUser[m.from_user]||m.from_user;
+  var who=shownName(m.from_user,g);
   var title=isGrp?(g?g.name:appWords('مجموعة')):who;
   var body=(isGrp?who+': ':'')+previewOf(m,false);
   var open=function(){

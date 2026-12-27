@@ -626,6 +626,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
   padding:3px 10px;border-radius:12px;z-index:3;display:flex;align-items:center;gap:5px;
 }
 .grp-tile-name span:not(.pin-badge){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp-tile-name em{flex:none;font-style:normal;font-weight:500;font-size:.9em;color:#c9d4e3}
 .grp-mic-off{display:none;color:#ffb9b0}
 .mic-off .grp-mic-off{display:block}
 .pin-badge{font-size:calc(12px*var(--fs));background:#1a5fd0;color:#fff;padding:1px 6px;border-radius:6px}

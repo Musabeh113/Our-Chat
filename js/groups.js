@@ -603,7 +603,7 @@ function enterAsGuest(g,gName){
     (res.data||[]).forEach(rememberAccount);updateActiveChatStatus();
   },function(){});
   openGroup(g.id);
-  toast('أهلاً! دخلت باسم '+gName,'ok');
+  toast('أهلاً! دخلت باسم '+(guestSays(gName,g)||gName),'ok');
 }
 function handleTempGroupClosedForAll(){
   var wasCall=isCallCode(guestGrpCode)||!!(activeGrpId&&myGroups.some(function(g){return sameId(g.id,activeGrpId)&&isCallCode(g.code)}));

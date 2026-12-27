@@ -12,6 +12,7 @@ function play(user) {
   /* eslint-disable no-undef */
   /* On a slow machine the app may still be starting here. It is not to take its own name and groups back in the middle of a call */
   Object.defineProperty(window, 'me', { value: Object.assign({}, me, { user, name: user }), writable: false });
+  if (isGuestName(user)) { isGuestMode = true; guestSessionId = 'gst_' + user.slice(6); }
   loadGroups = () => Promise.resolve(true);
   roomSelfPeerId = '';
   window.__sent = 0;
@@ -207,6 +208,20 @@ async function main() {
       await page.waitFor("frames[1].eval('!inRoomCall')", 'pia is out');
       assert.strictEqual(await R.on('pia', '__toasts.pop()'), 'المكالمة ممتلئة الآن. حاول بعد قليل.');
       step('a call that is full says so');
+    }
+    { // A guest without an account
+      const people = ['teacher', 'Guest 1'];
+      const R = await room(page, mock.appUrl, people, { rules: { type: 'class', speak: 'stage' }, guest_names: { 'Guest 1': 'أبو خالد' } });
+      for (const u of people) await R.join(u);
+      await R.lines({ teacher: 'guest_gst_1', 'Guest 1': 'teacher' });
+      assert.strictEqual(await R.on('teacher', "document.querySelector('.grp-tile-name').innerText.replace(/\\s+/g, ' ').trim()"), 'أبو خالد ضيف');
+      await R.on('Guest 1', 'rtToggleHand(); 1');
+      await sleep(400);
+      assert.strictEqual(await R.on('teacher', 'rtHands().map((h) => h.user).join()'), 'Guest 1', 'for the server and the phones he is Guest 1');
+      await R.on('Guest 1', 'leaveRoomCall(); 1');
+      await sleep(600);
+      assert.strictEqual(await R.on('teacher', '__toasts.pop()'), 'أبو خالد (ضيف) خرج من المكالمة');
+      step('a guest is seen by the name he wrote, and always as a guest');
     }
     const errors = page.getErrors();
     assert.strictEqual(errors.length, 0, errors.join('\n'));

@@ -3,7 +3,7 @@
 var W=window,D=document,qRow,noW,unmT,bound,cntT,cntG,cntAt=0,cntOff,cntV=0,cntBusy,def=[],seenRm;
 function curGrp(){return activeIsGroup&&activeGrpId&&W.myGroups&&myGroups.find(function(x){return sameId(x.id,activeGrpId)})||null}
 function liveGrp(g){return g&&!isCallCode(g.code)&&me&&W.grpCan?g:null}
-function pName(u,fb){return (u&&W.namesByUser&&namesByUser[u])||fb||u||''}
+function pName(g,u,fb){return u?guestSays(u,g)||namesByUser[u]||fb||u:fb||''}
 function nameEl(n){return '<span class="noi18n" dir="auto">'+esc(n)+'</span>'}
 function pAv(u,nm,sd){return u&&W.avatarForUser?avatarForUser(u):(W.letterAvatar?letterAvatar(nm||'؟',sd||u||'p',false):'')}
 function el(t,c,h,at){var d=D.createElement(t);if(c)d.className=c;if(h!=null)d.innerHTML=h;if(at)for(var k in at)d.setAttribute(k,at[k]);return d}
@@ -144,27 +144,28 @@ function groupTurn(box,hands){
   if(c.speak&&!up){box._gqS='';return false}
   var ahead=list.slice(0,Math.max(i,0)).filter(function(h){return !h.user||!grpAdmin(g,h.user)}).length;
   var now=c.silent?silText(c.silent):!c.speak&&!sps.length?'المتحدث فقط يتكلم الآن':'';
-  return mount(box,'L|'+g.id+'|'+[up,ahead,now,sps.map(pName),l].join('|'),'gq-c',function(card){
+  var says=sps.map(function(u){return shownName(u,g)});
+  return mount(box,'L|'+g.id+'|'+[up,ahead,now,says,l].join('|'),'gq-c',function(card){
     var lead=el('div','gq-col gq-ft'),b=el('b'),s=up?el('small'):b;
     if(up)b.textContent=ahead?'✋ رفعت يدك. أمامك '+arDigits(ahead):'✋ رفعت يدك. دورك التالي';
     if(now)s.textContent=now;
-    else if(sps.length)s.innerHTML='<span>الكلمة الآن:</span> '+sps.map(function(u){return nameEl(pName(u))}).join('، ');
+    else if(sps.length)s.innerHTML='<span>الكلمة الآن:</span> '+says.map(nameEl).join('، ');
     lead.appendChild(b);if(up&&(now||sps.length))lead.appendChild(s);
     card.appendChild(tRow(lead,[mkB('gq-p sec',up?'أنزلها':'✋ ارفع يدك',function(){rtToggleHand()})]));
   });
 }
 function turnManager(box,g,hands,sps,door,stage,l){
   if(!hands.length&&!sps.length&&!door){box._gqS='';return false}
-  var h=hands.length?orderHands(hands)[0]:null,at=h?hands.indexOf(h)+1:0,all=hands.length,nm=h?pName(h.user,h.name):'';
+  var h=hands.length?orderHands(hands)[0]:null,at=h?hands.indexOf(h)+1:0,all=hands.length,nm=h?pName(g,h.user,h.name):'',guest='<span>ضيف</span>';
   var give=!!(h&&stage&&h.user&&grpIn(g.members,h.user)&&!grpAdmin(g,h.user)&&!grpIn(sps,h.user));
-  return mount(box,'M|'+g.id+'|'+[door,sps.map(function(u){return u+':'+pName(u)}),h&&h.id,h&&h.user,nm,at,all,give,l].join('|'),'gq-c',function(card){
+  return mount(box,'M|'+g.id+'|'+[door,sps.map(function(u){return u+':'+pName(g,u)}),h&&h.id,h&&h.user,nm,at,all,give,l].join('|'),'gq-c',function(card){
     if(door){
       var t=el('div','gq-ft'),tb=el('b');tb.textContent='🚪 '+arDigits(door)+(door===1?' يطلب الدخول':' يطلبون الدخول');t.appendChild(tb);
       card.appendChild(tRow(t,[mkB('gq-p sec','عرض',function(){groupDoorOpen(g.id)})]));
     }
     sps.forEach(function(u){
       var eb=mkB('gq-p end','أنهِ كلمته',function(){setSpk(g.id,u,false,eb)});
-      card.appendChild(tRow(whoBtn(g,u,'<span class="gq-si">'+ic('mic','svg-ic-sm')+'</span><span class="gq-col"><span class="gq-n">'+nameEl(pName(u))+'</span></span>'),[eb]));
+      card.appendChild(tRow(whoBtn(g,u,'<span class="gq-si">'+ic('mic','svg-ic-sm')+'</span><span class="gq-col"><span class="gq-n">'+nameEl(pName(g,u))+'</span>'+(isGuestName(u)?'<span class="gq-m">'+guest+'</span>':'')+'</span>'),[eb]));
     });
     if(!h)return;
     var fb=letterAvatar(nm||'؟',h.id,false),pri=mkB('gq-p pri',give?'أعطِه الكلمة':'تم',async function(){
@@ -172,7 +173,7 @@ function turnManager(box,g,hands,sps,door,stage,l){
       rtLowerHand(h.id);
     }),acts=[pri];
     if(all>1)acts.push(mkB('gq-p sec','التالي',function(){var i=def.indexOf(h.id);if(i>=0)def.splice(i,1);def.push(h.id);redraw()}));
-    card.appendChild(tRow(whoBtn(g,h.user,'<img class="gq-av" src="'+esc(pAv(h.user,nm,h.id))+'" alt="" onerror="this.onerror=null;this.src='+esc(JSON.stringify(fb))+'"><span class="gq-col"><span class="gq-n">'+nameEl(nm)+'</span><span class="gq-m">✋ '+arDigits(at)+' من '+arDigits(all)+'</span></span>'),acts));
+    card.appendChild(tRow(whoBtn(g,h.user,'<img class="gq-av" src="'+esc(pAv(h.user,nm,h.id))+'" alt="" onerror="this.onerror=null;this.src='+esc(JSON.stringify(fb))+'"><span class="gq-col"><span class="gq-n">'+nameEl(nm)+'</span><span class="gq-m">'+(isGuestName(h.user)?guest+' · ':'')+'<span>✋ '+arDigits(at)+' من '+arDigits(all)+'</span></span></span>'),acts));
   });
 }
 function turnMine(box,g,l){
