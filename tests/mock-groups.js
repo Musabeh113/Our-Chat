@@ -105,7 +105,8 @@ module.exports = function mockGroups(state, root) {
         const a = asks.splice(i, 1)[0];
         n++;
         if (!p_ok) return;
-        const who = a.who || 'Guest ' + (g.guest_counter = (g.guest_counter || 0) + 1);
+        const last = Math.max(g.guest_counter || 0, ...g.members.map((m) => Number((/^Guest (\d+)$/.exec(m) || [0, 0])[1])));
+        const who = a.who || 'Guest ' + (g.guest_counter = last + 1);
         g.members = add(g.members, who);
         if (!a.who && a.words) g.guest_names = Object.assign({}, g.guest_names, { [who]: a.words.slice(0, 40) });
       });
