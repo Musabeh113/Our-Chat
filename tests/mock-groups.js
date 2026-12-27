@@ -103,8 +103,11 @@ module.exports = function mockGroups(state, root) {
         const i = asks.findIndex((a) => a.id === id && a.group_id === String(g.id));
         if (i < 0) return;
         const a = asks.splice(i, 1)[0];
-        if (p_ok) g.members = add(g.members, a.who || 'Guest ' + (g.guest_counter = (g.guest_counter || 0) + 1));
         n++;
+        if (!p_ok) return;
+        const who = a.who || 'Guest ' + (g.guest_counter = (g.guest_counter || 0) + 1);
+        g.members = add(g.members, who);
+        if (!a.who && a.words) g.guest_names = Object.assign({}, g.guest_names, { [who]: a.words.slice(0, 40) });
       });
       return n;
     },
@@ -132,7 +135,7 @@ module.exports = function mockGroups(state, root) {
       const rules = {};
       Object.keys(row.rules || {}).forEach((k) => { if (KNOWN[k] && KNOWN[k].includes(row.rules[k])) rules[k] = row.rules[k]; });
       if (row.id == null) row.id = state.groups.reduce((m, g) => Math.max(m, Number(g.id) || 0), 0) + 1;
-      return Object.assign(row, { admins: [], speakers: [], muted: {}, rules });
+      return Object.assign(row, { admins: [], speakers: [], muted: {}, guest_names: {}, rules });
     },
     /* undefined: not one of ours */
     call(name, args) {
