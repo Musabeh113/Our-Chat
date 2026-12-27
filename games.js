@@ -391,7 +391,7 @@
     + '#slPlayModal .sl-wrap{margin:4px auto;max-width:min(340px,calc(100vh - 285px));max-width:min(340px,calc(100dvh - 285px))}'
     + '#slPlayModal .sl-dice-row{margin:6px 0 2px}'
     + '}',
-    '#gmStepStore .seg button{padding:8px 6px;min-width:0;font-size:calc(13.5px*var(--fs));line-height:1.25}',
+    '#gmStepStore .seg button{padding:8px 6px;min-width:0;min-height:44px;font-size:calc(13.5px*var(--fs));line-height:1.25}',
     '#gmStepStore .seg button>span:last-child{white-space:nowrap}',
     '#gmReadyBox .rp-me{flex-direction:column;align-items:stretch;gap:8px}',
     '#gmReadyBox .rp-me.on{flex-direction:row;align-items:center}',
@@ -406,34 +406,30 @@
 
   var storeModalsHtml = ''
     + '<div id="gamesModal" class="modal-backdrop top" onclick="if(event.target===this)hideModal(\'gamesModal\')">'
-    + '  <div class="modal-card" role="dialog" aria-modal="true" aria-label="المتجر">'
-    + '    <div class="modal-hdr"><h3>المتجر</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'gamesModal\')" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
+    + '  <div id="gamesModalCard" class="modal-card" role="dialog" aria-modal="true" aria-label="المتجر">'
+    + '    <div class="modal-hdr"><h3 id="gmModalTitle">المتجر</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'gamesModal\')" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
     + '    <div id="gmStepStore">'
     + '      <div class="seg" role="tablist" style="margin-bottom:10px">'
-    + '        <button type="button" class="on" id="stTabGames" onclick="storeSetStoreTab(\'games\')"><span aria-hidden="true">🎮</span> <span>ألعاب</span></button>'
-    + '        <button type="button" id="stTabFeatures" onclick="storeSetStoreTab(\'features\')"><span aria-hidden="true">✨</span> <span>مميزات</span></button>'
-    + '        <button type="button" id="stTabExtras" onclick="storeSetStoreTab(\'extras\')"><span aria-hidden="true">🧩</span> <span>إضافات</span></button>'
+    + '        <button type="button" class="on" id="stTabGames" role="tab" aria-selected="true" onclick="storeSetStoreTab(\'games\')"><span aria-hidden="true">🎮</span> <span>ألعاب</span></button>'
+    + '        <button type="button" id="stTabAddons" role="tab" aria-selected="false" onclick="storeSetStoreTab(\'addons\')"><span aria-hidden="true">🧩</span> <span>إضافات</span></button>'
     + '      </div>'
     + '      <div id="storeGamesSection">'
     + '        <button type="button" class="m-btn tonal full mc-open" style="margin-bottom:8px" onclick="openMyChallenges()">🏆 تحدياتي وترتيبك بين أصحابك</button>'
     + '        <div class="field-hint" id="storeGamesHint">اضغط على أي لعبة لبدء اللعب مباشرة:</div>'
     + '        <div id="storeGamesList" class="store-list"></div>'
     + '      </div>'
-    + '      <div id="storeFeaturesSection" class="hidden">'
-    + '        <div class="field-hint">مميزات تضيفها لحسابك مجاناً:</div>'
-    + '        <div id="storeFeaturesList" class="shop-perks-list"></div>'
-    + '      </div>'
-    + '      <div id="storeExtrasSection" class="hidden">'
-    + '        <div class="field-hint">خصّص شكل التطبيق:</div>'
+    + '      <div id="storeAddonsTab" class="hidden">'
     + '        <div class="shop-perks-list">'
     + '          <div class="shop-perk-card" style="cursor:default">'
-    + '            <div style="display:flex;align-items:center;gap:10px;min-width:0">'
-    + '              <span style="font-size:calc(24px*var(--fs));flex:0 0 auto">🎨</span>'
-    + '              <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">الثيمات والإطارات</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">غيّر ألوان التطبيق وإطار صورتك واجمع النجوم</div></div>'
+    + '            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">'
+    + '              <span style="font-size:calc(24px*var(--fs));flex:0 0 auto" aria-hidden="true">🎨</span>'
+    + '              <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">الثيمات والإطارات</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">غيّر ألوان التطبيق وإطار صورتك من «حسابي»</div></div>'
     + '            </div>'
-    + '            <button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="openStarsThemeModal(\'shop\')">افتح</button>'
+    + '            <button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="openThemesFromStore()">افتح</button>'
     + '          </div>'
     + '        </div>'
+    + '        <div class="field-hint">إضافات اختيارية لك وحدك، ويمكنك إزالتها متى شئت:</div>'
+    + '        <div id="storeAddonsList" class="shop-perks-list"></div>'
     + '      </div>'
     + '    </div>'
     + '    <div id="gmStepModes" class="hidden">'
@@ -898,15 +894,28 @@ function openGamesModal(section){
   showModal('gamesModal');
 }
 
+function openThemesFromStore(){
+  hideModal('gamesModal');
+  if(typeof openMyLookSection === 'function') openMyLookSection();
+}
+
 function storeSetStoreTab(tab){
-  var secs = { games:'storeGamesSection', features:'storeFeaturesSection', extras:'storeExtrasSection' };
-  var btns = { games:'stTabGames', features:'stTabFeatures', extras:'stTabExtras' };
-  Object.keys(secs).forEach(function(k){
-    var sec = $(secs[k]); if(sec) sec.classList.toggle('hidden', k !== tab);
-    var b = $(btns[k]); if(b) b.classList.toggle('on', k === tab);
-  });
-  if(tab === 'games') renderStoreGamesList();
-  else if(tab === 'features' && typeof renderStoreAddons === 'function') renderStoreAddons();
+  var isAddons = (tab === 'addons' || tab === 'features' || tab === 'extras');
+  var gSec = $('storeGamesSection'), aSec = $('storeAddonsTab');
+  if(gSec) gSec.classList.toggle('hidden', isAddons);
+  if(aSec) aSec.classList.toggle('hidden', !isAddons);
+  var gBtn = $('stTabGames'), aBtn = $('stTabAddons');
+  if(gBtn){ gBtn.classList.toggle('on', !isAddons); gBtn.setAttribute('aria-selected', String(!isAddons)); }
+  if(aBtn){ aBtn.classList.toggle('on', isAddons); aBtn.setAttribute('aria-selected', String(isAddons)); }
+  if(!isAddons) renderStoreGamesList();
+  else if(typeof renderStoreAddons === 'function') renderStoreAddons();
+}
+
+function gmStepTitle(step){
+  if(step === 'mine') return 'تحدياتي';
+  if(step === 'modes' || step === 'bot') return gameTitleById(selectedGameType || 'xo');
+  if(step === 'friends' || step === 'ringing') return 'اللعب مع الأصدقاء';
+  return 'المتجر';
 }
 
 function showGamesStep(step){
@@ -916,6 +925,9 @@ function showGamesStep(step){
   $('gmStepFriends').classList.toggle('hidden', step !== 'friends');
   $('gmStepRinging').classList.toggle('hidden', step !== 'ringing');
   if($('gmStepMine')) $('gmStepMine').classList.toggle('hidden', step !== 'mine');
+  var title = gmStepTitle(step);
+  var h3 = $('gmModalTitle'); if(h3) h3.textContent = title;
+  var card = $('gamesModalCard'); if(card) card.setAttribute('aria-label', title);
 }
 
 function selectGameOption(gType){
@@ -968,6 +980,7 @@ function gmPlayerChipHTML(p, opts){
   opts = opts || {};
   var isMe = !!(me && p && p.code === me.code);
   var displayName = isMe ? 'أنت' : (p.name || 'لاعب');
+  var isFriendName = !isMe && !(p && p.isBot) && !!(p && p.name);
   var fc = (p.frame && p.frame !== 'none' && typeof VALID_FRAMES !== 'undefined' && VALID_FRAMES[p.frame])
     ? (' av-framed frame-' + p.frame)
     : ((p.frame && String(p.frame).indexOf('url:') === 0) ? ' av-framed frame-custom' : '');
@@ -980,7 +993,7 @@ function gmPlayerChipHTML(p, opts){
   return '<div class="gm-pchip' + (opts.active ? ' active' : '') + '">'
     + dotHtml
     + '<span class="gm-pchip-av' + fc + '"><img src="' + esc(avUrl) + '" alt="">' + ovImg + '</span>'
-    + '<span>' + esc(displayName) + '</span>'
+    + '<span' + (isFriendName ? (' class="noi18n"' + dirAttr(displayName)) : '') + '>' + esc(displayName) + '</span>'
     + extraHtml
     + '</div>';
 }
@@ -1209,7 +1222,7 @@ function rpRender(ok, first){
     h += list.map(function(p){
       var nm = p.name;
       var lv = rpLevel(p.wins);
-      var via = p.via_name ? '<span class="rp-sub"><span>صديق لـ</span> ' + esc(p.via_name) + '</span>' : '';
+      var via = p.via_name ? '<span class="rp-sub"><span>صديق لـ</span> <span class="noi18n"' + dirAttr(p.via_name) + '>' + esc(p.via_name) + '</span></span>' : '';
       return '<div class="member-row add rp-row">'
         + '<img src="' + esc(letterAvatar(nm, p.code, false)) + '" alt="">'
         + '<div style="flex:1;min-width:0"><div class="mr-name">' + esc(nm) + '</div>'
