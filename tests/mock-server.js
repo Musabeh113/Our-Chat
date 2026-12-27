@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const mockGroups = require('./mock-groups');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -126,6 +127,8 @@ function createInitialState() {
       },
     ],
     groups: [],
+    group_asks: [],
+    call_peers: [],
     nicknames: [],
     blocks: [],
     stories: [],
@@ -486,6 +489,7 @@ function createMockSupabaseServer(stateRef) {
     }
 
     const state = stateRef.current;
+    const groups = mockGroups(state, ROOT);
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const p = url.pathname;
     const body = await readBody(req);
@@ -543,6 +547,8 @@ function createMockSupabaseServer(stateRef) {
     if (p.startsWith('/rest/v1/rpc/')) {
       const name = p.slice('/rest/v1/rpc/'.length);
       const args = body && typeof body === 'object' ? body : {};
+      const ours = groups.call(name, args);
+      if (ours) return sendJson(res, ours.status, ours.body);
       if (name === 'login_lookup') {
         const q = String(args.p_user || '').trim().toLowerCase();
         if (q === 'testuser' || q === 'أحمد') {
@@ -600,8 +606,11 @@ function createMockSupabaseServer(stateRef) {
 
       if (req.method === 'POST') {
         const incoming = Array.isArray(body) ? body : [body || {}];
+        const why = table === 'messages' && incoming.map((item) => groups.refuses(item)).find(Boolean);
+        if (why) return sendJson(res, 400, { code: 'P0001', message: why, details: null, hint: null });
         const inserted = incoming.map((item) => {
           const row = Object.assign({}, item);
+          if (table === 'groups') groups.fresh(row);
           if (table === 'messages') {
             if (row.id == null) row.id = state.nextMsgId++;
             if (!row.created_at) row.created_at = new Date().toISOString();

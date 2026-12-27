@@ -2,4 +2,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v node >/dev/null 2>&1 || { echo "tests/run.sh: node is required"; exit 1; }
+node tests/group-rules.js
 exec node tests/e2e.js "$@"
