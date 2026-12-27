@@ -186,20 +186,20 @@ function face(req) {
    of the list (once in the life of this worker), so the ones in use stay, and the oldest unused go first. */
 var ADDON = /\/addons\/(packs\/)?[^\/]+\/[\d.]+\/[^\/]+$/;
 var stickerSeen = {};
-function keep(event, p) { try { event.waitUntil(p); } catch (e) {} }     // the writing goes on either way
+function stayFor(event, p) { try { event.waitUntil(p); } catch (e) {} }     // the writing goes on either way
 function addon(req, sticker, event) {
   return caches.open(sticker ? 'ourchat-packs-v1' : 'ourchat-addons-v1').then(function(cache) {
     return cache.match(req.url).then(function(hit) {
       if (hit) {
         if (sticker && !stickerSeen[req.url]) {
           stickerSeen[req.url] = 1;
-          keep(event, cache.put(req.url, hit.clone()).catch(function() {}));     // copied before it is given back
+          stayFor(event, cache.put(req.url, hit.clone()).catch(function() {}));     // copied before it is given back
         }
         return hit;
       }
       return fetch(req).then(function(res) {
         if (sticker && res.status === 200) {
-          keep(event, cache.put(req.url, res.clone()).then(function() { return cache.keys(); }).then(function(keys) {
+          stayFor(event, cache.put(req.url, res.clone()).then(function() { return cache.keys(); }).then(function(keys) {
             return Promise.all(keys.slice(0, Math.max(0, keys.length - 300)).map(function(k) { return cache.delete(k); }));
           }).catch(function() {}));
         }
