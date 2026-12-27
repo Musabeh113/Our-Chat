@@ -585,7 +585,7 @@ function enterAsGuest(g,gName){
   var cDel=db.channel('guest_grp_watch_'+g.id)
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'groups',filter:'id=eq.'+g.id},function(){handleTempGroupClosedForAll()})
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'groups',filter:'id=eq.'+g.id},function(p){
-      if(p.new){myGroups=[p.new];(p.new.members||[]).forEach(function(mu){if(!namesByUser[mu])namesByUser[mu]=mu});updateActiveChatStatus()}
+      if(p.new){myGroups=[p.new];(p.new.members||[]).forEach(function(mu){if(!namesByUser[mu])namesByUser[mu]=mu});updateActiveChatStatus();roomRules()}
     }).subscribe();
   subs=[cDel];
   (g.members||[]).forEach(function(mu){namesByUser[mu]=mu});

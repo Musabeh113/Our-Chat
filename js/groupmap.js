@@ -91,8 +91,7 @@
 
   /* ---------- transport ---------- */
   function send(obj){
-    try{ if(typeof roomCallCh!=='undefined'&&roomCallCh)
-      roomCallCh.send({type:'broadcast',event:'av_sig',payload:Object.assign({gm:1,from:self(),name:selfName()},obj)}); }catch(e){}
+    try{ roomSend(Object.assign({gm:1,name:selfName()},obj)); }catch(e){}
   }
 
   /* ---------- open / close ---------- */

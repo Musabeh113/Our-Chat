@@ -289,6 +289,7 @@ async function loadGroups(){
   }
   myGroups=valid;
   noteNewManager();
+  if(inRoomCall)roomRules();
   return true;
 }
 /* Accounts: others' rows show only these columns. Your own full row comes from my_account(). */

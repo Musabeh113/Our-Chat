@@ -540,7 +540,7 @@
   /* ---------- sync out ---------- */
   function send(d){
     try{
-      if(wb.room){ if(roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:Object.assign({wb:1,from:selfId()},d)}); }
+      if(wb.room)roomSend(Object.assign({wb:1},d));
       else if(activeCallPeerCode)sendSigTo(activeCallPeerCode,Object.assign({type:'draw'},d));
     }catch(e){}
   }
@@ -554,7 +554,7 @@
   function welcome(pid){
     if(!wb.session||!wb.room)return;
     if(!wb.isHost){
-      var here=Object.keys(roomPcs).filter(function(k){return k!==pid});
+      var here=Object.keys(roomSeen).filter(function(k){return k!==pid});
       if(here.indexOf(wb.host)>=0||here.some(function(k){return k<selfId()}))return;
     }
     var q=[], sent={}, PAGES=['blank','image','annotate'];
@@ -570,14 +570,14 @@
         flush();
       });
     }
-    function go(){ var n=q.length; q.forEach(function(o,i){ setTimeout(function(){ if(wb.session&&roomPcs[pid])send(Object.assign({to:pid},o)); },i*90); }); q=[]; return n*90; }
+    function go(){ var n=q.length; q.forEach(function(o,i){ setTimeout(function(){ if(wb.session&&roomSeen[pid])send(Object.assign({to:pid},o)); },i*90); }); q=[]; return n*90; }
     q.push({act:'state',host:wb.host,hostName:wb.isHost?((g('me')&&(me.name||me.user))||'مشارك'):wb.hostName,mode:wb.mode,ar:wb.ar,src:wb.src,
       allow:wb.isHost?wb.allowOthers:wb.canDraw,open:wb.active});
     if(wb.imgUrl){ var u=wb.imgUrl, n=Math.ceil(u.length/CHUNK), k=newId(); for(var i=0;i<n;i++)q.push({act:'img',late:1,k:k,n:n,i:i,s:u.substr(i*CHUNK,CHUNK)}); }
     strokes();
     /* a moment later: the lines that were half drawn just then, and the list of what is really on the board */
     setTimeout(function(){
-      if(!wb.session||!roomPcs[pid])return;
+      if(!wb.session||!roomSeen[pid])return;
       var ids={}; strokes(); PAGES.forEach(function(m){ ids[m]=wb.sheets[m].map(function(s){return s.id}); });
       q.push({act:'all',ids:ids}); go();
     },go()+4000);
@@ -723,6 +723,7 @@
   window.wbToggle=toggle;
   window.wbOnRemote=onRemote;
   window.wbIsActive=function(){return wb.active;};
+  window.wbLetsOthers=function(){return !!wb.session&&(wb.isHost?wb.allowOthers:wb.canDraw);};
   window.wbHasNews=function(){return wb.news&&!wb.active;};
   window.wbSync=sync;
   window.wbBack=function(){back(true);};
