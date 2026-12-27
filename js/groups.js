@@ -4,6 +4,7 @@
 function openCreateGrpModal(mode){
   $('m-group').textContent='';
   showModal('createGrpModal');
+  if(typeof window.groupMakeReset==='function')window.groupMakeReset();
   switchCreateGrpMode(mode||'perm');
 }
 function switchCreateGrpMode(mode){
@@ -33,9 +34,13 @@ async function createGroup(btn){
   if(!name){m.textContent='اكتب اسم المجموعة أولًا.';$('i-gname').focus();return}
   setBusy(btn,true,'ننشئها…');
   try{
-    var ins=await db.from('groups').insert({name:name,code:gc(),owner:me.user,members:[me.user],is_temp:false}).select().single();
+    var row={name:name,code:gc(),owner:me.user,members:[me.user],is_temp:false};
+    var gr=typeof window.groupMakeRules==='function'?window.groupMakeRules():null;
+    if(gr)row.rules=gr;
+    var ins=await db.from('groups').insert(row).select().single();
     if(ins.error||!ins.data){m.textContent='حدث خطأ وتعذر إنشاء المجموعة. تأكد من الإنترنت وحاول مرة أخرى.';return}
     $('i-gname').value='';
+    if(typeof window.groupMakeReset==='function')window.groupMakeReset();
     hideModal('createGrpModal');
     await loadGroups();refreshAllViews();
     toast('أُنشئت مجموعة "'+name+'" ✓ أضف أصحابك فيها','ok');
