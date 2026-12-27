@@ -270,11 +270,15 @@ async function main() {
           owner: 'fatima', speakers: ['testuser'], rules: { type: 'class', join: 'ask', write: 'all', speak: 'stage' }
         }).eq('id', ${JSON.stringify(classGid)});
         await loadGroups();
+        await closeChat();
         openGroup(${JSON.stringify(classGid)});
-        if (typeof window.groupUi === 'function') window.groupUi();
       })()`);
       await sleep(300);
       assert.strictEqual(await page.evalJS('document.getElementById("activeChatBox").classList.contains("gq-no-write")'), false, 'chatbar restored');
+      assert.strictEqual(await page.evalJS('document.getElementById("grpJoinCallBtn").innerText.trim()'), 'ادخل · ١', 'who comes late sees that the call is on');
+      await page.evalJS('document.getElementById("grpJoinCallBtn").classList.add("sh-off"); 1');
+      assert.ok(await page.evalJS('!!document.getElementById("grpJoinCallBtn").offsetParent'), 'also in a shape of the app that keeps the button elsewhere');
+      await page.evalJS('document.getElementById("grpJoinCallBtn").classList.remove("sh-off"); 1');
       assert.strictEqual(await page.evalJS('document.getElementById("i-msg").value'), 'مسودة محفوظة', 'draft still there');
 
       // Test groupTurn when user has the floor: mic stays muted
