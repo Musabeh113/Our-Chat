@@ -333,7 +333,6 @@ language plpgsql security definer set search_path to 'public' as $function$
 declare g public.groups; j public.join_requests; v_n int := 0;
 begin
   g := public._grp_hold(p_gid, false);
-  delete from public.join_requests x where x.group_id = g.id and x.status = 'no' and x.created_at < now() - interval '1 day';
   for j in select * from public.join_requests x where x.group_id = g.id and x.id = any (coalesce(p_ids, '{}')) and x.status = 'wait' order by x.created_at loop
     if not p_ok then
       update public.join_requests x set status = 'no', words = null, created_at = now() where x.id = j.id;
@@ -562,9 +561,18 @@ language sql stable security definer set search_path to 'public' as $function$
    where c.group_id::text = p_gid and public.group_member_name(p_gid) is not null and c.at > now() - interval '1 day'
 $function$;
 
+-- ------------------------------------------------------------------ nothing stays longer than it has to
+create or replace function public.groups_sweep() returns void
+language sql security definer set search_path to 'public' as $function$
+  delete from public.join_requests j where (j.status = 'no' and j.created_at < now() - interval '1 day') or j.created_at < now() - interval '30 days';
+  delete from public.call_peers c where c.at < now() - interval '1 day';
+$function$;
+select cron.unschedule('ourchat-groups') where exists (select 1 from cron.job where jobname = 'ourchat-groups');
+select cron.schedule('ourchat-groups', '17 * * * *', 'select public.groups_sweep()');
+
 -- ------------------------------------------------------------------ who may call what
 revoke all on function public._grp_muted(public.groups, text), public._grp_write(public.groups, text), public._grp_heir(public.groups, text),
-  public._grp_hold(text, boolean), public.messages_group_rules() from public, anon, authenticated;
+  public._grp_hold(text, boolean), public.messages_group_rules(), public.groups_sweep() from public, anon, authenticated;
 revoke all on function public._grp_admin(public.groups, text), public._grp_clean(jsonb), public.group_can_end(text), public.group_may_delete(text, text) from public;
 grant execute on function public._grp_admin(public.groups, text), public._grp_clean(jsonb) to authenticated;
 grant execute on function public.group_can_end(text), public.group_may_delete(text, text) to anon, authenticated;
