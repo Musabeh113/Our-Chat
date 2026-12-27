@@ -126,6 +126,7 @@ function resetChatHeaderToNormal(){
   if(typeof hideTimerUi==='function')hideTimerUi();
   if(typeof resetBlockUi==='function')resetBlockUi();
   if(typeof window.onChatHeaderReset==='function')window.onChatHeaderReset();
+  groupChanged();
   updateMiniCallBar();
 }
 async function openChat(code){
@@ -1826,7 +1827,8 @@ async function tapSticker(el){
 function sendBlockNote(r,tmpId){
   var e=String((r&&r.error&&(r.error.message||r.error))||'');
   if(tmpId&&r&&r.error&&r.error.code&&!/^(PGRST(00|30)|5|08|40)/.test(String(r.error.code)))Unsent.refused(tmpId);     // an answer, not a broken line
-  if(/not_friends/.test(e))toast('لا تستطيع مراسلته، لأنه ليس من أصحابك الآن.','err');
+  if(/^(muted|admins_only)$/.test(e))toast(grpWhy(e),'err');
+  else if(/not_friends/.test(e))toast('لا تستطيع مراسلته، لأنه ليس من أصحابك الآن.','err');
   else if(/messages_text_len/.test(e))toast('الرسالة طويلة جدًا. قسّمها إلى أكثر من رسالة.','err');
   else if(/account_suspended/.test(e)){toast('حسابك موقوف، فلا تستطيع الإرسال الآن.','err');if(typeof statusCheck==='function')statusCheck(true)}
 }

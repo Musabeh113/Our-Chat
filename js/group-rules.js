@@ -35,3 +35,35 @@ function grpMay(g,mine,n){
   var other=!!(g&&n&&n!==mine&&n!==g.owner),own=!!(g&&mine&&g.owner===mine);
   return{silence:other&&grpAdmin(g,mine)&&!grpAdmin(g,n),remove:other&&(own||(grpAdmin(g,mine)&&!grpAdmin(g,n))),promote:other&&own&&!/^Guest \d+$/.test(n)};
 }
+
+/* Why the server refused, in words */
+var GRP_WHY={
+  muted:'أسكتك مدير المجموعة الآن.',admins_only:'المدراء فقط يكتبون الآن.',join_closed:'المدراء فقط يضيفون الأعضاء هنا.',
+  not_allowed:'هذا للمدراء فقط.',is_admin:'لا يمكن هذا مع مدير.',bad_member:'لم يعد في المجموعة.',not_found:'انتهت هذه المجموعة.',
+  too_many:'وصل العدد إلى حده.',too_many_here:'في المكالمة أكثر من ١٦ شخصًا. أعطِ الكلمة لمن يريد أن يتكلم.',full:'المكالمة ممتلئة الآن. حاول بعد قليل.'
+};
+function grpWhy(e){return GRP_WHY[(e&&e.message)||e]||'حدث خطأ بسيط. تأكد من الإنترنت وحاول مرة أخرى.'}
+/* Asks the server for a change, puts the answer in the group's row on this phone, and draws again:
+     await grpDo(g.id,'group_mute',{p_user:'ali',p_minutes:10},btn)
+   Gives what the server answered, or undefined after saying why not. The other phones hear of the change by themselves. */
+var GRP_COL={group_admin:'admins',group_rules:'rules',group_speaker:'speakers',group_mute:'muted',group_remove:'members'};
+async function grpDo(gid,name,args,btn){
+  var r;setBusy(btn,true,'');
+  try{r=await db.rpc(name,Object.assign({p_gid:String(gid)},args))}catch(e){r={error:e}}
+  setBusy(btn,false);
+  if(r.error){
+    toast(grpWhy(r.error),'err');
+    if(/^(not_allowed|not_found|bad_member|is_admin)$/.test(r.error.message))loadGroups().then(refreshAllViews);     // what this phone knew is old
+    return undefined;
+  }
+  var g=myGroups.find(function(x){return sameId(x.id,gid)});
+  if(g&&GRP_COL[name])g[GRP_COL[name]]=r.data;
+  refreshAllViews();updateActiveChatStatus();groupChanged();
+  return r.data===null?true:r.data;
+}
+/* Another chat was opened, a group's row changed, or I came into its call or left it. The call goes by the new rules, and the screens of the group
+   (js/group-*.js) draw themselves again: window.groupUi() looks for itself at activeIsGroup, activeGrpId and inRoomCall. */
+function groupChanged(){
+  if(inRoomCall)roomRules();
+  if(typeof window.groupUi==='function')window.groupUi();
+}

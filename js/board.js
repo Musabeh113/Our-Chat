@@ -550,8 +550,9 @@
   }
 
   /* Someone joined the group call after the board was opened, or came back after a broken connection: send them,
-     and only them, the board as it is now. The one who opened it does this; if they have left, one of those still here does. */
-  function welcome(pid){
+     and only them, the board as it is now. The one who opened it does this; if they have left, one of those still here does.
+     again: they missed some of what was drawn, and have the photo. */
+  function welcome(pid,again){
     if(!wb.session||!wb.room)return;
     if(!wb.isHost){
       var here=Object.keys(roomSeen).filter(function(k){return k!==pid});
@@ -573,7 +574,7 @@
     function go(){ var n=q.length; q.forEach(function(o,i){ setTimeout(function(){ if(wb.session&&roomSeen[pid])send(Object.assign({to:pid},o)); },i*90); }); q=[]; return n*90; }
     q.push({act:'state',host:wb.host,hostName:wb.isHost?((g('me')&&(me.name||me.user))||'مشارك'):wb.hostName,mode:wb.mode,ar:wb.ar,src:wb.src,
       allow:wb.isHost?wb.allowOthers:wb.canDraw,open:wb.active});
-    if(wb.imgUrl){ var u=wb.imgUrl, n=Math.ceil(u.length/CHUNK), k=newId(); for(var i=0;i<n;i++)q.push({act:'img',late:1,k:k,n:n,i:i,s:u.substr(i*CHUNK,CHUNK)}); }
+    if(wb.imgUrl&&!again){ var u=wb.imgUrl, n=Math.ceil(u.length/CHUNK), k=newId(); for(var i=0;i<n;i++)q.push({act:'img',late:1,k:k,n:n,i:i,s:u.substr(i*CHUNK,CHUNK)}); }
     strokes();
     /* a moment later: the lines that were half drawn just then, and the list of what is really on the board */
     setTimeout(function(){

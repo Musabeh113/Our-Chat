@@ -35,10 +35,11 @@ function play(user) {
   const S = top.server;
   const realRpc = db.rpc.bind(db);
   db.rpc = (name, a) => {
-    if (name === 'call_people') return Promise.resolve({ data: Object.keys(S.peers).map((peer) => ({ peer, who: S.peers[peer] })) });
+    if (name === 'call_people') return Promise.resolve({ data: Object.keys(S.peers).map((peer) => ({ peer, who: S.peers[peer], at: S.came[peer] })) });
     if (name !== 'call_enter') return realRpc(name, a);
+    if (S.full && a.p_on !== false) return Promise.resolve({ error: { code: 'P0001', message: 'full' } });
     Object.keys(S.peers).forEach((k) => { if (S.peers[k] === me.user) delete S.peers[k]; });
-    if (a.p_on !== false) S.peers[a.p_peer] = me.user;
+    if (a.p_on !== false) { S.peers[a.p_peer] = me.user; S.came[a.p_peer] = S.came[a.p_peer] || new Date().toISOString(); }
     return Promise.resolve({ data: me.user });
   };
   window.__row = () => { myGroups = [JSON.parse(JSON.stringify(S.group))]; roomRules(); };
@@ -67,7 +68,7 @@ async function room(page, appUrl, people, group) {
   const on = (user, x) => E(`frames[${people.indexOf(user)}].eval(${JSON.stringify(x)})`);
   const R = { on, group: Object.assign({ id: 7, name: 'فصل خامس', code: 'GRP-1', owner: people[0], members: people, admins: [], rules: {}, speakers: [], muted: {} }, group) };
   await page.goto(appUrl + '/privacy.html');
-  await E(`document.body.innerHTML = ''; window.server = { peers: {}, group: ${JSON.stringify(R.group)} };
+  await E(`document.body.innerHTML = ''; window.server = { peers: {}, came: {}, group: ${JSON.stringify(R.group)} };
     for (let i = 0; i < ${people.length}; i++) { const f = document.createElement('iframe'); f.allow = 'camera;microphone;autoplay'; f.style.cssText = 'width:360px;height:640px'; f.src = '/index.html'; document.body.appendChild(f); } 1`);
   for (let i = 0; i < people.length; i++) await page.waitFor(`!!(frames[${i}].document && frames[${i}].document.querySelector('#app.on'))`, 'copy ' + i + ' of the app', 60000);
   await sleep(500);
@@ -122,6 +123,16 @@ async function main() {
       await sleep(1200);          // the last of the sound is still on its way
       assert.deepStrictEqual(await R.hear(), { ali: 'omar', noor: 'ali omar', omar: 'ali' });
       step('a closed microphone sends nothing');
+      await R.on('noor', 'toggleRoomMic(); toggleRoomMic(); toggleRoomMic(); 1');
+      await sleep(800);
+      assert.deepStrictEqual(await R.hear(), others);
+      step('closed and opened again at once: heard');
+      /* the line of ali to omar is dead, and still says that it is open */
+      await R.on('omar', `(() => { const p = roomPcs[Object.keys(roomPcs).find((k) => k.startsWith('ali'))]; p._line.send = () => {}; Object.defineProperty(p, 'connectionState', { get: () => 'disconnected' }); })(); 1`);
+      await R.on('omar', 'rtToggleHand(); 1');
+      await sleep(500);
+      assert.strictEqual(await R.on('ali', 'rtHands().map((h) => h.name).join()'), 'noor,omar');
+      step('over a broken line nothing is lost: it goes through the server');
     }
     { // Only the speaker
       const people = ['teacher', 'ali', 'noor', 'zed'];
@@ -134,6 +145,16 @@ async function main() {
       assert.strictEqual((await R.look('ali')).mic, false);
       assert.strictEqual(await R.on('ali', '__toasts.pop()'), 'المتحدث فقط يتكلم الآن. ارفع يدك.');
       step('the others cannot open the microphone, and are told why');
+      await R.on('zed', 'rtToggleHand(); 1');
+      await sleep(200);
+      await R.on('noor', 'rtToggleHand(); 1');
+      await sleep(400);
+      assert.strictEqual(await R.on('teacher', 'rtHands().map((h) => h.user).join()'), 'zed,noor');
+      await R.on('ali', "rtLowerHand(rtHands()[0].id); 1");
+      await R.on('teacher', 'rtLowerHand(rtHands()[1].id); 1');
+      await sleep(400);
+      for (const u of ['teacher', 'noor', 'zed']) assert.strictEqual(await R.on(u, 'rtHands().map((h) => h.name).join()'), 'zed', 'the hands, seen by ' + u);
+      step('hands in their order; the teacher lowers one, and a pupil cannot');
       await R.set({ speakers: ['ali'] });
       assert.strictEqual((await R.look('ali')).mic, false, 'nobody opens it for them');
       await R.on('ali', 'toggleRoomMic(); 1');
@@ -141,6 +162,13 @@ async function main() {
       await sleep(1200);
       assert.deepStrictEqual(await R.hear(), { teacher: 'ali', ali: '', noor: 'teacher', zed: 'teacher' });
       step('who has the floor is heard by all, through the phone of the teacher');
+      await R.on('teacher', "roomMixCtx.back = roomMixCtx.resume; roomMixCtx.resume = () => Promise.reject(new Error('interrupted')); roomMixCtx.suspend(); toggleRoomMic(); 1");
+      await sleep(1200);
+      assert.strictEqual((await R.hear()).noor, 'teacher', 'a phone call came to the phone of the teacher: the voice of the teacher still goes out');
+      await R.on('teacher', 'roomMixCtx.resume = roomMixCtx.back; toggleRoomMic(); roomWake(); 1');
+      await sleep(1200);
+      assert.strictEqual((await R.hear()).noor, 'teacher');
+      step('an interruption at the teacher does not silence the class');
       await R.set({ speakers: [] });
       await sleep(1200);
       assert.deepStrictEqual(await R.hear(), each(people, () => ''));
@@ -154,6 +182,24 @@ async function main() {
       await R.lines({ teacher: 'noor zed', ali: '', noor: 'teacher zed', zed: 'noor teacher' });
       await page.waitFor("frames[1].eval('!inRoomCall')", 'ali is out of the call');
       step('taken out of the group: out of the call');
+    }
+    { // Two who manage. The voice of whoever has the floor stays with the one who came first
+      const people = ['zoe', 'pia', 'ann'];
+      const R = await room(page, mock.appUrl, people, { rules: { type: 'class', speak: 'stage' }, admins: ['ann'], speakers: ['pia'] });
+      await R.join('zoe');
+      await R.join('pia');
+      await sleep(600);
+      await R.join('ann');
+      await R.lines({ zoe: 'ann pia', pia: 'ann zoe', ann: 'pia zoe' });
+      await sleep(500);
+      for (const u of people) assert.strictEqual(await R.on(u, 'roomWho(roomTops[0])'), 'zoe', 'who carries it, for ' + u);
+      step('a second manager comes in: nothing changes for those who listen');
+      await page.evalJS('server.full = true; 1');
+      await R.on('pia', 'leaveRoomCall(); 1');
+      await R.join('pia');
+      await page.waitFor("frames[1].eval('!inRoomCall')", 'pia is out');
+      assert.strictEqual(await R.on('pia', '__toasts.pop()'), 'المكالمة ممتلئة الآن. حاول بعد قليل.');
+      step('a call that is full says so');
     }
     const errors = page.getErrors();
     assert.strictEqual(errors.length, 0, errors.join('\n'));
