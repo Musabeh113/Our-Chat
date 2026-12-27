@@ -427,6 +427,7 @@ async function handleJoinLinkAsMember(code){
   memberKnockFlow(g);
 }
 function memberKnockFlow(g){
+  if(typeof window.groupDoorAskMember==='function'){window.groupDoorAskMember(g);return}
   memberKnocking=true;
   $('gwSpinner').classList.remove('hidden');
   $('gwTitle').textContent='نطلب لك الدخول…';
@@ -462,6 +463,7 @@ function memberKnockFlow(g){
   },20000);
 }
 function stopMemberKnock(){
+  if(typeof window.groupDoorStopAsk==='function'){window.groupDoorStopAsk();return}
   memberKnocking=false;
   if(guestKnockTimer){clearInterval(guestKnockTimer);guestKnockTimer=null}
   clearTimeout(guestWaitSlowTimer);
@@ -537,6 +539,7 @@ async function startGuestJoinFlow(gCode){
     $('gwSub').textContent='حدّث الصفحة وحاول مرة أخرى.';
     return;
   }
+  if(typeof window.groupDoorAskGuest==='function'){window.groupDoorAskGuest(g);return}
   guestKnockCh=db.channel('temp_room_'+g.code,{config:{broadcast:{self:false}}});
   guestKnockCh
     .on('broadcast',{event:'knock_reply'},function(p){
@@ -628,7 +631,7 @@ function setupTempRoomsListeners(){
   if(isGuestMode||!me)return;
   var activeCodes={};
   myGroups.forEach(function(g){
-    if(g.owner===me.user&&g.code){
+    if(((typeof grpCan==='function'&&grpCan(g,me.user).manage)||g.owner===me.user)&&g.code){
       activeCodes[g.code]=g;
       if(!tempRoomChannels[g.code]){
         var ch=db.channel('temp_room_'+g.code,{config:{broadcast:{self:false}}});
@@ -642,7 +645,9 @@ function setupTempRoomsListeners(){
 function handleIncomingGuestKnock(data){
   if(!data||!data.groupCode||!data.guestId||!me)return;
   var g=myGroups.find(function(x){return x.code===data.groupCode});
-  if(!g||g.owner!==me.user)return;
+  if(!g)return;
+  if(data.v===2){if(typeof window.groupDoorOnKnock==='function')window.groupDoorOnKnock(g.id,data.guestId);return}
+  if(g.owner!==me.user)return;
   var key=data.groupCode+'_'+data.guestId,ch=tempRoomChannels[data.groupCode];
   if(approvedGuestsMap[key]){
     if(ch)ch.send({type:'broadcast',event:'knock_reply',payload:{guestId:data.guestId,approved:true,guestName:approvedGuestsMap[key]}});

@@ -3207,8 +3207,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 ادخل	Join
 التحكم بالهدوء	Quiet controls
 إدارة المجموعة	Manage group
-عضو واحد	1 member
-عضوان	2 members
 المالك	Owner
 مدير	Manager
 عضو	Member
@@ -3218,7 +3216,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 المجموعة مغلقة الآن.	The group is closed right now.
 إسكات (لا يكتب ولا يتكلم)	Silence (can't write or speak)
 10 دقائق	10 minutes
-١٠ دقائق	10 minutes
 بلا وقت	No time limit
 ارفع الإسكات	Lift silence
 اجعله مديرًا	Make manager
@@ -3233,3 +3230,28 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 من يكتب؟	Who can write?
 المدراء فقط	Managers only
 من يتكلم في المكالمة؟	Who can speak in calls?
+قبل قليل	Just now
+لم يُقبل طلبك الآن.	Your request wasn't accepted right now.
+المجموعة مغلقة الآن. اطلب من مديرها أن يفتح الباب.	The group is closed right now. Ask its manager to open the door.
+عرض	View
+عند الباب	At the door
+ضيف بلا حساب	Guest without an account
+اقبل	Accept
+لا أحد عند الباب الآن.	No one is at the door right now.
+افتح الباب	Open the door
+أغلق الباب	Close the door
+ارفض الكل	Decline all
+فُتح الباب ✓	Door opened ✓
+أُغلق الباب ✓	Door closed ✓
+ارفض الكل؟	Decline all?
+تم قبول الكل ✓	Everyone accepted ✓
+تم القبول ✓	Accepted ✓
+تم رفض جميع الطلبات	All requests declined
+دخلت المجموعة ✓	You joined the group ✓
+وصل طلبك. ستدخل عندما يوافق أحد المدراء.	Your request has been sent. You'll enter once a manager approves.
+تستطيع أن تغلق البرنامج، وستجد المجموعة هنا بعد القبول.	You can close the app, and you'll find the group here once approved.
+عرّف بنفسك (يراه المدراء فقط)	Introduce yourself (managers only)
+اختياري	Optional
+اسمك (يراه المدراء فقط)	Your name (managers only)
+اكتب اسمك	Type your name
+اطلب الدخول	Ask to join

@@ -330,3 +330,12 @@
 أُزيلت الإدارة عن {s}	{1} is no longer a manager
 أُسكِت {s}	{1} was silenced
 رُفع الإسكات عن {s}	Silence lifted for {1}
+عضو واحد	1 member
+عضوان	2 members
+{n} يطلب الدخول	{1} asking to join
+{n} يطلبون الدخول	{1} asking to join
+{n} يطلب دخول {s}	{1} asking to join {2}
+{n} يطلبون دخول {s}	{1} asking to join {2}
+عند الباب ({n})	At the door ({1})
+اقبل الكل ({n})	Accept all ({1})
+سيُرفض {n} طلبات دخول لهذه المجموعة.	{1} join requests for this group will be declined.

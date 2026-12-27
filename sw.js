@@ -33,6 +33,7 @@ var FILES = [
   './js/groups.js?v=ec2b48478993',
   './js/group-rules.js?v=000000000000',
   './js/group-make.js?v=000000000000',
+  './js/group-door.js?v=000000000000',
   './js/group-people.js?v=000000000000',
   './js/group-quiet.js?v=000000000000',
   './js/calls.js?v=15d8d94261f0',
