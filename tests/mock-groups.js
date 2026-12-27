@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ME = 'testuser';
-const FNS = ['group_admin', 'group_rules', 'group_speaker', 'group_mute', 'group_remove', 'group_ask', 'group_asks', 'group_answer', 'call_enter', 'call_people'];
+const FNS = ['group_admin', 'group_rules', 'group_speaker', 'group_mute', 'group_remove', 'group_ask', 'group_asks', 'group_answer', 'call_enter', 'call_people', 'call_count'];
 const KNOWN = { type: ['friends', 'class', 'lecture', 'meeting'], join: ['members', 'ask', 'closed'], write: ['all', 'admins'], speak: ['all', 'stage'] };
 
 /* The app's own answers: js/group-rules.js */
@@ -22,11 +22,12 @@ function rulesOf(root) {
 module.exports = function mockGroups(state, root) {
   const R = rulesOf(root);
   const asks = state.group_asks;      // { id, group_id, who, name, words, at }: a test puts people at the door here
-  const peers = state.call_peers;     // { group_id, peer, who }
+  const peers = state.call_peers;     // { group_id, peer, who, at }
   const fail = (message) => { const e = new Error(message); e.pg = message; throw e; };
   const find = (gid) => state.groups.find((g) => String(g.id) === String(gid));
   const add = (list, v) => (list || []).includes(v) ? list : (list || []).concat(v);
   const del = (list, v) => (list || []).filter((x) => x !== v);
+  const here = (gid) => new Set(peers.filter((x) => x.group_id === String(gid)).map((x) => x.who)).size;
   const hold = (gid, owner) => {
     const g = find(gid);
     if (!g) fail('not_found');
@@ -48,6 +49,7 @@ module.exports = function mockGroups(state, root) {
       const g = hold(p_gid, false);
       if (!p_rules || typeof p_rules !== 'object' || Array.isArray(p_rules)
         || Object.keys(p_rules).some((k) => !KNOWN[k] || !KNOWN[k].includes(p_rules[k]))) fail('bad_rules');
+      if ((g.rules || {}).speak === 'stage' && p_rules.speak === 'all' && here(p_gid) > 16) fail('too_many_here');
       g.rules = Object.assign({}, g.rules, p_rules);
       if (g.rules.speak !== 'stage') g.speakers = [];
       return g.rules;
@@ -108,12 +110,18 @@ module.exports = function mockGroups(state, root) {
     call_enter({ p_gid, p_peer, p_on }) {
       const g = find(p_gid);
       if (!g || !g.members.includes(ME)) fail('not_allowed');
-      for (let i = peers.length - 1; i >= 0; i--) if (peers[i].group_id === String(p_gid) && peers[i].who === ME) peers.splice(i, 1);
-      if (p_on !== false) peers.push({ group_id: String(p_gid), peer: p_peer, who: ME });
+      const mine = peers.filter((x) => x.group_id === String(p_gid) && x.who === ME);
+      if (p_on !== false && !mine.length && !R.grpAdmin(g, ME) && here(p_gid) >= (R.grpRules(g).speak === 'stage' ? 30 : 16)) fail('full');
+      const was = mine.find((x) => x.peer === p_peer);
+      mine.forEach((x) => peers.splice(peers.indexOf(x), 1));
+      if (p_on !== false) peers.push({ group_id: String(p_gid), peer: p_peer, who: ME, at: was ? was.at : new Date().toISOString() });
       return ME;
     },
     call_people({ p_gid }) {
-      return peers.filter((x) => x.group_id === String(p_gid)).map((x) => ({ peer: x.peer, who: x.who }));
+      return peers.filter((x) => x.group_id === String(p_gid)).map((x) => ({ peer: x.peer, who: x.who, at: x.at }));
+    },
+    call_count({ p_gid }) {
+      return here(p_gid);
     },
   };
 

@@ -225,6 +225,8 @@ begin
   g := public._grp_hold(p_gid, false);
   if p_rules is null or jsonb_typeof(p_rules) <> 'object' or v <> p_rules then raise exception 'bad_rules'; end if;
   v := g.rules || v;
+  -- everybody at once only when their phones can carry it (call_enter)
+  if g.rules ->> 'speak' = 'stage' and v ->> 'speak' <> 'stage' and public._call_here(g.id) > 16 then raise exception 'too_many_here'; end if;
   update public.groups x
      set rules = v, speakers = case when v ->> 'speak' = 'stage' then x.speakers else '{}' end
    where x.id = g.id;
@@ -530,35 +532,54 @@ begin
 end $function$;
 
 -- ------------------------------------------------------------------ who is who in a group call
--- A phone in a call goes by a name that it makes up. Here it says, signed in, which member that is.
+-- A phone in a call goes by a name that it makes up. Here it says, signed in, which member that is, and once a minute that it is still there.
 -- Kept while they are in the call, and for a day at most. Members of the group read it, and nobody else.
 create table if not exists public.call_peers (
   group_id bigint not null references public.groups (id) on delete cascade,
   peer     text   not null check (char_length(peer) between 3 and 120),
   who      text   not null,
-  at       timestamptz not null default now(),
+  at       timestamptz not null default now(),     -- came in
+  seen     timestamptz not null default now(),     -- was there
   primary key (group_id, peer)
 );
 alter table public.call_peers enable row level security;
 revoke all on public.call_peers from public, anon, authenticated;
 
+create or replace function public._call_here(p_group bigint, p_but text default null) returns integer
+language sql stable set search_path to 'public' as $function$
+  select count(distinct c.who)::integer from public.call_peers c
+   where c.group_id = p_group and c.who is distinct from p_but and c.seen > now() - interval '3 minutes'
+$function$;
+
+-- 'full': while everybody may speak, each phone has a line to every other one, and more than 16 of them cannot carry that. While only the speaker
+-- does, they have a line to the teacher alone. Whoever manages always comes in.
 create or replace function public.call_enter(p_gid text, p_peer text, p_on boolean default true) returns text
 language plpgsql security definer set search_path to 'public' as $function$
-declare v_who text := public.group_member_name(p_gid);
+declare v_who text := public.group_member_name(p_gid); g public.groups;
 begin
   if v_who is null then raise exception 'not_allowed'; end if;
-  delete from public.call_peers c where c.group_id::text = p_gid and (c.who = v_who or c.at < now() - interval '1 day');
+  select * into g from public.groups x where x.id::text = p_gid;
+  if p_on and not public._grp_admin(g, v_who) and not exists (select 1 from public.call_peers c where c.group_id = g.id and c.who = v_who)
+     and public._call_here(g.id) >= (case when g.rules ->> 'speak' = 'stage' then 30 else 16 end) then raise exception 'full'; end if;
+  delete from public.call_peers c where c.group_id = g.id and ((c.who = v_who and (c.peer <> p_peer or not p_on)) or c.at < now() - interval '1 day');
   if p_on then
-    insert into public.call_peers (group_id, peer, who) values (p_gid::bigint, p_peer, v_who) on conflict do nothing;
+    insert into public.call_peers as c (group_id, peer, who) values (g.id, p_peer, v_who)
+      on conflict (group_id, peer) do update set seen = now() where c.who = excluded.who;
     if not found then raise exception 'taken'; end if;
   end if;
   return v_who;
 end $function$;
 
-create or replace function public.call_people(p_gid text) returns table (peer text, who text)
+create or replace function public.call_people(p_gid text) returns table (peer text, who text, at timestamptz)
 language sql stable security definer set search_path to 'public' as $function$
-  select c.peer, c.who from public.call_peers c
+  select c.peer, c.who, c.at from public.call_peers c
    where c.group_id::text = p_gid and public.group_member_name(p_gid) is not null and c.at > now() - interval '1 day'
+$function$;
+
+-- How many are in the call now, for those who are not
+create or replace function public.call_count(p_gid text) returns integer
+language sql stable security definer set search_path to 'public' as $function$
+  select case when public.group_member_name(p_gid) is null then 0 else public._call_here(p_gid::bigint) end
 $function$;
 
 -- ------------------------------------------------------------------ nothing stays longer than it has to
@@ -572,7 +593,7 @@ select cron.schedule('ourchat-groups', '17 * * * *', 'select public.groups_sweep
 
 -- ------------------------------------------------------------------ who may call what
 revoke all on function public._grp_muted(public.groups, text), public._grp_write(public.groups, text), public._grp_heir(public.groups, text),
-  public._grp_hold(text, boolean), public.messages_group_rules(), public.groups_sweep() from public, anon, authenticated;
+  public._grp_hold(text, boolean), public.messages_group_rules(), public.groups_sweep(), public._call_here(bigint, text) from public, anon, authenticated;
 revoke all on function public._grp_admin(public.groups, text), public._grp_clean(jsonb), public.group_can_end(text), public.group_may_delete(text, text) from public;
 grant execute on function public._grp_admin(public.groups, text), public._grp_clean(jsonb) to authenticated;
 grant execute on function public.group_can_end(text), public.group_may_delete(text, text) to anon, authenticated;
@@ -581,7 +602,7 @@ declare f text;
 begin
   foreach f in array array['group_admin(text, text, boolean)', 'group_rules(text, jsonb)', 'group_speaker(text, text, boolean)', 'group_mute(text, text, integer)',
     'group_remove(text, text)', 'group_ask(text, text)', 'group_asks(text)', 'group_answer(text, bigint[], boolean)',
-    'call_enter(text, text, boolean)', 'call_people(text)'] loop
+    'call_enter(text, text, boolean)', 'call_people(text)', 'call_count(text)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
