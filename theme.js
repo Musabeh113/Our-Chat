@@ -501,8 +501,7 @@ async function onShapeClick(id){
   Shapes.set(id);
 }
 function openMyLookSection(){
-  hideModal('starsThemeModal');
-  if(typeof hideModal === 'function') hideModal('gamesModal');
+  hideModal('starsThemeModal'); hideModal('gamesModal');
   if(typeof toggleMyProfile === 'function') toggleMyProfile(true, 'look');
   setTimeout(function(){
     var el = $('mp-look-sec');

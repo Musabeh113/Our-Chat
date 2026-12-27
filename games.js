@@ -426,7 +426,7 @@
     + '              <span style="font-size:calc(24px*var(--fs));flex:0 0 auto" aria-hidden="true">🎨</span>'
     + '              <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">الثيمات والإطارات</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">غيّر ألوان التطبيق وإطار صورتك من «حسابي»</div></div>'
     + '            </div>'
-    + '            <button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="openThemesFromStore()">افتح</button>'
+    + '            <button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="openMyLookSection()">افتح</button>'
     + '          </div>'
     + '        </div>'
     + '        <div class="field-hint">إضافات اختيارية لك وحدك، ويمكنك إزالتها متى شئت:</div>'
@@ -434,7 +434,7 @@
     + '      </div>'
     + '    </div>'
     + '    <div id="gmStepModes" class="hidden">'
-    + '      <div class="field-hint" id="gmSelectedGameLbl"></div>'
+    + '      <div class="field-hint">كيف تريد أن تلعب؟</div>'
     + '      <button type="button" class="m-btn success lg full hidden" id="btnSoloGameMode" onclick="startSoloSelectedGame()">اللعب الفردي (١ لاعب)</button>'
     + '      <button type="button" class="m-btn lg full" id="btnBotGameMode" onclick="goToBotLevels()">اللعب مع شخص آلي</button>'
     + '      <button type="button" class="m-btn tonal lg full" id="btnFriendsGameMode" onclick="openFriendsForGame()">اللعب مع الأصدقاء</button>'
@@ -895,13 +895,8 @@ function openGamesModal(section){
   showModal('gamesModal');
 }
 
-function openThemesFromStore(){
-  hideModal('gamesModal');
-  if(typeof openMyLookSection === 'function') openMyLookSection();
-}
-
 function storeSetStoreTab(tab){
-  var isAddons = (tab === 'addons' || tab === 'features' || tab === 'extras');
+  var isAddons = tab === 'addons';
   var gSec = $('storeGamesSection'), aSec = $('storeAddonsTab');
   if(gSec) gSec.classList.toggle('hidden', isAddons);
   if(aSec) aSec.classList.toggle('hidden', !isAddons);
@@ -1014,7 +1009,6 @@ function confirmStoreSelection(){
     showGamesStep('bot');
     return;
   }
-  $('gmSelectedGameLbl').textContent = 'اللعبة المختارة: ' + gameTitleById(selectedGameType);
 
   var hasSolo = (selectedGameType === 'snakes' || selectedGameType === 'blockblast' || selectedGameType === 'memory' || selectedGameType === 'numtrack');
   var soloBtn = $('btnSoloGameMode');
