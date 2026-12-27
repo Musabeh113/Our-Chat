@@ -3260,3 +3260,6 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 الكلمة الآن:	Speaking now:
 لا رسائل هنا بعد	No messages here yet
 طلب الدخول	Ask to join
+الرسائل كما في الخادم:	The messages as stored on the server:
+هذه الرسائل أرسلها هاتف المُبلِّغ، ولم يتحقق منها الخادم:	These messages were sent by the reporter's phone. The server did not check them:
+نص الرسائل المقفلة كما أرسله هاتف المُبلِّغ. الخادم لا يقرأ الرسائل المقفلة، فقد لا يطابق الأصل:	The locked messages as sent by the reporter's phone. The server can't read locked messages, so this may not match the original:
