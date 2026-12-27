@@ -1,8 +1,9 @@
 // Our chat: "cleanup" Edge Function
 // Runs every half hour (started by a pg_cron job in the database). It removes
 // messages whose time ran out (chats with disappearing messages switched on),
-// together with their photos, videos, voice notes and files, and stories once
-// their selected lifetime has ended. The database hides timed stories at expiry.
+// together with their photos, videos, voice notes and files, stories once
+// their selected lifetime has ended, and the files that the database put in
+// media_trash (a view-once photo once it has been opened). The database hides timed stories at expiry.
 // It only ever touches things that have already expired, and it does nothing
 // if it already ran in the last few minutes, so it is safe to leave open.
 //
@@ -97,13 +98,34 @@ async function expiredStories(): Promise<number> {
   return total;
 }
 
+// Files the database asked to remove (media_trash): only paths inside a chat's own folder.
+async function trashedFiles(): Promise<number> {
+  let total = 0;
+  for (let round = 0; round < ROUNDS; round++) {
+    const { data, error } = await admin.from("media_trash")
+      .select("path").order("at", { ascending: true }).limit(BATCH);
+    if (error) throw error;
+    const rows = data || [];
+    if (!rows.length) break;
+    const all = rows.map((r) => String(r.path || ""));
+    const paths = all.filter((p) => /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+$/.test(p) && !p.includes("..") && !p.startsWith("stories/"));
+    if (paths.length) await removeFiles(paths);
+    const del = await admin.from("media_trash").delete().in("path", all);
+    if (del.error) throw del.error;
+    total += paths.length;
+    if (rows.length < BATCH) break;
+  }
+  return total;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "bad_request" });
   try {
     if (!(await claimRun())) return json({ ok: true, skipped: true });
     const messages = await expiredMessages();
     const stories = await expiredStories();
-    return json({ ok: true, messages, stories });
+    const trashed = await trashedFiles();
+    return json({ ok: true, messages, stories, trashed });
   } catch (e) {
     console.error("cleanup error", e);
     return json({ ok: false, error: "server" });
