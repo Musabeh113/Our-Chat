@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-27-v157';
+var CACHE_NAME = 'ourchat-shell-2026-12-27-v158';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,57 +16,52 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-27-v152';
+var APP_VER = '2026-12-27-v153';
 var FILES = [
-  './index.html?v=1527ac29ea4c',
-  './css/app.css?v=eb98c5cf6a06',
-  './js/core.js?v=36daa0925e5a',
-  './js/app.js?v=f667a92b1147',
-  './js/addons.js?v=04e314ca3018',
-  './js/chat.js?v=07fd2dbb5b78',
-  './js/unsent.js?v=60b38f22b64d',
-  './js/offline.js?v=82e7d5ceb07f',
-  './js/kept.js?v=f7a0d94aba55',
-  './js/reads.js?v=640de54fb6d7',
-  './js/timer.js?v=26ded16eaf1e',
-  './js/family.js?v=84afea4543b1',
-  './js/groups.js?v=ec2b48478993',
-  './js/group-rules.js?v=000000000000',
-  './js/group-make.js?v=000000000000',
-  './js/group-door.js?v=000000000000',
-  './js/group-people.js?v=000000000000',
-  './js/group-quiet.js?v=000000000000',
-  './js/calls.js?v=15d8d94261f0',
-  './js/i18n.js?v=74f0acd38a3a',
-  './js/stories.js?v=147fd2137753',
-  './js/backup.js?v=28b95db8d008',
-  './js/speed.js?v=fc8698974767',
-  './js/wallpaper.js?v=4e3ffde6d47f',
-  './js/qrart.js?v=9dd9ce9a7484',
-  './js/block.js?v=93a45947c694',
-  './js/e2e.js?v=911c03410735',
-  './js/security.js?v=316bc64bb98f',
-  './js/poll.js?v=b8438ca44512',
-  './js/checklist.js?v=3cc7dc1583b4',
-  './js/viewonce.js?v=03d825ae9f69',
-  './js/board.js?v=84f5248af55e',
-  './js/roomtools.js?v=c6bb6735db6f',
-  './js/groupmap.js?v=ef637b26f459',
-  './js/extras.js?v=bf87f3a1c53a',
-  './js/shared.js?v=de5294bc6607',
-  './js/vendor/supabase.js?v=2e557c6c1caa',
-  './secretary.js?v=bef2ee75aa52',
-  './theme.js?v=bd9395bd677d',
-  './games.js?v=423c243b47a8',
-  './js/shapes.js?v=da3b9ebbfefa',
-  './js/chess-engine.js?v=c9a3d419cb3d',
-  './js/vendor/qrcode.js?v=18ae399f8118',
-  './addons/catalog.json?v=2cd72471f4ad'
+  './index.html?v=0',
+  './css/app.css?v=0',
+  './js/core.js?v=0',
+  './js/app.js?v=0',
+  './js/addons.js?v=0',
+  './js/chat.js?v=0',
+  './js/unsent.js?v=0',
+  './js/offline.js?v=0',
+  './js/kept.js?v=0',
+  './js/reads.js?v=0',
+  './js/timer.js?v=0',
+  './js/family.js?v=0',
+  './js/groups.js?v=0',
+  './js/calls.js?v=0',
+  './js/i18n.js?v=0',
+  './js/stories.js?v=0',
+  './js/backup.js?v=0',
+  './js/speed.js?v=0',
+  './js/wallpaper.js?v=0',
+  './js/qrart.js?v=0',
+  './js/block.js?v=0',
+  './js/e2e.js?v=0',
+  './js/security.js?v=0',
+  './js/poll.js?v=0',
+  './js/checklist.js?v=0',
+  './js/viewonce.js?v=0',
+  './js/board.js?v=0',
+  './js/roomtools.js?v=0',
+  './js/groupmap.js?v=0',
+  './js/extras.js?v=0',
+  './js/shared.js?v=0',
+  './js/vendor/supabase.js?v=0',
+  './secretary.js?v=0',
+  './theme.js?v=0',
+  './games.js?v=0',
+  './js/shapes.js?v=0',
+  './js/chess-engine.js?v=0',
+  './js/vendor/qrcode.js?v=0',
+  './addons/catalog.json?v=0'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=a70b9df5c245',
-  './js/i18n-am.js?v=4149e2181c70'
+  './js/i18n-en.js?v=0',
+  './js/i18n-am.js?v=0'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
@@ -191,20 +186,20 @@ function face(req) {
    of the list (once in the life of this worker), so the ones in use stay, and the oldest unused go first. */
 var ADDON = /\/addons\/(packs\/)?[^\/]+\/[\d.]+\/[^\/]+$/;
 var stickerSeen = {};
-function keep(event, p) { try { event.waitUntil(p); } catch (e) {} }     // the writing goes on either way
+function stayFor(event, p) { try { event.waitUntil(p); } catch (e) {} }     // the writing goes on either way
 function addon(req, sticker, event) {
   return caches.open(sticker ? 'ourchat-packs-v1' : 'ourchat-addons-v1').then(function(cache) {
     return cache.match(req.url).then(function(hit) {
       if (hit) {
         if (sticker && !stickerSeen[req.url]) {
           stickerSeen[req.url] = 1;
-          keep(event, cache.put(req.url, hit.clone()).catch(function() {}));     // copied before it is given back
+          stayFor(event, cache.put(req.url, hit.clone()).catch(function() {}));     // copied before it is given back
         }
         return hit;
       }
       return fetch(req).then(function(res) {
         if (sticker && res.status === 200) {
-          keep(event, cache.put(req.url, res.clone()).then(function() { return cache.keys(); }).then(function(keys) {
+          stayFor(event, cache.put(req.url, res.clone()).then(function() { return cache.keys(); }).then(function(keys) {
             return Promise.all(keys.slice(0, Math.max(0, keys.length - 300)).map(function(k) { return cache.delete(k); }));
           }).catch(function() {}));
         }

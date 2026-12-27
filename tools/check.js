@@ -1,6 +1,6 @@
 /* What has to be true before anything goes into main. GitHub runs it on every pull request, on what main would be after the merge
    (.github/workflows/check.yml), and tools/ready.sh runs it on the branch. It changes nothing:
-     - nothing is left of a conflict, and every script can be read
+     - nothing is left of a conflict, every script can be read, and no name is given to two functions of one file
      - what the tools write was written after the last change: the translations, the list of add-ons, the marks of the files
      - a change to the app has a version of its own, newer than the one on the site
      - a branch of Antigravity (ag/...) keeps out of the files in NOT_FOR_AG. AGENTS.md says who does what
@@ -29,7 +29,13 @@ changed.filter(function(f) { return /\.(js|mjs|ts|css|html|json|sql|tsv|md|sh|ym
 
 /* Every script can be read. An add-on is a module, and node only reads those from a file named .mjs */
 var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'check-'));
-function script(code, f) { try { new vm.Script(code, { filename: f }); } catch (e) { bad.push(f + ': ' + e.message + ' (' + String(e.stack).split('\n')[0].split(':').pop() + ')'); } }
+function script(code, f) {
+  try { new vm.Script(code, { filename: f }); } catch (e) { bad.push(f + ': ' + e.message + ' (' + String(e.stack).split('\n')[0].split(':').pop() + ')'); }
+  /* The second of two functions with one name takes the place of the first, and nobody says so. In v143 this kept sw.js from being
+     installed in any browser that was new to the app: no alerts there, and no opening without internet */
+  var all = (code.match(/^(async )?function\*? *[\w$]+/gm) || []).map(function(l) { return /[\w$]+$/.exec(l)[0]; });
+  all.forEach(function(n, i) { if (all.indexOf(n) < i) bad.push(f + ': two functions are named ' + n); });
+}
 names(git('ls-files', '-z')).filter(function(f) { return /\.js$/.test(f) && !/^(js\/vendor|tests)\//.test(f) && fs.existsSync(path.join(ROOT, f)); }).forEach(function(f) {
   if (!/^addons\//.test(f)) return script(read(f).replace(/^#!.*/, ''), f);
   var copy = path.join(tmp, 'a.mjs'); fs.writeFileSync(copy, read(f));
