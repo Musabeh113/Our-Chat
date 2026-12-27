@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-27-v157';
+var CACHE_NAME = 'ourchat-shell-2026-12-27-v158';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,11 +16,11 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-27-v152';
+var APP_VER = '2026-12-27-v153';
 var FILES = [
-  './index.html?v=1527ac29ea4c',
+  './index.html?v=36449d74528e',
   './css/app.css?v=eb98c5cf6a06',
-  './js/core.js?v=36daa0925e5a',
+  './js/core.js?v=d66edeef26e4',
   './js/app.js?v=f667a92b1147',
   './js/addons.js?v=04e314ca3018',
   './js/chat.js?v=07fd2dbb5b78',
@@ -186,20 +186,20 @@ function face(req) {
    of the list (once in the life of this worker), so the ones in use stay, and the oldest unused go first. */
 var ADDON = /\/addons\/(packs\/)?[^\/]+\/[\d.]+\/[^\/]+$/;
 var stickerSeen = {};
-function keep(event, p) { try { event.waitUntil(p); } catch (e) {} }     // the writing goes on either way
+function stayFor(event, p) { try { event.waitUntil(p); } catch (e) {} }     // the writing goes on either way
 function addon(req, sticker, event) {
   return caches.open(sticker ? 'ourchat-packs-v1' : 'ourchat-addons-v1').then(function(cache) {
     return cache.match(req.url).then(function(hit) {
       if (hit) {
         if (sticker && !stickerSeen[req.url]) {
           stickerSeen[req.url] = 1;
-          keep(event, cache.put(req.url, hit.clone()).catch(function() {}));     // copied before it is given back
+          stayFor(event, cache.put(req.url, hit.clone()).catch(function() {}));     // copied before it is given back
         }
         return hit;
       }
       return fetch(req).then(function(res) {
         if (sticker && res.status === 200) {
-          keep(event, cache.put(req.url, res.clone()).then(function() { return cache.keys(); }).then(function(keys) {
+          stayFor(event, cache.put(req.url, res.clone()).then(function() { return cache.keys(); }).then(function(keys) {
             return Promise.all(keys.slice(0, Math.max(0, keys.length - 300)).map(function(k) { return cache.delete(k); }));
           }).catch(function() {}));
         }

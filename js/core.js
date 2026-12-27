@@ -638,8 +638,8 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-27-v152';
-var APP_BUILD_AT='2026-12-27T10:34:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-27-v153';
+var APP_BUILD_AT='2026-12-27T14:16:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
 var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'bd9395bd677d','games.js':'423c243b47a8','js/shapes.js':'da3b9ebbfefa','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'2cd72471f4ad','js/i18n-en.js':'a70b9df5c245','js/i18n-am.js':'4149e2181c70'};
