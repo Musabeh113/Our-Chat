@@ -22,6 +22,8 @@ function restoreDraft(){
   if(window.Shapes)Shapes.onChat();
 }
 function clearDraft(){if(activeChat&&me)lsDel(draftKey(activeChat))}
+// The words written and not sent, in every chat. They leave this phone when their writer signs out (signOutNow in app.js).
+function draftKeys(mine){try{var p=mine?draftKey(''):'draft_';return Object.keys(localStorage).filter(function(k){return k.indexOf(p)===0})}catch(e){return []}}
 
 /* ---------- Composer ---------- */
 function setupComposer(){
@@ -763,7 +765,7 @@ function msgHTML(x,cont,isNew){
   }else{
     var txt=String(x.text||'');
     if(isEmojiOnly(txt)){bcls+=' emoji-only'+(ed?' ed':'');body=sender+'<span class="emo">'+esc(txt)+'</span>'+meta}
-    else body=sender+'<span class="txt">'+linkifyText(txt)+'</span>'+(typeof lpSlot==='function'&&!x._pending&&!x._failed?lpSlot(txt):'')+Addons.foot(x.id)+sp+meta;
+    else body=sender+'<span class="txt">'+linkifyText(txt)+'</span>'+(typeof lpSlot==='function'&&!x._pending&&!x._failed?lpSlot(txt,!!x.expires_at):'')+Addons.foot(x.id)+sp+meta;
   }
   if(x.reply_to){
     var rq='<button type="button" class="reply-quote" onclick="jumpToMsg('+jsq(String(x.reply_to))+')">'+ic('reply','svg-ic-xs')+(x.reply_snip?'<span class="rq-snip noi18n"'+dirAttr(x.reply_snip)+'>'+esc(x.reply_snip)+'</span>':'<span class="rq-snip">رسالة</span>')+'</button>';

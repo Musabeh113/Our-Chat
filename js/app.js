@@ -1442,7 +1442,7 @@ async function doInstall(){
 async function doLogout(){
   // An add-on says so when something it keeps on this phone goes too
   var more=Object.values(Addons.state().on).map(function(m){return (m.say||{}).leave?' '+appWords(m.say.leave):''}).join('');
-  var ok=await uiConfirm('تسجيل الخروج؟',appWords(isOffline()?'لا يوجد إنترنت الآن. إذا خرجت فلن تستطيع الدخول حتى يعود، وستُحذف رسائلك التي لم تُرسل.':Unsent.count()?'لديك رسائل لم تُرسل بعد، وستُحذف إذا خرجت الآن.':'ستحتاج اسمك وكلمة المرور لكي تدخل مرة أخرى.')+more,'اخرج',true,'logout');
+  var ok=await uiConfirm('تسجيل الخروج؟',appWords(isOffline()?'لا يوجد إنترنت الآن. إذا خرجت فلن تستطيع الدخول حتى يعود، وستُحذف رسائلك التي لم تُرسل.':Unsent.count()||draftKeys(true).length?'لديك رسائل لم تُرسل بعد، وستُحذف إذا خرجت الآن.':'ستحتاج اسمك وكلمة المرور لكي تدخل مرة أخرى.')+more,'اخرج',true,'logout');
   if(!ok)return;
   await signOutNow(false);
 }
@@ -1496,6 +1496,7 @@ async function signOutNow(deleted,localOnly){
   if(uiStatusTimer){clearInterval(uiStatusTimer);uiStatusTimer=null}
   cleanGlobalCallCh();cleanPeerCallCh();
   if(me)Unsent.clear(me.user);
+  draftKeys().forEach(function(k){lsDel(k)});
   me=null;myFriends=[];myGroups=[];namesByCode={};namesByUser={};realNamesByCode={};realNamesByUser={};nicknamesByCode={};friendEmojisByCode={};framesByCode={};userByCode={};codeByUser={};lastSeenByCode={};onlineCodes={};deletedCodes={};if(typeof stopLiveShareQuiet==='function')stopLiveShareQuiet();if(typeof clearLiveStore==='function')clearLiveStore();applyFrameToEl($('top-my-av-btn'),null);
   chatMeta={};unreadByChat={};unreadAt={};Reads.reset();updateNavUnreadBadge();
   pendingPayloads={};   // what this person had not sent is never sent by the next one

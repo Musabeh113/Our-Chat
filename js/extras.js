@@ -226,7 +226,8 @@ function openReport(mid,code){
     +'<div class="x-radios">'+REPORT_WHY.map(function(r,i){return '<label class="x-radio"><input type="radio" name="repWhy" value="'+r[0]+'"'+(i===0?' checked':'')+'> <span>'+esc(r[1])+'</span></label>'}).join('')+'</div>'
     +'<textarea id="repNote" rows="2" maxlength="500" placeholder="ماذا حدث؟ (اختياري)"></textarea>'
     +(oneToOne&&code?'<label class="x-check"><input type="checkbox" id="repBlock" checked> <span>احظره أيضًا</span></label>':'')
-    +'<p class="x-hint">سنرسل إلى فريق Our-Chat هذه الرسالة وأربع رسائل قبلها من هذه المحادثة، ليراجعوها. من أبلغت عنه لا يعرف أنك أبلغت.</p>'
+    +'<p class="x-hint">'+(row?'سنرسل إلى فريق Our-Chat هذه الرسالة وأربع رسائل قبلها من هذه المحادثة، ليراجعوها. من أبلغت عنه لا يعرف أنك أبلغت.'
+      :'سنرسل إلى فريق Our-Chat آخر خمس رسائل منه في هذه المحادثة، ليراجعوها. من أبلغت عنه لا يعرف أنك أبلغت.')+'</p>'
     +'<button type="button" class="m-btn danger lg full" id="repGo" onclick="sendReport()">أرسل البلاغ</button>';
   xSheet('repSheet','🚩 إبلاغ',h);
 }
@@ -462,20 +463,22 @@ function autoHTML(x,sender,sp,meta){
 /* =========================================================
    7. Link cards
    ========================================================= */
-var LP_CACHE='ourchat_lp',lpMem=null,lpBusy=0,lpWait=[],lpT=null;
+// Kept on the phone, so that the cards are there without internet. Not for a message that disappears: its link goes with it. Signing out clears it (offline.js).
+var LP_CACHE='ourchat_links',lpMem=null,lpBusy=0,lpWait=[],lpT=null;
+lsDel('ourchat_lp');     // the list before v151, which kept those links too
 function lpStore(){if(!lpMem){try{lpMem=JSON.parse(lsGet(LP_CACHE)||'{}')||{}}catch(e){lpMem={}}}return lpMem}
-function lpKeep(u,v){
-  var s=lpStore(),k=Object.keys(s);s[u]=Object.assign({at:Date.now()},v);
+function lpKeep(u,v,once){
+  var s=lpStore(),k=Object.keys(s);s[u]=Object.assign({at:Date.now()},v);if(once)s[u].once=1;
   if(k.length>300)k.sort(function(a,b){return (s[a].at||0)-(s[b].at||0)}).slice(0,k.length-250).forEach(function(x){delete s[x]});
-  lsSet(LP_CACHE,JSON.stringify(s));
+  lsSet(LP_CACHE,JSON.stringify(s,function(u,v){return v&&v.once?undefined:v}));
 }
 function firstLink(t){
   var m=/(https?:\/\/[^\s<>"']+)/i.exec(String(t||''));if(!m)return '';
   var u=m[1].replace(/[.,!?؛،)\]]+$/,'');return u.length<=500?u:'';
 }
-function lpSlot(t){
+function lpSlot(t,once){
   var u=firstLink(t);if(!u||isGuestMode)return '';
-  return '<div class="lp" data-lp="'+esc(u)+'"></div>';
+  return '<div class="lp" data-lp="'+esc(u)+'"'+(once?' data-once="1"':'')+'></div>';
 }
 function lpCard(u,v){
   var host='';try{host=new URL(u).hostname.replace(/^www\./,'')}catch(e){}
@@ -497,18 +500,18 @@ function lpHydrate(){
 }
 async function lpNext(){
   while(lpBusy<2&&lpWait.length){
-    var j=lpWait.shift(),u=j[0];
+    var j=lpWait.shift(),u=j[0],once=j[1].hasAttribute('data-once');
     var c=lpStore()[u];if(c&&Date.now()-(c.at||0)<7*86400000){lpFill(u);continue}
     lpBusy++;
-    (async function(u){
+    (async function(u,once){
       var r=null;
       try{r=await Promise.race([db.functions.invoke('link-preview',{body:{url:u}}),new Promise(function(ok){setTimeout(function(){ok(null)},9000)})])}catch(e){}
       lpBusy--;
       var d=r&&r.data;
-      if(d&&d.ok)lpKeep(u,{t:String(d.t||'').slice(0,160),d:String(d.d||'').slice(0,300),s:String(d.s||'').slice(0,60)});
-      else if(d&&d.ok===false&&d.error!=='busy')lpKeep(u,{t:'',d:''});
+      if(d&&d.ok)lpKeep(u,{t:String(d.t||'').slice(0,160),d:String(d.d||'').slice(0,300),s:String(d.s||'').slice(0,60)},once);
+      else if(d&&d.ok===false&&d.error!=='busy')lpKeep(u,{t:'',d:''},once);
       lpFill(u);lpNext();
-    })(u);
+    })(u,once);
   }
 }
 function lpFill(u){
