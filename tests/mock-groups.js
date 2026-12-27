@@ -87,9 +87,10 @@ module.exports = function mockGroups(state, root) {
       if (!g) return 'none';
       if (g.members.includes(ME)) return 'in';
       if (R.grpRules(g).join === 'closed') return 'closed';
-      if (!asks.some((a) => a.group_id === String(g.id) && a.who === ME)) {
-        asks.push({ id: asks.reduce((m, a) => Math.max(m, a.id), 0) + 1, group_id: String(g.id), who: ME, name: 'أحمد', words: String(p_words || '').trim().slice(0, 80) || null, at: new Date().toISOString() });
-      }
+      const mine = asks.find((a) => a.group_id === String(g.id) && a.who === ME);
+      const words = String(p_words || '').trim().slice(0, 80);
+      if (!mine) asks.push({ id: asks.reduce((m, a) => Math.max(m, a.id), 0) + 1, group_id: String(g.id), who: ME, name: 'أحمد', words: words || null, at: new Date().toISOString() });
+      else if (p_words != null) mine.words = words || null;
       return 'waiting';
     },
     group_asks({ p_gid }) {
@@ -130,6 +131,7 @@ module.exports = function mockGroups(state, root) {
     fresh(row) {
       const rules = {};
       Object.keys(row.rules || {}).forEach((k) => { if (KNOWN[k] && KNOWN[k].includes(row.rules[k])) rules[k] = row.rules[k]; });
+      if (row.id == null) row.id = state.groups.reduce((m, g) => Math.max(m, Number(g.id) || 0), 0) + 1;
       return Object.assign(row, { admins: [], speakers: [], muted: {}, rules });
     },
     /* undefined: not one of ours */

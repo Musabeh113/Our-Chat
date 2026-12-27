@@ -10,7 +10,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Runs inside each copy, before it comes into the call */
 function play(user) {
   /* eslint-disable no-undef */
-  me = Object.assign({}, me, { user, name: user });
+  /* On a slow machine the app may still be starting here. It is not to take its own name and groups back in the middle of a call */
+  Object.defineProperty(window, 'me', { value: Object.assign({}, me, { user, name: user }), writable: false });
+  loadGroups = () => Promise.resolve(true);
   roomSelfPeerId = '';
   window.__sent = 0;
   window.__toasts = [];
@@ -68,9 +70,10 @@ async function room(page, appUrl, people, group) {
   const on = (user, x) => E(`frames[${people.indexOf(user)}].eval(${JSON.stringify(x)})`);
   const R = { on, group: Object.assign({ id: 7, name: 'فصل خامس', code: 'GRP-1', owner: people[0], members: people, admins: [], rules: {}, speakers: [], muted: {} }, group) };
   await page.goto(appUrl + '/privacy.html');
-  await E(`document.body.innerHTML = ''; window.server = { peers: {}, came: {}, group: ${JSON.stringify(R.group)} };
+  /* What the copies before these kept for the next start is of the people played there, and the app would start over (js/offline.js) */
+  await E(`document.body.innerHTML = ''; localStorage.removeItem('ourchat_note'); window.server = { peers: {}, came: {}, group: ${JSON.stringify(R.group)} };
     for (let i = 0; i < ${people.length}; i++) { const f = document.createElement('iframe'); f.allow = 'camera;microphone;autoplay'; f.style.cssText = 'width:360px;height:640px'; f.src = '/index.html'; document.body.appendChild(f); } 1`);
-  for (let i = 0; i < people.length; i++) await page.waitFor(`!!(frames[${i}].document && frames[${i}].document.querySelector('#app.on'))`, 'copy ' + i + ' of the app', 60000);
+  for (let i = 0; i < people.length; i++) await page.waitFor(`!!(frames[${i}].document && frames[${i}].document.querySelector('#app.on') && frames[${i}].eval("typeof db !== 'undefined' && db && me && typeof roomRules === 'function'"))`, 'copy ' + i + ' of the app', 60000);
   await sleep(500);
   for (const u of people) await on(u, `(${play})(${JSON.stringify(u)}); 1`);
   R.join = async (u) => { await on(u, 'if (!activeGrpId) openGroup(7); joinRoomCall(true); 1'); await sleep(120); };
