@@ -304,7 +304,12 @@ begin
   select * into v_old from public.join_requests j where j.group_id = g.id and j.auth_id = v_uid;
   if found then
     if v_old.status = 'no' and v_old.created_at > now() - interval '1 hour' then return 'no'; end if;
-    update public.join_requests j set status = 'wait', words = left(btrim(coalesce(p_words, '')), 80), created_at = now() where j.id = v_old.id;
+    -- a phone that waits asks again every few seconds: they keep their place, and what they said, unless they say something else now
+    if v_old.status <> 'wait' then
+      update public.join_requests j set status = 'wait', words = left(btrim(coalesce(p_words, '')), 80), created_at = now() where j.id = v_old.id;
+    elsif left(btrim(p_words), 80) <> coalesce(v_old.words, '') then
+      update public.join_requests j set words = left(btrim(p_words), 80) where j.id = v_old.id;
+    end if;
     return 'waiting';
   end if;
   if (select count(*) from public.lookup_log l where l.auth_id = v_uid and l.kind = 'ask' and l.at > now() - interval '1 hour') >= 20
