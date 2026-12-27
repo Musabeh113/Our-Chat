@@ -2528,7 +2528,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 اخرج فقط	Just leave
 ستُحذف المجموعة وكل رسائلها عند جميع الأعضاء، ولا يمكن استرجاعها.	The group and all its messages will be deleted for every member, and they cannot be brought back.
 تعذر حذف المجموعة، حاول مرة أخرى.	Could not delete the group, try again.
-حذفها مدير المجموعة، وحُذفت رسائلها عند الجميع.	The group manager deleted it, and its messages were deleted for everyone.
+حذفها مالك المجموعة، وحُذفت رسائلها عند الجميع.	The group owner deleted it, and its messages were deleted for everyone.
 ألعاب	Games
 مميزات	Features
 إضافات	Add-ons
@@ -3159,3 +3159,104 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 تحدياتي	My challenges
 كيف تريد أن تلعب؟	How do you want to play?
 غيّر ألوان التطبيق وإطار صورتك من «حسابي»	Change the app's colors and your photo frame in "My account"
+أسكتك مدير المجموعة الآن.	The group manager has silenced you for now.
+المتحدث فقط يتكلم الآن. ارفع يدك.	Only the speaker can talk now. Raise your hand.
+المكالمة ممتلئة الآن. حاول بعد قليل.	The call is full right now. Try again shortly.
+المدراء فقط يكتبون الآن.	Only the managers can write now.
+المدراء فقط يضيفون الأعضاء هنا.	Only the managers add members here.
+هذا للمدراء فقط.	This is only for the managers.
+لا يمكن هذا مع مدير.	This can't be done to a manager.
+لم يعد في المجموعة.	They are not in the group any more.
+انتهت هذه المجموعة.	This group has ended.
+وصل العدد إلى حده.	That is as many as there can be.
+في المكالمة أكثر من ١٦ شخصًا. أعطِ الكلمة لمن يريد أن يتكلم.	There are more than 16 people in the call. Give the floor to whoever wants to speak.
+المدراء فقط يرنّون على الكل هنا.	Only the managers can ring everyone here.
+عندما يبدأ المدير ستسمعه هنا.	When the manager starts, you will hear them here.
+لمن هذه المجموعة؟	Who is this group for?
+أصحاب	Friends
+فصل	Class
+محاضرة	Lecture
+اجتماع	Meeting
+الكل يكتب ويتكلم، وكل عضو يضيف أصحابه.	Everyone writes and talks, and every member can add friends.
+أنت تقبل من يدخل. الكل يكتب، وفي المكالمة يتكلم المتحدث فقط.	You approve who joins. Everyone writes, and in a call only the speaker talks.
+أنت تقبل من يدخل. المدراء فقط يكتبون ويتكلمون، ومن يرفع يده تعطيه الكلمة.	You approve who joins. Only managers write and talk, and you give the floor to whoever raises a hand.
+أنت تقبل من يدخل. الكل يكتب ويتكلم.	You approve who joins. Everyone writes and talks.
+هدوء	Quiet
+الآن: الكل يكتب	Now: everyone
+الكل يكتب	Everyone writes
+الآن: المدراء فقط	Now: managers only
+المتحدث فقط	Speaker only
+الآن: الكل يتكلم	Now: everyone
+الكل يتكلم	Everyone talks
+الآن: المتحدث فقط	Now: speaker only
+المدراء فقط يكتبون الآن	Only managers can write now
+الكل يكتب الآن	Everyone can write now
+المتحدث فقط يتكلم الآن	Only the speaker can talk now
+الكل يتكلم الآن	Everyone can talk now
+أسكتك مدير المجموعة	A group manager silenced you
+أعطِه الكلمة	Give the floor
+التالي	Next
+أنهِ كلمته	End turn
+لك الكلمة الآن	You have the floor now
+لا يسمعك أحد حتى تفتح المايك.	No one can hear you until you open the mic.
+افتح المايك	Open mic
+أغلق المايك	Mute mic
+المايك مفتوح	Mic is open
+رفعت يدك. دورك التالي	You raised your hand. You're next
+أنزلها	Lower
+ادخل	Join
+التحكم بالهدوء	Quiet controls
+إدارة المجموعة	Manage group
+المالك	Owner
+مدير	Manager
+عضو	Member
+له الكلمة	Speaking
+مُسكَت بلا وقت	Silenced indefinitely
+قواعد المجموعة	Group rules
+المجموعة مغلقة الآن.	The group is closed right now.
+إسكات (لا يكتب ولا يتكلم)	Silence (can't write or speak)
+10 دقائق	10 minutes
+بلا وقت	No time limit
+ارفع الإسكات	Lift silence
+اجعله مديرًا	Make manager
+أزل الإدارة عنه	Remove as manager
+إخراج من المجموعة	Remove from group
+يستطيع أن يقبل ويُسكت ويُخرج. وأنت وحدك تعيّن المدراء.	They can approve, silence, and remove members. Only you can appoint managers.
+النوع	Type
+من يدخل؟	Who can join?
+الأعضاء يضيفون	Members can add
+بموافقة مدير	Manager approval
+مغلقة	Closed
+من يكتب؟	Who can write?
+المدراء فقط	Managers only
+من يتكلم في المكالمة؟	Who can speak in calls?
+قبل قليل	Just now
+لم يُقبل طلبك الآن.	Your request wasn't accepted right now.
+المجموعة مغلقة الآن. اطلب من مديرها أن يفتح الباب.	The group is closed right now. Ask its manager to open the door.
+عرض	View
+عند الباب	At the door
+ضيف بلا حساب	Guest without an account
+اقبل	Accept
+لا أحد عند الباب الآن.	No one is at the door right now.
+افتح الباب	Open the door
+أغلق الباب	Close the door
+ارفض الكل	Decline all
+فُتح الباب ✓	Door opened ✓
+أُغلق الباب ✓	Door closed ✓
+ارفض الكل؟	Decline all?
+تم قبول الكل ✓	Everyone accepted ✓
+تم القبول ✓	Accepted ✓
+تم رفض جميع الطلبات	All requests declined
+دخلت المجموعة ✓	You joined the group ✓
+وصل طلبك ✓	Request sent ✓
+ستدخل عندما يوافق أحد المدراء. تستطيع أن تغلق البرنامج، وستجد المجموعة هنا بعد القبول.	You'll enter once a manager approves. You can close the app, and you'll find the group here after that.
+عرّف بنفسك (يراه المدراء فقط)	Introduce yourself (managers only)
+اختياري	Optional
+اسمك (يراه كل من في المجموعة)	Your name (everyone in the group sees it)
+اكتب اسمك	Type your name
+اطلب الدخول	Ask to join
+ستدخل عندما يوافق أحد المدراء. ابقَ في هذه الصفحة.	You'll enter once a manager approves. Stay on this page.
+المدراء فقط يكتبون	Only managers write
+الكلمة الآن:	Speaking now:
+لا رسائل هنا بعد	No messages here yet
+طلب الدخول	Ask to join

@@ -40,9 +40,15 @@ function getRoomUserKey(){
   if(isGuestMode)return 'guest_'+(guestSessionId||guestAssignedName||'g');
   return me&&me.user?('acc_'+me.user):getRoomSelfId();
 }
+/* A phone call, Siri or a locked screen stops the sound that passes through here ("interrupted", on an iPhone), and it does not always come back by itself */
+function roomWake(){
+  [micBoostCtx,roomMixCtx].forEach(function(c){if(c&&c.state!=='running'&&c.state!=='closed')try{c.resume().catch(function(){})}catch(e){}});
+}
+document.addEventListener('visibilitychange',function(){if(inRoomCall&&document.visibilityState==='visible')roomWake()});
 function unlockAllRoomMedia(){
-  if(micBoostCtx&&micBoostCtx.state==='suspended'){try{micBoostCtx.resume()}catch(e){}}
-  document.querySelectorAll('#grpVideosGrid audio').forEach(function(el){el.muted=false;el.volume=1.0;el.play().catch(function(){})});
+  roomWake();
+  document.querySelectorAll('#grpVideosGrid audio').forEach(function(el){el.volume=1.0;el.play().catch(function(){})});
+  roomHearAll();
   document.querySelectorAll('#grpVideosGrid video').forEach(function(el){el.muted=true;el.play().catch(function(){})});
   if(roomNeedsTapToJoin&&activeIsGroup&&activeGrpId&&!inRoomCall){
     roomNeedsTapToJoin=false;
@@ -96,7 +102,7 @@ async function joinRoomCall(fromUserTap,overAll){
   inRoomCall=true;activeCallRoomId=activeGrpId;
   roomMicMuted=false;roomCamOn=false;roomPcs={};roomPeerNames={};roomPendingIce={};roomRangAt=0;
   roomSigQ={};roomPeerCam={};roomPeerMic={};roomFacing='user';
-  window._roomPeerUserKeys={};
+  window._roomPeerUserKeys={};roomClean();
   $('grpJoinCallBtn').classList.add('hidden');
   $('grpLeaveCallBtn').classList.remove('hidden');
   showGrpStage(true);if(overAll)stageOverAll();
@@ -106,26 +112,25 @@ async function joinRoomCall(fromUserTap,overAll){
   startRoomTalkWatch();
   renderStageInfo();
   updateActiveChatStatus();
-  updateMiniCallBar();
-  var myUKey=getRoomUserKey(),myLabel=(me&&(me.name||me.user))||'مشارك';
+  updateMiniCallBar();groupChanged();
   if(roomCallCh){db.removeChannel(roomCallCh);roomCallCh=null}
-  roomCallCh=db.channel('room_av_'+g.code,{config:{broadcast:{self:false}}});
-  roomCallCh
-    .on('broadcast',{event:'av_sig'},function(p){handleRoomAvSignal(p.payload)})
-    .subscribe(function(status){
-      if(status==='SUBSCRIBED'){
-        var announce=function(){
-          if(!inRoomCall||!roomCallCh)return;
-          roomSend({type:'join',userKey:myUKey,userName:me?me.user:'',name:myLabel});
-        };
-        announce();setTimeout(announce,700);
-        roomAnnounceTimer=setInterval(announce,3500);
-      }
+  /* The server is told which member is behind this phone, before the others hear of it. A slow answer does not keep anybody out. */
+  var told=Promise.race([roomTell(),new Promise(function(r){setTimeout(r,1500)})]);
+  var ch=roomCallCh=db.channel('room_av_'+g.code,{config:{broadcast:{self:false}}});
+  ch.on('broadcast',{event:'av_sig'},function(p){roomTake(p.payload)})
+    .subscribe(async function(status){
+      if(status!=='SUBSCRIBED'||roomCallCh!==ch)return;
+      if(roomAnnounceTimer){roomStir=roomBack=Date.now();roomSayHere();return}          // the connection came back
+      roomAnnounceTimer=setInterval(roomTick,ROOM_SOON);
+      await told;
+      if(roomCallCh!==ch||!inRoomCall)return;
+      roomRules();roomSayHere();setTimeout(roomSayHere,700);
     });
 }
 function ringGroupMembers(){
   if(!me||isGuestMode)return;
   var g=myGroups.find(function(x){return sameId(x.id,activeCallRoomId||activeGrpId)});if(!g)return;
+  if(!grpCan(g,me.user).ring){toast('المدراء فقط يرنّون على الكل هنا.','err');return}
   roomRangAt=Date.now();
   var n=0,here=roomUsersHere(),codes=[];
   (g.members||[]).forEach(function(mu){
@@ -147,9 +152,10 @@ function renderStageInfo(){
   var grid=$('grpVideosGrid');if(!grid)return;
   var peers=grid.querySelectorAll('.grp-tile').length,n=peers+(placeSelfBox(peers)?1:0);
   grid.setAttribute('data-n',n===7||n===8||n>9?'many':n);      // the columns come from this, in app.css
+  var here=roomTops.length?Math.max(peers,Object.keys(roomSeen).length):peers;       // while only the speaker speaks, not everybody has a place on the screen
   /* On the big screen the group's name is right above this line, so the count is enough there */
   $('stageCount').textContent=($('grpCallStage').classList.contains('big')?'':'في المكالمة: ')+'أنت'
-    +(!peers?' فقط':peers===1?' وشخص واحد':peers===2?' وشخصان':' و'+arDigits(peers)+(peers<11?' أشخاص':' شخصًا'));
+    +(!here?' فقط':here===1?' وشخص واحد':here===2?' وشخصان':' و'+arDigits(here)+(here<11?' أشخاص':' شخصًا'));
   fitTileVideos();updateMiniCallBar();
   var emp=$('stageEmpty');
   if(peers){if(emp)emp.remove();return}
@@ -157,6 +163,7 @@ function renderStageInfo(){
   var g=roomCallGroup();
   if(isGuestMode)emp.innerHTML='<b>بانتظار الباقين…</b><span>عندما يدخل أحد ستسمعه هنا.</span>';
   else if(g&&isCallCode(g.code))emp.innerHTML='<b>بانتظار دخول أحد…</b><span>أرسل رابط المكالمة لمن تريد التحدث معه.</span><button type="button" class="m-btn success sm" onclick="copyCurrentGrpLink()">'+ic('share','svg-ic-sm')+'<span>أرسل الرابط</span></button>';
+  else if(!grpCan(g,me&&me.user).ring)emp.innerHTML='<b>بانتظار الباقين…</b><span>عندما يبدأ المدير ستسمعه هنا.</span>';
   else{
     var rang=roomRangAt&&Date.now()-roomRangAt<60000;
     emp.innerHTML='<b>بانتظار انضمام جهات الاتصال…</b><span>'+(rang?'رننّا على الجميع، انتظرهم قليلًا.':'اجعل هواتفهم ترن لكي يدخلوا معك.')+'</span>'
@@ -267,10 +274,23 @@ function refreshCallPeople(){
   var m=$('grpMembersModal');
   if(inRoomCall&&m.classList.contains('on')&&m.classList.contains('in-call'))openGrpMembersModal(activeCallRoomId);
 }
-/* Accounts that are in the call with me now */
+/* What people see for somebody in the call. The phone of a guest says "Guest 3"; the group knows the name that he wrote at the door */
+function roomShown(n){return isGuestName(n)?shownName(n,roomCallGroup()):n}
+/* The name on his place on the screen, and the word guest, which is never cut off */
+function roomNameTile(pid,n){
+  var el=$('grp-nm-'+pid.replace(/[^a-zA-Z0-9_-]/g,'_'));if(!el)return;
+  var says=guestSays(n,roomCallGroup()),sp=el.querySelector('span'),em=el.querySelector('em');
+  if(sp)sp.textContent=says||n;
+  if(says&&!em){em=document.createElement('em');em.className='app-word';em.textContent='ضيف';if(sp)sp.after(em)}
+  else if(!says&&em)em.remove();
+}
+/* Who of the group is in the call with me now: accounts, and guests by the name they have in the group */
 function roomUsersHere(){
   var k=window._roomPeerUserKeys||{},here={};
-  Object.keys(k).forEach(function(pid){if(k[pid].indexOf('acc_')===0)here[k[pid].slice(4)]=true});
+  Object.keys(k).forEach(function(pid){
+    var u=roomNames[pid]||(k[pid].indexOf('acc_')===0?k[pid].slice(4):k[pid].indexOf('guest_')===0?roomPeerNames[pid]:'');
+    if(u)here[u]=true;
+  });
   return here;
 }
 /* The classroom tools of a group call (raise hand, react, timer, quiz, map) in one small sheet, each with its name */
@@ -367,12 +387,13 @@ function ensureRemoteRoomTile(peerId,peerName){
       +'<img class="grp-tile-av" id="grp-av-'+safeId+'" alt="">'
       +'<div class="call-fx" id="fx-'+safeId+'" role="status"></div><div class="grp-tile-name" id="grp-nm-'+safeId+'"><i class="grp-mic-off app-word" role="img" aria-label="المايك مغلق">'+ic('micOff','svg-ic-xs')+'</i><span dir="auto">'+esc(peerName||'مشارك')+'</span></div>';
     var emp=$('stageEmpty');if(emp)emp.remove();
+    /* The name on it opens the card of that person, where there is one (js/group-people.js: window.groupPerson(user) says whether it did) */
+    tile.querySelector('.grp-tile-name').onclick=function(e){var u=roomWho(peerId);if(u&&typeof window.groupPerson==='function'&&window.groupPerson(u))e.stopPropagation()};
     grid.appendChild(tile);
     if(soundOn())tone(660,0,0.12,0.06);
     refreshCallPeople();
-  }else if(peerName){
-    var nmEl=$('grp-nm-'+safeId);if(nmEl){var sp=nmEl.querySelector('span');if(sp)sp.textContent=peerName}
   }
+  if(peerName)roomNameTile(peerId,peerName);
   var av=$('grp-av-'+safeId),nm=peerName||roomPeerNames[peerId]||'مشارك';
   if(av){var src=roomPeerAvatar(peerId,nm);av.onerror=function(){av.onerror=null;av.src=letterAvatar(nm,nm,false)};if(av.getAttribute('src')!==src)av.src=src}
   tile.classList.toggle('mic-off',roomPeerMic[peerId]===false);fxDraw(peerId);
@@ -401,7 +422,8 @@ function removeRemoteRoomTile(peerId){
   renderStageInfo();refreshCallPeople();
 }
 function dropRoomPeer(remoteId){
-  if(roomPcs[remoteId]){try{roomPcs[remoteId].close()}catch(e){}delete roomPcs[remoteId]}
+  var old=roomPcs[remoteId];delete roomPcs[remoteId];if(old)try{old.close()}catch(e){}
+  delete roomSeen[remoteId];delete roomGot[remoteId];
   delete roomPendingIce[remoteId];delete roomPeerCam[remoteId];delete roomPeerMic[remoteId];delete fxOf[remoteId];
   if(typeof roomToolsDrop==='function')roomToolsDrop(remoteId);
   if(typeof groupMapDrop==='function')groupMapDrop(remoteId);
@@ -437,15 +459,20 @@ function createRoomPeerConnection(remoteId,remoteName,initiator){
   roomPeerNames[remoteId]=remoteName||roomPeerNames[remoteId]||'مشارك';
   var safeId=ensureRemoteRoomTile(remoteId,roomPeerNames[remoteId]);
   var p=new RTCPeerConnection({iceServers:ICE_SERVERS,iceCandidatePoolSize:10});
-  roomPcs[remoteId]=p;
-  if(roomLocalStream)roomLocalStream.getTracks().forEach(function(t){p.addTrack(t.kind==='audio'?fxVoice():t,roomLocalStream)});
-  p.onicecandidate=function(e){
-    if(e.candidate&&roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:{type:'ice',from:getRoomSelfId(),to:remoteId,candidate:e.candidate}});
-  };
+  roomPcs[remoteId]=p;p._fresh=!!(roomSeen[remoteId]&&roomSeen[remoteId].fresh);
+  try{
+    var line=p._line=p.createDataChannel('oc',{negotiated:true,id:7});
+    line.onmessage=function(e){roomHeard(remoteId,e.data)};
+    line.onopen=function(){if(p._fresh){roomWelcome(remoteId,p);roomCatchUp(remoteId)}};
+  }catch(e){}
+  if(roomLocalStream)roomLocalStream.getTracks().forEach(function(t){var sn=p.addTrack(t.kind==='audio'?fxVoice():t,roomLocalStream);if(t.kind==='audio'){p._voice=sn;p._want=sn.track}});
+  roomFeed(remoteId);
+  p.onicecandidate=function(e){if(e.candidate)roomIce(remoteId,p,e.candidate)};
   p.ontrack=function(e){
     var stream=(e.streams&&e.streams[0])?e.streams[0]:new MediaStream([e.track]);
     var aud=$('grp-aud-'+safeId);
-    if(aud){if(aud.srcObject!==stream)aud.srcObject=stream;aud.muted=false;aud.volume=1.0;aud.play().catch(function(){})}
+    if(aud){if(aud.srcObject!==stream)aud.srcObject=stream;aud.muted=!roomMaySpeak(remoteId);aud.volume=1.0;aud.play().catch(function(){})}
+    if(e.track.kind==='audio'){p._heard=e.track;if(roomTops.length)roomFeedAll()}
     var vid=$('grp-vid-'+safeId),tileEl=$('grp-tile-'+safeId);
     if(vid){
       vid.muted=true;vid.srcObject=stream;
@@ -465,8 +492,12 @@ function createRoomPeerConnection(remoteId,remoteName,initiator){
   p.oniceconnectionstatechange=function(){if(p.iceConnectionState==='failed'){try{p.restartIce()}catch(e){}}};
   p.onsignalingstatechange=function(){if(p.signalingState==='stable'&&p._again)roomOffer(remoteId)};
   p.onconnectionstatechange=function(){
-    if(p.connectionState==='failed'||p.connectionState==='closed'){
-      dropRoomPeer(remoteId);
+    if(roomPcs[remoteId]!==p)return;
+    if(p.connectionState==='connected'){roomPictures();if(roomLine(remoteId))roomCatchUp(remoteId)}
+    else if(p.connectionState==='failed'||p.connectionState==='closed'){
+      roomGone(remoteId);dropRoomPeer(remoteId);roomPictures();if(roomStrict())roomRules();
+      roomStir=Date.now();                                    // the line broke: find each other again without waiting. One word for all that broke together
+      if(!roomHereT)roomHereT=setTimeout(function(){roomHereT=null;roomSayHere()},300+Math.random()*700);
     }
   };
   if(initiator){
@@ -476,7 +507,375 @@ function createRoomPeerConnection(remoteId,remoteName,initiator){
   }
   return p;
 }
-function roomSend(o){if(roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:Object.assign({from:getRoomSelfId(),fx:fxMine},o)})}
+/* ---------- From phone to phone ----------
+   What is said during a call (I am here, the board, a raised hand) used to go through the server to everybody. The server carries a hundred
+   such messages a second, for the whole app, and counts one for each phone that hears it: about ten people in a call used all of it.
+   Now it goes over the line that two phones have anyway (p._line), and through the server only to find each other, or to an app from before this
+   (one that does not say v:2; it would leave a line open and read nothing from it).
+
+   While everybody may speak, everybody has a line to everybody. While only the speaker does (grpRules: speak = stage), people have a line to
+   those who manage and to nobody else: 25 people are 24 lines then, and not 300. roomTops are those who manage and are here. The first of them
+   passes on what is meant for all, and carries the voice of whoever has the floor. */
+var ROOM_SOON=3500,ROOM_CALM=30000,ROOM_REST=90000; // how often I say that I am here: at first, later, and while I only listen
+var ROOM_UP=3000;                                   // kilobits a second that a phone sends to all of them together, at most
+var roomSeen={},roomTops=[],roomStir=0,roomBack=0,roomHereAt=0,roomHereT=null,roomSaid=0,roomGot={},roomCame={};
+var roomNames={},roomNamesOff=false,roomNamesT=null,roomTold=0,roomTelling=false,roomWere=null,roomRulesT=null;
+var roomMixCtx=null,roomMixIn={},roomMixOut={};
+function roomClean(){
+  clearTimeout(roomNamesT);clearTimeout(roomRulesT);clearTimeout(roomHereT);roomNamesT=roomRulesT=roomHereT=null;
+  roomSeen={};roomCame={};roomTops=[];roomStir=Date.now();roomHereAt=0;roomGot={};roomNames={};roomNamesOff=false;roomTold=0;roomTelling=false;roomWere=null;
+  if(roomMixCtx)try{roomMixCtx.close()}catch(e){}
+  roomMixCtx=null;roomMixIn={};roomMixOut={};
+}
+
+/* Who is behind a phone. What it says of itself is enough while everybody may speak; otherwise the server knows (call_enter, call_people), and
+   until it has said so nobody is taken for a teacher. */
+function roomStage(){var g=roomCallGroup();return !!g&&typeof grpRules==='function'&&grpRules(g).speak==='stage'}
+function roomStrict(){var g=roomCallGroup();return roomStage()||!!(g&&g.muted&&Object.keys(g.muted).length)}
+function roomWho(pid){
+  if(pid===getRoomSelfId())return me?me.user:'';
+  if(roomNames[pid])return roomNames[pid];
+  var k=(window._roomPeerUserKeys||{})[pid]||'',says=k.indexOf('acc_')===0?k.slice(4):k.indexOf('guest_')===0?(roomPeerNames[pid]||''):'';
+  if(!roomStrict()||roomNamesOff||(says&&!grpCan(roomCallGroup(),says).speak))return says;       // nobody makes up a name that may do nothing
+  roomAskNames(pid);return '';
+}
+async function roomTell(){                         // and once a minute that I am still here: those who are not in the call see how many are
+  var g=roomCallGroup(),r;if(!g||!g.rules||Date.now()-roomTold<60000||roomTelling)return;             // no rules in its row: a server from before them
+  var call=activeCallRoomId;roomTelling=true;
+  try{r=await db.rpc('call_enter',{p_gid:String(g.id),p_peer:getRoomSelfId(),p_on:true})}catch(e){r={error:e}}
+  roomTelling=false;if(!inRoomCall||!sameId(call,activeCallRoomId))return;
+  if(!r.error)roomTold=Date.now()-(roomTold?0:52000);                     // the first time, again soon: my leaving a moment ago may have arrived after it
+  else if(/PGRST202|42883/.test(r.error.code||''))roomTold=Infinity;     // it does not know this
+  else if(r.error.message==='full'){leaveRoomCall();toast('المكالمة ممتلئة الآن. حاول بعد قليل.','err')}
+}
+function roomAskNames(pid){
+  var s=roomSeen[pid];if(!s||roomNamesT||(s.asked||0)>5)return;
+  s.asked=(s.asked||0)+1;
+  roomNamesT=setTimeout(async function(){
+    var g=roomCallGroup(),r;
+    try{r=await db.rpc('call_people',{p_gid:String(g&&g.id)})}catch(e){r={error:e}}
+    roomNamesT=null;if(!inRoomCall)return;
+    if(r.error)roomNamesOff=/PGRST202|42883/.test(r.error.code||'');
+    else(r.data||[]).forEach(function(x){roomNames[x.peer]=x.who;roomCame[x.peer]=Date.parse(x.at)||0});     // a name of a phone never changes
+    roomRules();
+  },[60,700,1500,3000,6000,12000][s.asked-1]);
+}
+function roomCan(pid){var w=roomWho(pid);return w?grpCan(roomCallGroup(),w):null}
+function roomMaySpeak(pid){if(!roomStrict())return true;var c=roomCan(pid);return !!(c&&c.speak)}
+/* May this message of theirs do what it says? Somebody who is silenced only raises a hand and answers. While only the speaker speaks, the others
+   do not open a board or a question for everybody, but they draw where they were let. */
+function roomLets(d){
+  if(!roomStrict())return true;
+  var c=roomCan(d.from);
+  if(c&&c.speak)return true;
+  if(d.rt&&/^(hand|quiz_ans)$/.test(d.rt_t))return true;
+  if(!c||c.silent)return false;
+  if(d.rt)return d.rt_t==='emoji';
+  if(d.wb)return /^(begin|pts|end|shape|undo)$/.test(d.act)&&typeof wbLetsOthers==='function'&&wbLetsOthers();
+  return !!d.gm;
+}
+/* My own microphone and camera, when it is not my turn */
+function roomNotNow(){
+  if(roomMaySpeak(getRoomSelfId()))return false;
+  var c=grpCan(roomCallGroup(),me&&me.user);
+  toast(c.silent?'أسكتك مدير المجموعة الآن.':'المتحدث فقط يتكلم الآن. ارفع يدك.','',{icon:'micOff'});
+  return true;
+}
+
+/* ---- the lines ---- */
+function roomLine(pid){                             // one that broke still says "open" for half a minute
+  var p=roomPcs[pid];return p&&p._fresh&&p._line&&p._line.readyState==='open'&&!/^(disconnected|failed|closed)$/.test(p.connectionState)?p._line:null;
+}
+function roomPut(pid,text){var l=roomLine(pid);if(!l)return false;try{l.send(text);return true}catch(e){return false}}
+/* Somebody who manages has a line to all, and hands on what is for one of them. Only where the server has said that they do. */
+function roomHandsOn(pid){var w=roomNames[pid];return !!w&&grpCan(roomCallGroup(),w).manage}
+function roomSend(o,aloud){                         // aloud: through the server, whoever has a line
+  if(!roomCallCh)return;
+  var m=Object.assign({from:getRoomSelfId(),fx:fxMine,v:2},o),text;
+  if(!aloud&&m.type!=='join'||m.to){
+    if(m.to){
+      text=JSON.stringify(m);
+      if(roomPut(m.to,text))return;
+      for(var k in roomPcs)if(k!==m.to&&roomHandsOn(k)&&roomPut(k,text))return;
+    }else{
+      m.s=++roomSaid;                               // counted: what comes twice is taken once, and what overtakes waits (roomTake)
+      text=JSON.stringify(m);
+      var out=text.length<9000?roomOutside():null,often=roomOften(m);
+      if(out&&(!out.length||often)){
+        for(var i in roomPcs)roomPut(i,text);
+        if(often)out.forEach(roomMissed);
+        return;
+      }
+    }
+  }
+  roomCallCh.send({type:'broadcast',event:'av_sig',payload:m});
+}
+/* Those who do not hear it without the server. Somebody who came a moment ago is not one of them: they are told how things stand when their line is
+   open, or after some seconds without it (roomWelcome). From then on they hear all that is said, and until their line opens that is by the server. */
+function roomOutside(){
+  var pass=roomTops.length&&roomTops.indexOf(getRoomSelfId())<0&&!!roomLine(roomTops[0]);
+  return Object.keys(roomSeen).filter(function(pid){
+    var s=roomSeen[pid],p=roomPcs[pid];
+    return !roomLine(pid)&&!(s.fresh&&((pass&&roomTops.indexOf(pid)<0)||(Date.now()-s.since<12000&&!(p&&p._welcomed))));
+  });
+}
+/* A hand that draws says fourteen things a second. In a class, one phone without a line would send all of them through the server to all the others,
+   and that is more than the server takes for the whole app. So it is not told, and gets the board as it is when it has a line, or now and then. */
+function roomOften(m){return !!m.wb&&/^(begin|pts|end)$/.test(m.act)&&Object.keys(roomSeen).length>5}
+function roomMissed(pid){var s=roomSeen[pid];if(s&&!s.missed)s.missed=Date.now()}
+function roomCatchUp(pid){var s=roomSeen[pid];if(!s||!s.missed)return;s.missed=0;if(typeof wbWelcome==='function')wbWelcome(pid,true)}
+function roomHeard(pid,text){
+  var d;try{d=JSON.parse(text)}catch(e){return}
+  if(!d||typeof d!=='object')return;
+  var mine=getRoomSelfId(),own=d.from===pid;
+  if(!own&&!roomHandsOn(pid)&&!(pid===roomTops[0]&&!d.type))return;
+  if(d.to&&d.to!==mine){
+    if(own&&grpAdmin(roomCallGroup(),me&&me.user)&&!roomPut(d.to,text)&&roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:d});
+    return;
+  }
+  /* The first two of them do, so that nothing is lost while one comes or goes. What comes twice is counted (roomTake). */
+  var at=roomTops.indexOf(mine);
+  if(own&&!d.to&&at>=0&&at<2&&roomTops.indexOf(pid)<0)Object.keys(roomPcs).forEach(function(o){
+    if(o!==pid&&roomTops.indexOf(o)<0&&!roomPut(o,text)&&roomOften(d))roomMissed(o);
+  });
+  roomTake(d);
+}
+/* In the order in which they were said. One that is missing is waited for, not for long, and is still taken when it comes after all. */
+function roomTake(d){
+  if(!d||!d.s||!d.from){handleRoomAvSignal(d);return}
+  var q=roomGot[d.from];
+  if(!q){                                           // the first that I hear of them does not wait. One from before it may still be on its way
+    q=roomGot[d.from]={n:d.s-1,wait:{},lost:{},t:0};
+    for(var i=d.s-1;i>0&&i>d.s-30;i--)q.lost[i]=1;
+  }
+  if(d.s<=q.n){if(!q.lost[d.s])return;delete q.lost[d.s];handleRoomAvSignal(d);return}
+  q.wait[d.s]=d;roomNext(q);
+}
+function roomNext(q){
+  for(var d;(d=q.wait[q.n+1]);){delete q.wait[++q.n];handleRoomAvSignal(d)}
+  var left=Object.keys(q.wait).map(Number);
+  if(!left.length){clearTimeout(q.t);q.t=0;return}
+  if(!q.t)q.t=setTimeout(function(){
+    q.t=0;var to=Math.min.apply(null,Object.keys(q.wait).map(Number));
+    if(to-q.n<200)while(q.n<to-1)q.lost[++q.n]=1;else q.n=to-1;
+    roomNext(q);
+  },500);
+}
+
+/* While only the speaker speaks, people do not have a line to each other. The first of those who manage tells whoever comes in who is here already,
+   and the others when somebody's line is lost. */
+function roomFirst(){return roomTops.length>0&&roomTops[0]===getRoomSelfId()}
+function roomTellPeople(pid){
+  if(!roomFirst())return;
+  var k=window._roomPeerUserKeys||{};
+  roomSend({type:'people',to:pid,list:Object.keys(roomSeen).filter(function(o){return o!==pid&&roomSeen[o].fresh}).map(function(o){return [o,roomPeerNames[o]||'',k[o]||'']})});
+}
+function roomPeople(d){
+  if(!roomHandsOn(d.from)||!Array.isArray(d.list))return;
+  d.list.slice(0,200).forEach(function(x){
+    if(!x||typeof x[0]!=='string'||x[0]===getRoomSelfId()||roomSeen[x[0]])return;
+    roomSeen[x[0]]={since:0,at:Date.now(),fresh:true};
+    if(!roomPeerNames[x[0]])roomPeerNames[x[0]]=String(x[1]||'مشارك').slice(0,80);
+    if(!window._roomPeerUserKeys[x[0]])window._roomPeerUserKeys[x[0]]=String(x[2]||'').slice(0,120);
+  });
+  roomRules();
+}
+function roomGone(pid){
+  if(!roomFirst())return;
+  var t=JSON.stringify({type:'leave',from:pid,quiet:1,v:2});
+  Object.keys(roomPcs).forEach(function(o){if(o!==pid)roomPut(o,t)});
+}
+
+/* ---- finding each other ---- */
+function roomSayHere(to){
+  if(!inRoomCall||!roomCallCh)return;
+  if(typeof to!=='string'){to=undefined;roomHereAt=Date.now()}
+  var o={type:'join',userKey:getRoomUserKey(),userName:me?me.user:'',name:(me&&(me.name||me.user))||'مشارك'};if(to)o.to=to;
+  roomSend(o);
+}
+function roomTick(){
+  if(!inRoomCall)return;
+  var now=Date.now();
+  Object.keys(roomSeen).forEach(function(pid){
+    var p=roomPcs[pid];
+    if((!p||p.connectionState!=='connected')&&now-roomSeen[pid].at>(p||!roomTops.length?95000:200000))dropRoomPeer(pid);             // they went without a word
+    else if(!p&&roomWants(pid)&&(roomSeen[pid].tries||0)<9)roomReach(pid);          // I heard them, and they did not hear me ask
+    if(p&&p.connectionState==='connected'&&now-(roomSeen[pid].missed||now)>12000)roomCatchUp(pid);       // an app from before: it hears me, and has no line
+  });
+  if(now-roomBack<15000)roomMend();
+  roomTell();roomWake();roomFeedAll();
+  if(now-roomHereAt>=(now-roomStir<12000?ROOM_SOON:!roomTops.length||roomTops.indexOf(getRoomSelfId())>=0||!roomLine(roomTops[0])?ROOM_CALM:ROOM_REST)-300)roomSayHere();
+}
+/* My own network was away and is back (it is another one now, perhaps). The lines that broke with it would be tried for half a minute more: new ones
+   instead, one after the other */
+function roomMend(){
+  Object.keys(roomPcs).filter(function(pid){return /^(disconnected|failed)$/.test(roomPcs[pid].connectionState)}).forEach(function(pid,i){
+    var p=roomPcs[pid];
+    setTimeout(function(){if(inRoomCall&&roomPcs[pid]===p&&roomSeen[pid]&&p.connectionState!=='connected'){roomForget(pid);roomReach(pid)}},i*80);
+  });
+}
+function roomSaw(d){
+  var s=roomSeen[d.from],came=!s;
+  if(came)s=roomSeen[d.from]={since:Date.now()};
+  s.at=Date.now();s.fresh=d.v>=2;if(d.name)roomPeerNames[d.from]=d.name;
+  if(s.asked>5&&!roomNames[d.from])s.asked=3;
+  if(!came||!roomStrict())return;
+  roomRules();
+  /* We have no line, but what I raised or opened is for them too. A moment later, when they have one to somebody who hands it on. */
+  setTimeout(function(){
+    if(!roomSeen[d.from]||roomPcs[d.from])return;
+    if(typeof wbWelcome==='function')wbWelcome(d.from);
+    if(typeof roomToolsWelcome==='function')roomToolsWelcome(d.from);
+  },4000);
+}
+function roomWants(pid){return !roomTops.length||roomTops.indexOf(pid)>=0||roomTops.indexOf(getRoomSelfId())>=0||!(roomSeen[pid]||{}).fresh}
+/* The line, not the person: they are still in the call */
+function roomForget(pid){var p=roomPcs[pid];delete roomPcs[pid];delete roomPendingIce[pid];if(p)try{p.close()}catch(e){}}
+/* The one with the greater name offers, the other asks for it */
+function roomReach(pid){
+  var s=roomSeen[pid]||{};if(roomPcs[pid])return;
+  if(getRoomSelfId()>pid){createRoomPeerConnection(pid,roomPeerNames[pid],true);return}
+  if(s.next>Date.now())return;
+  s.next=Date.now()+1500;s.tries=(s.tries||0)+1;roomSayHere(pid);
+}
+function roomArrange(){
+  var mine=getRoomSelfId(),was=roomTops.join(),all;
+  if(!roomStage())roomTops=[];
+  else{
+    all=[mine].concat(Object.keys(roomSeen));
+    roomTops=all.filter(function(pid){var c=roomCan(pid);return !!(c&&c.manage)});
+    if(!roomTops.length)roomTops=all.filter(roomMaySpeak);          // nobody who manages is here: whoever has the floor
+    /* The one who came first, for as long as they are here: a voice that passes through one phone does not move to another in the middle of a word */
+    roomTops.sort(function(a,b){return (roomCame[a]||1e15)-(roomCame[b]||1e15)||(a<b?-1:1)});
+    if(!roomTops.length)roomTops=[''];                              // nobody may speak: no lines yet
+    Object.keys(roomPcs).forEach(function(pid){
+      if(roomWants(pid)||!roomWho(pid))return;
+      roomForget(pid);removeRemoteRoomTile(pid);
+    });
+  }
+  /* What changed is the rule, not one person: not all at the same moment */
+  Object.keys(roomSeen).forEach(function(pid,i){
+    if(!roomPcs[pid]&&roomWants(pid))setTimeout(function(){if(inRoomCall&&roomSeen[pid]&&roomWants(pid))roomReach(pid)},was===roomTops.join()?0:i*60);
+  });
+}
+/* The addresses at which a phone can be reached go inside the offer and the answer; those found later follow together. An app from before takes them one by one. */
+function roomGather(p){
+  return new Promise(function(done){
+    if(p.iceGatheringState==='complete')return done();
+    var t=setTimeout(done,700);
+    p.addEventListener('icegatheringstatechange',function(){if(p.iceGatheringState==='complete'){clearTimeout(t);done()}});
+  });
+}
+function roomIce(pid,p,c){
+  if(!p._told)return;
+  if(!p._fresh){roomSend({type:'ice',to:pid,candidate:c});return}
+  (p._late=p._late||[]).push(c);p._lateN=0;
+  if(!p._lateT)p._lateT=setTimeout(function(){roomLate(pid,p)},1000);
+}
+/* Said again while there is no sound: the server may have lost it, and for some networks the only address that works is one of these */
+function roomLate(pid,p){
+  p._lateT=0;
+  if(roomPcs[pid]!==p||(p._lateN&&p.connectionState==='connected'))return;
+  roomSend({type:'ice',to:pid,candidates:p._late});
+  if(++p._lateN<3)p._lateT=setTimeout(function(){roomLate(pid,p)},2500);
+}
+
+/* ---- what they hear and see of me ---- */
+/* Nothing while my microphone is closed or it is not my turn: silence costs as much to send as a voice. The first of those who manage sends the
+   voices of the others who have the floor together with their own. */
+function roomFeed(pid){
+  var p=roomPcs[pid];if(!p||!p._voice)return;
+  var t=roomVoiceFor(pid);if(p._want===t)return;                 // what it was told last: its track changes a moment later
+  p._want=t;p._voice.replaceTrack(t).catch(function(){if(p._want===t)p._want=undefined});
+}
+function roomFeedAll(){Object.keys(roomPcs).forEach(roomFeed);roomMixTidy()}
+function roomVoiceFor(pid){
+  var mine=roomMicMuted||!roomMaySpeak(getRoomSelfId())?null:fxVoice();
+  var old=function(o){return !(roomSeen[o]||{}).fresh};         // an app from before has a line to everybody: it is not to be heard twice, nor to hear twice
+  if(!roomTops.length||roomTops[0]!==getRoomSelfId()||roomTops.indexOf(pid)>=0||old(pid))return mine;
+  var on=Object.keys(roomPcs).filter(function(o){return o!==pid&&roomTops.indexOf(o)<0&&!old(o)&&roomPcs[o]._heard&&roomPeerMic[o]!==false&&roomMaySpeak(o)});
+  return on.length?roomMix((mine?[mine]:[]).concat(on.map(function(o){return roomPcs[o]._heard}))):mine;
+}
+function roomMix(tracks){
+  var key=tracks.map(function(t){return t.id}).sort().join('|'),out=roomMixOut[key];
+  try{
+    if(!roomMixCtx){
+      roomMixCtx=new (window.AudioContext||window.webkitAudioContext)();
+      roomMixCtx.onstatechange=function(){if(inRoomCall)roomFeedAll()};
+    }
+    if(roomMixCtx.state!=='running'){roomWake();return tracks[0]}      // it would be silence: better one voice than none
+    if(!out){
+      out=roomMixOut[key]=roomMixCtx.createMediaStreamDestination();
+      tracks.forEach(function(t){(roomMixIn[t.id]=roomMixIn[t.id]||roomMixCtx.createMediaStreamSource(new MediaStream([t]))).connect(out)});
+    }
+    out._at=Date.now();
+    return out.stream.getAudioTracks()[0];
+  }catch(e){return tracks[0]}
+}
+function roomMixTidy(){
+  Object.keys(roomMixOut).forEach(function(k){
+    var o=roomMixOut[k];if(Date.now()-o._at<3000)return;
+    k.split('|').forEach(function(id){try{roomMixIn[id].disconnect(o)}catch(e){}});
+    o.stream.getTracks().forEach(function(t){t.stop()});delete roomMixOut[k];
+  });
+  var used='|'+Object.keys(roomMixOut).join('|')+'|';            // and the voices that are in none of them any more
+  Object.keys(roomMixIn).forEach(function(id){if(used.indexOf('|'+id+'|')<0){try{roomMixIn[id].disconnect()}catch(e){}delete roomMixIn[id]}});
+}
+/* My camera, to all of them together no more than the phone can send. For more than sixteen people it would be a blur: they have the board. */
+function roomPictures(){
+  var ids=Object.keys(roomPcs),n=ids.length,each=n<3?0:Math.floor(ROOM_UP/n-62);
+  ids.forEach(function(pid){
+    var sn=roomVideoSender(roomPcs[pid]);if(!sn||!sn.track)return;
+    try{
+      var q=sn.getParameters();if(!q.encodings||!q.encodings.length)return;
+      var e=q.encodings[0],by=!each||each>=600?1:each>=350?1.5:2,on=!each||each>=120;
+      if((e.maxBitrate||0)===each*1000&&e.active===on)return;
+      if(each)e.maxBitrate=each*1000;else delete e.maxBitrate;
+      e.scaleResolutionDownBy=by;e.active=on;
+      sn.setParameters(q).catch(function(){});
+    }catch(e2){}
+  });
+}
+function roomHearAll(){
+  Object.keys(roomPcs).forEach(function(pid){var a=$('grp-aud-'+pid.replace(/[^a-zA-Z0-9_-]/g,'_'));if(a)a.muted=!roomMaySpeak(pid)});
+}
+
+/* ---- the rules of the group, now ----
+   After every change of its row, and whenever somebody comes or goes. */
+function roomRules(){
+  if(!inRoomCall)return;
+  var g=roomCallGroup();if(!g)return;
+  var now=(g.members||[]).concat(g.owner||[]);
+  if(roomWere)roomWere.forEach(function(w){                    // taken out of the group: out of the call too
+    if(now.indexOf(w)>=0)return;
+    if(me&&w===me.user)roomStillIn();
+    else Object.keys(roomSeen).forEach(function(pid){if(roomWho(pid)===w)dropRoomPeer(pid)});
+  });
+  roomWere=now;
+  Object.keys(roomPcs).forEach(function(pid){if(isGuestName(roomPeerNames[pid]))roomNameTile(pid,roomPeerNames[pid])});
+  roomArrange();
+  if(!roomMaySpeak(getRoomSelfId())&&(!roomMicMuted||roomCamOn)){
+    roomMicMuted=true;roomCamOn=false;                          // when it is my turn again, I open them myself
+    if(roomLocalStream)roomLocalStream.getTracks().concat(fxTrack||[]).forEach(function(t){t.enabled=false});
+    updateRoomCallButtons();renderLocalRoomTile();sendRoomState();
+  }
+  roomFeedAll();roomHearAll();renderStageInfo();
+  if(typeof roomToolsDraw==='function')roomToolsDraw();
+  /* a silence that ends by itself */
+  clearTimeout(roomRulesT);
+  var next=Math.min.apply(null,Object.keys(g.muted||{}).map(function(w){return grpSilentUntil(g,w)||Infinity}).concat(Infinity))-Date.now();
+  if(next<864e5)roomRulesT=setTimeout(roomRules,next+300);
+}
+/* Somebody says that I was taken out. The group knows. */
+async function roomStillIn(){
+  var g=roomCallGroup();if(!g||!me)return;
+  var r;try{r=await db.from('groups').select('owner,members').eq('id',g.id).maybeSingle()}catch(e){return}
+  if(r.error||(r.data&&(r.data.owner===me.user||(r.data.members||[]).indexOf(me.user)>=0))||!inRoomCall)return;
+  if(guestGrpCode)lsDel('gst_sess_'+guestGrpCode);
+  leaveRoomCall(true);
+  toast('تم إخراجك من المكالمة من قِبل المنشئ.','err');
+  if(isGuestMode)closeChat();
+}
 /* One step at a time with each person: my own offer and theirs must not run into each other, nor a second offer overtake the answer before it */
 function roomInTurn(pid,job){
   roomSigQ[pid]=(roomSigQ[pid]||Promise.resolve()).then(function(){
@@ -490,11 +889,14 @@ function roomOffer(pid){
     if(p.signalingState!=='stable'){p._again=true;return}
     p._again=false;
     await p.setLocalDescription(await p.createOffer());
-    sendRoomOffer(pid,p);
+    await roomGather(p);
+    if(roomPcs[pid]===p)sendRoomOffer(pid,p);
   });
 }
 function sendRoomOffer(pid,p){
-  p._offeredAt=Date.now();
+  p._offeredAt=Date.now();p._told=true;
+  clearTimeout(p._again2);p._tries=(p._tries||0)+1;
+  if(p._tries<8)p._again2=setTimeout(function(){if(roomPcs[pid]===p&&p.signalingState==='have-local-offer')sendRoomOffer(pid,p)},1500+p._tries*700);      // a weak network lost it, or its answer
   roomSend({type:'offer',userKey:getRoomUserKey(),to:pid,name:(me&&(me.name||me.user))||'مشارك',sdp:p.localDescription});
 }
 /* Do I have a camera or mic on that this person was never offered? It happens when they were the one to start
@@ -507,10 +909,12 @@ function roomOwes(p){
 }
 /* Someone came in, and we can now hear each other both ways: tell them how things stand here, so they miss nothing that was sent before */
 function roomWelcome(pid,p){
-  if(p._welcomed)return;p._welcomed=true;
+  if(p._welcomed)return;
+  if(p._fresh&&!roomLine(pid)&&!p._waited){p._waited=setTimeout(function(){if(roomPcs[pid]===p)roomWelcome(pid,p)},4000);return}      // it goes over the line, once that is open
+  p._welcomed=true;
   setTimeout(function(){
     if(!inRoomCall||roomPcs[pid]!==p)return;
-    sendRoomState(pid);
+    sendRoomState(pid);roomTellPeople(pid);
     if(typeof wbWelcome==='function')wbWelcome(pid);
     if(typeof roomToolsWelcome==='function')roomToolsWelcome(pid);
     if(typeof groupMapWelcome==='function')groupMapWelcome(pid);
@@ -523,17 +927,15 @@ function sendRoomState(to){
 function handleRoomAvSignal(d){
   if(!inRoomCall||!d)return;
   var myId=getRoomSelfId(),myUKey=getRoomUserKey();
-  if(d.type==='kick_peer'&&me&&d.targetUser===me.user){
-    if(guestGrpCode)lsDel('gst_sess_'+guestGrpCode);
-    leaveRoomCall(true);
-    toast('تم إخراجك من المكالمة من قِبل المنشئ.','err');
-    if(isGuestMode)closeChat();
+  if(d.type==='kick_peer'){if(me&&d.targetUser===me.user)roomStillIn();return}
+  if(!d.from||d.from===myId||(d.to&&d.to!==myId))return;
+  if(d.wb||d.rt||d.gm){
+    if(!roomLets(d))return;
+    if(d.wb){ if(typeof wbOnRemote==='function')wbOnRemote(d); }
+    else if(d.rt){ if(typeof roomToolsOnSignal==='function')roomToolsOnSignal(d); }
+    else if(typeof groupMapOnSignal==='function')groupMapOnSignal(d);
     return;
   }
-  if(!d.from||d.from===myId||(d.to&&d.to!==myId))return;
-  if(d.wb){ if(typeof wbOnRemote==='function')wbOnRemote(d); return; }
-  if(d.rt){ if(typeof roomToolsOnSignal==='function')roomToolsOnSignal(d); return; }
-  if(d.gm){ if(typeof groupMapOnSignal==='function')groupMapOnSignal(d); return; }
   /* Prevent echo: if same user joins from another tab/device, drop duplicate connection */
   if(d.userKey&&d.userKey===myUKey){
     if(d.type==='join'||d.type==='offer'){
@@ -549,6 +951,7 @@ function handleRoomAvSignal(d){
     });
     window._roomPeerUserKeys[d.from]=d.userKey;
   }
+  if(d.type==='join'||d.type==='offer')roomSaw(d);
   if(d.type!=='ice'&&d.type!=='leave')fxHeard(d.from,d);
   if(d.type==='join'||d.type==='offer'||d.type==='answer'||d.type==='ice'){
     roomInTurn(d.from,function(){return roomAgree(d,myId,myUKey)});
@@ -557,52 +960,62 @@ function handleRoomAvSignal(d){
     var safeId=d.from.replace(/[^a-zA-Z0-9_-]/g,'_'),vid=$('grp-vid-'+safeId),tileEl=$('grp-tile-'+safeId);
     if(vid&&vid._check)vid._check();
     if(tileEl)tileEl.classList.toggle('mic-off',roomPeerMic[d.from]===false);
+    if(roomTops.length)roomFeedAll();
   }else if(d.type==='leave'){
     var nm=roomPeerNames[d.from];
-    dropRoomPeer(d.from);
-    if(nm)toast(nm+' خرج من المكالمة','',{icon:'phone',ms:2500});
-  }
+    dropRoomPeer(d.from);roomRules();
+    if(nm&&!d.quiet)toast(roomShown(nm)+' خرج من المكالمة','',{icon:'phone',ms:2500});
+  }else if(d.type==='people')roomPeople(d);
 }
+function roomAgreed(d,p){p._theirs=callIdOf(d);p._agreed=Date.now();if(roomSeen[d.from])roomSeen[d.from].tries=0}
 async function roomAgree(d,myId,myUKey){
   if(!inRoomCall)return;
   if(d.type==='join'){
     if(d.name)roomPeerNames[d.from]=d.name;
     var p0=roomPcs[d.from];
-    if(!p0){
-      var isInitiator=(myId>d.from);
-      createRoomPeerConnection(d.from,d.name,isInitiator);
-      if(!isInitiator)roomSend({type:'join',userKey:myUKey,to:d.from,name:(me&&(me.name||me.user))||'مشارك'});
-    }else if(p0.signalingState==='have-local-offer'&&Date.now()-(p0._offeredAt||0)>3000){
+    /* They ask me for a line that I think we have: theirs is gone, and mine has not noticed yet */
+    if(p0&&(p0.signalingState==='closed'||(d.to&&p0.signalingState==='stable'&&p0.remoteDescription&&Date.now()-(p0._agreed||0)>4000))){roomForget(d.from);p0=null}
+    if(!p0){if(roomWants(d.from))roomReach(d.from)}
+    else if(p0.signalingState==='have-local-offer'&&Date.now()-(p0._offeredAt||0)>3000){
       /* They are here but never answered me: a weak network lost it. Send it again, or the two of us would never connect. */
       sendRoomOffer(d.from,p0);
     }
   }else if(d.type==='offer'){
-    var p=createRoomPeerConnection(d.from,d.name,false);
+    if(roomPcs[d.from]&&roomPcs[d.from]._theirs&&roomPcs[d.from]._theirs!==callIdOf(d))roomForget(d.from);       // a new line of theirs, in place of one that broke
+    var p=createRoomPeerConnection(d.from,d.name,false);p._fresh=d.v>=2;
     var collision=p.signalingState!=='stable';
     if(collision){
       if(myId>d.from)return;
       try{await p.setLocalDescription({type:'rollback'})}catch(e){}
     }
-    await p.setRemoteDescription(new RTCSessionDescription(d.sdp));
+    await p.setRemoteDescription(new RTCSessionDescription(d.sdp));roomAgreed(d,p);
     await flushRoomIce(d.from);
     var ans=await p.createAnswer();await p.setLocalDescription(ans);
-    roomSend({type:'answer',to:d.from,sdp:p.localDescription});
-    roomWelcome(d.from,p);
+    await roomGather(p);if(roomPcs[d.from]!==p)return;
+    roomSend({type:'answer',to:d.from,sdp:p.localDescription});p._told=true;
+    [1800,4500].forEach(function(ms){setTimeout(function(){       // still no sound: my answer may have been lost
+      if(roomPcs[d.from]===p&&p.signalingState==='stable'&&!/^(connected|failed|closed)$/.test(p.connectionState))roomSend({type:'answer',to:d.from,sdp:p.localDescription});
+    },ms)});
+    roomWelcome(d.from,p);roomPictures();
     /* a moment later, so people who have not refreshed the app yet have finished with the answer */
     if(roomOwes(p))setTimeout(function(){if(roomPcs[d.from]===p&&roomOwes(p))roomOffer(d.from)},450);
   }else if(d.type==='answer'){
     var p2=roomPcs[d.from];
-    if(p2&&p2.signalingState==='have-local-offer'){await p2.setRemoteDescription(new RTCSessionDescription(d.sdp));await flushRoomIce(d.from);roomWelcome(d.from,p2)}
+    if(p2&&p2.signalingState==='have-local-offer'){p2._fresh=d.v>=2;await p2.setRemoteDescription(new RTCSessionDescription(d.sdp));roomAgreed(d,p2);p2._tries=0;await flushRoomIce(d.from);roomWelcome(d.from,p2);roomPictures()}
   }else if(d.type==='ice'){
-    var p3=roomPcs[d.from];
-    if(p3&&p3.remoteDescription&&d.candidate){try{await p3.addIceCandidate(new RTCIceCandidate(d.candidate))}catch(e){}}
-    else if(d.candidate){if(!roomPendingIce[d.from])roomPendingIce[d.from]=[];roomPendingIce[d.from].push(d.candidate)}
+    var p3=roomPcs[d.from],cs=Array.isArray(d.candidates)?d.candidates:d.candidate?[d.candidate]:[];
+    for(var i=0;i<cs.length;i++){
+      if(p3&&p3.remoteDescription){try{await p3.addIceCandidate(new RTCIceCandidate(cs[i]))}catch(e){}}
+      else (roomPendingIce[d.from]=roomPendingIce[d.from]||[]).push(cs[i]);
+    }
   }
 }
 function toggleRoomMic(){
   if(!roomLocalStream)return;
+  if(roomMicMuted&&roomNotNow())return;
   roomMicMuted=!roomMicMuted;
   roomLocalStream.getAudioTracks().concat(fxTrack||[]).forEach(function(t){t.enabled=!roomMicMuted});
+  roomFeedAll();
   updateRoomCallButtons();
   updateMiniCallBar();
   sendRoomState();
@@ -611,6 +1024,7 @@ async function toggleRoomCam(){
   if(!roomLocalStream)return;
   var vTracks=roomLocalStream.getVideoTracks();
   if(!roomCamOn){
+    if(roomNotNow())return;
     if(vTracks.length===0){
       try{
         var camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:roomFacing}});
@@ -623,7 +1037,7 @@ async function toggleRoomCam(){
         });
       }catch(e){mediaErrorHelp(e,'cam');return}
     }else vTracks.forEach(function(t){t.enabled=true});
-    roomCamOn=true;
+    roomCamOn=true;roomPictures();
   }else{vTracks.forEach(function(t){t.enabled=false});roomCamOn=false}
   renderLocalRoomTile();updateRoomCallButtons();updateMiniCallBar();
   sendRoomState();
@@ -651,6 +1065,7 @@ async function switchRoomCamera(){
     if(nt)roomLocalStream.addTrack(nt);
     roomFacing=want;roomCamOn=!!nt;
     Object.keys(roomPcs).forEach(function(pid){var sn=roomVideoSender(roomPcs[pid]);if(sn)sn.replaceTrack(nt).catch(function(){})});
+    roomPictures();
     $('grpLocalVid').srcObject=null;renderLocalRoomTile();
     if(!nt){updateRoomCallButtons();sendRoomState()}
   }finally{window._roomFlipping=false}
@@ -712,12 +1127,13 @@ function leaveRoomCall(keepStageHidden){
   $('grpSelfPip').classList.remove('on');placeSelfBox(0);
   if(roomAnnounceTimer){clearInterval(roomAnnounceTimer);roomAnnounceTimer=null}
   if(roomCallCh){
-    try{roomCallCh.send({type:'broadcast',event:'av_sig',payload:{type:'leave',from:getRoomSelfId()}})}catch(e){}
-    var oldCh=roomCallCh;roomCallCh=null;
+    try{roomSend({type:'leave'},true)}catch(e){}
+    var oldCh=roomCallCh,oldG=roomCallGroup();roomCallCh=null;
     setTimeout(function(){db.removeChannel(oldCh)},300);
+    if(oldG&&oldG.rules)Promise.resolve(db.rpc('call_enter',{p_gid:String(oldG.id),p_peer:getRoomSelfId(),p_on:false})).catch(function(){});
   }
-  Object.keys(roomPcs).forEach(function(k){try{roomPcs[k].close()}catch(e){}});
-  roomPcs={};roomPendingIce={};window._roomPeerUserKeys={};
+  var lines=roomPcs;roomPcs={};Object.keys(lines).forEach(function(k){try{lines[k].close()}catch(e){}});roomClean();
+  roomPendingIce={};window._roomPeerUserKeys={};
   if(roomLocalStream){roomLocalStream.getTracks().forEach(function(t){t.stop()});roomLocalStream=null}
   stopMicBoost();
   inRoomCall=false;activeCallRoomId=null;roomMicMuted=false;roomCamOn=false;if(wasIn)fxEnd();
@@ -727,7 +1143,7 @@ function leaveRoomCall(keepStageHidden){
   showGrpStage(false);
   $('grpLeaveCallBtn').classList.add('hidden');
   if(!keepStageHidden&&activeIsGroup)$('grpJoinCallBtn').classList.remove('hidden');
-  if(wasIn){updateActiveChatStatus();if(soundOn())tone(392,0,0.18,0.06)}
+  if(wasIn){updateActiveChatStatus();groupChanged();if(soundOn())tone(392,0,0.18,0.06)}
 }
 /* Until someone moves it, the small window of a call stands under the head of the chat and its banners. */
 function placePip(){
@@ -877,9 +1293,8 @@ function fxSet(v,track){
   if(inRoomCall)sendRoomState();else if(inCall)sendSigTo(activeCallPeerCode,{type:'fx_state',fx:v});
   var t=fxVoice();
   if(screenMixDest)mixVoice(t);
-  else (inRoomCall?Object.keys(roomPcs).map(function(k){return roomPcs[k]}):pc?[pc]:[]).forEach(function(p){
-    var s=p.getSenders().find(function(x){return x.track&&x.track.kind==='audio'});if(s)s.replaceTrack(t).catch(function(){});
-  });
+  else if(inRoomCall)roomFeedAll();
+  else if(pc){var s=pc.getSenders().find(function(x){return x.track&&x.track.kind==='audio'});if(s)s.replaceTrack(t).catch(function(){})}
   drawCallAx();
 }
 function fxEnd(){var c=fxCall;fxCall=fxTrack=null;fxMine='';fxOf={};fxDraw('call');drawCallAx();if(c)c.end()}

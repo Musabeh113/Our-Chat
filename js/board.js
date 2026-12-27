@@ -96,7 +96,7 @@
   }
   function selfId(){ return wb.room?(typeof getRoomSelfId==='function'?getRoomSelfId():''):(g('me')?me.code:''); }
   function theirName(d){
-    if(d.wb)return (g('roomPeerNames')&&roomPeerNames[d.from])||'مشارك';
+    if(d.wb)return roomShown((g('roomPeerNames')&&roomPeerNames[d.from])||'مشارك');
     return (g('namesByCode')&&namesByCode[d.fromCode])||d.fromName||'صديق';
   }
   function callTitle(){
@@ -540,7 +540,7 @@
   /* ---------- sync out ---------- */
   function send(d){
     try{
-      if(wb.room){ if(roomCallCh)roomCallCh.send({type:'broadcast',event:'av_sig',payload:Object.assign({wb:1,from:selfId()},d)}); }
+      if(wb.room)roomSend(Object.assign({wb:1},d));
       else if(activeCallPeerCode)sendSigTo(activeCallPeerCode,Object.assign({type:'draw'},d));
     }catch(e){}
   }
@@ -550,11 +550,12 @@
   }
 
   /* Someone joined the group call after the board was opened, or came back after a broken connection: send them,
-     and only them, the board as it is now. The one who opened it does this; if they have left, one of those still here does. */
-  function welcome(pid){
+     and only them, the board as it is now. The one who opened it does this; if they have left, one of those still here does.
+     again: they missed some of what was drawn, and have the photo. */
+  function welcome(pid,again){
     if(!wb.session||!wb.room)return;
     if(!wb.isHost){
-      var here=Object.keys(roomPcs).filter(function(k){return k!==pid});
+      var here=Object.keys(roomSeen).filter(function(k){return k!==pid});
       if(here.indexOf(wb.host)>=0||here.some(function(k){return k<selfId()}))return;
     }
     var q=[], sent={}, PAGES=['blank','image','annotate'];
@@ -570,14 +571,14 @@
         flush();
       });
     }
-    function go(){ var n=q.length; q.forEach(function(o,i){ setTimeout(function(){ if(wb.session&&roomPcs[pid])send(Object.assign({to:pid},o)); },i*90); }); q=[]; return n*90; }
+    function go(){ var n=q.length; q.forEach(function(o,i){ setTimeout(function(){ if(wb.session&&roomSeen[pid])send(Object.assign({to:pid},o)); },i*90); }); q=[]; return n*90; }
     q.push({act:'state',host:wb.host,hostName:wb.isHost?((g('me')&&(me.name||me.user))||'مشارك'):wb.hostName,mode:wb.mode,ar:wb.ar,src:wb.src,
       allow:wb.isHost?wb.allowOthers:wb.canDraw,open:wb.active});
-    if(wb.imgUrl){ var u=wb.imgUrl, n=Math.ceil(u.length/CHUNK), k=newId(); for(var i=0;i<n;i++)q.push({act:'img',late:1,k:k,n:n,i:i,s:u.substr(i*CHUNK,CHUNK)}); }
+    if(wb.imgUrl&&!again){ var u=wb.imgUrl, n=Math.ceil(u.length/CHUNK), k=newId(); for(var i=0;i<n;i++)q.push({act:'img',late:1,k:k,n:n,i:i,s:u.substr(i*CHUNK,CHUNK)}); }
     strokes();
     /* a moment later: the lines that were half drawn just then, and the list of what is really on the board */
     setTimeout(function(){
-      if(!wb.session||!roomPcs[pid])return;
+      if(!wb.session||!roomSeen[pid])return;
       var ids={}; strokes(); PAGES.forEach(function(m){ ids[m]=wb.sheets[m].map(function(s){return s.id}); });
       q.push({act:'all',ids:ids}); go();
     },go()+4000);
@@ -589,7 +590,7 @@
     if(a==='state'){
       if(wb.session&&wb.isHost)return;
       if(!wb.session&&d.host===selfId()){ start(selfId(),''); wb.allowOthers=d.allow!==false; }     // it was mine: I left the call and came back
-      else if(!wb.session)start(d.host||d.from,String(d.hostName||theirName(d)));
+      else if(!wb.session)start(d.host||d.from,roomShown(String(d.hostName||''))||theirName(d));
       L=wb.late={mode:d.mode||'',at:{},seen:{},photo:false}; for(m in wb.sheets)wb.sheets[m].forEach(function(s){L.seen[s.id]=1});
       if(typeof d.allow==='boolean'&&!wb.isHost)wb.canDraw=d.allow;
       takeMode(d);
@@ -723,6 +724,7 @@
   window.wbToggle=toggle;
   window.wbOnRemote=onRemote;
   window.wbIsActive=function(){return wb.active;};
+  window.wbLetsOthers=function(){return !!wb.session&&(wb.isHost?wb.allowOthers:wb.canDraw);};
   window.wbHasNews=function(){return wb.news&&!wb.active;};
   window.wbSync=sync;
   window.wbBack=function(){back(true);};

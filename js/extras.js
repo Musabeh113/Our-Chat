@@ -33,13 +33,8 @@ function xWhen(iso,withDay){
     return new Intl.DateTimeFormat(uiLocale(),o).format(d);
   }catch(e){return ''}
 }
-function xGroupOf(chatId){
-  if(!chatId||String(chatId).indexOf('group_')!==0)return null;
-  var id=String(chatId).slice(6);
-  return (typeof myGroups!=='undefined'&&myGroups||[]).find(function(g){return String(g.id)===id})||null;
-}
 function xMembers(chatId){
-  var g=xGroupOf(chatId);if(!g)return [];
+  var g=chatGroup(chatId);if(!g)return [];
   var all=(Array.isArray(g.members)?g.members.slice():[]);if(g.owner&&all.indexOf(g.owner)<0)all.push(g.owner);
   return all.filter(function(u,i){return u&&all.indexOf(u)===i&&(!me||u!==me.user)});
 }
@@ -55,7 +50,7 @@ function fmtBasic(h){
 /* h is words that were escaped already, with no link in them */
 function fmtInline(h){
   if(!/[*_~`|@]/.test(h))return h;
-  var keep=[],myTag=me?'@'+mentionTag(me.user):null;
+  var keep=[],myTag=me?'@'+mentionTag(me.user,chatGroup(activeChat)):null;
   function put(x){keep.push(x);return '\u0001'+(keep.length-1)+'\u0002'}
   h=h.replace(/```([\s\S]+?)```/g,function(m,a){return put('<code class="fmt-pre">'+a+'</code>')});
   h=h.replace(/`([^`\n]+)`/g,function(m,a){return put('<code>'+a+'</code>')});
@@ -109,11 +104,11 @@ function fmtBarSetup(){
 /* =========================================================
    2. @ in a group, and «/» for a quick reply: one list over the box
    ========================================================= */
-function mentionTag(u){return String((typeof namesByUser!=='undefined'&&namesByUser[u])||u||'').trim().replace(/\s+/g,'_').slice(0,40)}
+function mentionTag(u,g){return String(guestSays(u,g)||namesByUser[u]||u||'').trim().replace(/\s+/g,'_').slice(0,40)}
 /* who this message names, among the members of its group */
 function mentionsFor(chatId,text){
   if(!text||String(chatId||'').indexOf('group_')!==0||text.indexOf('@')<0)return null;
-  var out=xMembers(chatId).filter(function(u){var t='@'+mentionTag(u),i=text.indexOf(t);
+  var g=chatGroup(chatId),out=xMembers(chatId).filter(function(u){var t='@'+mentionTag(u,g),i=text.indexOf(t);
     while(i>=0){var nx=text.charAt(i+t.length);if(!nx||/[\s.,!?؟،؛:)]/.test(nx))return true;i=text.indexOf(t,i+1)}return false});
   return out.length?out.slice(0,20):null;
 }
@@ -126,9 +121,9 @@ function sugCheck(){
   var pos=ta.selectionStart,before=ta.value.slice(0,pos),m,list=[];
   if(activeIsGroup&&(m=/(^|\s)@([^\s@]{0,30})$/.exec(before))){
     var q=m[2].toLowerCase().replace(/_/g,' ');
-    list=xMembers(activeChat).map(function(u){return {u:u,n:(namesByUser[u]||u)}})
+    list=xMembers(activeChat).map(function(u){return {u:u,n:shownName(u)}})
       .filter(function(x){return !q||x.n.toLowerCase().indexOf(q)>=0}).slice(0,6)
-      .map(function(x){return {label:'@'+x.n,put:'@'+mentionTag(x.u)+' ',from:pos-m[2].length-1,to:pos}});
+      .map(function(x){return {label:'@'+x.n,put:'@'+mentionTag(x.u,chatGroup(activeChat))+' ',from:pos-m[2].length-1,to:pos}});
   }else if(/^\/[^\n]{0,30}$/.test(before)&&ta.value.indexOf('\n')<0){
     var w=before.slice(1).toLowerCase();
     list=qrList().filter(function(t){return !w||t.toLowerCase().indexOf(w)>=0}).slice(0,6)
@@ -219,7 +214,7 @@ function openReport(mid,code){
   if(!me||isGuestMode||!activeChat)return;
   var row=mid?msgRows[mid]:null;
   if(mid&&(!row||isNaN(Number(mid))))return;
-  var who=row?(namesByUser[row.from_user]||row.from_user):(namesByCode[code]||'');
+  var who=row?shownName(row.from_user):(namesByCode[code]||'');
   reportCtx={chat:activeChat,mid:mid?Number(mid):null,code:code||null,from:row?row.from_user:(code&&userByCode[code])||null,group:!!activeIsGroup};
   var oneToOne=!activeIsGroup&&!isSavedChat(activeChat);
   var h='<p class="x-hint">'+esc(xTr(row?'الإبلاغ عن رسالة من':'الإبلاغ عن'))+' <b class="noi18n">'+esc(who)+'</b></p>'
@@ -238,7 +233,7 @@ function reportExcerpt(c){
   if(at>=0)pick=rows.slice(Math.max(0,at-4),at+1);
   else pick=rows.filter(function(r){return r.from_user===c.from}).slice(-5);
   return pick.map(function(r){
-    return '['+(r.created_at||'')+'] '+(r.from_user===me.user?'(reporter) ':'')+(namesByUser[r.from_user]||r.from_user)+': '+rowWords(r).slice(0,500);
+    return '['+(r.created_at||'')+'] '+(r.from_user===me.user?'(reporter) ':'')+shownName(r.from_user,chatGroup(c.chat))+': '+rowWords(r).slice(0,500);
   }).join('\n').slice(0,3000);
 }
 async function sendReport(){

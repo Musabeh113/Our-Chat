@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-27-v158';
+var CACHE_NAME = 'ourchat-shell-2026-12-27-v159';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,52 +16,57 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-27-v153';
+var APP_VER = '2026-12-27-v154';
 var FILES = [
-  './index.html?v=36449d74528e',
-  './css/app.css?v=eb98c5cf6a06',
-  './js/core.js?v=d66edeef26e4',
-  './js/app.js?v=f667a92b1147',
+  './index.html?v=2d6240c8eec3',
+  './css/app.css?v=97ef1e774de2',
+  './js/core.js?v=67c28835f141',
+  './js/app.js?v=03c656ab5b7c',
   './js/addons.js?v=04e314ca3018',
-  './js/chat.js?v=07fd2dbb5b78',
+  './js/chat.js?v=defefb1f23f9',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=82e7d5ceb07f',
   './js/kept.js?v=f7a0d94aba55',
   './js/reads.js?v=640de54fb6d7',
-  './js/timer.js?v=26ded16eaf1e',
+  './js/timer.js?v=2d59d07b5eb0',
   './js/family.js?v=84afea4543b1',
-  './js/groups.js?v=ec2b48478993',
-  './js/calls.js?v=15d8d94261f0',
+  './js/groups.js?v=8434aff8e001',
+  './js/group-rules.js?v=26de0768fedf',
+  './js/group-make.js?v=e87aacc9ab71',
+  './js/group-door.js?v=74930d90751a',
+  './js/group-people.js?v=1b5c232606f7',
+  './js/group-quiet.js?v=387e5d78f768',
+  './js/calls.js?v=ef602d31c1fe',
   './js/i18n.js?v=74f0acd38a3a',
   './js/stories.js?v=147fd2137753',
-  './js/backup.js?v=28b95db8d008',
+  './js/backup.js?v=bd7737eae6f9',
   './js/speed.js?v=fc8698974767',
   './js/wallpaper.js?v=4e3ffde6d47f',
   './js/qrart.js?v=9dd9ce9a7484',
-  './js/block.js?v=93a45947c694',
+  './js/block.js?v=ea056c80ee73',
   './js/e2e.js?v=911c03410735',
   './js/security.js?v=316bc64bb98f',
-  './js/poll.js?v=b8438ca44512',
-  './js/checklist.js?v=3cc7dc1583b4',
+  './js/poll.js?v=2ffbc0e80d41',
+  './js/checklist.js?v=2234cfffd10f',
   './js/viewonce.js?v=03d825ae9f69',
-  './js/board.js?v=84f5248af55e',
-  './js/roomtools.js?v=c6bb6735db6f',
-  './js/groupmap.js?v=ef637b26f459',
-  './js/extras.js?v=bf87f3a1c53a',
+  './js/board.js?v=95a7439d2ddc',
+  './js/roomtools.js?v=504d943c9a09',
+  './js/groupmap.js?v=a0ee33c116c3',
+  './js/extras.js?v=eb987c28f5b5',
   './js/shared.js?v=de5294bc6607',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=bef2ee75aa52',
   './theme.js?v=bd9395bd677d',
   './games.js?v=423c243b47a8',
-  './js/shapes.js?v=da3b9ebbfefa',
+  './js/shapes.js?v=70849fd10e9f',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118',
   './addons/catalog.json?v=2cd72471f4ad'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=a70b9df5c245',
-  './js/i18n-am.js?v=4149e2181c70'
+  './js/i18n-en.js?v=e6aa16385865',
+  './js/i18n-am.js?v=fb5aca33a184'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 

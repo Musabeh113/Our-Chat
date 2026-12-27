@@ -126,6 +126,7 @@ function resetChatHeaderToNormal(){
   if(typeof hideTimerUi==='function')hideTimerUi();
   if(typeof resetBlockUi==='function')resetBlockUi();
   if(typeof window.onChatHeaderReset==='function')window.onChatHeaderReset();
+  groupChanged();
   updateMiniCallBar();
 }
 async function openChat(code){
@@ -282,7 +283,7 @@ function updateActiveChatStatus(){
     var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
     if(g&&isCallCode(g.code))el.textContent=inRoomCall?'المكالمة جارية':'اضغط اتصال لتدخل';
     else if(g){
-      var names=(g.members||[]).map(function(u){return {me:!!(me&&u===me.user),n:namesByUser[u]||u}});
+      var names=(g.members||[]).map(function(u){return {me:!!(me&&u===me.user),n:shownName(u,g)}});
       /* Member names stay as written when the screen is in English; only 'أنت' and the count are translated. */
       el.innerHTML=names.slice(0,4).map(function(x){return x.me?'<span>أنت</span>':'<span class="noi18n">'+esc(x.n)+'</span>'}).join(UI_LANG!=='ar'?', ':'، ')+(names.length>4?'<span> و'+arDigits(names.length-4)+' غيرهم</span>':'');
     }else el.textContent='مجموعة';
@@ -304,7 +305,7 @@ function sendTyping(kind){
 function hasActiveTyping(){var now=Date.now();return Object.keys(typingUsers).some(function(k){return typingUsers[k].until>now})}
 function onTypingSignal(d){
   if(!d||!me||d.u===me.user)return;
-  typingUsers[d.u]={n:d.n||d.u,k:d.k,until:Date.now()+4200};
+  typingUsers[d.u]={n:isGuestName(d.u)?shownName(d.u):d.n||d.u,k:d.k,until:Date.now()+4200};
   renderTypingStatus();
 }
 function clearTyping(u){if(typingUsers[u]){delete typingUsers[u];updateActiveChatStatus()}}
@@ -442,7 +443,7 @@ function emptyChatHTML(){
   var chips=activeIsGroup?['السلام عليكم 👋','صباح الخير ☀️','مساء الخير 🌙']:['السلام عليكم 👋','كيف حالك؟ 😊','اشتقت إليك ❤️'];
   var title=activeIsGroup?'ابدأ الحديث مع جهات الاتصال':'قل مرحبًا';
   var sub=activeIsGroup?'اضغط واحدة لتُرسل للجميع مباشرة، أو اكتب رسالتك في الأسفل.':'اضغط واحدة لتُرسل مباشرة، أو اكتب رسالتك في الأسفل.';
-  return '<div class="chat-empty"><div class="ce-card"><div class="wave">👋</div><h3>'+title+'</h3><p>'+sub+'</p><div class="quick-chips">'
+  return '<div class="chat-empty"><div class="ce-card"><div class="wave">👋</div><h3>'+title+'</h3>'+(activeIsGroup?'<h3 class="ce-none">لا رسائل هنا بعد</h3>':'')+'<p>'+sub+'</p><div class="quick-chips">'
     +chips.map(function(c){return '<button type="button" class="chip" onclick="sendQuick('+jsq(c)+')">'+esc(c)+'</button>'}).join('')+'</div></div></div>';
 }
 function sendQuick(t){dismissChatFirstHint();sendTextMessage(t)}
@@ -604,7 +605,7 @@ function sayNames(){
   var g=myGroups.find(function(x){return sameId(x.id,activeGrpId)});
   if(g&&!isCallCode(g.code)){chatTitle(g.name);$('chat-av').src=groupAvatar(g)}
   Array.prototype.forEach.call($('msgs').querySelectorAll('[data-id] .sender'),function(el){
-    var r=msgRows[el.closest('[data-id]').dataset.id],n=r&&(namesByUser[r.from_user]||r.from_user);
+    var r=msgRows[el.closest('[data-id]').dataset.id],n=r&&shownName(r.from_user,g);
     if(n&&el.textContent!==n)el.textContent=n;
   });
 }
@@ -675,7 +676,7 @@ function msgHTML(x,cont,isNew){
   if(t==='timer')return timerLogHTML(x);
   if(t==='clear')return clearLogHTML(x);
   var sender='';
-  if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(namesByUser[x.from_user]||x.from_user)+'</div>';
+  if(activeIsGroup&&!mine&&!cont)sender='<div class="sender" style="color:'+senderColor(x.from_user)+'">'+esc(shownName(x.from_user))+'</div>';
   // «معدّلة» goes in already translated: a longer word put in later would push the last message off the screen
   var ed=x.edited_at?'<span class="mt mt-ed">'+esc((typeof i18nText==='function'&&i18nOn&&i18nText('معدّلة'))||'معدّلة')+'<span> · </span></span>':'',tm=esc(fmtTime(x.created_at));
   var meta='<span class="meta">'+ed+'<span class="mt">'+tm+'</span>'+(mine?tickHTML(x):'')+'</span>';
@@ -825,8 +826,8 @@ function showReactors(btn){
   var w=btn.closest('.mwrap'),row=w&&msgRows[w.dataset.id];if(!row)return;
   var r=reactsOf(row),by={};
   Object.keys(r).forEach(function(k){var e=r[k];if(REACT_ALLOWED.indexOf(e)<0)return;
-    var nm=(me&&k===me.user)?'أنت':(namesByUser[k]||k);(by[e]=by[e]||[]).push(nm)});
-  var lines=Object.keys(by).map(function(e){return e+' '+by[e].join('، ')});
+    var nm=(me&&k===me.user)?appWords('أنت'):shownName(k);(by[e]=by[e]||[]).push(nm)});
+  var lines=Object.keys(by).map(function(e){return e+' '+by[e].join(UI_LANG==='ar'?'، ':', ')});
   if(!lines.length)return;
   var mineE=me&&r[me.user];
   toast(lines.join('  ·  '),'',mineE?{action:'أزل تفاعلي',onAction:function(){doReact(w.dataset.id,mineE)}}:undefined);
@@ -1194,7 +1195,7 @@ function replySnipOf(row){
 function startReply(id){
   var row=msgRows[id];
   if(!row||row._pending||row._failed||isNaN(Number(id)))return;
-  var who=(me&&row.from_user===me.user)?'نفسك':(namesByUser[row.from_user]||(activeIsGroup?row.from_user:'صديقك'));
+  var who=(me&&row.from_user===me.user)?'نفسك':activeIsGroup?shownName(row.from_user):namesByUser[row.from_user]||'صديقك';
   pendingReply={to:String(row.id),snip:replySnipOf(row),chat:activeChat,who:who};
   var bar=$('replyBar');
   if(bar){var w=$('replyBarWho'),s=$('replyBarSnip');if(w)w.textContent='رد على '+who;if(s)setWords(s,pendingReply.snip);bar.classList.remove('hidden')}
@@ -1826,7 +1827,8 @@ async function tapSticker(el){
 function sendBlockNote(r,tmpId){
   var e=String((r&&r.error&&(r.error.message||r.error))||'');
   if(tmpId&&r&&r.error&&r.error.code&&!/^(PGRST(00|30)|5|08|40)/.test(String(r.error.code)))Unsent.refused(tmpId);     // an answer, not a broken line
-  if(/not_friends/.test(e))toast('لا تستطيع مراسلته، لأنه ليس من أصحابك الآن.','err');
+  if(/^(muted|admins_only)$/.test(e))toast(grpWhy(e),'err');
+  else if(/not_friends/.test(e))toast('لا تستطيع مراسلته، لأنه ليس من أصحابك الآن.','err');
   else if(/messages_text_len/.test(e))toast('الرسالة طويلة جدًا. قسّمها إلى أكثر من رسالة.','err');
   else if(/account_suspended/.test(e)){toast('حسابك موقوف، فلا تستطيع الإرسال الآن.','err');if(typeof statusCheck==='function')statusCheck(true)}
 }
@@ -2102,11 +2104,12 @@ function showCtx(e,wrap){
   if(wrap.dataset.type==='vo')return; // view-once: no menu (no copy/forward/reply-quote)
   ctxMsg=wrap;
   var row=msgRows[wrap.dataset.id]||{},t=wrap.dataset.type||'text',items=[];
-  if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['reply','رد','ctxReply()','']);
+  var write=mayWriteHere();       // an answer, a change and a pin are writing too
+  if(write&&t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['reply','رد','ctxReply()','']);
   var unsent=!!wrap.dataset.failed;   // not gone yet: it can only be copied or deleted
   if(!unsent&&canForwardRow(row,t))items.push(['send','إعادة توجيه','ctxForward()','']);
-  if(t==='text'&&row.text&&me&&row.from_user===me.user&&!isNaN(Number(wrap.dataset.id)))items.push(['edit','تعديل','ctxEdit()','']);
-  if(t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['pinTop',row.pinned?'إلغاء التثبيت':'تثبيت','ctxPin()','']);
+  if(write&&t==='text'&&row.text&&me&&row.from_user===me.user&&!isNaN(Number(wrap.dataset.id)))items.push(['edit','تعديل','ctxEdit()','']);
+  if(write&&t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['pinTop',row.pinned?'إلغاء التثبيت':'تثبيت','ctxPin()','']);
   var isStk=t==='image'&&isStickerText(row.text);
   if((t==='text'||t==='image'||t==='story_reply')&&row.text&&!isStk)items.push(['copy','نسخ الكلام','ctxCopy()','']);
   if(!unsent&&t==='image')items.push(['download','حفظ الصورة','ctxSaveFile()','']);
@@ -2114,7 +2117,7 @@ function showCtx(e,wrap){
   if(!unsent&&(t==='file'||t==='voice'))items.push(['download','تنزيل','ctxSaveFile()','']);
   if(!unsent&&!row._e2eFail&&!row._mkFail&&t!=='call'&&t!=='timer'&&t!=='clear')Addons.items('msg:menu',isStk?'sticker':t).forEach(function(x){items.push(['',esc(x.label),'ctxAddon('+jsq(x.addon)+')','',x.pic])});
   if(!unsent&&me&&!isGuestMode&&row.from_user&&row.from_user!==me.user&&!isSavedChat(activeChat)&&!isNaN(Number(wrap.dataset.id))&&typeof ctxReport==='function')items.push(['','إبلاغ','ctxReport()','danger','<span class="ctx-emo" aria-hidden="true">🚩</span>']);
-  if(wrap.dataset.del)items.push(['trash','حذف الرسالة',unsent?'ctxDropUnsent()':'ctxDelete()','danger']);
+  if(wrap.dataset.del||(!unsent&&!isNaN(Number(wrap.dataset.id))&&mayDeleteOf(row.from_user)))items.push(['trash','حذف الرسالة',unsent?'ctxDropUnsent()':'ctxDelete()','danger']);
   var canReact=!isNaN(Number(wrap.dataset.id))&&!!me;
   if(!items.length&&!canReact)return;
   var menu=$('ctxMenu'),myE=me?reactsOf(row)[me.user]:null;

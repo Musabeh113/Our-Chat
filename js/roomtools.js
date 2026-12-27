@@ -30,6 +30,7 @@
       '@media(max-width:480px){.rt-strip{flex-wrap:wrap}}',
       '.rt-hands{display:none;align-items:center;gap:6px;flex:0 1 auto;min-width:0}',
       '.rt-hands.on{display:flex}',
+      '.rt-hands.own{display:block;flex:1 1 100%}',
       '.rt-hand-row{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;background:var(--meet-card);color:#fff;font-size:calc(14px*var(--fs));font-weight:600}',
       '.rt-hand-row .rt-i{font-size:17px}',
       '.rt-hand-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -105,13 +106,12 @@
   /* ---------------- transport ---------------- */
   function send(obj){
     try{
-      if(typeof roomCallCh!=='undefined'&&roomCallCh)
-        roomCallCh.send({type:'broadcast',event:'av_sig',payload:Object.assign({rt:1,from:self(),name:selfName()},obj)});
+      roomSend(Object.assign({rt:1,name:selfName()},obj));
     }catch(e){}
   }
 
   /* ---------------- quick emoji ---------------- */
-  function sendEmoji(e){ floatEmoji(e,selfName()); send({rt_t:'emoji',e:e}); closeMenu(); }
+  function sendEmoji(e){ floatEmoji(e,roomShown(selfName())); send({rt_t:'emoji',e:e}); closeMenu(); }
   function floatEmoji(e,name){
     if(!build())return;
     var el=document.createElement('div'); el.className='rt-float';
@@ -127,23 +127,32 @@
     if(rt.hands[id]){ delete rt.hands[id]; send({rt_t:'hand',up:false}); }
     else { rt.hands[id]=selfName(); send({rt_t:'hand',up:true}); }
     renderHands();
-    try{ var b=$('grpHandBtn'); if(b)b.classList.toggle('is-on',!!rt.hands[self()]); }catch(e){}
     closeMenu();
   }
-  function lowerAll(){ rt.hands={}; send({rt_t:'lower'}); renderHands(); try{ var b=$('grpHandBtn'); if(b)b.classList.remove('is-on'); }catch(e){} }
+  function lowerAll(){ rt.hands={}; send({rt_t:'lower'}); renderHands(); }
+  function lowerOne(id){ if(!rt.hands[id])return; delete rt.hands[id]; send({rt_t:'hand_down',of:id}); renderHands(); }
+  /* In the order in which they were raised. user: the member behind that phone, '' while the server has not said it yet */
+  function hands(){ return Object.keys(rt.hands).map(function(id){return {id:id,user:roomWho(id),name:rt.hands[id],mine:id===self()}}); }
+  /* Where somebody manages, only they lower the hands of others */
+  function lowers(who){ return !roomStrict()||(who===self()?grpCan(roomCallGroup(),me&&me.user).manage:roomHandsOn(who)); }
   function renderHands(){
     if(!build())return;
     var ids=Object.keys(rt.hands);
     document.querySelectorAll('.grp-tile.hand-up').forEach(function(t){t.classList.remove('hand-up')});
     ids.forEach(function(id){ var t=$('grp-tile-'+id.replace(/[^a-zA-Z0-9_-]/g,'_')); if(t)t.classList.add('hand-up'); });
-    handsPanel.innerHTML='';
-    handsPanel.classList.toggle('on',!!ids.length);
-    if(ids.length){
+    var b=$('grpHandBtn'); if(b)b.classList.toggle('is-on',!!rt.hands[self()]);
+    /* A group that is managed has a card of its own here, whose turn it is (js/group-quiet.js). It fills the box, and says that it did. It is asked
+       after every change in the call, so it leaves what is right as it is. */
+    var own=!!(typeof window.groupTurn==='function'&&window.groupTurn(handsPanel,hands()));
+    if(!own)handsPanel.innerHTML='';
+    handsPanel.classList.toggle('own',own);
+    handsPanel.classList.toggle('on',own||!!ids.length);
+    if(!own&&ids.length){
       var r=document.createElement('div'); r.className='rt-hand-row';
-      r.innerHTML='<span class="rt-i">✋</span><span class="nm" dir="auto">'+esc(ids.map(function(id){return rt.hands[id]}).join('، '))+'</span>';
+      r.innerHTML='<span class="rt-i">✋</span><span class="nm" dir="auto">'+esc(ids.map(function(id){return roomShown(rt.hands[id])}).join('، '))+'</span>';
       var lb=document.createElement('button'); lb.type='button'; lb.className='rt-lower';
       lb.textContent='إنزال كل الأيدي'; lb.onclick=lowerAll;
-      handsPanel.appendChild(r); handsPanel.appendChild(lb);
+      handsPanel.appendChild(r); if(lowers(self()))handsPanel.appendChild(lb);
     }
     place();
   }
@@ -279,7 +288,7 @@
       var rk=document.createElement('div'); rk.className='rt-qranks';
       if(Q.result.ranks&&Q.result.ranks.length){
         var hb=document.createElement('b'); hb.textContent='الأوائل'; rk.appendChild(hb);
-        Q.result.ranks.slice(0,5).forEach(function(nm,i){ var sp=document.createElement('span'); sp.className='rt-qrank'; sp.innerHTML=(i+1)+'. <bdi>'+esc(nm)+'</bdi>'; rk.appendChild(sp); });
+        Q.result.ranks.slice(0,5).forEach(function(nm,i){ var sp=document.createElement('span'); sp.className='rt-qrank'; sp.innerHTML=(i+1)+'. <bdi>'+esc(roomShown(nm))+'</bdi>'; rk.appendChild(sp); });
       } else { rk.textContent='لا أحد أجاب صحيحاً'; }
       foot.appendChild(rk);
       var cl=document.createElement('button'); cl.type='button'; cl.className='rt-qcancel'; cl.textContent='إغلاق'; cl.onclick=quizCloseLocalOrSend; foot.appendChild(cl);
@@ -329,9 +338,10 @@
   function onSignal(d){
     if(!d||d.from===self())return;
     switch(d.rt_t){
-      case 'emoji': floatEmoji(d.e||'👍', d.name||''); break;
+      case 'emoji': floatEmoji(d.e||'👍', roomShown(d.name||'')); break;
       case 'hand': if(d.up)rt.hands[d.from]=d.name||'مشارك'; else delete rt.hands[d.from]; renderHands(); break;
-      case 'lower': rt.hands={}; renderHands(); break;
+      case 'lower': if(!lowers(d.from))break; rt.hands={}; renderHands(); break;
+      case 'hand_down': if(!lowers(d.from))break; delete rt.hands[d.of]; renderHands(); break;
       case 'timer': if(typeof d.left==='number')applyTimer(Date.now()+d.left); else if(typeof d.end==='number')applyTimer(d.end); break;
       case 'timer_stop': hideTimer(); break;
       case 'quiz':
@@ -363,13 +373,16 @@
 
   function reset(){
     rt.hands={}; hideTimer(); closeMenu(); quizClear();
-    if(handsPanel){handsPanel.innerHTML='';handsPanel.classList.remove('on');place();}
+    if(handsPanel){handsPanel.innerHTML='';handsPanel.classList.remove('on','own');place();}
     if(layer)layer.innerHTML='';
     try{ var b=$('grpHandBtn'); if(b)b.classList.remove('is-on'); }catch(e){}
   }
 
   // expose
   window.rtToggleHand=toggleHand;
+  window.rtHands=hands;
+  window.rtLowerHand=lowerOne;
+  window.roomToolsDraw=renderHands;
   window.rtEmojiMenu=function(){ openMenu('emoji'); };
   window.rtTimerMenu=function(){ openMenu('timer'); };
   window.rtQuizMenu=quizCompose;

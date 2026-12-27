@@ -64,7 +64,7 @@ function pollShowVoters(id){
   var row=msgRows[id],p=pollOf(row);if(!p)return;
   var v=pollVotes(row),by=p.o.map(function(){return []});
   Object.keys(v).forEach(function(k){(v[k]||[]).forEach(function(c){if(by[c])by[c].push(k)})});
-  var nm=function(k){return (me&&k===me.user)?'<span>أنت</span>':'<span class="noi18n">'+esc(namesByUser[k]||k)+'</span>'};
+  var nm=function(k){return (me&&k===me.user)?'<span>أنت</span>':'<span class="noi18n">'+esc(shownName(k))+'</span>'};
   var h='<div class="poll-voters">'+p.o.map(function(o,i){
     return '<div class="pv-opt"><b class="noi18n">'+esc(o)+'</b> <small>('+esc(arDigits(by[i].length))+')</small>'
       +'<div class="pv-names">'+(by[i].length?by[i].map(nm).join('<span>، </span>'):'<span>لا أحد</span>')+'</div></div>';

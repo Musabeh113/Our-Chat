@@ -276,8 +276,8 @@
 النتائج: {n}	Results: {1}
 صار ترتيب الأزرار «{s}»	The button arrangement is now "{1t}"
 هل تحذف "{s}" للجميع؟	Delete "{1}" for everyone?
-أصبحت مدير مجموعة "{s}"	You are now the manager of "{1}"
-إذا خرجت فقط، يصبح {s} مدير المجموعة. وإذا حذفتها، تُحذف هي ورسائلها عند الجميع.	If you just leave, {1} becomes the group manager. If you delete it, the group and its messages are deleted for everyone.
+أصبحت مالك مجموعة "{s}"	You now own "{1}"
+إذا خرجت فقط، يصبح {s} مالك المجموعة. وإذا حذفتها، تُحذف هي ورسائلها عند الجميع.	If you just leave, {1} becomes the group owner. If you delete it, the group and its messages are deleted for everyone.
 تتبّع الأرقام مع {s} 🔢	Follow the Numbers with {1} 🔢
 اتصال بـ{s}	Call {1}
 رد على {s}	Reply to {1}
@@ -315,3 +315,28 @@
 (زوجان)	(2 pairs)
 زوج واحد	1 pair
 زوجان	2 pairs
+أسكتك مدير المجموعة حتى {s}	A group manager silenced you until {1}
+{n} من {n}	{1} of {2}
+رفعت يدك. أمامك {n}	You raised your hand. {1} ahead of you
+ادخل · {n}	Join · {1}
+{n} أعضاء	{1} members
+{n} عضوًا	{1} members
+مُسكَت حتى {s}	Silenced until {1}
+اجعل {s} مديرًا؟	Make {1} a manager?
+إخراج {s} من المجموعة؟	Remove {1} from the group?
+سيُخرج {s} من مجموعة "{s}".	{1} will be removed from "{2}".
+أُخرج {s} من المجموعة	{1} was removed from the group
+أصبح {s} مديرًا	{1} is now a manager
+أُزيلت الإدارة عن {s}	{1} is no longer a manager
+أُسكِت {s}	{1} was silenced
+رُفع الإسكات عن {s}	Silence lifted for {1}
+عضو واحد	1 member
+عضوان	2 members
+{n} يطلب الدخول	{1} asking to join
+{n} يطلبون الدخول	{1} asking to join
+{n} يطلب دخول {s}	{1} asking to join {2}
+{n} يطلبون دخول {s}	{1} asking to join {2}
+عند الباب ({n})	At the door ({1})
+اقبل الكل ({n})	Accept all ({1})
+سيُرفض {n} طلبات دخول لهذه المجموعة.	{1} join requests for this group will be declined.
+أصبحت مديرًا في مجموعة "{s}"	You are now a manager of "{1}"

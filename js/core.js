@@ -157,6 +157,12 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
 function isCallCode(code){return !!(code&&String(code).indexOf('CALL-')===0)}
 function isGuestName(u){return /^Guest\s+\d+$/i.test(String(u||''))}
+/* What people see for a member of a group. In the data a guest is "Guest 3"; people see the name that he wrote at the door (guest_names in the group's
+   row). Nobody proved that name, so the word guest always goes with it. The "Guest 3" of another group is somebody else, so the group is always asked:
+   the one that is given, or the one whose chat is open. */
+function chatGroup(chatId){var id=String(chatId||'');return id.indexOf('group_')===0&&myGroups.find(function(g){return String(g.id)===id.slice(6)})||null}
+function guestSays(n,g){var o=isGuestName(n)&&g&&g.guest_names;return o&&typeof o[n]==='string'?o[n]:''}
+function shownName(n,g){var s=guestSays(n,g===undefined?chatGroup(activeChat):g);return s?s+' ('+appWords('ضيف')+')':namesByUser[n]||n||''}
 function randCode(n){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(n),o='';(window.crypto||window.msCrypto).getRandomValues(b);for(var i=0;i<n;i++)o+=a[b[i]%a.length];return o}
 function gc(){return 'GRP-'+randCode(10)}
 function maskEmail(em){var p=String(em||'').split('@');if(p.length<2)return em;return p[0].slice(0,2)+'•••@'+p[1]}
@@ -638,11 +644,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-27-v153';
-var APP_BUILD_AT='2026-12-27T14:16:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-27-v154';
+var APP_BUILD_AT='2026-12-27T21:49:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'bd9395bd677d','games.js':'423c243b47a8','js/shapes.js':'da3b9ebbfefa','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'2cd72471f4ad','js/i18n-en.js':'a70b9df5c245','js/i18n-am.js':'4149e2181c70'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'bd9395bd677d','games.js':'423c243b47a8','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'2cd72471f4ad','js/i18n-en.js':'e6aa16385865','js/i18n-am.js':'fb5aca33a184'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){

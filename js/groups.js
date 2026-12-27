@@ -4,6 +4,7 @@
 function openCreateGrpModal(mode){
   $('m-group').textContent='';
   showModal('createGrpModal');
+  if(typeof window.groupMakeReset==='function')window.groupMakeReset();
   switchCreateGrpMode(mode||'perm');
 }
 function switchCreateGrpMode(mode){
@@ -33,9 +34,13 @@ async function createGroup(btn){
   if(!name){m.textContent='اكتب اسم المجموعة أولًا.';$('i-gname').focus();return}
   setBusy(btn,true,'ننشئها…');
   try{
-    var ins=await db.from('groups').insert({name:name,code:gc(),owner:me.user,members:[me.user],is_temp:false}).select().single();
+    var row={name:name,code:gc(),owner:me.user,members:[me.user],is_temp:false};
+    var gr=typeof window.groupMakeRules==='function'?window.groupMakeRules():null;
+    if(gr)row.rules=gr;
+    var ins=await db.from('groups').insert(row).select().single();
     if(ins.error||!ins.data){m.textContent='حدث خطأ وتعذر إنشاء المجموعة. تأكد من الإنترنت وحاول مرة أخرى.';return}
     $('i-gname').value='';
+    if(typeof window.groupMakeReset==='function')window.groupMakeReset();
     hideModal('createGrpModal');
     await loadGroups();refreshAllViews();
     toast('أُنشئت مجموعة "'+name+'" ✓ أضف أصحابك فيها','ok');
@@ -150,6 +155,7 @@ function openGrpMembersModal(gid){
   $('btnLeaveOrDelGrp').dataset.gid=g.id;
   $('btnDelGrpAll').dataset.gid=g.id;
   $('btnDelGrpAll').classList.toggle('hidden',!canDeleteGroup(g)||!!(g.is_temp&&g.delete_on_leave));
+  if(typeof window.grpMembersAfter==='function')window.grpMembersAfter(g);
   showModal('grpMembersModal');
 }
 async function addFriendToGroupAndRing(gid,friendCode,btn){
@@ -263,16 +269,17 @@ async function deleteGroupForAll(gid){
   await loadGroups();refreshAllViews();
   if(ok)toast('حُذفت المجموعة','ok');else toast('تعذر حذف المجموعة، حاول مرة أخرى.','err');
 }
-/* Tell someone who became the manager because the previous one left (also if it happened while the app was closed) */
+/* Tell someone who owns the group now because the one before left it, or whom its owner made a manager (also if it happened while the app was closed) */
 function noteNewManager(){
   if(!me||isGuestMode)return;
   var key='grp_owners_'+me.user,old={},now={};
   try{old=JSON.parse(lsGet(key)||'{}')||{}}catch(e){}
   myGroups.forEach(function(g){
     if(isCallCode(g.code))return;
-    now[g.id]=g.owner;
-    if(old[g.id]&&old[g.id]!==me.user&&g.owner===me.user)
-      toast('أصبحت مدير مجموعة "'+g.name+'"','ok',{ms:9000,action:'الأعضاء',onAction:function(){openGrpMembersModal(g.id)}});
+    var was=old[g.id]||'',own=g.owner===me.user,adm=!own&&grpAdmin(g,me.user);
+    now[g.id]=(adm?'+':'')+g.owner;
+    if(was&&was!==me.user&&(own||adm&&was[0]!=='+'))
+      toast((own?'أصبحت مالك مجموعة "':'أصبحت مديرًا في مجموعة "')+g.name+'"','ok',{ms:9000,action:'الأعضاء',onAction:function(){openGrpMembersModal(g.id)}});
   });
   lsSet(key,JSON.stringify(now));
 }
@@ -288,10 +295,10 @@ async function leaveGroup(){
     toast('حُذفت المجموعة','ok');return;
   }
   if(canDeleteGroup(g)){
-    var next=(g.members||[]).filter(function(u){return u!==me.user&&!isGuestName(u)})[0];
+    var rest=(g.members||[]).filter(function(u){return u!==me.user&&!isGuestName(u)}),next=rest.filter(function(u){return grpAdmin(g,u)})[0]||rest[0];     // as the server does
     if(!next)return deleteGroupForAll(g.id);
     var ans=await uiDialog({icon:'logout',title:'هل تخرج من "'+g.name+'"؟',
-      text:'إذا خرجت فقط، يصبح '+(namesByUser[next]||next)+' مدير المجموعة. وإذا حذفتها، تُحذف هي ورسائلها عند الجميع.',
+      text:'إذا خرجت فقط، يصبح '+(namesByUser[next]||next)+' مالك المجموعة. وإذا حذفتها، تُحذف هي ورسائلها عند الجميع.',
       okText:'اخرج فقط',altText:'احذفها للجميع',cancelText:'لا، رجوع'});
     if(ans==='alt')return deleteGroupForAll(g.id);
     if(!ans)return;
@@ -421,6 +428,7 @@ async function handleJoinLinkAsMember(code){
   memberKnockFlow(g);
 }
 function memberKnockFlow(g){
+  if(typeof window.groupDoorAskMember==='function'){window.groupDoorAskMember(g);return}
   memberKnocking=true;
   $('gwSpinner').classList.remove('hidden');
   $('gwTitle').textContent='نطلب لك الدخول…';
@@ -456,6 +464,7 @@ function memberKnockFlow(g){
   },20000);
 }
 function stopMemberKnock(){
+  if(typeof window.groupDoorStopAsk==='function'){window.groupDoorStopAsk();return}
   memberKnocking=false;
   if(guestKnockTimer){clearInterval(guestKnockTimer);guestKnockTimer=null}
   clearTimeout(guestWaitSlowTimer);
@@ -531,6 +540,7 @@ async function startGuestJoinFlow(gCode){
     $('gwSub').textContent='حدّث الصفحة وحاول مرة أخرى.';
     return;
   }
+  if(typeof window.groupDoorAskGuest==='function'){window.groupDoorAskGuest(g);return}
   guestKnockCh=db.channel('temp_room_'+g.code,{config:{broadcast:{self:false}}});
   guestKnockCh
     .on('broadcast',{event:'knock_reply'},function(p){
@@ -585,7 +595,7 @@ function enterAsGuest(g,gName){
   var cDel=db.channel('guest_grp_watch_'+g.id)
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'groups',filter:'id=eq.'+g.id},function(){handleTempGroupClosedForAll()})
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'groups',filter:'id=eq.'+g.id},function(p){
-      if(p.new){myGroups=[p.new];(p.new.members||[]).forEach(function(mu){if(!namesByUser[mu])namesByUser[mu]=mu});updateActiveChatStatus()}
+      if(p.new){myGroups=[p.new];(p.new.members||[]).forEach(function(mu){if(!namesByUser[mu])namesByUser[mu]=mu});updateActiveChatStatus();groupChanged()}
     }).subscribe();
   subs=[cDel];
   (g.members||[]).forEach(function(mu){namesByUser[mu]=mu});
@@ -593,7 +603,7 @@ function enterAsGuest(g,gName){
     (res.data||[]).forEach(rememberAccount);updateActiveChatStatus();
   },function(){});
   openGroup(g.id);
-  toast('أهلاً! دخلت باسم '+gName,'ok');
+  toast('أهلاً! دخلت باسم '+(guestSays(gName,g)||gName),'ok');
 }
 function handleTempGroupClosedForAll(){
   var wasCall=isCallCode(guestGrpCode)||!!(activeGrpId&&myGroups.some(function(g){return sameId(g.id,activeGrpId)&&isCallCode(g.code)}));
@@ -607,13 +617,13 @@ function handleTempGroupClosedForAll(){
     $('app').classList.remove('on');
     $('gwSpinner').classList.add('hidden');
     $('gwTitle').textContent=wasCall?'انتهت المكالمة':wasPerm?'حُذفت المجموعة':'انتهت المجموعة المؤقتة';
-    $('gwSub').textContent=wasCall?'صاحب المكالمة أنهاها.':wasPerm?'حذفها مدير المجموعة، وحُذفت رسائلها عند الجميع.':'أنهاها صاحب المجموعة أو انتهى وقتها، وحُذفت الدردشة بالكامل.';
+    $('gwSub').textContent=wasCall?'صاحب المكالمة أنهاها.':wasPerm?'حذفها مالك المجموعة، وحُذفت رسائلها عند الجميع.':'أنهاها صاحب المجموعة أو انتهى وقتها، وحُذفت الدردشة بالكامل.';
     showGuestSignupBtn();
     $('guestWaitScreen').classList.add('on');
   }else{
     closeChat();
     loadGroups().then(refreshAllViews);
-    uiAlert(wasCall?'انتهت المكالمة':wasPerm?'حُذفت المجموعة':'انتهت المجموعة المؤقتة',wasCall?'صاحب المكالمة أنهاها.':wasPerm?'حذفها مدير المجموعة، وحُذفت رسائلها عند الجميع.':'انتهى وقتها أو أنهاها صاحبها، وحُذفت رسائلها بالكامل.','timer');
+    uiAlert(wasCall?'انتهت المكالمة':wasPerm?'حُذفت المجموعة':'انتهت المجموعة المؤقتة',wasCall?'صاحب المكالمة أنهاها.':wasPerm?'حذفها مالك المجموعة، وحُذفت رسائلها عند الجميع.':'انتهى وقتها أو أنهاها صاحبها، وحُذفت رسائلها بالكامل.','timer');
   }
 }
 
@@ -622,7 +632,7 @@ function setupTempRoomsListeners(){
   if(isGuestMode||!me)return;
   var activeCodes={};
   myGroups.forEach(function(g){
-    if(g.owner===me.user&&g.code){
+    if(((typeof grpCan==='function'&&grpCan(g,me.user).manage)||g.owner===me.user)&&g.code){
       activeCodes[g.code]=g;
       if(!tempRoomChannels[g.code]){
         var ch=db.channel('temp_room_'+g.code,{config:{broadcast:{self:false}}});
@@ -636,7 +646,9 @@ function setupTempRoomsListeners(){
 function handleIncomingGuestKnock(data){
   if(!data||!data.groupCode||!data.guestId||!me)return;
   var g=myGroups.find(function(x){return x.code===data.groupCode});
-  if(!g||g.owner!==me.user)return;
+  if(!g)return;
+  if(data.v===2){if(typeof window.groupDoorOnKnock==='function')window.groupDoorOnKnock(g.id,data.guestId);return}
+  if(g.owner!==me.user)return;
   var key=data.groupCode+'_'+data.guestId,ch=tempRoomChannels[data.groupCode];
   if(approvedGuestsMap[key]){
     if(ch)ch.send({type:'broadcast',event:'knock_reply',payload:{guestId:data.guestId,approved:true,guestName:approvedGuestsMap[key]}});

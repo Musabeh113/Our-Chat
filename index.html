@@ -47,7 +47,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" id="fontMain" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" media="print" onload="if(!document.documentElement.classList.contains('rocket'))this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=eb98c5cf6a06">
+<link rel="stylesheet" href="./css/app.css?v=97ef1e774de2">
 </head>
 <body>
 <script>
@@ -866,6 +866,7 @@ window.addEventListener('beforeinstallprompt',function(e){
               <button type="button" class="grp-cbtn leave" onclick="leaveRoomCall()" aria-label="الخروج من المكالمة"><i data-ic="hangup"></i><span>خروج</span></button>
             </div>
             <div class="grp-tools hidden" id="grpTools" onclick="if(event.target.closest('button'))closeGrpTools()">
+              <button type="button" class="grp-tool hidden" id="grpSpeakBtn"><b>🤫</b><span>المتحدث فقط</span></button>
               <button type="button" class="grp-tool" id="grpHandBtn" onclick="rtToggleHand()"><b>✋</b><span>ارفع يدك</span></button>
               <button type="button" class="grp-tool" id="grpEmojiBtn" onclick="rtEmojiMenu()"><b>😀</b><span>تفاعل</span></button>
               <button type="button" class="grp-tool" id="grpTimerBtn" onclick="rtTimerMenu()"><b>⏱️</b><span>مؤقّت</span></button>
@@ -994,34 +995,39 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=d66edeef26e4"></script>
-<script src="./js/app.js?v=f667a92b1147"></script>
+<script src="./js/core.js?v=67c28835f141"></script>
+<script src="./js/app.js?v=03c656ab5b7c"></script>
 <script src="./js/addons.js?v=04e314ca3018"></script>
-<script src="./js/chat.js?v=07fd2dbb5b78"></script>
+<script src="./js/chat.js?v=defefb1f23f9"></script>
 <script src="./js/unsent.js?v=60b38f22b64d"></script>
 <script src="./js/offline.js?v=82e7d5ceb07f"></script>
 <script src="./js/kept.js?v=f7a0d94aba55"></script>
 <script src="./js/reads.js?v=640de54fb6d7"></script>
-<script src="./js/timer.js?v=26ded16eaf1e"></script>
+<script src="./js/timer.js?v=2d59d07b5eb0"></script>
 <script src="./js/family.js?v=84afea4543b1"></script>
-<script src="./js/groups.js?v=ec2b48478993"></script>
-<script src="./js/calls.js?v=15d8d94261f0"></script>
+<script src="./js/groups.js?v=8434aff8e001"></script>
+<script src="./js/group-rules.js?v=26de0768fedf"></script>
+<script src="./js/group-make.js?v=e87aacc9ab71"></script>
+<script src="./js/group-door.js?v=74930d90751a"></script>
+<script src="./js/group-people.js?v=1b5c232606f7"></script>
+<script src="./js/group-quiet.js?v=387e5d78f768"></script>
+<script src="./js/calls.js?v=ef602d31c1fe"></script>
 <script src="./js/i18n.js?v=74f0acd38a3a"></script>
 <script src="./js/stories.js?v=147fd2137753"></script>
-<script src="./js/backup.js?v=28b95db8d008"></script>
+<script src="./js/backup.js?v=bd7737eae6f9"></script>
 <script src="./js/speed.js?v=fc8698974767"></script>
 <script src="./js/wallpaper.js?v=4e3ffde6d47f"></script>
 <script src="./js/qrart.js?v=9dd9ce9a7484"></script>
-<script src="./js/block.js?v=93a45947c694"></script>
+<script src="./js/block.js?v=ea056c80ee73"></script>
 <script src="./js/e2e.js?v=911c03410735"></script>
 <script src="./js/security.js?v=316bc64bb98f"></script>
-<script src="./js/poll.js?v=b8438ca44512"></script>
-<script src="./js/checklist.js?v=3cc7dc1583b4"></script>
+<script src="./js/poll.js?v=2ffbc0e80d41"></script>
+<script src="./js/checklist.js?v=2234cfffd10f"></script>
 <script src="./js/viewonce.js?v=03d825ae9f69"></script>
-<script src="./js/board.js?v=84f5248af55e"></script>
-<script src="./js/roomtools.js?v=c6bb6735db6f"></script>
-<script src="./js/groupmap.js?v=ef637b26f459"></script>
-<script src="./js/extras.js?v=bf87f3a1c53a"></script>
+<script src="./js/board.js?v=95a7439d2ddc"></script>
+<script src="./js/roomtools.js?v=504d943c9a09"></script>
+<script src="./js/groupmap.js?v=a0ee33c116c3"></script>
+<script src="./js/extras.js?v=eb987c28f5b5"></script>
 <script src="./js/shared.js?v=de5294bc6607"></script>
 <script src="./js/vendor/supabase.js?v=2e557c6c1caa"></script>
 <script>
