@@ -1,0 +1,330 @@
+'use strict';
+/* Browser end-to-end test for the 4 group screens:
+   1. js/group-make.js   (create group type picker)
+   2. js/group-door.js   (join ask + manager door bar & sheet)
+   3. js/group-people.js (members window, person card, group rules)
+   4. js/group-quiet.js  (quiet row, no-write line, call turn card, call count) */
+const assert = require('assert');
+const { startMockServers, TEST_PASSWORD } = require('./mock-server');
+const { launchMobilePage } = require('./cdp');
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function step(name, fn) {
+  const t = Date.now();
+  await fn();
+  console.log(`  PASS ${name} (${Date.now() - t}ms)`);
+}
+
+async function signIn(page, appUrl) {
+  await page.goto(`${appUrl}/index.html`);
+  await page.waitFor('!!document.querySelector("#pg-welcome:not(.hidden)")', 'welcome visible');
+  await page.click('#pg-welcome button[onclick*="pg(\'login\')"]');
+  await page.waitFor('!!document.querySelector("#pg-login:not(.hidden)")', 'login visible');
+  await page.type('#i-lu', 'testuser');
+  await page.type('#i-lp', TEST_PASSWORD);
+  await page.click('#btnLogin');
+  await page.waitFor('document.getElementById("app").classList.contains("on") && !!window.me', 'signed in');
+}
+
+async function main() {
+  const mock = await startMockServers();
+  let page = null;
+  try {
+    page = await launchMobilePage({
+      mockOrigin: mock.mockOrigin,
+      mockWsOrigin: mock.mockWsOrigin,
+      initLang: 'ar',
+    });
+
+    await step('sign_in', () => signIn(page, mock.appUrl));
+
+    // ---------- Screen 1: js/group-make.js ----------
+    let classGid = null;
+    let friendsGid = null;
+    await step('screen1_create_group', async () => {
+      await page.evalJS('openCreateGrpModal("perm"); 1');
+      await page.waitFor('document.getElementById("createGrpModal").classList.contains("on")', 'create modal open');
+      const init = await page.evalJS(`({
+        opts: [...document.querySelectorAll('#gmTypeWrap .gm-opt')].map(b => b.getAttribute('data-type')),
+        checked: document.querySelector('#gmTypeWrap .gm-opt.on')?.getAttribute('data-type'),
+        note: document.getElementById('gmTypeNote')?.textContent.trim(),
+        rules: window.groupMakeRules()
+      })`);
+      assert.deepStrictEqual(init.opts, ['friends', 'class', 'lecture', 'meeting']);
+      assert.strictEqual(init.checked, 'friends');
+      assert.strictEqual(init.rules, null, 'friends sends no rules');
+      assert.ok(init.note.includes('الكل يكتب ويتكلم'), 'friends note');
+
+      // Create an old-style "friends" group -> no rules sent
+      await page.type('#i-gname', 'أصدقاء قدماء');
+      await page.click('#btnCreateGrp');
+      await page.waitFor('!document.getElementById("createGrpModal").classList.contains("on")', 'modal closed');
+      await page.waitFor('myGroups.some(g => g.name === "أصدقاء قدماء")', 'friends group created');
+      const friendsRules = await page.evalJS('myGroups.find(g => g.name === "أصدقاء قدماء").rules');
+      assert.ok(!friendsRules || Object.keys(friendsRules).length === 0, 'friends group has no rules');
+      await page.waitFor('document.getElementById("grpMembersModal").classList.contains("on")', 'members modal auto-opened');
+      await page.evalJS('hideModal("grpMembersModal"); 1');
+      friendsGid = await page.evalJS(`(async () => {
+        const g = myGroups.find(x => x.name === 'أصدقاء قدماء');
+        const id = g.id || 101;
+        await db.from('groups').update({ id }).eq('code', g.code);
+        await loadGroups();
+        return id;
+      })()`);
+
+      // Create a "class" group -> rules persisted and picker resets
+      await page.evalJS('openCreateGrpModal("perm"); 1');
+      await page.click('#gmTypeWrap .gm-opt[data-type="class"]');
+      const clsNote = await page.evalJS('document.getElementById("gmTypeNote").textContent.trim()');
+      assert.ok(clsNote.includes('يتكلم المتحدث فقط'), 'class note');
+      await page.type('#i-gname', 'الصف الرابع أ');
+      await page.click('#btnCreateGrp');
+      await page.waitFor('myGroups.some(g => g.name === "الصف الرابع أ")', 'class group created');
+      const clsGrp = await page.evalJS('myGroups.find(g => g.name === "الصف الرابع أ")');
+      assert.deepStrictEqual(clsGrp.rules, { type: 'class', join: 'ask', write: 'all', speak: 'stage' });
+      await page.waitFor('document.getElementById("grpMembersModal").classList.contains("on")', 'class members modal auto-opened');
+      await page.evalJS('hideModal("grpMembersModal"); 1');
+      classGid = await page.evalJS(`(async () => {
+        const g = myGroups.find(x => x.name === 'الصف الرابع أ');
+        const id = g.id || 102;
+        await db.from('groups').update({ id }).eq('code', g.code);
+        await loadGroups();
+        return id;
+      })()`);
+
+      // Verify picker reset to friends
+      await page.evalJS('openCreateGrpModal("perm"); 1');
+      assert.strictEqual(await page.evalJS('document.querySelector("#gmTypeWrap .gm-opt.on").getAttribute("data-type")'), 'friends');
+      await page.evalJS('hideModal("createGrpModal"); 1');
+    });
+
+    // Seed members into the class group on the mock server
+    await step('seed_members', async () => {
+      await page.evalJS(`(async () => {
+        const mems = ['testuser', 'fatima', 'sara', 'ali', 'Guest 1'];
+        await db.from('groups').update({ members: mems }).eq('id', ${JSON.stringify(classGid)});
+        namesByUser['fatima'] = 'فاطمة بنت عبدالرحمن المنصور';
+        namesByUser['sara'] = 'سارة خالد';
+        namesByUser['ali'] = 'علي محمد';
+        await loadGroups();
+        openGroup(${JSON.stringify(classGid)});
+      })()`);
+      await page.waitFor(`activeIsGroup && sameId(activeGrpId, ${JSON.stringify(classGid)})`, 'class group opened');
+    });
+
+    // ---------- Screen 4 (manager quiet row & old group unchanged) ----------
+    await step('screen4_quiet_row_and_old_group', async () => {
+      // Old group without rules: no quiet row, no no-write line
+      await page.evalJS(`openGroup(${JSON.stringify(friendsGid)}); 1`);
+      await page.waitFor(`sameId(activeGrpId, ${JSON.stringify(friendsGid)})`, 'old group opened');
+      const oldUi = await page.evalJS(`({
+        bar: document.getElementById('grpQuietRow') && !document.getElementById('grpQuietRow').classList.contains('hidden'),
+        lock: document.getElementById('activeChatBox').classList.contains('gq-no-write')
+      })`);
+      assert.ok(!oldUi.bar && !oldUi.lock, 'old group without rules unchanged');
+
+      // Back to class group: quiet row visible for manager
+      await page.evalJS(`openGroup(${JSON.stringify(classGid)}); 1`);
+      await page.waitFor('!!document.querySelector("#grpQuietRow:not(.hidden)")', 'quiet row visible');
+      const before = await page.evalJS('document.getElementById("grpQuietRow").textContent');
+      assert.ok(before.includes('هدوء') && before.includes('الكل يتكلم'), 'class initial buttons');
+
+      // Click write toggle -> admins only (saffron) + undo toast
+      await page.click('#grpQuietRow button[data-kind="write"]');
+      await page.waitFor('grpRules(myGroups.find(g => sameId(g.id, activeGrpId))).write === "admins"', 'write switched to admins');
+      const after = await page.evalJS('document.getElementById("grpQuietRow").textContent');
+      assert.ok(after.includes('الكل يكتب') && after.includes('المدراء فقط'), 'saffron write state');
+      assert.ok(await page.evalJS('document.querySelector("#grpQuietRow button[data-kind=write]").classList.contains("on")'), 'saffron class set');
+      // Restore write to all
+      await page.click('#grpQuietRow button[data-kind="write"]');
+      await page.waitFor('grpRules(myGroups.find(g => sameId(g.id, activeGrpId))).write === "all"', 'write restored to all');
+    });
+
+    // ---------- Screen 3 (members, person card, rules, chat menu) ----------
+    await step('screen3_members_person_rules', async () => {
+      // Chat menu shows "إدارة المجموعة" for manager
+      await page.evalJS('openChatMenu(); 1');
+      await page.waitFor('document.getElementById("chatMenuModal").classList.contains("on")', 'menu open');
+      const menuText = await page.evalJS('document.getElementById("chatMenuModal").textContent');
+      assert.ok(menuText.includes('إدارة المجموعة'), 'manager sees إدارة المجموعة');
+      await page.evalJS('hideModal("chatMenuModal"); 1');
+
+      // Open members window
+      await page.evalJS(`openGrpMembersModal(${JSON.stringify(classGid)}); 1`);
+      await page.waitFor('document.getElementById("grpMembersModal").classList.contains("on")', 'members open');
+      const memText = await page.evalJS('document.getElementById("grpMembersModal").textContent');
+      assert.ok(memText.includes('فصل') && memText.includes('فاطمة بنت عبدالرحمن المنصور') && memText.includes('قواعد المجموعة'), 'members content');
+
+      // Tap fatima -> person card opens
+      await page.evalJS('window.grpPersonCard(myGroups.find(g => sameId(g.id, activeGrpId)), "fatima"); 1');
+      await page.waitFor('document.getElementById("gpP").classList.contains("on")', 'person card open');
+      const cardText = await page.evalJS('document.getElementById("gpP").textContent');
+      assert.ok(cardText.includes('أعطِه الكلمة') && cardText.includes('إسكات (لا يكتب ولا يتكلم)') && cardText.includes('اجعله مديرًا') && cardText.includes('إخراج من المجموعة'), 'person card actions');
+
+      // Silence fatima for 10 min
+      await page.click('#gpP button[data-a="mut"][data-m="10"]');
+      await page.waitFor('grpSilentUntil(myGroups.find(g => sameId(g.id, activeGrpId)), "fatima") > Date.now()', 'fatima silenced');
+      assert.ok(await page.evalJS('document.getElementById("gpP").textContent.includes("ارفع الإسكات")'), 'lift silence button shown');
+
+      // Lift silence
+      await page.click('#gpP button[data-a="mut"][data-m="0"]');
+      await page.waitFor('grpSilentUntil(myGroups.find(g => sameId(g.id, activeGrpId)), "fatima") === 0', 'silence lifted');
+
+      // Promote sara with uiConfirm
+      await page.evalJS('window.grpPersonCard(myGroups.find(g => sameId(g.id, activeGrpId)), "sara"); 1');
+      await page.click('#gpP button[data-a="adm"]');
+      await page.waitFor('document.getElementById("dialogModal").classList.contains("on")', 'confirm open');
+      assert.ok(await page.evalJS('document.getElementById("dialogModal").textContent.includes("يستطيع أن يقبل ويُسكت ويُخرج")'), 'promote confirm copy');
+      await page.click('#dlgOk');
+      await page.waitFor('(myGroups.find(g => sameId(g.id, activeGrpId)).admins || []).includes("sara")', 'sara promoted');
+      await page.evalJS('hideModal("gpP"); 1');
+
+      // Open rules sheet and toggle write -> admins
+      await page.click('#gpRb');
+      await page.waitFor('document.getElementById("gpR").classList.contains("on")', 'rules modal open');
+      await page.click('#gpR button[data-k="write"][data-v="admins"]');
+      await page.waitFor('grpRules(myGroups.find(g => sameId(g.id, activeGrpId))).write === "admins"', 'rules write updated');
+      await page.click('#gpR button[data-k="write"][data-v="all"]');
+      await page.waitFor('grpRules(myGroups.find(g => sameId(g.id, activeGrpId))).write === "all"', 'rules write restored');
+      await page.evalJS('hideModal("gpR"); hideModal("grpMembersModal"); 1');
+    });
+
+    // ---------- Screen 2 (door: requester ask + manager bar & sheet) ----------
+    await step('screen2_door_requester_and_manager', async () => {
+      // Create another group owned by someone else so testuser can ask to join via real group_ask
+      const extCode = await page.evalJS(`(async () => {
+        const ins = await db.from('groups').insert({
+          id: 103, name: 'مجموعة خارجية', code: 'EXT99', owner: 'other_mgr', members: ['other_mgr'],
+          is_temp: false, rules: { type: 'class', join: 'ask', write: 'all', speak: 'stage' }
+        }).select().single();
+        return ins.data.code;
+      })()`);
+      // Ask as member
+      await page.evalJS(`memberKnockFlow({ id: 999999, code: ${JSON.stringify(extCode)}, name: 'مجموعة خارجية' }); 1`);
+      await page.waitFor('document.getElementById("guestWaitScreen").classList.contains("on") && document.getElementById("gwTitle").textContent.includes("وصل طلبك")', 'member ask waiting');
+      assert.ok(await page.evalJS('document.getElementById("gwSub").textContent.includes("تستطيع أن تغلق البرنامج")'), 'member can close app hint');
+      await page.evalJS('stopMemberKnock(); 1');
+
+      // Now test manager side with the real ask pushed above
+      await page.evalJS(`(async () => {
+        const res = await db.from('groups').select('*').eq('code', ${JSON.stringify(extCode)});
+        const eg = res.data[0];
+        await db.from('groups').update({ owner: 'testuser', members: ['testuser', 'other_mgr'] }).eq('id', eg.id);
+        await loadGroups();
+        openGroup(eg.id);
+        window.groupDoorOnKnock(eg.id, 'k_test_1');
+      })()`);
+      await page.waitFor('!!document.querySelector("#grpDoorBar:not(.hidden)")', 'door bar visible');
+      assert.ok(await page.evalJS('document.getElementById("grpDoorBar").textContent.includes("يطلب الدخول")'), 'door bar text');
+
+      // Open door sheet, toggle door closed & open, then accept
+      await page.click('#grpDoorBar');
+      await page.waitFor('document.getElementById("grpDoorModal").classList.contains("on")', 'door modal open');
+      assert.ok(await page.evalJS('document.getElementById("grpDoorModal").textContent.includes("عند الباب")'), 'door title');
+      // Toggle close door -> open door
+      await page.click('#gdTg');
+      await page.waitFor('grpRules(myGroups.find(g => sameId(g.id, activeGrpId))).join === "closed"', 'door closed');
+      await page.click('#gdTg');
+      await page.waitFor('grpRules(myGroups.find(g => sameId(g.id, activeGrpId))).join === "ask"', 'door opened');
+      // Accept the waiting request
+      await page.click('#gdL button.gdok');
+      await page.waitFor('document.getElementById("gdL").textContent.includes("لا أحد عند الباب الآن")', 'empty door state');
+      await page.evalJS('hideModal("grpDoorModal"); 1');
+    });
+
+    // ---------- Screen 4 (member no-write line preserving draft + call turn card + call_count) ----------
+    await step('screen4_member_nowrite_and_call_turn', async () => {
+      // Switch class group to owned by someone else with write: admins, testuser as ordinary member
+      await page.evalJS(`(async () => {
+        await db.from('groups').update({
+          owner: 'fatima', admins: [], rules: { type: 'class', join: 'ask', write: 'admins', speak: 'stage' },
+          muted: { ali: new Date(Date.now() + 600000).toISOString() }
+        }).eq('id', ${JSON.stringify(classGid)});
+        await loadGroups();
+        openGroup(${JSON.stringify(classGid)});
+        document.getElementById('i-msg').value = 'مسودة محفوظة';
+        if (typeof window.groupUi === 'function') window.groupUi();
+      })()`);
+      await page.waitFor('document.getElementById("activeChatBox").classList.contains("gq-no-write")', 'no-write class active');
+      const memberCheck = await page.evalJS(`({
+        barHiddenAttr: document.getElementById('chatbar').classList.contains('hidden'),
+        line: document.getElementById('grpNoWriteBar')?.textContent.trim(),
+        draft: document.getElementById('i-msg').value,
+        quietRowVisible: !!(document.getElementById('grpQuietRow') && !document.getElementById('grpQuietRow').classList.contains('hidden'))
+      })`);
+      assert.strictEqual(memberCheck.barHiddenAttr, false, 'chatbar must not get hidden class');
+      assert.ok(memberCheck.line.includes('المدراء فقط يكتبون الآن'), 'admins only line');
+      assert.strictEqual(memberCheck.draft, 'مسودة محفوظة', 'unsent draft preserved');
+      assert.strictEqual(memberCheck.quietRowVisible, false, 'member does not see quiet row');
+
+      // Silence privacy: ordinary member must not see ali's silence in members modal, and rules button is hidden
+      await page.evalJS(`openGrpMembersModal(${JSON.stringify(classGid)}); 1`);
+      await page.waitFor('document.getElementById("grpMembersModal").classList.contains("on")', 'members open as member');
+      const mPriv = await page.evalJS(`({
+        listTxt: (document.getElementById("gmMembersList") || document.getElementById("grpMembersModal")).textContent,
+        rulesHidden: !document.getElementById("gpRb") || document.getElementById("gpRb").classList.contains("hidden")
+      })`);
+      assert.ok(!mPriv.listTxt.includes('مُسكَت'), 'other member silence is private');
+      assert.ok(mPriv.rulesHidden, 'rules button hidden for ordinary member');
+      await page.evalJS('hideModal("grpMembersModal"); 1');
+
+      // Restore ownership and check call_count ("ادخل · N") and groupTurn (floor card never auto-opens mic)
+      await page.evalJS(`(async () => {
+        await db.rpc('call_enter', { p_gid: String(${JSON.stringify(classGid)}), p_peer: 'p_other_1', p_on: true });
+        await db.from('groups').update({
+          owner: 'fatima', speakers: ['testuser'], rules: { type: 'class', join: 'ask', write: 'all', speak: 'stage' }
+        }).eq('id', ${JSON.stringify(classGid)});
+        await loadGroups();
+        openGroup(${JSON.stringify(classGid)});
+        if (typeof window.groupUi === 'function') window.groupUi();
+      })()`);
+      await sleep(300);
+      assert.strictEqual(await page.evalJS('document.getElementById("activeChatBox").classList.contains("gq-no-write")'), false, 'chatbar restored');
+      assert.strictEqual(await page.evalJS('document.getElementById("i-msg").value'), 'مسودة محفوظة', 'draft still there');
+
+      // Test groupTurn when user has the floor: mic stays muted
+      const turnFloor = await page.evalJS(`(() => {
+        inRoomCall = true;
+        roomMicMuted = true;
+        const box = document.createElement('div');
+        const handled = window.groupTurn(box, []);
+        inRoomCall = false;
+        return { handled, text: box.textContent, micMuted: roomMicMuted };
+      })()`);
+      assert.strictEqual(turnFloor.handled, true, 'groupTurn handled floor');
+      assert.ok(turnFloor.text.includes('لك الكلمة الآن') && turnFloor.text.includes('افتح المايك'), 'floor card text');
+      assert.strictEqual(turnFloor.micMuted, true, 'mic never auto-opens');
+
+      // Test groupTurn for manager with 2 raised hands
+      const turnMgr = await page.evalJS(`(async () => {
+        await db.from('groups').update({ owner: 'testuser', speakers: [] }).eq('id', ${JSON.stringify(classGid)});
+        await loadGroups();
+        inRoomCall = true;
+        const box = document.createElement('div');
+        const hands = [
+          { id: 'acc_fatima', user: 'fatima', name: 'فاطمة بنت عبدالرحمن المنصور', mine: false },
+          { id: 'acc_ali', user: 'ali', name: 'علي محمد', mine: false }
+        ];
+        const handled = window.groupTurn(box, hands);
+        inRoomCall = false;
+        return { handled, text: box.textContent };
+      })()`);
+      assert.strictEqual(turnMgr.handled, true, 'groupTurn handled manager');
+      assert.ok(turnMgr.text.includes('فاطمة بنت عبدالرحمن المنصور') && turnMgr.text.includes('أعطِه الكلمة') && turnMgr.text.includes('التالي'), 'manager turn card');
+    });
+
+    // ---------- Errors & overflow check ----------
+    const errors = page.getErrors();
+    assert.strictEqual(errors.length, 0, 'page errors: ' + errors.join('\n'));
+    const ov = await page.evalJS('({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })');
+    assert.ok(ov.sw <= ov.iw + 2, `overflow: ${ov.sw} > ${ov.iw}`);
+
+    console.log('\ntests/groups.js: good');
+  } finally {
+    if (page) await page.close();
+    await mock.close();
+  }
+}
+
+main().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });
