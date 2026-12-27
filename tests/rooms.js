@@ -144,6 +144,9 @@ async function main() {
       await R.lines(each(people, (u) => (u === 'teacher' ? 'ali noor zed' : 'teacher')));
       assert.deepStrictEqual(await R.hear(), each(people, (u) => (u === 'teacher' ? '' : 'teacher')));
       step('while only the speaker speaks: one line each, and all hear the teacher');
+      const here = (u) => R.on(u, 'Object.keys(roomUsersHere()).sort().join()');
+      assert.deepStrictEqual([await here('teacher'), await here('noor')], ['ali,noor,zed', 'ali,teacher,zed']);
+      step('everybody knows who is in the call, also of those they have no line to');
       await R.on('ali', 'toggleRoomMic(); 1');
       assert.strictEqual((await R.look('ali')).mic, false);
       assert.strictEqual(await R.on('ali', '__toasts.pop()'), 'المتحدث فقط يتكلم الآن. ارفع يدك.');
@@ -184,6 +187,7 @@ async function main() {
       await R.set({ members: ['teacher', 'noor', 'zed'] });
       await R.lines({ teacher: 'noor zed', ali: '', noor: 'teacher zed', zed: 'noor teacher' });
       await page.waitFor("frames[1].eval('!inRoomCall')", 'ali is out of the call');
+      assert.deepStrictEqual([await here('teacher'), await here('noor')], ['noor,zed', 'teacher,zed']);
       step('taken out of the group: out of the call');
     }
     { // Two who manage. The voice of whoever has the floor stays with the one who came first
