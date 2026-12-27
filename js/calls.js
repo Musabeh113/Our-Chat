@@ -274,10 +274,13 @@ function refreshCallPeople(){
   var m=$('grpMembersModal');
   if(inRoomCall&&m.classList.contains('on')&&m.classList.contains('in-call'))openGrpMembersModal(activeCallRoomId);
 }
-/* Accounts that are in the call with me now */
+/* Who of the group is in the call with me now: accounts, and guests by the name they have in the group */
 function roomUsersHere(){
   var k=window._roomPeerUserKeys||{},here={};
-  Object.keys(k).forEach(function(pid){if(k[pid].indexOf('acc_')===0)here[k[pid].slice(4)]=true});
+  Object.keys(k).forEach(function(pid){
+    var u=roomNames[pid]||(k[pid].indexOf('acc_')===0?k[pid].slice(4):k[pid].indexOf('guest_')===0?roomPeerNames[pid]:'');
+    if(u)here[u]=true;
+  });
   return here;
 }
 /* The classroom tools of a group call (raise hand, react, timer, quiz, map) in one small sheet, each with its name */
