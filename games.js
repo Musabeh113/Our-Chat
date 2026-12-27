@@ -391,7 +391,8 @@
     + '#slPlayModal .sl-wrap{margin:4px auto;max-width:min(340px,calc(100vh - 285px));max-width:min(340px,calc(100dvh - 285px))}'
     + '#slPlayModal .sl-dice-row{margin:6px 0 2px}'
     + '}',
-    '#gmStepStore .seg button{padding:8px 6px;min-width:0;min-height:44px;font-size:calc(13.5px*var(--fs));line-height:1.25}',
+    '#gmStepStore .seg{display:flex;width:100%}',
+    '#gmStepStore .seg button{flex:1;padding:8px 6px;min-width:0;min-height:44px;font-size:calc(13.5px*var(--fs));line-height:1.25}',
     '#gmStepStore .seg button>span:last-child{white-space:nowrap}',
     '#gmReadyBox .rp-me{flex-direction:column;align-items:stretch;gap:8px}',
     '#gmReadyBox .rp-me.on{flex-direction:row;align-items:center}',
