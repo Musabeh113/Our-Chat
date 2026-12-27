@@ -684,6 +684,10 @@ async function startMockServers() {
     appUrl: `http://127.0.0.1:${appPort}`,
     mockOrigin: `http://127.0.0.1:${mockPort}`,
     mockWsOrigin: `ws://127.0.0.1:${mockPort}`,
+    /* what the server holds, to look at or to change in a test */
+    get state() {
+      return stateRef.current;
+    },
     reset() {
       stateRef.current = createInitialState();
     },
