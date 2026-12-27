@@ -155,6 +155,7 @@ function openGrpMembersModal(gid){
   $('btnLeaveOrDelGrp').dataset.gid=g.id;
   $('btnDelGrpAll').dataset.gid=g.id;
   $('btnDelGrpAll').classList.toggle('hidden',!canDeleteGroup(g)||!!(g.is_temp&&g.delete_on_leave));
+  if(typeof window.grpMembersAfter==='function')window.grpMembersAfter(g);
   showModal('grpMembersModal');
 }
 async function addFriendToGroupAndRing(gid,friendCode,btn){

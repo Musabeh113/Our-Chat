@@ -319,3 +319,14 @@
 {n} من {n}	{1} of {2}
 رفعت يدك. أمامك {n}	You raised your hand. {1} ahead of you
 ادخل · {n}	Join · {1}
+{n} أعضاء	{1} members
+{n} عضوًا	{1} members
+مُسكَت حتى {s}	Silenced until {1}
+اجعل {s} مديرًا؟	Make {1} a manager?
+إخراج {s} من المجموعة؟	Remove {1} from the group?
+سيُخرج {s} من مجموعة "{s}".	{1} will be removed from "{2}".
+أُخرج {s} من المجموعة	{1} was removed from the group
+أصبح {s} مديرًا	{1} is now a manager
+أُزيلت الإدارة عن {s}	{1} is no longer a manager
+أُسكِت {s}	{1} was silenced
+رُفع الإسكات عن {s}	Silence lifted for {1}

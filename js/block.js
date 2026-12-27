@@ -85,7 +85,7 @@ function openChatMenu(){
   var chatId=activeChat,opts=[];
   function opt(icon,title,sub,fn){opts.push('<button type="button" class="timer-opt" onclick="hideModal(\'chatMenuModal\');'+fn+'"><span class="cm-ic">'+icon+'</span><span class="to-txt"><b>'+esc(title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></button>')}
   var ga=$('grpAddBtn');
-  if(activeIsGroup&&ga&&!ga.classList.contains('hidden'))opt('👥','أعضاء المجموعة','','openGrpMembersModal()');
+  if(activeIsGroup&&ga&&!ga.classList.contains('hidden')){var _cg=myGroups.find(function(x){return sameId(x.id,activeGrpId)});var _mg=_cg&&!isCallCode(_cg.code)&&typeof grpCan==='function'&&grpCan(_cg,me.user).manage;opt('👥',_mg?'إدارة المجموعة':'أعضاء المجموعة','','openGrpMembersModal()')}
   var mb=$('muteBtn');
   if(mb&&mb.dataset.ok){var mu=chatMuted(chatId);opt(mu?'🔕':'🔔',mu?'المحادثة مكتومة':'كتم المحادثة',mu?muteUntilText(chatId):'لا تصدر نغمة ولا تنبيه','openMutePicker()')}
   var tb=$('timerBtn');
