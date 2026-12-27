@@ -1,0 +1,109 @@
+# Asks Claude Fable for a second look at something difficult. Every answer costs the owner money, so:
+# - it starts only by hand, never by a push or a comment;
+# - it waits until the owner approves it (the environment "fable" has a required reviewer, and the key is in there);
+# - it cannot cost more than the dollars in its name: what it reads is counted first, and what it may write is cut to fit.
+# It reads the files that it is given and changes nothing. The answer is locked with the key of whoever asked, because this project
+# is public, and an answer can speak of something that is still open.
+name: fable
+run-name: "Fable: ${{ inputs.title }} (حتى ${{ inputs.dollars }}$)"
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "المهمة في كلمات قليلة، يقرؤها صاحب المشروع قبل أن يوافق"
+        required: true
+        type: string
+      branch:
+        description: "The branch to read"
+        required: true
+        type: string
+      files:
+        description: "What to read: js/calls.js js/board.js:536-560 diff"
+        required: true
+        type: string
+      task:
+        description: "The question (public)"
+        required: true
+        type: string
+      lock:
+        description: "RSA public key for the answer (PEM in base64)"
+        required: true
+        type: string
+      effort:
+        type: choice
+        options: [low, medium, high]
+        default: medium
+      dollars:
+        type: choice
+        options: ["1", "2", "3"]
+        default: "2"
+permissions:
+  contents: read
+concurrency:
+  group: fable
+jobs:
+  ask:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    environment: fable
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      # The program stands here and not in a file, so that a branch that is being read cannot change it
+      - name: Ask
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FILES: ${{ inputs.files }}
+          TASK: ${{ inputs.task }}
+          LOCK: ${{ inputs.lock }}
+          EFFORT: ${{ inputs.effort }}
+          DOLLARS: ${{ inputs.dollars }}
+        run: |
+          node - <<'JS'
+          const fs = require('fs'), cp = require('child_process'), crypto = require('crypto');
+          const E = process.env, API = E.API || 'https://api.anthropic.com', MODEL = 'claude-fable-5-2';
+          const READ = 8 / 1e6, WRITE = 40 / 1e6;      // dollars for a token
+          const post = async (where, body) => {
+            const r = await fetch(API + where, { method: 'POST', body: JSON.stringify(body), headers: {
+              'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'x-api-key': E.ANTHROPIC_API_KEY } });
+            if (!r.ok) throw new Error(where + ' said ' + r.status + ': ' + (await r.text()).slice(0, 400));
+            return r;
+          };
+          const part = (f) => {
+            if (f === 'diff') return '### What this branch changes\n' + cp.execFileSync('git', ['diff', 'origin/main...HEAD', '--', '.', ':!js/i18n.js', ':!tools/i18n'], { maxBuffer: 1 << 26, encoding: 'utf8' });
+            const m = /^([\w./-]+?)(?::(\d+)-(\d+))?$/.exec(f);
+            if (!m || m[1].includes('..') || m[1][0] === '/' || fs.lstatSync(m[1]).isSymbolicLink()) throw new Error('not a file of the project: ' + f);
+            const lines = fs.readFileSync(m[1], 'utf8').split('\n'), a = +(m[2] || 1), b = Math.min(+(m[3] || lines.length), lines.length);
+            return '### ' + m[1] + ', lines ' + a + ' to ' + b + '\n' + lines.slice(a - 1, b).map((l, i) => (a + i) + '\t' + l).join('\n');
+          };
+          (async () => {
+            if (!E.ANTHROPIC_API_KEY) throw new Error('there is no ANTHROPIC_API_KEY in the environment "fable"');
+            const lock = crypto.createPublicKey(Buffer.from(E.LOCK, 'base64').toString());
+            const messages = [{ role: 'user', content: E.TASK + '\n\n' + E.FILES.split(/\s+/).filter(Boolean).map(part).join('\n\n') }];
+            const reads = (await (await post('/v1/messages/count_tokens', { model: MODEL, messages })).json()).input_tokens;
+            const max = Math.min(48000, Math.floor((+E.DOLLARS - reads * 1.02 * READ) / WRITE));
+            console.log('It reads ' + reads + ' tokens ($' + (reads * READ).toFixed(2) + ') and may write ' + max + ' ($' + (max * WRITE).toFixed(2) + ' at most)');
+            if (max < 5000) throw new Error('too much to read for $' + E.DOLLARS);
+            const r = await post('/v1/messages', { model: MODEL, max_tokens: max, stream: true, output_config: { effort: E.EFFORT }, messages });
+            let answer = '', rest = '', use = {}, stop = '';
+            for await (const chunk of r.body.pipeThrough(new TextDecoderStream())) {
+              const rows = (rest + chunk).split('\n'); rest = rows.pop();
+              for (const row of rows) {
+                if (!row.startsWith('data:')) continue;
+                const e = JSON.parse(row.slice(5));
+                if (e.type === 'error') throw new Error('it stopped: ' + JSON.stringify(e.error));
+                if (e.type === 'message_start') Object.assign(use, e.message.usage);
+                if (e.type === 'message_delta') { Object.assign(use, e.usage); stop = e.delta.stop_reason; }
+                if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') answer += e.delta.text;
+              }
+            }
+            const key = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+            const body = Buffer.concat([c.update(answer, 'utf8'), c.final()]);
+            console.log('It cost $' + (use.input_tokens * READ + use.output_tokens * WRITE).toFixed(2) + ' (wrote ' + use.output_tokens + ' tokens, ended with ' + stop + ')');
+            console.log('LOCKED ' + [crypto.publicEncrypt({ key: lock, oaepHash: 'sha256' }, key), iv, c.getAuthTag(), body].map((x) => x.toString('base64')).join('.'));
+          })().catch((e) => { console.error(e.message); process.exit(1); });
+          JS
