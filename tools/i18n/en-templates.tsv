@@ -276,8 +276,8 @@
 النتائج: {n}	Results: {1}
 صار ترتيب الأزرار «{s}»	The button arrangement is now "{1t}"
 هل تحذف "{s}" للجميع؟	Delete "{1}" for everyone?
-أصبحت مدير مجموعة "{s}"	You are now the manager of "{1}"
-إذا خرجت فقط، يصبح {s} مدير المجموعة. وإذا حذفتها، تُحذف هي ورسائلها عند الجميع.	If you just leave, {1} becomes the group manager. If you delete it, the group and its messages are deleted for everyone.
+أصبحت مالك مجموعة "{s}"	You now own "{1}"
+إذا خرجت فقط، يصبح {s} مالك المجموعة. وإذا حذفتها، تُحذف هي ورسائلها عند الجميع.	If you just leave, {1} becomes the group owner. If you delete it, the group and its messages are deleted for everyone.
 تتبّع الأرقام مع {s} 🔢	Follow the Numbers with {1} 🔢
 اتصال بـ{s}	Call {1}
 رد على {s}	Reply to {1}
@@ -339,3 +339,4 @@
 عند الباب ({n})	At the door ({1})
 اقبل الكل ({n})	Accept all ({1})
 سيُرفض {n} طلبات دخول لهذه المجموعة.	{1} join requests for this group will be declined.
+أصبحت مديرًا في مجموعة "{s}"	You are now a manager of "{1}"

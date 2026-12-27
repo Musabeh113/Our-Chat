@@ -35,6 +35,12 @@ function grpMay(g,mine,n){
   var other=!!(g&&n&&n!==mine&&n!==g.owner),own=!!(g&&mine&&g.owner===mine);
   return{silence:other&&grpAdmin(g,mine)&&!grpAdmin(g,n),remove:other&&(own||(grpAdmin(g,mine)&&!grpAdmin(g,n))),promote:other&&own&&!/^Guest \d+$/.test(n)};
 }
+/* A line above or under the messages comes or goes: whoever reads the newest message still sees it */
+function keepAtEnd(change){var end=fromEnd()<4;change();if(end)scrollSelf($('msgsScroll').scrollHeight)}
+/* In the group that is open now */
+function grpOpen(){return activeIsGroup&&me&&myGroups.find(function(x){return sameId(x.id,activeGrpId)&&!isCallCode(x.code)})||null}
+function mayWriteHere(){var g=grpOpen();return !g||grpCan(g,me.user).write}
+function mayDeleteOf(n){var g=grpOpen();return !!g&&grpAdmin(g,me.user)&&!grpAdmin(g,n)}      // a message of theirs: the owner may delete any (isOwner)
 
 /* Why the server refused, in words */
 var GRP_WHY={

@@ -65,13 +65,7 @@ async function main() {
       assert.ok(!friendsRules || Object.keys(friendsRules).length === 0, 'friends group has no rules');
       await page.waitFor('document.getElementById("grpMembersModal").classList.contains("on")', 'members modal auto-opened');
       await page.evalJS('hideModal("grpMembersModal"); 1');
-      friendsGid = await page.evalJS(`(async () => {
-        const g = myGroups.find(x => x.name === 'أصدقاء قدماء');
-        const id = g.id || 101;
-        await db.from('groups').update({ id }).eq('code', g.code);
-        await loadGroups();
-        return id;
-      })()`);
+      friendsGid = await page.evalJS('myGroups.find(g => g.name === "أصدقاء قدماء").id');
 
       // Create a "class" group -> rules persisted and picker resets
       await page.evalJS('openCreateGrpModal("perm"); 1');
@@ -85,13 +79,7 @@ async function main() {
       assert.deepStrictEqual(clsGrp.rules, { type: 'class', join: 'ask', write: 'all', speak: 'stage' });
       await page.waitFor('document.getElementById("grpMembersModal").classList.contains("on")', 'class members modal auto-opened');
       await page.evalJS('hideModal("grpMembersModal"); 1');
-      classGid = await page.evalJS(`(async () => {
-        const g = myGroups.find(x => x.name === 'الصف الرابع أ');
-        const id = g.id || 102;
-        await db.from('groups').update({ id }).eq('code', g.code);
-        await loadGroups();
-        return id;
-      })()`);
+      classGid = clsGrp.id;
 
       // Verify picker reset to friends
       await page.evalJS('openCreateGrpModal("perm"); 1');
@@ -195,7 +183,7 @@ async function main() {
       // Create another group owned by someone else so testuser can ask to join via real group_ask
       const extCode = await page.evalJS(`(async () => {
         const ins = await db.from('groups').insert({
-          id: 103, name: 'مجموعة خارجية', code: 'EXT99', owner: 'other_mgr', members: ['other_mgr'],
+          name: 'مجموعة خارجية', code: 'EXT99', owner: 'other_mgr', members: ['other_mgr'],
           is_temp: false, rules: { type: 'class', join: 'ask', write: 'all', speak: 'stage' }
         }).select().single();
         return ins.data.code;
@@ -204,6 +192,12 @@ async function main() {
       await page.evalJS(`memberKnockFlow({ id: 999999, code: ${JSON.stringify(extCode)}, name: 'مجموعة خارجية' }); 1`);
       await page.waitFor('document.getElementById("guestWaitScreen").classList.contains("on") && document.getElementById("gwTitle").textContent.includes("وصل طلبك")', 'member ask waiting');
       assert.ok(await page.evalJS('document.getElementById("gwSub").textContent.includes("تستطيع أن تغلق البرنامج")'), 'member can close app hint');
+      // Says who they are; the phone goes on asking by itself, and that does not wipe it out
+      await page.type('#gdIn', 'ولي أمر خالد');
+      await page.click('#gdBt');
+      await page.waitFor('document.getElementById("gdM").textContent.includes("تم الحفظ")', 'words saved');
+      await page.evalJS(`db.rpc('group_ask', { p_code: ${JSON.stringify(extCode)}, p_words: null }).then(() => 1)`);
+      assert.deepStrictEqual(mock.state.group_asks.map((a) => a.words), ['ولي أمر خالد']);
       await page.evalJS('stopMemberKnock(); 1');
 
       // Now test manager side with the real ask pushed above
@@ -312,6 +306,68 @@ async function main() {
       })()`);
       assert.strictEqual(turnMgr.handled, true, 'groupTurn handled manager');
       assert.ok(turnMgr.text.includes('فاطمة بنت عبدالرحمن المنصور') && turnMgr.text.includes('أعطِه الكلمة') && turnMgr.text.includes('التالي'), 'manager turn card');
+    });
+
+    // ---------- What a second look found ----------
+    const G = `myGroups.find((g) => sameId(g.id, ${JSON.stringify(classGid)}))`;
+    const set = (row) => page.evalJS(`db.from('groups').update(${JSON.stringify(row)}).eq('id', ${JSON.stringify(classGid)}).then(loadGroups).then(() => 1)`);
+    const shown = (q) => page.evalJS(`!!(document.querySelector(${JSON.stringify(q)}) || {}).offsetParent`);
+    /* the card of the call, as this phone draws it. The call itself is played (tests/rooms.js has real ones) */
+    const turn = (hands) => page.evalJS(`(() => {
+      inRoomCall = true; activeCallRoomId = ${JSON.stringify(classGid)}; window._roomPeerUserKeys = { p1: 'acc_sara', p2: 'guest_x' }; roomPeerNames = { p2: 'Guest 1' };
+      const box = document.createElement('div'), own = groupTurn(box, ${JSON.stringify(hands || [])});
+      groupUi(); const tool = !document.getElementById('grpSpeakBtn').classList.contains('hidden');
+      openGrpMembersModal(activeCallRoomId);
+      const here = [...document.querySelectorAll('#gm-current-members .member-row')].filter((r) => r.querySelector('.gpH')).map((r) => r.querySelector('.gpN').textContent);
+      hideModal('grpMembersModal'); inRoomCall = false; activeCallRoomId = null; groupUi();
+      return { own, tool, here, text: [...box.querySelectorAll('b, small, .gq-n, button.gq-p')].map((e) => e.textContent) };
+    })()`);
+
+    await step('member_is_not_offered_what_is_refused', async () => {
+      await set({ owner: 'fatima', admins: [], speakers: [], muted: {}, rules: { type: 'lecture', join: 'ask', write: 'admins', speak: 'stage' } });
+      await page.evalJS('openChatMenu(); 1');
+      const menu = await page.evalJS('document.getElementById("chatMenuOpts").textContent');
+      assert.ok(menu.includes('أعضاء المجموعة') && !/تصويت|موعد|مجدولة/.test(menu), 'menu of a quiet group: ' + menu);
+      await page.evalJS('hideModal("chatMenuModal"); 1');
+      assert.ok(await shown('#msgs .ce-none') && !(await shown('#msgs .quick-chips')), 'an empty quiet group offers no greeting to send');
+      assert.deepStrictEqual(await page.evalJS('[mayWriteHere(), mayDeleteOf("ali")]'), [false, false]);
+      await set({ rules: { type: 'class', join: 'ask', write: 'all', speak: 'stage' } });
+      assert.ok(!(await shown('#msgs .ce-none')) && await shown('#msgs .quick-chips'), 'and does again when all may write');
+    });
+
+    await step('call_card_of_who_listens', async () => {
+      assert.deepStrictEqual(await turn(), { own: true, tool: false, here: ['أنت', 'سارة خالد', 'Guest 1'], text: ['المتحدث فقط يتكلم الآن', '✋ ارفع يدك'] });
+      await set({ speakers: ['sara', 'ali'] });      // ali has the floor and is not in the call
+      assert.deepStrictEqual((await turn()).text, ['الكلمة الآن: سارة خالد', '✋ ارفع يدك']);
+      assert.deepStrictEqual((await turn([{ id: 'p1', user: 'sara', name: 'س' }, { id: 'me', user: 'testuser', name: 'أ', mine: true }])).text, ['✋ رفعت يدك. أمامك ١', 'الكلمة الآن: سارة خالد', 'أنزلها']);
+    });
+
+    await step('new_manager', async () => {
+      await set({ admins: ['sara', 'testuser'], speakers: [] });
+      await page.waitFor('document.body.textContent.includes("أصبحت مديرًا في مجموعة")', 'told of it');
+      assert.deepStrictEqual(await page.evalJS('[mayWriteHere(), mayDeleteOf("ali"), mayDeleteOf("sara"), mayDeleteOf("fatima")]'), [true, true, false, false]);
+      mock.state.group_asks.push({ id: 900, group_id: String(classGid), who: null, name: null, words: 'أبو خالد', at: new Date().toISOString() });
+      await page.evalJS('groupDoorRefresh().then(() => 1)');
+      const mgr = await turn();
+      assert.deepStrictEqual([mgr.tool, mgr.text], [true, ['🚪 ١ يطلب الدخول', 'عرض']]);
+    });
+
+    await step('leaving_names_the_next_owner', async () => {
+      await set({ owner: 'testuser', members: ['testuser', 'fatima', 'sara', 'Guest 1'], admins: ['sara'] });
+      await page.evalJS(`document.getElementById('btnLeaveOrDelGrp').dataset.gid = ${JSON.stringify(String(classGid))}; leaveGroup(); 1`);
+      await page.waitFor('document.getElementById("dialogModal").classList.contains("on")', 'asked');
+      assert.ok(await page.evalJS('document.getElementById("dialogModal").textContent.includes("يصبح سارة خالد مالك المجموعة")'), 'a manager comes before who is here longer');
+      await page.evalJS('dlgAnswer(false); 1');
+    });
+
+    await step('keyboard_and_quiet_row', async () => {
+      await page.setViewport(390, 844);
+      await page.evalJS('groupUi(); document.getElementById("i-msg").focus(); 1');
+      assert.ok(await shown('#grpQuietRow'), 'the cursor alone does not hide it');
+      await page.setViewport(390, 500);
+      await page.waitFor('document.getElementById("grpQuietRow").classList.contains("hidden")', 'the keyboard is up');
+      await page.setViewport(390, 844);
+      await page.waitFor('!document.getElementById("grpQuietRow").classList.contains("hidden")', 'closed with Back: there again, with the cursor still in the box');
     });
 
     // ---------- Errors & overflow check ----------

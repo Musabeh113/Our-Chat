@@ -866,6 +866,7 @@ window.addEventListener('beforeinstallprompt',function(e){
               <button type="button" class="grp-cbtn leave" onclick="leaveRoomCall()" aria-label="الخروج من المكالمة"><i data-ic="hangup"></i><span>خروج</span></button>
             </div>
             <div class="grp-tools hidden" id="grpTools" onclick="if(event.target.closest('button'))closeGrpTools()">
+              <button type="button" class="grp-tool hidden" id="grpSpeakBtn"><b>🤫</b><span>المتحدث فقط</span></button>
               <button type="button" class="grp-tool" id="grpHandBtn" onclick="rtToggleHand()"><b>✋</b><span>ارفع يدك</span></button>
               <button type="button" class="grp-tool" id="grpEmojiBtn" onclick="rtEmojiMenu()"><b>😀</b><span>تفاعل</span></button>
               <button type="button" class="grp-tool" id="grpTimerBtn" onclick="rtTimerMenu()"><b>⏱️</b><span>مؤقّت</span></button>

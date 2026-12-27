@@ -854,7 +854,7 @@ function pull(box,from,go){
 /* «مجلس»: a message dragged sideways is answered. */
 pull($('msgs'),function(e){
   var w=has('swipe')&&e.target.closest('.mwrap');
-  if(!w||w.dataset.pending||w.dataset.failed||['vo','call','timer','clear'].indexOf(w.dataset.type)>=0||isNaN(Number(w.dataset.id)))return null;
+  if(!w||w.dataset.pending||w.dataset.failed||['vo','call','timer','clear'].indexOf(w.dataset.type)>=0||isNaN(Number(w.dataset.id))||!mayWriteHere())return null;
   return e.target.closest('.vp-wave,video,input')?null:w;
 },function(w){startReply(w.dataset.id)});
 /* «برق»: a chat dragged sideways asks for how long to mute it. The same is in the menu of the chat. */

@@ -269,16 +269,17 @@ async function deleteGroupForAll(gid){
   await loadGroups();refreshAllViews();
   if(ok)toast('حُذفت المجموعة','ok');else toast('تعذر حذف المجموعة، حاول مرة أخرى.','err');
 }
-/* Tell someone who became the manager because the previous one left (also if it happened while the app was closed) */
+/* Tell someone who owns the group now because the one before left it, or whom its owner made a manager (also if it happened while the app was closed) */
 function noteNewManager(){
   if(!me||isGuestMode)return;
   var key='grp_owners_'+me.user,old={},now={};
   try{old=JSON.parse(lsGet(key)||'{}')||{}}catch(e){}
   myGroups.forEach(function(g){
     if(isCallCode(g.code))return;
-    now[g.id]=g.owner;
-    if(old[g.id]&&old[g.id]!==me.user&&g.owner===me.user)
-      toast('أصبحت مدير مجموعة "'+g.name+'"','ok',{ms:9000,action:'الأعضاء',onAction:function(){openGrpMembersModal(g.id)}});
+    var was=old[g.id]||'',own=g.owner===me.user,adm=!own&&grpAdmin(g,me.user);
+    now[g.id]=(adm?'+':'')+g.owner;
+    if(was&&was!==me.user&&(own||adm&&was[0]!=='+'))
+      toast((own?'أصبحت مالك مجموعة "':'أصبحت مديرًا في مجموعة "')+g.name+'"','ok',{ms:9000,action:'الأعضاء',onAction:function(){openGrpMembersModal(g.id)}});
   });
   lsSet(key,JSON.stringify(now));
 }
@@ -294,10 +295,10 @@ async function leaveGroup(){
     toast('حُذفت المجموعة','ok');return;
   }
   if(canDeleteGroup(g)){
-    var next=(g.members||[]).filter(function(u){return u!==me.user&&!isGuestName(u)})[0];
+    var rest=(g.members||[]).filter(function(u){return u!==me.user&&!isGuestName(u)}),next=rest.filter(function(u){return grpAdmin(g,u)})[0]||rest[0];     // as the server does
     if(!next)return deleteGroupForAll(g.id);
     var ans=await uiDialog({icon:'logout',title:'هل تخرج من "'+g.name+'"؟',
-      text:'إذا خرجت فقط، يصبح '+(namesByUser[next]||next)+' مدير المجموعة. وإذا حذفتها، تُحذف هي ورسائلها عند الجميع.',
+      text:'إذا خرجت فقط، يصبح '+(namesByUser[next]||next)+' مالك المجموعة. وإذا حذفتها، تُحذف هي ورسائلها عند الجميع.',
       okText:'اخرج فقط',altText:'احذفها للجميع',cancelText:'لا، رجوع'});
     if(ans==='alt')return deleteGroupForAll(g.id);
     if(!ans)return;
@@ -616,13 +617,13 @@ function handleTempGroupClosedForAll(){
     $('app').classList.remove('on');
     $('gwSpinner').classList.add('hidden');
     $('gwTitle').textContent=wasCall?'انتهت المكالمة':wasPerm?'حُذفت المجموعة':'انتهت المجموعة المؤقتة';
-    $('gwSub').textContent=wasCall?'صاحب المكالمة أنهاها.':wasPerm?'حذفها مدير المجموعة، وحُذفت رسائلها عند الجميع.':'أنهاها صاحب المجموعة أو انتهى وقتها، وحُذفت الدردشة بالكامل.';
+    $('gwSub').textContent=wasCall?'صاحب المكالمة أنهاها.':wasPerm?'حذفها مالك المجموعة، وحُذفت رسائلها عند الجميع.':'أنهاها صاحب المجموعة أو انتهى وقتها، وحُذفت الدردشة بالكامل.';
     showGuestSignupBtn();
     $('guestWaitScreen').classList.add('on');
   }else{
     closeChat();
     loadGroups().then(refreshAllViews);
-    uiAlert(wasCall?'انتهت المكالمة':wasPerm?'حُذفت المجموعة':'انتهت المجموعة المؤقتة',wasCall?'صاحب المكالمة أنهاها.':wasPerm?'حذفها مدير المجموعة، وحُذفت رسائلها عند الجميع.':'انتهى وقتها أو أنهاها صاحبها، وحُذفت رسائلها بالكامل.','timer');
+    uiAlert(wasCall?'انتهت المكالمة':wasPerm?'حُذفت المجموعة':'انتهت المجموعة المؤقتة',wasCall?'صاحب المكالمة أنهاها.':wasPerm?'حذفها مالك المجموعة، وحُذفت رسائلها عند الجميع.':'انتهى وقتها أو أنهاها صاحبها، وحُذفت رسائلها بالكامل.','timer');
   }
 }
 
