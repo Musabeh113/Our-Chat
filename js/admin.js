@@ -57,8 +57,17 @@ var Admin=(function(){
       +(r.target_reports>1?' · <span class="adm-many">'+esc(tr('بلاغات عنه'))+': '+num(r.target_reports)+'</span>':'')+'</div>';
     if(r.target_banned)h+='<div class="adm-ban">⛔ <span>'+esc(tr(r.target_ban_until?'موقوف حتى':'موقوف نهائيًا'))+'</span>'+(r.target_ban_until?' <span class="noi18n">'+esc(when(r.target_ban_until))+'</span>':'')+'</div>';
     if(r.note)h+='<div class="adm-note"><span>ماذا كتب المُبلِّغ:</span> <span class="noi18n">'+esc(r.note)+'</span></div>';
-    if(r.excerpt)h+='<div class="adm-ex noi18n" dir="auto">'+esc(r.excerpt)+'</div>';
-    else h+='<div class="x-hint">لا توجد رسائل مع هذا البلاغ.</div>';
+    // excerpt_src 'server': the server copied the messages itself. A locked message it can't read is marked, and the reporter's own copy is in claimed.
+    var fromSrv=r.excerpt_src==='server';
+    if(r.excerpt){
+      if(r.excerpt_src)h+='<div class="x-hint">'+esc(tr(fromSrv?'الرسائل كما في الخادم:':'هذه الرسائل أرسلها هاتف المُبلِّغ، ولم يتحقق منها الخادم:'))+'</div>';
+      h+='<div class="adm-ex noi18n" dir="auto">'+esc(r.excerpt)+'</div>';
+    }
+    if(r.claimed){
+      h+='<div class="x-hint">⚠️ '+esc(tr('نص الرسائل المقفلة كما أرسله هاتف المُبلِّغ. الخادم لا يقرأ الرسائل المقفلة، فقد لا يطابق الأصل:'))+'</div>';
+      h+='<div class="adm-ex noi18n" dir="auto">'+esc(r.claimed)+'</div>';
+    }
+    if(!r.excerpt&&!r.claimed)h+='<div class="x-hint">لا توجد رسائل مع هذا البلاغ.</div>';
     h+='<div class="adm-acts">';
     h+=isNew?'<button type="button" class="m-btn tonal sm" data-a="done">✓ <span>تمت المراجعة</span></button>'
             :'<button type="button" class="m-btn ghost sm" data-a="reopen">↩ <span>أعِده جديدًا</span></button>';

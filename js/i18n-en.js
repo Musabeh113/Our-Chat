@@ -3135,7 +3135,10 @@ var APP_TR_DICT={"أو":"or",
 "المدراء فقط يكتبون":"Only managers write",
 "الكلمة الآن":"Speaking now",
 "لا رسائل هنا بعد":"No messages here yet",
-"طلب الدخول":"Ask to join"};
+"طلب الدخول":"Ask to join",
+"الرسائل كما في الخادم":"The messages as stored on the server",
+"هذه الرسائل أرسلها هاتف المُبلِّغ، ولم يتحقق منها الخادم":"These messages were sent by the reporter's phone. The server did not check them",
+"نص الرسائل المقفلة كما أرسله هاتف المُبلِّغ. الخادم لا يقرأ الرسائل المقفلة، فقد لا يطابق الأصل":"The locked messages as sent by the reporter's phone. The server can't read locked messages, so this may not match the original"};
 var APP_TR_TPL=[["تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.","Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back."],
 ["طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.","Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password."],
 ["برنامج {s} قديم ولا يعرض شارة «صوت معدّل»، فلا يعمل 🎭 الآن وصوتك طبيعي. اطلب إغلاقه وفتحه من جديد.","{1} has an old version of the app that can't show the \"Changed voice\" mark, so 🎭 doesn't work now and your voice is natural. Ask them to close the app and open it again."],
