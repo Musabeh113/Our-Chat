@@ -236,6 +236,7 @@ var Offline=(function(){
   // The sign-in page is on the screen: nothing of an account is kept to open without internet.
   function wipe(){
     clearTimeout(saveT);saveT=null;known=false;last='';notedAt={};notedNames={};lsDel(NOTE);
+    lsDel('ourchat_links');window.lpMem=null;     // the links in the chats, with their titles (extras.js)
     if(window.caches)caches.delete('ourchat-faces').catch(function(){});     // photos of friends (sw.js)
     return Kept.wipe();
   }

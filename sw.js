@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-27-v155';
+var CACHE_NAME = 'ourchat-shell-2026-12-27-v156';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,16 +16,16 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-27-v150';
+var APP_VER = '2026-12-27-v151';
 var FILES = [
-  './index.html?v=cb99c2c2a3e2',
+  './index.html?v=19624874456e',
   './css/app.css?v=eb98c5cf6a06',
-  './js/core.js?v=f8b6d2d23846',
-  './js/app.js?v=c8bdae5c9dac',
+  './js/core.js?v=6a6b5492173f',
+  './js/app.js?v=f667a92b1147',
   './js/addons.js?v=04e314ca3018',
-  './js/chat.js?v=24b644ce2230',
+  './js/chat.js?v=07fd2dbb5b78',
   './js/unsent.js?v=60b38f22b64d',
-  './js/offline.js?v=826fe88b94cc',
+  './js/offline.js?v=82e7d5ceb07f',
   './js/kept.js?v=f7a0d94aba55',
   './js/reads.js?v=640de54fb6d7',
   './js/timer.js?v=26ded16eaf1e',
@@ -47,7 +47,7 @@ var FILES = [
   './js/board.js?v=84f5248af55e',
   './js/roomtools.js?v=c6bb6735db6f',
   './js/groupmap.js?v=ef637b26f459',
-  './js/extras.js?v=071dd6f6cd8b',
+  './js/extras.js?v=bf87f3a1c53a',
   './js/shared.js?v=de5294bc6607',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=bef2ee75aa52',
@@ -60,8 +60,8 @@ var FILES = [
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=35bcc1d586e2',
-  './js/i18n-am.js?v=6ae57ebfdbcb'
+  './js/i18n-en.js?v=9003e7de8048',
+  './js/i18n-am.js?v=8ee8dc2a0d52'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
