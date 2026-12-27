@@ -534,7 +534,7 @@ end $function$;
 -- Kept while they are in the call, and for a day at most. Members of the group read it, and nobody else.
 create table if not exists public.call_peers (
   group_id bigint not null references public.groups (id) on delete cascade,
-  peer     text   not null check (peer ~ '^[^[:space:]]{3,80}$'),
+  peer     text   not null check (char_length(peer) between 3 and 120),
   who      text   not null,
   at       timestamptz not null default now(),
   primary key (group_id, peer)
