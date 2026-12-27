@@ -211,23 +211,11 @@
     + '      <div class="store-quick-nav">'
     + '        <button type="button" class="m-btn tonal sm" onclick="openMyLookSection()">🎨 الثيمات والإطارات</button>'
     + '        <button type="button" class="m-btn tonal sm" onclick="scrollThemeTo(\'storeMissionsSection\')">📋 جدول المهام</button>'
-    + '        <button type="button" class="m-btn tonal sm" onclick="scrollThemeTo(\'storeAddonsSection\')">🧩 <span style="white-space:nowrap">الإضافات</span></button>'
     + '      </div>'
     + '      <details id="storeShopSection" class="store-acc" open>'
     + '        <summary><span class="acc-title-wrap"><span>🎁 مميزات الأصدقاء</span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
-    + '        <button type="button" class="shop-perk-card" style="margin:4px 0 10px" onclick="openMyLookSection()">'
-    + '          <div style="display:flex;align-items:center;gap:10px;min-width:0">'
-    + '            <span style="font-size:calc(24px*var(--fs));flex:0 0 auto">🎨</span>'
-    + '            <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">أصبحت الثيمات والإطارات في «حسابي»</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">اضغط هنا وستُفتح لك مباشرة</div></div>'
-    + '          </div>'
-    + '        </button>'
     + '        <div class="shop-sub-h">تخصيص الأصدقاء (يظهر لك أنت فقط)</div>'
     + '        <div id="storePerksList" class="shop-perks-list"></div>'
-    + '      </details>'
-    + '      <details id="storeAddonsSection" class="store-acc">'
-    + '        <summary><span class="acc-title-wrap"><span>🧩 الإضافات</span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
-    + '        <div class="field-hint">إضافات اختيارية لك وحدك، ويمكنك إزالتها متى شئت:</div>'
-    + '        <div id="storeAddonsList" class="shop-perks-list"></div>'
     + '      </details>'
     + '      <details id="storeMissionsSection" class="store-acc">'
     + '        <summary><span class="acc-title-wrap"><span>📋 جدول المهام</span><span id="storeClaimableBadge" class="temp-badge hidden"></span></span><span class="acc-plus" aria-hidden="true"></span></summary>'
@@ -513,7 +501,7 @@ async function onShapeClick(id){
   Shapes.set(id);
 }
 function openMyLookSection(){
-  hideModal('starsThemeModal');
+  hideModal('starsThemeModal'); hideModal('gamesModal');
   if(typeof toggleMyProfile === 'function') toggleMyProfile(true, 'look');
   setTimeout(function(){
     var el = $('mp-look-sec');
@@ -569,7 +557,6 @@ function openStarsThemeModal(section){
   if(shopDet) shopDet.open = (section !== 'missions');
   if(missDet) missDet.open = (section === 'missions');
   renderStoreShop();
-  renderStoreAddons();
   renderStoreMissions();
   refreshStarsUI();
   showThemeStep('main');
@@ -1143,7 +1130,7 @@ function addonWhereHint(m){
   return '';
 }
 window.renderStoreAddons = function(){
-  var put = function(html){ ['storeAddonsList','storeFeaturesList'].forEach(function(id){ var box = $(id); if(box) box.innerHTML = html; }); };
+  var put = function(html){ var box = $('storeAddonsList'); if(box) box.innerHTML = html; };
   Addons.catalog().then(function(list){
     put(list.filter(function(m){ return !m.gone; }).map(function(m){
       var isOn = !!Addons.state().on[m.id];
@@ -1378,7 +1365,7 @@ function renderShopFriendPicker(){
     var isSel = (code === shopSelectedFriend);
     return '<button type="button" class="shop-friend-item' + (isSel ? ' selected' : '') + '" onclick="selectShopFriend(' + jsq(code) + ')">'
       + '<img src="' + esc(getAvatar(code)) + '" alt=""' + fallbackAvatarAttr(nm, code, false) + '>'
-      + '<div style="flex:1;min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(nm) + '</div>'
+      + '<div style="flex:1;min-width:0"><div class="noi18n"' + dirAttr(nm) + ' style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(nm) + '</div>'
       + '<div style="font-size:calc(12px*var(--fs));color:var(--sub)" dir="ltr">' + esc(code) + '</div></div>'
       + '<span style="font-weight:700;color:var(--accent)">' + (isSel ? '✓' : '') + '</span>'
       + '</button>';
