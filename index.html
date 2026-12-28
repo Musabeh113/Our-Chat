@@ -47,7 +47,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" id="fontMain" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" media="print" onload="if(!document.documentElement.classList.contains('rocket'))this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=97ef1e774de2">
+<link rel="stylesheet" href="./css/app.css?v=3d0071e3746c">
 </head>
 <body>
 <script>
@@ -223,6 +223,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div id="callPeerName"></div>
     <div class="meet-call-sub"><span id="callTitle">مكالمة</span><span id="callStatus">جاري الاتصال…</span></div>
     <div id="fx-call" class="call-fx" role="status"></div>
+    <button type="button" class="gs-btn call-sound" onclick="openCallAudio()" aria-label="صوت المكالمة"><i data-ic="volume"></i></button>
   </div>
   <div class="meet-stage">
     <video id="remoteVideo" autoplay playsinline muted></video>
@@ -853,6 +854,7 @@ window.addEventListener('beforeinstallprompt',function(e){
               <div class="gs-who"><b id="stageTitle" dir="auto"></b><span id="stageCount">في المكالمة: أنت</span></div>
               <div class="voice-meter" id="grpVoiceMeter" title="مستوى صوتك"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
               <div id="grpAx"></div>
+              <button type="button" class="gs-btn" onclick="openCallAudio()" aria-label="صوت المكالمة"><i data-ic="volume"></i></button>
               <button type="button" class="gs-btn" id="stageInvite" onclick="inviteToRoomCall()"><i data-ic="personAdd"></i></button>
               <button type="button" class="gs-btn" id="stageBig" onclick="toggleStageBig()"></button>
             </div>
@@ -995,7 +997,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=09db5a631db3"></script>
+<script src="./js/core.js?v=b36494fdd329"></script>
 <script src="./js/app.js?v=03c656ab5b7c"></script>
 <script src="./js/addons.js?v=04e314ca3018"></script>
 <script src="./js/chat.js?v=ebe231cbad73"></script>
@@ -1011,7 +1013,8 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/group-door.js?v=74930d90751a"></script>
 <script src="./js/group-people.js?v=1b5c232606f7"></script>
 <script src="./js/group-quiet.js?v=387e5d78f768"></script>
-<script src="./js/calls.js?v=ef602d31c1fe"></script>
+<script src="./js/calls.js?v=d24c874aaa74"></script>
+<script src="./js/callaudio.js?v=5708f6cac080"></script>
 <script src="./js/i18n.js?v=74f0acd38a3a"></script>
 <script src="./js/stories.js?v=147fd2137753"></script>
 <script src="./js/backup.js?v=bd7737eae6f9"></script>

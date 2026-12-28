@@ -3264,3 +3264,13 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 هذه الرسائل أرسلها هاتف المُبلِّغ، ولم يتحقق منها الخادم:	These messages were sent by the reporter's phone. The server did not check them:
 نص الرسائل المقفلة كما أرسله هاتف المُبلِّغ. الخادم لا يقرأ الرسائل المقفلة، فقد لا يطابق الأصل:	The locked messages as sent by the reporter's phone. The server can't read locked messages, so this may not match the original:
 تعذّرت قراءة هذا الملف من جهازك. احفظه في الجهاز أولًا، ثم أرسله من جديد.	This file could not be read from your device. Save it on the device first, then send it again.
+صوت المكالمة	Call sound
+ارفع صوت الآخرين	Make the others louder
+مرتفع	Loud
+مرتفع جدًا	Very loud
+إن سمع الآخرون صدى أصواتهم، اختر أقل.	If the others hear an echo of their own voices, choose a lower one.
+هذا المتصفح لا يرفع الصوت أكثر من صوت الهاتف.	This browser can't play the sound louder than the phone's own volume.
+يخرج الصوت من	Sound comes from
+كما في الجهاز	As set on the device
+سماعة 1	Speaker 1
+هاتفك يختار السماعة بنفسه: مكبر الصوت، أو سماعة الأذن أو البلوتوث إذا وصلتها. المتصفح لا يسمح للتطبيق باختيارها.	Your phone chooses the speaker by itself: the loudspeaker, or earphones or Bluetooth when you connect them. The browser doesn't let the app choose.
