@@ -1899,7 +1899,7 @@ function endCall(silent){
   if(!inRoomCall)fxEnd();
   callMinimizedToPip=false;updateMiniCallBar();
   var ov=$('callOverlay');ov.classList.remove('on','ringing','minimized');ringOver('callOverlay');
-  if(wasConnected){toast('انتهت المكالمة ('+arDigits(fmtDur(dur))+')','ok',{icon:'phone'});if(soundOn())tone(392,0,0.18,0.06)}
+  if(wasConnected&&!window._callMoving){toast('انتهت المكالمة ('+arDigits(fmtDur(dur))+')','ok',{icon:'phone'});if(soundOn())tone(392,0,0.18,0.06)}
 }
 function showCallUI(status,incoming,peerCode){
   var pName=namesByCode[peerCode]||'صديق';

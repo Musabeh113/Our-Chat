@@ -49,7 +49,7 @@ async function bringIn(peerCode,friendCode){
     var inCallNow=!!(inCall&&callAccepted&&activeCallPeerCode===peerCode);
     if(inCallNow){
       sendSigTo(peerCode,{type:'to_group',groupId:g.id,groupName:name,addName:namesByCode[friendCode]||friendU});
-      endCall();
+      W._callMoving=true;try{endCall()}finally{W._callMoving=false}
     }
     stop();stop=null;
     await loadGroups();refreshAllViews();
@@ -76,7 +76,7 @@ async function bringIn(peerCode,friendCode){
 /* The other phone of the call: whoever I was talking to brought a friend in. Off to the group's call. */
 W.onToGroup=async function(d){
   if(!inCall||!callAccepted||activeCallPeerCode!==d.fromCode)return;
-  endCall(true);
+  W._callMoving=true;try{endCall(true)}finally{W._callMoving=false}
   await loadGroups();refreshAllViews();
   var g=myGroups.find(function(x){return sameId(x.id,d.groupId)});
   if(!g){toast('انتهت المكالمة.','err');return}
