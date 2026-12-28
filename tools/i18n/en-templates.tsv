@@ -340,3 +340,5 @@
 اقبل الكل ({n})	Accept all ({1})
 سيُرفض {n} طلبات دخول لهذه المجموعة.	{1} join requests for this group will be declined.
 أصبحت مديرًا في مجموعة "{s}"	You are now a manager of "{1}"
+يستطيع {s} الرسم واستعمال الأدوات الآن	{1} can draw and use the tools now
+أُوقف رسم {s} وأدواته	{1} can no longer draw or use the tools

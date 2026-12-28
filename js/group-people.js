@@ -1,13 +1,14 @@
 /* Screen 3: members window, person card sheet, and group rules sheet. */
 (function(){
-var K=['type','join','write','speak'],P={friends:'members all all',class:'ask all stage',lecture:'ask admins stage',meeting:'ask all all'};
+var K=['type','join','write','speak','tools'],P={friends:'members all all all',class:'ask all stage admins',lecture:'ask admins stage admins',meeting:'ask all all all'};
 var RQ=[
   ['type','النوع','friends:أصحاب|class:فصل|lecture:محاضرة|meeting:اجتماع'],
   ['join','من يدخل؟','members:الأعضاء يضيفون|ask:بموافقة مدير|closed:مغلقة'],
   ['write','من يكتب؟','all:الكل|admins:المدراء فقط'],
-  ['speak','من يتكلم في المكالمة؟','all:الكل|stage:المتحدث فقط']
+  ['speak','من يتكلم في المكالمة؟','all:الكل|stage:المتحدث فقط'],
+  ['tools','من يرسم ويستعمل أدوات المكالمة؟','all:الكل|admins:المدراء ومن يسمحون له']
 ];
-var SAY={join:{members:'الأعضاء يضيفون',ask:'بموافقة مدير',closed:'مغلقة'},write:{all:'الكل يكتب',admins:'المدراء فقط يكتبون'},speak:{all:'الكل يتكلم',stage:'المتحدث فقط'}};
+var SAY={join:{members:'الأعضاء يضيفون',ask:'بموافقة مدير',closed:'مغلقة'},write:{all:'الكل يكتب',admins:'المدراء فقط يكتبون'},speak:{all:'الكل يتكلم',stage:'المتحدث فقط'},tools:{all:'الأدوات للكل',admins:'الأدوات للمدراء'}};
 var T={};RQ[0][2].split('|').forEach(function(x){var a=x.split(':');T[a[0]]=a[1]});
 var memGid=null,pSt=null,rGid=null,muteT=0,rBusy=0;
 
@@ -45,13 +46,14 @@ function silTxt(t){
 }
 function perms(g,u){
   var mine=myU();if(!g||!u||!mine||isGuestMode||isCallCode(g.code)||!grpIn(g.members,u))return null;
-  var c=grpCan(g,mine),may=grpMay(g,mine,u),r=grpRules(g),adm=grpAdmin(g,u),spk=!!(c.manage&&r.speak==='stage'&&!adm&&u!==mine);
-  return (spk||may.silence||may.promote||may.remove)?{c:c,may:may,r:r,spk:spk,adm:adm}:null;
+  var c=grpCan(g,mine),may=grpMay(g,mine,u),r=grpRules(g),adm=grpAdmin(g,u),spk=!!(c.manage&&r.speak==='stage'&&!adm&&u!==mine),tl=!!(c.manage&&!adm&&u!==mine);
+  return (spk||tl||may.silence||may.promote||may.remove)?{c:c,may:may,r:r,spk:spk,adm:adm,tl:tl}:null;
 }
 function meta(g,u,r,here,sil,mem,onT){
   var ms=[],adm=grpAdmin(g,u),t;
   if(u===g.owner)ms.push(sp('gpR','المالك'));else if(adm)ms.push(sp('gpR','مدير'));else if(isGuestName(u))ms.push(sp('','ضيف'));else if(mem)ms.push(sp('','عضو'));
   if(r.speak==='stage'&&!adm&&grpIn(g.speakers,u))ms.push(sp('gpR','له الكلمة'));
+  if(!adm&&grpIn(g.tools_ok,u))ms.push(sp('gpR','يرسم ويستعمل الأدوات'));
   if(here[u])ms.push(sp('gpH','في المكالمة'));
   if(sil&&(t=grpSilentUntil(g,u))){if(onT)onT(t);ms.push(sp('gpS',esc(silTxt(t))))}
   return ms.join(' · ');
@@ -83,7 +85,7 @@ function enhanceMembers(g){
 
   var rb=$('gpRb');
   if(!rb){rb=sub.insertAdjacentElement('afterend',ce('button','gpRb'));rb.type='button';rb.onclick=function(){if(memGid!=null)openRules(memGid)}}
-  rb.innerHTML=ic('shield')+'<span class="gpI"><b>قواعد المجموعة</b><span class="gpM">'+['join','write','speak'].map(function(k){return sp('',SAY[k][r[k]])}).join('')+'</span></span><span class="gpC" aria-hidden="true">'+ic('arrowDown','svg-ic-sm')+'</span>';
+  rb.innerHTML=ic('shield')+'<span class="gpI"><b>قواعد المجموعة</b><span class="gpM">'+['join','write','speak','tools'].map(function(k){return sp('',SAY[k][r[k]])}).join('')+'</span></span><span class="gpC" aria-hidden="true">'+ic('arrowDown','svg-ic-sm')+'</span>';
   tog(rb,c.manage&&!isGuestMode);
 
   var tb=$('gm-temp-link-box'),sLink=!!(g.code&&!isGuestMode&&(c.manage||r.join==='members'));
@@ -118,6 +120,7 @@ function openPerson(gOrId,u){
   $('gpA').outerHTML=av(u,nm,fc,' id="gpA"');$('gpPn').innerHTML='<span class="noi18n" dir="auto">'+esc(nm)+'</span>';$('gpPs').innerHTML=meta(g,u,p.r,whoHere(g),0,1);
   if(t&&t<Infinity)armExp(t);
   if(p.spk)h+=isSpk?pbt('tonal full','spk',' data-on="0"',ib('micOff','أنهِ كلمته')):pbt('full','spk',' data-on="1"',ib('mic','أعطِه الكلمة'));
+  if(p.tl)h+=grpIn(g.tools_ok,u)?pbt('tonal full','tl',' data-on="0"',ib('lock','أوقف رسمه وأدواته')):pbt('tonal full','tl',' data-on="1"',ib('board','اسمح له بالرسم والأدوات'));
   if(p.may.silence){
     h+=t?dv('gpSb',dv('gpSt',esc(silTxt(t)))+pbt('tonal full','mut',' data-m="0"',ib('mic','ارفع الإسكات')))
       :dv('gpSl','إسكات (لا يكتب ولا يتكلم)')+dv('gpSr',pbt('tonal sm','mut',' data-m="10"',arDigits('10 دقائق'))+pbt('tonal sm','mut',' data-m="60"','ساعة واحدة')+pbt('tonal sm','mut',' data-m=""','بلا وقت'));
@@ -132,6 +135,9 @@ async function onAct(btn){
   if(a==='spk'){
     var on=o.on==='1';if(!(await grpDo(d,'group_speaker',{p_user:u,p_on:on},btn)))return;
     if(on){if(g.muted&&u in g.muted){delete g.muted[u];groupChanged()}if(window.rtHands&&window.rtLowerHand)try{rtHands().forEach(function(x){if(x.user===u)rtLowerHand(x.id)})}catch(e){}}
+  }else if(a==='tl'){
+    var tOn=o.on==='1';if(!(await grpDo(d,'group_tools',{p_user:u,p_on:tOn},btn)))return;
+    toast(tOn?'يستطيع '+nm+' الرسم واستعمال الأدوات الآن':'أُوقف رسم '+nm+' وأدواته','ok');
   }else if(a==='mut'){
     var m=o.m===''?null:+o.m;if(!(await grpDo(d,'group_mute',{p_user:u,p_minutes:m},btn)))return;
     if(m!==0&&grpIn(g.speakers,u)){clr(g,u,0);groupChanged()}

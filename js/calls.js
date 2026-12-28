@@ -523,7 +523,7 @@ var roomNames={},roomNamesOff=false,roomNamesT=null,roomTold=0,roomTelling=false
 var roomMixCtx=null,roomMixIn={},roomMixOut={};
 function roomClean(){
   clearTimeout(roomNamesT);clearTimeout(roomRulesT);clearTimeout(roomHereT);roomNamesT=roomRulesT=roomHereT=null;
-  roomSeen={};roomCame={};roomTops=[];roomStir=Date.now();roomHereAt=0;roomGot={};roomNames={};roomNamesOff=false;roomTold=0;roomTelling=false;roomWere=null;
+  roomSeen={};roomCame={};roomTops=[];roomHeld={};roomStir=Date.now();roomHereAt=0;roomGot={};roomNames={};roomNamesOff=false;roomTold=0;roomTelling=false;roomWere=null;
   if(roomMixCtx)try{roomMixCtx.close()}catch(e){}
   roomMixCtx=null;roomMixIn={};roomMixOut={};
 }
@@ -557,7 +557,7 @@ function roomAskNames(pid){
     roomNamesT=null;if(!inRoomCall)return;
     if(r.error)roomNamesOff=/PGRST202|42883/.test(r.error.code||'');
     else(r.data||[]).forEach(function(x){roomNames[x.peer]=x.who;roomCame[x.peer]=Date.parse(x.at)||0});     // a name of a phone never changes
-    roomRules();
+    roomRules();roomUnhold();
   },[60,700,1500,3000,6000,12000][s.asked-1]);
 }
 function roomCan(pid){var w=roomWho(pid);return w?grpCan(roomCallGroup(),w):null}
@@ -565,6 +565,14 @@ function roomMaySpeak(pid){if(!roomStrict())return true;var c=roomCan(pid);retur
 /* May this message of theirs do what it says? Somebody who is silenced only raises a hand and answers. While only the speaker speaks, the others
    do not open a board or a question for everybody, but they draw where they were let. */
 function roomLets(d){
+  var lead=roomLeadOnly(d),tool=!lead&&roomToolMsg(d);
+  if(lead||tool){
+    var w=roomSure(d.from);if(w===null)return 'wait';
+    var g=roomCallGroup();
+    if(lead)return grpLead(g,w);
+    if(d.wb&&!roomDrawOk(w))return false;
+    if(!d.wb&&!grpTools(g,w))return false;
+  }
   if(!roomStrict())return true;
   var c=roomCan(d.from);
   if(c&&c.speak)return true;
@@ -574,6 +582,33 @@ function roomLets(d){
   if(d.wb)return /^(begin|pts|end|shape|undo)$/.test(d.act)&&typeof wbLetsOthers==='function'&&wbLetsOthers();
   return !!d.gm;
 }
+/* What only a manager says to everybody: the timer, a question and its end, opening the board and who may draw on it. A phone that is not
+   a manager's may still answer a question, raise a hand and send a late comer the board as it is (state, strokes, all). */
+function roomLeadOnly(d){
+  if(d.rt)return /^(timer|timer_stop|quiz|quiz_end|quiz_close)$/.test(d.rt_t);
+  if(d.wb)return /^(open|mode|allow|clear|unclear|imgclear)$/.test(d.act)||(d.act==='img'&&!d.late);
+  return false;
+}
+/* What the tools of the group decide (grpTools): reacting, the map, drawing */
+function roomToolMsg(d){return d.rt?d.rt_t==='emoji':d.wb?/^(begin|pts|end|shape|undo)$/.test(d.act):!!d.gm}
+/* May this member draw on the board now? Managers and those they let always; otherwise as the board says, while the group lets everybody */
+function roomDrawOk(w){
+  var g=roomCallGroup();if(!g)return true;
+  if(grpAdmin(g,w)||grpIn(g.tools_ok,w))return !grpSilentUntil(g,w)||grpAdmin(g,w);
+  return grpTools(g,w)&&(typeof wbLetsOthers!=='function'||!(typeof wbOpen==='function'&&wbOpen())||wbLetsOthers());     // a board not seen yet comes up with the first stroke
+}
+/* Who is behind a phone, as the server says (call_people). Until it has, what the phone says of itself, once the server cannot tell.
+   null: asked, and what came from there waits for the answer (roomHold). */
+function roomSure(pid){
+  if(pid===getRoomSelfId())return me?me.user:'';
+  if(roomNames[pid])return roomNames[pid];
+  var s=roomSeen[pid],k=(window._roomPeerUserKeys||{})[pid]||'';
+  if(roomNamesOff||!s||(s.asked||0)>5)return k.indexOf('acc_')===0?k.slice(4):k.indexOf('guest_')===0?(roomPeerNames[pid]||''):'';
+  roomAskNames(pid);return null;
+}
+var roomHeld={};
+function roomHold(d){var q=roomHeld[d.from]=roomHeld[d.from]||[];if(q.length<60)q.push(d)}
+function roomUnhold(){var h=roomHeld;roomHeld={};Object.keys(h).forEach(function(pid){h[pid].forEach(handleRoomAvSignal)})}
 /* My own microphone and camera, when it is not my turn */
 function roomNotNow(){
   if(roomMaySpeak(getRoomSelfId()))return false;
@@ -930,7 +965,9 @@ function handleRoomAvSignal(d){
   if(d.type==='kick_peer'){if(me&&d.targetUser===me.user)roomStillIn();return}
   if(!d.from||d.from===myId||(d.to&&d.to!==myId))return;
   if(d.wb||d.rt||d.gm){
-    if(!roomLets(d))return;
+    var ok=roomLets(d);
+    if(ok==='wait'){roomHold(d);return}
+    if(!ok)return;
     if(d.wb){ if(typeof wbOnRemote==='function')wbOnRemote(d); }
     else if(d.rt){ if(typeof roomToolsOnSignal==='function')roomToolsOnSignal(d); }
     else if(typeof groupMapOnSignal==='function')groupMapOnSignal(d);
