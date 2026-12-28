@@ -878,7 +878,18 @@ details.edit-box[open] summary::after{content:'−'}
 /* ========== 1:1 call overlay ========== */
 .call-overlay{position:fixed;inset:0;background:var(--meet-dark);z-index:400;display:none;flex-direction:column;gap:12px;color:#fff;padding:12px;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 .call-overlay.on{display:flex}
-.meet-call-top{display:flex;flex-direction:column;align-items:center;text-align:center;z-index:2;min-width:0}
+.meet-call-top{display:flex;flex-direction:column;align-items:center;text-align:center;z-index:2;min-width:0;position:relative;padding-inline:52px}
+/* how loud the others are, and from which speaker (js/callaudio.js) */
+.meet-call-top .call-sound{position:absolute;top:0;inset-inline-end:0;width:var(--tap);height:var(--tap)}
+.call-overlay.ringing .call-sound{display:none}
+.ca-sheet{display:flex;flex-direction:column;gap:8px;text-align:start}
+.ca-h{font-weight:700;font-size:calc(15px*var(--fs));color:var(--ink);margin-top:4px}
+.ca-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ca-col{display:flex;flex-direction:column;gap:8px}
+.ca-opt{min-height:var(--tap);padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-weight:600;font-size:calc(14px*var(--fs));text-align:center;overflow-wrap:anywhere}
+.ca-col .ca-opt{text-align:start}
+.ca-opt.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ca-note{margin:0;color:var(--sub);font-size:calc(13px*var(--fs));line-height:1.45}
 #callPeerName{font-size:calc(21px*var(--fs));font-weight:700;line-height:1.35;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .meet-call-sub{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;font-size:calc(14.5px*var(--fs));color:var(--meet-sub);font-variant-numeric:tabular-nums}
 #callTitle{display:none}

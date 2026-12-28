@@ -37,6 +37,7 @@ var FILES = [
   './js/group-people.js?v=1b5c232606f7',
   './js/group-quiet.js?v=387e5d78f768',
   './js/calls.js?v=ef602d31c1fe',
+  './js/callaudio.js?v=000000000000',
   './js/i18n.js?v=74f0acd38a3a',
   './js/stories.js?v=147fd2137753',
   './js/backup.js?v=bd7737eae6f9',

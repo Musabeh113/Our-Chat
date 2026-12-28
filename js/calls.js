@@ -419,6 +419,7 @@ function stopRoomTalkWatch(){if(roomTalkTimer){clearInterval(roomTalkTimer);room
 function removeRemoteRoomTile(peerId){
   var safeId=peerId.replace(/[^a-zA-Z0-9_-]/g,'_'),tile=$('grp-tile-'+safeId);
   if(tile)tile.remove();
+  if(typeof callAudTidy==='function')callAudTidy();
   renderStageInfo();refreshCallPeople();
 }
 function dropRoomPeer(remoteId){
@@ -471,7 +472,7 @@ function createRoomPeerConnection(remoteId,remoteName,initiator){
   p.ontrack=function(e){
     var stream=(e.streams&&e.streams[0])?e.streams[0]:new MediaStream([e.track]);
     var aud=$('grp-aud-'+safeId);
-    if(aud){if(aud.srcObject!==stream)aud.srcObject=stream;aud.muted=!roomMaySpeak(remoteId);aud.volume=1.0;aud.play().catch(function(){})}
+    if(aud){if(aud.srcObject!==stream)aud.srcObject=stream;callAud(aud,roomMaySpeak(remoteId));aud.volume=1.0;aud.play().catch(function(){})}
     if(e.track.kind==='audio'){p._heard=e.track;if(roomTops.length)roomFeedAll()}
     var vid=$('grp-vid-'+safeId),tileEl=$('grp-tile-'+safeId);
     if(vid){
@@ -837,7 +838,7 @@ function roomPictures(){
   });
 }
 function roomHearAll(){
-  Object.keys(roomPcs).forEach(function(pid){var a=$('grp-aud-'+pid.replace(/[^a-zA-Z0-9_-]/g,'_'));if(a)a.muted=!roomMaySpeak(pid)});
+  Object.keys(roomPcs).forEach(function(pid){var a=$('grp-aud-'+pid.replace(/[^a-zA-Z0-9_-]/g,'_'));if(a)callAud(a,roomMaySpeak(pid))});
 }
 
 /* ---- the rules of the group, now ----
@@ -1139,7 +1140,7 @@ function leaveRoomCall(keepStageHidden){
   inRoomCall=false;activeCallRoomId=null;roomMicMuted=false;roomCamOn=false;if(wasIn)fxEnd();
   updateMiniCallBar();
   roomSigQ={};roomPeerCam={};roomPeerMic={};
-  $('grpVideosGrid').innerHTML='';
+  $('grpVideosGrid').innerHTML='';if(typeof callAudTidy==='function')callAudTidy();
   showGrpStage(false);
   $('grpLeaveCallBtn').classList.add('hidden');
   if(!keepStageHidden&&activeIsGroup)$('grpJoinCallBtn').classList.remove('hidden');
@@ -1447,7 +1448,9 @@ async function answerMissedRing(){
   }catch(e){}finally{answeringRing=false}
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')answerMissedRing()});
-function unlockRemoteAudio(){var ra=$('remoteAudio');if(ra){ra.muted=false;ra.volume=1.0;ra.play().catch(function(){})}}
+function unlockRemoteAudio(){var ra=$('remoteAudio');if(ra){callAud(ra,true);ra.volume=1.0;ra.play().catch(function(){})}}
+/* Whether a voice may be heard now. How loud, and from which speaker, is js/callaudio.js */
+function callAud(el,on){if(typeof callAudOn==='function')callAudOn(el,on);else el.muted=!on}
 async function flushPendingIce(){
   if(!pc||!pc.remoteDescription||!window._pendIce)return;
   while(window._pendIce.length>0){var cand=window._pendIce.shift();try{await pc.addIceCandidate(new RTCIceCandidate(cand))}catch(e){}}
@@ -1534,7 +1537,7 @@ function makePc(){
   p.onicecandidate=function(e){if(e.candidate&&activeCallPeerCode)sendSigTo(activeCallPeerCode,{type:'ice',candidate:e.candidate})};
   p.ontrack=function(e){
     var stream=e.streams[0]||new MediaStream([e.track]);
-    var ra=$('remoteAudio');ra.srcObject=stream;ra.play().catch(function(){});
+    var ra=$('remoteAudio');ra.srcObject=stream;callAud(ra,true);ra.play().catch(function(){});
     if(e.track.kind==='video'||stream.getVideoTracks().length>0){
       var rv=$('remoteVideo');rv.muted=true;rv.srcObject=stream;rv.classList.add('on');rv.play().catch(function(){});
     }
@@ -1852,7 +1855,7 @@ function endCall(silent){
   if(screenSharing||screenTrack)stopScreenShare(true);
   if(localStream){localStream.getTracks().forEach(function(t){t.stop()});localStream=null}
   if(pc){try{pc.close()}catch(e){}pc=null}
-  $('remoteAudio').srcObject=null;
+  $('remoteAudio').srcObject=null;if(typeof callAudTidy==='function')callAudTidy();
   var rv=$('remoteVideo');rv.srcObject=null;rv.classList.remove('on','screen');
   var lv=$('localVideo');lv.srcObject=null;lv.classList.remove('on','screen');currentFacingMode='user';syncLocalPip();
   if(!inRoomCall)fxEnd();
