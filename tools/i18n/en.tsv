@@ -3264,6 +3264,21 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 هذه الرسائل أرسلها هاتف المُبلِّغ، ولم يتحقق منها الخادم:	These messages were sent by the reporter's phone. The server did not check them:
 نص الرسائل المقفلة كما أرسله هاتف المُبلِّغ. الخادم لا يقرأ الرسائل المقفلة، فقد لا يطابق الأصل:	The locked messages as sent by the reporter's phone. The server can't read locked messages, so this may not match the original:
 تعذّرت قراءة هذا الملف من جهازك. احفظه في الجهاز أولًا، ثم أرسله من جديد.	This file could not be read from your device. Save it on the device first, then send it again.
+المدير يفتح السبورة. ستظهر عندك عندما يفتحها.	A manager opens the board. You'll see it when they do.
+الاختبار للمدراء فقط	Questions are for managers only
+المؤقّت للمدراء فقط	The timer is for managers only
+الأدوات للمدراء الآن	The tools are for managers now
+جرس عند انتهاء الوقت	Bell when time is up
+من يرسم ويستعمل أدوات المكالمة؟	Who draws and uses the call tools?
+المدراء ومن يسمحون له	Managers and whom they allow
+الأدوات للكل	Tools for everyone
+الأدوات للمدراء	Tools for managers
+يرسم ويستعمل الأدوات	Draws and uses the tools
+أوقف رسمه وأدواته	Stop their drawing and tools
+اسمح له بالرسم والأدوات	Let them draw and use the tools
+هدوء في الرسائل	Quiet in messages
+الأدوات والرسم للمدراء الآن	Tools and drawing are for managers now
+الأدوات والرسم للكل الآن	Tools and drawing are for everyone now
 صوت المكالمة	Call sound
 ارفع صوت الآخرين	Make the others louder
 مرتفع	Loud

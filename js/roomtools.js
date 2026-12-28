@@ -49,6 +49,8 @@
       '.rt-time-row{display:flex;gap:8px;align-items:center;justify-content:center;color:#fff}',
       '.rt-time-row input{width:62px;padding:8px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;font-size:calc(16px*var(--fs));text-align:center}',
       '.rt-time-row label{font-size:calc(12px*var(--fs));color:#c9d4e3;display:flex;flex-direction:column;align-items:center;gap:3px}',
+      '.rt-bell{display:flex;align-items:center;justify-content:center;gap:8px;min-height:var(--tap);color:#fff;font-size:calc(14px*var(--fs));cursor:pointer}',
+      '.rt-bell input{width:20px;height:20px;accent-color:var(--ok)}',
       '.rt-go{background:var(--ok);border:0;color:var(--ok-ink);font-weight:700;font-size:calc(14px*var(--fs));min-height:var(--tap);padding:9px 14px;border-radius:12px;cursor:pointer}',
       '.rt-stop{background:#c0392b;color:#fff}',
       '.rt-quiz{position:absolute;inset:0;z-index:42;display:none;align-items:center;justify-content:center;padding:14px;pointer-events:auto;background:rgba(0,0,0,.4)}',
@@ -103,6 +105,21 @@
     strip.classList.toggle('on',timerBox.classList.contains('on')||handsPanel.classList.contains('on'));
   }
 
+  /* ---------------- who may ----------------
+     The timer and the questions are the managers' (grpLead), reacting is everybody's unless the group keeps the tools to them (grpTools).
+     The others' phones check it too (roomLets in calls.js), so a phone with an older version does not start them for everybody. */
+  function myGroup(){ return typeof roomCallGroup==='function'?roomCallGroup():null; }
+  function myUser(){ return (window.me&&me.user)||''; }
+  function leads(){ return typeof grpLead!=='function'||grpLead(myGroup(),myUser()); }
+  function tools(){ return typeof grpTools!=='function'||grpTools(myGroup(),myUser()); }
+  function gate(){
+    var lead=leads(), t=tools();
+    [['grpTimerBtn',lead],['grpQuizBtn',lead],['grpEmojiBtn',t],['grpMapBtn',t]].forEach(function(x){ var b=$(x[0]); if(b)b.classList.toggle('hidden',!x[1]); });
+    if(!lead)closeMenuIf('timer');
+    if(!t)closeMenuIf('emoji');
+  }
+  function closeMenuIf(k){ if(menuEl&&menuEl._k===k)closeMenu(); }
+
   /* ---------------- transport ---------------- */
   function send(obj){
     try{
@@ -111,7 +128,7 @@
   }
 
   /* ---------------- quick emoji ---------------- */
-  function sendEmoji(e){ floatEmoji(e,roomShown(selfName())); send({rt_t:'emoji',e:e}); closeMenu(); }
+  function sendEmoji(e){ if(!tools()){ closeMenu(); return; } floatEmoji(e,roomShown(selfName())); send({rt_t:'emoji',e:e}); closeMenu(); }
   function floatEmoji(e,name){
     if(!build())return;
     var el=document.createElement('div'); el.className='rt-float';
@@ -158,15 +175,15 @@
   }
 
   /* ---------------- shared timer ---------------- */
-  function startTimer(secs){
-    if(secs<=0)return;
+  function startTimer(secs,bell){
+    if(secs<=0||!leads())return;
     var end=Date.now()+secs*1000;
-    applyTimer(end); rt.timerMine=true; sendTimer();
+    applyTimer(end,bell); rt.timerMine=true; sendTimer();
   }
-  /* The time that is left goes with it: a phone whose clock is wrong still counts down with everyone */
-  function sendTimer(pid){ var o={rt_t:'timer',end:rt.timerEnd,left:rt.timerEnd-Date.now()}; if(pid)o.to=pid; send(o); }
-  function applyTimer(end){
-    rt.timerEnd=end; rt.timerMine=false;
+  /* The time that is left goes with it: a phone whose clock is wrong still counts down with everyone. So does the bell: whoever started it chose */
+  function sendTimer(pid){ var o={rt_t:'timer',end:rt.timerEnd,left:rt.timerEnd-Date.now(),bell:rt.bell}; if(pid)o.to=pid; send(o); }
+  function applyTimer(end,bell){
+    rt.timerEnd=end; rt.timerMine=false; rt.bell=bell!==false;
     if(!build())return;
     timerBox.classList.remove('over');
     timerBox.classList.add('on'); place();
@@ -182,16 +199,24 @@
     timerBox.innerHTML='<span>'+txt+'</span>';
     var x=document.createElement('button'); x.type='button'; x.className='rt-x'; x.innerHTML='&times;';
     x.title='إيقاف المؤقّت'; x.onclick=stopTimerLocalAndSend;
-    timerBox.appendChild(x);
+    if(leads())timerBox.appendChild(x);
     if(left<=0){
       timerBox.classList.add('over');
       if(rt.timerIv){clearInterval(rt.timerIv);rt.timerIv=0;}
       timerBox.firstChild.textContent='انتهى الوقت';
       try{ if(navigator.vibrate)navigator.vibrate([200,100,200]); }catch(e){}
+      if(rt.bell)ring();
       var fin=rt.timerEnd;
       setTimeout(function(){ if(rt.timerEnd===fin)hideTimer(); },4000);
     }
   }
+  /* A small bell, made here: three strokes that fade, loud enough over a call (core.js tone) */
+  function ring(){
+    if(typeof tone!=='function')return;
+    [0,0.55,1.1].forEach(function(t){ tone(1046.5,t,0.9,0.22); tone(1568,t+0.01,0.6,0.08); tone(2093,t+0.02,0.35,0.04); });
+  }
+  function bellOn(){ try{ return localStorage.getItem('ourchat.rt.bell')!=='0'; }catch(e){ return true; } }
+  function setBell(v){ try{ localStorage.setItem('ourchat.rt.bell',v?'1':'0'); }catch(e){} }
   function stopTimerLocalAndSend(){ hideTimer(); send({rt_t:'timer_stop'}); }
   function hideTimer(){
     rt.timerEnd=0; rt.timerMine=false;
@@ -201,6 +226,7 @@
 
   /* ---------------- quiz ---------------- */
   function quizCompose(){
+    if(!leads()){ toastSafe('الاختبار للمدراء فقط'); return; }
     if(!build())return;
     closeMenu();
     var opts=['',''], correct=0, qtext='';
@@ -309,7 +335,9 @@
     if(!build())return;
     closeMenu();
     var st=gstage(); if(!st)return;
-    menuEl=document.createElement('div'); menuEl.className='rt-menu';
+    if(kind==='timer'&&!leads()){ toastSafe('المؤقّت للمدراء فقط'); return; }
+    if(kind==='emoji'&&!tools()){ toastSafe('الأدوات للمدراء الآن'); return; }
+    menuEl=document.createElement('div'); menuEl.className='rt-menu'; menuEl._k=kind;
     if(kind==='emoji'){
       var h=document.createElement('h4'); h.textContent='تفاعل سريع'; menuEl.appendChild(h);
       var row=document.createElement('div'); row.className='rt-emoji-row';
@@ -321,8 +349,10 @@
       var lm=document.createElement('label'); lm.innerHTML='<span>دقائق</span>'; var mi=document.createElement('input'); mi.type='number'; mi.min='0'; mi.max='180'; mi.value='5'; mi.inputMode='numeric'; lm.appendChild(mi);
       var ls=document.createElement('label'); ls.innerHTML='<span>ثواني</span>'; var si=document.createElement('input'); si.type='number'; si.min='0'; si.max='59'; si.value='0'; si.inputMode='numeric'; ls.appendChild(si);
       tr.appendChild(lm); tr.appendChild(ls); menuEl.appendChild(tr);
+      var bl=document.createElement('label'); bl.className='rt-bell'; var bc=document.createElement('input'); bc.type='checkbox'; bc.checked=bellOn();
+      bc.onchange=function(){ setBell(bc.checked); }; bl.appendChild(bc); var bs=document.createElement('span'); bs.textContent='🔔 جرس عند انتهاء الوقت'; bl.appendChild(bs); menuEl.appendChild(bl);
       var go=document.createElement('button'); go.type='button'; go.className='rt-go'; go.textContent='ابدأ';
-      go.onclick=function(){ var secs=(parseInt(mi.value,10)||0)*60+(parseInt(si.value,10)||0); if(secs<=0){toastSafe('حدّد وقتاً أولاً');return;} startTimer(secs); closeMenu(); };
+      go.onclick=function(){ var secs=(parseInt(mi.value,10)||0)*60+(parseInt(si.value,10)||0); if(secs<=0){toastSafe('حدّد وقتاً أولاً');return;} startTimer(secs,bc.checked); closeMenu(); };
       menuEl.appendChild(go);
       if(rt.timerEnd>Date.now()){ var sp=document.createElement('button'); sp.type='button'; sp.className='rt-go rt-stop'; sp.textContent='إيقاف المؤقّت'; sp.onclick=function(){stopTimerLocalAndSend();closeMenu();}; menuEl.appendChild(sp); }
     }
@@ -342,7 +372,7 @@
       case 'hand': if(d.up)rt.hands[d.from]=d.name||'مشارك'; else delete rt.hands[d.from]; renderHands(); break;
       case 'lower': if(!lowers(d.from))break; rt.hands={}; renderHands(); break;
       case 'hand_down': if(!lowers(d.from))break; delete rt.hands[d.of]; renderHands(); break;
-      case 'timer': if(typeof d.left==='number')applyTimer(Date.now()+d.left); else if(typeof d.end==='number')applyTimer(d.end); break;
+      case 'timer': if(typeof d.left==='number')applyTimer(Date.now()+d.left,d.bell); else if(typeof d.end==='number')applyTimer(d.end,d.bell); break;
       case 'timer_stop': hideTimer(); break;
       case 'quiz':
         if(!rt.quiz||rt.quiz.qid!==d.qid){ rt.quiz={qid:d.qid,by:d.from,q:d.q,opts:d.opts||[],correct:-1,owner:false,mine:-1,answers:{},ended:false,result:null}; renderQuiz(); }
@@ -391,4 +421,7 @@
   window.roomToolsWelcome=welcome;
   window.roomToolsDrop=drop;
   window.roomToolsPlace=place;
+  window.roomToolsGate=gate;
+  var prevUi=window.groupUi;
+  window.groupUi=function(){ try{ typeof prevUi==='function'&&prevUi.apply(this,arguments); }catch(e){} try{ gate(); }catch(e){} };
 })();

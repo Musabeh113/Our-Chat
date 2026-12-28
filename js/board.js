@@ -89,6 +89,8 @@
 
   /* ---------- the call around the board ---------- */
   function stage(){ return wb.room?$('grpCallStage'):$('callOverlay'); }
+  /* In a group call the managers draw, and whom they let (roomDrawOk in calls.js); between two, as the one who opened it says */
+  function mayDraw(){ if(wb.isHost)return true; if(wb.room&&typeof roomDrawOk==='function'&&g('me'))return roomDrawOk(me.user); return wb.canDraw; }
   function stageShown(){
     var st=stage(); if(!st)return false;
     if(!wb.room)return st.classList.contains('on')&&!st.classList.contains('minimized');
@@ -231,7 +233,7 @@
     state(ui.cam,cOff,cOff?SVG_CAM_OFF:SVG_CAM,cOff?'شغّل الكاميرا':'أغلق الكاميرا',false);
     ui.more.hidden=!wb.room;
 
-    var free=wb.canDraw||wb.isHost, m=wb.mode;
+    var free=mayDraw(), m=wb.mode;
     ui.segBox.hidden=!free;                                      // when only the other person draws, the row just says so
     ui.seg.annotate.hidden=!(m==='annotate'||bestSrc());
     for(var k in ui.seg){ on(ui.seg[k],m===k); ui.seg[k].setAttribute('aria-checked',m===k?'true':'false'); }
@@ -273,7 +275,7 @@
     if(!wb.active)return;
     var show=wb.mode==='blank'&&!sheet().length&&!wb.cur&&!wb.fades.length&&!Object.keys(wb.live).length;
     on(ui.hint,show); if(!show)return;
-    var free=wb.canDraw||wb.isHost;
+    var free=mayDraw();
     txt(ui.h1,free?(isTouch()?'ارسم هنا بإصبعك':'ارسم هنا'):'السبورة جاهزة');
     txt(ui.h2,!free?'الرسم بيد '+wb.hostName+' الآن':(wb.room?'ما ترسمه يظهر عند الجميع مباشرة':'ما ترسمه يظهر عند '+callTitle().t+' مباشرة'));
   }
@@ -299,7 +301,7 @@
 
   /* ---------- what we draw on ---------- */
   function choose(m){
-    if(!(wb.canDraw||wb.isHost))return;
+    if(!mayDraw())return;
     closePop();
     if(m==='image'&&(wb.mode==='image'||!wb.bgImage)){ pickImage(); return; }
     if(m===wb.mode)return;
@@ -403,7 +405,7 @@
     cv.addEventListener('pointerdown',function(ev){
       if(ev.button>0||wb.cur)return;                           // one finger draws; a resting hand is ignored
       ev.preventDefault(); var popped=ui.pop.classList.contains('on'); closePop(); if(popped)sync();
-      if(!(wb.canDraw||wb.isHost)){ if(Date.now()-lastLock>3000){ lastLock=Date.now(); say('الرسم بيد '+wb.hostName+' الآن'); } return; }
+      if(!mayDraw()){ if(Date.now()-lastLock>3000){ lastLock=Date.now(); say('الرسم بيد '+wb.hostName+' الآن'); } return; }
       try{cv.setPointerCapture(ev.pointerId)}catch(e){}
       var p=relPt(ev), c={id:newId(),m:wb.mode,tool:wb.tool,color:color(),size:wb.size,born:Date.now()};
       if(isShape(c.tool)){ c.p0=p; c.p1=p; } else { c.pts=[p]; send({act:'begin',id:c.id,m:c.m,tool:c.tool,color:c.color,size:c.size,x:p[0],y:p[1],ar:wb.ar}); }
@@ -458,7 +460,7 @@
     return null;
   }
   function undo(){
-    if(!(wb.canDraw||wb.isHost))return;
+    if(!mayDraw())return;
     closePop(); endStroke(true);
     var u=lastUndo(); if(!u){ sync(); return; }
     wb.undo.splice(wb.undo.indexOf(u),1);
@@ -471,7 +473,7 @@
     delete wb.live[id]; dirty=true; kick();
   }
   function clearAll(){
-    if(!(wb.canDraw||wb.isHost))return;
+    if(!mayDraw())return;
     closePop(); endStroke(true); if(!sheet().length)return;
     var id=newId(); wipe(wb.mode,id); wb.undo.push({k:'clear',id:id,m:wb.mode});
     send({act:'clear',id:id,m:wb.mode});
@@ -709,6 +711,11 @@
   function toggle(){
     if(wb.active){ back(); return; }
     if(!wb.session){
+      /* in a group call, only a manager opens it: the board is not the first person's who taps */
+      if(g('inRoomCall')&&typeof grpLead==='function'&&typeof roomCallGroup==='function'&&!grpLead(roomCallGroup(),g('me')&&me.user)){
+        if(typeof toast==='function')toast('المدير يفتح السبورة. ستظهر عندك عندما يفتحها.','',{icon:'board'});
+        return;
+      }
       wb.room=!!g('inRoomCall'); start(selfId(),'');
       if(screenShared()){ wb.src=bestSrc(); wb.mode='annotate'; }
     }
@@ -725,6 +732,7 @@
   window.wbOnRemote=onRemote;
   window.wbIsActive=function(){return wb.active;};
   window.wbLetsOthers=function(){return !!wb.session&&(wb.isHost?wb.allowOthers:wb.canDraw);};
+  window.wbOpen=function(){return wb.session;};
   window.wbHasNews=function(){return wb.news&&!wb.active;};
   window.wbSync=sync;
   window.wbBack=function(){back(true);};

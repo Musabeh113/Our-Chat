@@ -49,7 +49,7 @@ function qBtn(k,onS,big,sm,icn,gid,next,prev){
 }
 async function change(gid,k,next,prev,b){
   if(await setRule(gid,k,next,b)===undefined)return;
-  var m=k==='write'?(next==='admins'?'المدراء فقط يكتبون الآن':'الكل يكتب الآن'):(next==='stage'?'المتحدث فقط يتكلم الآن':'الكل يتكلم الآن');
+  var m=k==='write'?(next==='admins'?'المدراء فقط يكتبون الآن':'الكل يكتب الآن'):k==='tools'?(next==='admins'?'الأدوات والرسم للمدراء الآن':'الأدوات والرسم للكل الآن'):(next==='stage'?'المتحدث فقط يتكلم الآن':'الكل يتكلم الآن');
   toast(m,'ok',{action:'تراجع',onAction:function(){setRule(gid,k,prev)}});
 }
 function quiet(){
@@ -187,10 +187,15 @@ function turnMine(box,g,l){
 /* In the call itself: whether all speak, or only who has the floor */
 function speakTool(){
   var b=$('grpSpeakBtn'),g=inRoomCall&&liveGrp(roomCallGroup()),show=!!(g&&grpCan(g,me.user).manage);if(!b)return;
-  b.classList.toggle('hidden',!show);b.parentNode.classList.toggle('six',show);if(!show)return;
+  b.classList.toggle('hidden',!show);b.parentNode.classList.toggle('six',show);
+  if(!show){['grpToolsRuleBtn','grpWriteBtn'].forEach(function(id){var e=$(id);if(e)e.classList.add('hidden')});return}
   var st=grpRules(g).speak==='stage';
   b.innerHTML='<b>'+(st?'🗣️':'🤫')+'</b><span>'+(st?'الكل يتكلم':'المتحدث فقط')+'</span>';
   b.onclick=function(){change(g.id,'speak',st?'all':'stage',st?'stage':'all',b)};
+  /* and, for a lesson: who uses the tools and draws, and who writes */
+  var r=grpRules(g),tb=$('grpToolsRuleBtn'),wb=$('grpWriteBtn'),ta=r.tools==='admins',wa=r.write==='admins';
+  if(tb){tb.classList.toggle('hidden',!show);tb.innerHTML='<b>'+(ta?'🎨':'🔒')+'</b><span>'+(ta?'الأدوات للكل':'الأدوات للمدراء')+'</span>';tb.onclick=function(){change(g.id,'tools',ta?'all':'admins',r.tools,tb)}}
+  if(wb){wb.classList.toggle('hidden',!show);wb.innerHTML='<b>'+(wa?'💬':'🤐')+'</b><span>'+(wa?'الكل يكتب':'هدوء في الرسائل')+'</span>';wb.onclick=function(){change(g.id,'write',wa?'all':'admins',r.write,wb)}}
 }
 
 function drawUi(){if(!inRoomCall){def=[];seenRm=null}quiet();noWrite();syncCnt();speakTool()}
