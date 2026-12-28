@@ -1606,6 +1606,7 @@ async function handleSig(data){
   if(!data||!me||data.from===me.user)return;
   /* المحظور ما يرن عليك (السيرفر بعد يمنعه). إنهاء المكالمة يمر دايماً عشان تتسكر عدل */
   if(typeof isBlocked==='function'&&data.type!=='hangup'&&String(data.type||'').indexOf('group_')!==0&&(isBlocked(data.fromCode)||(data.from&&isBlockedUser(data.from))))return;
+  if(data.type==='to_group'){if(typeof onToGroup==='function')onToGroup(data);return}     // a friend was brought into our call (js/threeway.js)
   if(data.type==='group_invite'||data.type==='group_call'){
     var isCallSig=data.type==='group_call';
     if(isCallSig&&inRoomCall&&sameId(activeCallRoomId,data.groupId)){tellMyDevices('answer',{group:String(data.groupId)},'gcall-'+data.groupId);return}
@@ -1862,7 +1863,7 @@ function renderActiveCallControls(){
   html+=ctrlBtnHTML('','minimizeOneToOneCall()',ic('chat'),'الدردشة','فتح الدردشة');
   html+=ctrlBtnHTML('hang','endCall()',SVG_HANGUP,'إنهاء','إنهاء المكالمة');
   var row=$('callActs');row.classList.add('in-call');row.innerHTML=html;
-  syncLocalPip();drawCallAx();
+  syncLocalPip();drawCallAx();if(typeof syncCallAdd==='function')syncCallAdd();
   if(board)wbSync();
   updateMiniCallBar();
 }

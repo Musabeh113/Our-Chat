@@ -98,6 +98,7 @@ function openChatMenu(){
   opt('🧹','مسح المحادثة',(chatId.indexOf('saved_')===0?'من هذا الجهاز، أو حذف نهائي من كل الأجهزة':activeIsGroup?'من هذا الجهاز عندك فقط':'عندك فقط، أو عندك وعند الطرف الآخر'),'clearChatHistory()');
   var eb=$('grpEndAdminBtn');     // on a phone there is no room for it in the header
   if(eb&&!eb.classList.contains('hidden'))opt('📵','إنهاء المكالمة للكل','يخرج الجميع ويتوقف الرابط عن العمل','endAndDeleteRoomNow()');
+  if(!activeIsGroup&&activeFCode&&chatId.indexOf('saved_')!==0&&typeof canAddToChat==='function'&&canAddToChat())opt('➕','أضف صديقًا إلى المحادثة','تصبح مجموعة مؤقتة ليوم واحد، فيها السبورة والأدوات','openAddToChat()');
   if(!activeIsGroup&&activeFCode)opt('👤','الملف الشخصي','والحظر من هنا','openFriendModal('+jsq(activeFCode)+')');
   if(!activeIsGroup&&activeFCode&&chatId.indexOf('saved_')!==0&&typeof openReport==='function')opt('🚩','إبلاغ عن هذا الشخص','يراجعه فريق Our-Chat','openReport(null,'+jsq(activeFCode)+')');
   if(!opts.length){toast('لا توجد خيارات لهذه المحادثة.','ok');return}
