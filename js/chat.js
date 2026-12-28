@@ -446,7 +446,8 @@ function emptyChatHTML(){
   return '<div class="chat-empty"><div class="ce-card"><div class="wave">👋</div><h3>'+title+'</h3>'+(activeIsGroup?'<h3 class="ce-none">لا رسائل هنا بعد</h3>':'')+'<p>'+sub+'</p><div class="quick-chips">'
     +chips.map(function(c){return '<button type="button" class="chip" onclick="sendQuick('+jsq(c)+')">'+esc(c)+'</button>'}).join('')+'</div></div></div>';
 }
-function sendQuick(t){dismissChatFirstHint();sendTextMessage(t)}
+// What is sent is what the chip shows: in the app's language, not the Arabic it was written in.
+function sendQuick(t){dismissChatFirstHint();sendTextMessage((typeof i18nOn!=='undefined'&&i18nOn&&typeof i18nText==='function'&&i18nText(t))||t)}
 // What has not gone yet is still there when its chat is opened again, even if the rest cannot be fetched.
 function showUnsent(){
   Object.keys(pendingPayloads).forEach(function(k){var p=pendingPayloads[k];if(p.chat===activeChat&&p.row&&!p.adopted&&!msgEl(k))appendMsg(p.row)});
@@ -1881,13 +1882,31 @@ function sendFile(input){
   if(!input.files||!input.files.length||!activeChat)return;
   var files=Array.prototype.slice.call(input.files,0,10);input.value='';
   var rep=takeReply(activeChat);
-  (async function(){for(var i=0;i<files.length;i++)await sendOneFile(files[i],null,i===0?rep:null)})();
+  // All of them are read now, while the phone still lets the page read them: some pickers allow it only for a moment.
+  (async function(){files=await Promise.all(files.map(readFileNow));if(files.indexOf(null)>=0)unreadableToast();files=files.filter(Boolean);for(var i=0;i<files.length;i++)await sendOneFile(files[i],null,i===0?rep:null)})();
+}
+function unreadableToast(){toast('تعذّرت قراءة هذا الملف من جهازك. احفظه في الجهاز أولًا، ثم أرسله من جديد.','err')}
+/* A copy of the file in memory, so the picture shown and every try to send it read the same bytes.
+   null: the phone gave a file that cannot be read, or an empty one (a photo still in the cloud, or one it no longer lets the page open).
+   One too big to send is left as it is: it is turned down before it is read. */
+async function readFileNow(file){
+  if(!file||file._read||file.size>60*1024*1024)return file;
+  try{
+    var b=await (file.arrayBuffer?file.arrayBuffer():new Response(file).arrayBuffer());
+    if(!b||!b.byteLength)return null;
+    var c;
+    try{c=new File([b],file.name||'file',{type:file.type||'',lastModified:file.lastModified||Date.now()})}
+    catch(e){c=new Blob([b],{type:file.type||''});c.name=file.name||'file'}
+    c._read=true;return c;
+  }catch(e){return null}
 }
 async function sendOneFile(file,chatId,replyInfo,once,stk){     // true: it arrived. stk: it is a sticker, and this is its mark
   chatId=chatId||activeChat;
   if(!file||!chatId||!me)return;
-  var mType=fileKind(file),isImg=mType==='image',isVid=mType==='video';
   if(tooBig(file)){toast('الملف كبير جداً. الحد الأقصى ٥٠ ميجابايت.','err');return}
+  file=await readFileNow(file);
+  if(!file){unreadableToast();return}
+  var mType=fileKind(file),isImg=mType==='image',isVid=mType==='video';
   // View-once applies to images/videos only (armed from «ملفاتي»); never plain files.
   if(stk&&!isImg)stk=undefined;
   var vo=stk?false:once!==undefined?once:(isImg||isVid)&&typeof voTakeArmed==='function'?voTakeArmed(chatId):false;
