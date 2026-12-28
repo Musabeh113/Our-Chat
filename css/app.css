@@ -882,6 +882,14 @@ details.edit-box[open] summary::after{content:'−'}
 /* how loud the others are, and from which speaker (js/callaudio.js) */
 .meet-call-top .call-sound{position:absolute;top:0;inset-inline-end:0;width:var(--tap);height:var(--tap)}
 .call-overlay.ringing .call-sound{display:none}
+.meet-call-top .call-add{position:absolute;top:0;inset-inline-start:0;width:var(--tap);height:var(--tap)}
+.meet-call-top .call-add.hidden,.call-overlay.ringing .call-add{display:none}
+/* a friend brought into a chat between two (js/threeway.js) */
+.tw-note{color:var(--sub);font-size:calc(13px*var(--fs));line-height:1.45;margin-bottom:8px;text-align:start}
+.tw-list{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.tw-row{display:flex;align-items:center;gap:10px;min-height:var(--tap);padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font-weight:600;font-size:calc(15px*var(--fs));text-align:start}
+.tw-row img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none}
+.tw-row span{min-width:0;overflow-wrap:anywhere}
 .ca-sheet{display:flex;flex-direction:column;gap:8px;text-align:start}
 .ca-h{font-weight:700;font-size:calc(15px*var(--fs));color:var(--ink);margin-top:4px}
 .ca-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

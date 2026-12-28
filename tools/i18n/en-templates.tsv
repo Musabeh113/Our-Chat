@@ -342,3 +342,5 @@
 أصبحت مديرًا في مجموعة "{s}"	You are now a manager of "{1}"
 يستطيع {s} الرسم واستعمال الأدوات الآن	{1} can draw and use the tools now
 أُوقف رسم {s} وأدواته	{1} can no longer draw or use the tools
+صارت المكالمة جماعية. نرنّ على {s}	It is a group call now. Ringing {1}
+{s} أضاف {s}. صارت المكالمة جماعية	{1} added {2}. It is a group call now
