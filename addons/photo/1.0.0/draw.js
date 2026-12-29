@@ -97,16 +97,17 @@ export function room(photo,ask,pics){
   const last={},made=new Map(),scenes={},alone=e=>e.cut&&!e.back;     // alone: without any background, so it is a sticker
   // Each step is kept until something it is made from changes. at: the size it is for
   const step=(at,name,key,make)=>{const s=last[at]=last[at]||{},k=JSON.stringify(key);if(!s[name]||s[name].k!==k){const v=make();s[name]={k,v};v.catch(()=>{delete s[name]})}return s[name].v};
-  const image=(px,W,H)=>{const c=canvas(W,H);c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px),W,H),0,0);return c};
+  // On the same canvas as before when it is as large: an iPhone is slow to give the memory of an old one back, and then has none left
+  const image=(at,as,px,W,H)=>{const s=last[at];let c=s[as];if(!c||c.width!==W||c.height!==H)c=s[as]=canvas(W,H);c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px),W,H),0,0);return c};
   // The photo in this size, with its filter and without its background
   async function layers(e,most,at){
     const g=e.geo,[W,H]=size(g,photo,most),{cut,back:b}=e,key=[W,H,g,cut&&cut.id];
     const box=await step(at,'base',key,async()=>{const px=pen(take(g,photo,W,H),true).getImageData(0,0,W,H).data.buffer;if(cut)await new Promise(r=>setTimeout(r));const mask=cut&&moved(cut,g,photo,W,H);return ask({what:'base',at,px,W,H,mask},mask?[px,mask.buffer]:[px])});
-    const pic=await step(at,'pic',[key,e.better,e.look,e.much,e.fine],async()=>image(await ask({what:'looks',at,better:e.better,look:LOOKS.find(l=>l.id===e.look),much:e.much,fine:fine(e.fine)}),W,H));
+    const pic=await step(at,'pic',[key,e.better,e.look,e.much,e.fine],async()=>image(at,'c',await ask({what:'looks',at,better:e.better,look:LOOKS.find(l=>l.id===e.look),much:e.much,fine:fine(e.fine)}),W,H));
     const rim=cut?rimOf(e.rim,box):0,edge=rim<.4?null:await step(at,'edge',[key,rim],async()=>{
       // at half the size, and a little over the side of the picture
       const k=Math.min(1,800/Math.max(W,H)),p=Math.ceil(rim*k)+2,c=canvas(W*k+2*p,H*k+2*p),{width:w,height:h}=c,x=pen(c,true);x.drawImage(pic,p,p,W*k,H*k);
-      const a=alpha(x,w,h);return {c:image(await ask({what:'rim',a,W:w,H:h,e:rim*k},[a.buffer]),w,h),at:-p/k,w:w/k,h:h/k};
+      const a=alpha(x,w,h);return {c:image(at,'e',await ask({what:'rim',a,W:w,H:h,e:rim*k},[a.buffer]),w,h),at:-p/k,w:w/k,h:h/k};
     });
     const back=!b||b.ink?null:b.pic?pics[b.pic]:await (scenes[b.scene]=scenes[b.scene]||picture('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(WALL_SCENES.find(s=>s.id===b.scene).svg().replace('<svg ','<svg width="900" height="1600" '))));
     return {W,H,pic,edge,rim,box,back,lean:g.lean};

@@ -111,7 +111,7 @@ function editor(ctx){
   // By mistake, with something made: it can come back for a moment
   function closed(){
     const d=s;s=null;if(!d)return;if(d.stop)d.stop.abort();ed.hide();
-    const over=()=>{d.work.end();(d.own||[]).forEach(u=>URL.revokeObjectURL(u));if(!s)for(const n in pics)delete pics[n];d.end(d.out||null)};if(d.out||!d.mine){over();return}
+    const over=()=>{d.work.end();if(d.photo)d.photo.width=0;(d.own||[]).forEach(u=>URL.revokeObjectURL(u));if(!s)for(const n in pics)delete pics[n];d.end(d.out||null)};if(d.out||!d.mine){over();return}
     const later=setTimeout(over,8000);toast('أُغلق المحرر قبل الإرسال','',{action:'تراجع',ms:7000,onAction(){if(s)return;clearTimeout(later);s=d;six.show();lay()}});
   }
   async function finish(e,b){
