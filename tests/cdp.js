@@ -456,9 +456,17 @@ async function launchMobilePage({ mockOrigin, mockWsOrigin, initLang }) {
     throw new Error(`Timed out waiting for: ${label} (last value: ${JSON.stringify(lastVal)})`);
   }
 
+  // Chrome now and then refuses to open a page that is open already (net::ERR_ABORTED), and the old page stays as it was.
+  // So it is asked again, and nothing goes on before the old page is gone.
   async function goto(url) {
-    await cdp.send('Page.navigate', { url });
-    await waitFor('document.readyState === "complete"', `page load ${url}`, 15000);
+    await evalJS('window.__oldPage = true');
+    for (let tries = 1; ; tries++) {
+      const { errorText } = await cdp.send('Page.navigate', { url });
+      if (!errorText) break;
+      if (tries === 5) throw new Error(`could not open ${url}: ${errorText}`);
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    await waitFor('!window.__oldPage && document.readyState === "complete"', `page load ${url}`, 15000);
   }
 
   async function setViewport(width, height, deviceScaleFactor = 2) {
