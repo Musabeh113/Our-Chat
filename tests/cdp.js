@@ -574,11 +574,26 @@ async function launchMobilePage({ mockOrigin, mockWsOrigin, initLang }) {
     }
   }
 
+  let networkEnabled = false;
+  async function setOffline(offline) {
+    if (!networkEnabled) {
+      await cdp.send('Network.enable');
+      networkEnabled = true;
+    }
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: !!offline,
+      latency: 0,
+      downloadThroughput: offline ? 0 : -1,
+      uploadThroughput: offline ? 0 : -1,
+    });
+  }
+
   return {
     evalJS,
     waitFor,
     goto,
     setViewport,
+    setOffline,
     screenshot,
     click,
     type,

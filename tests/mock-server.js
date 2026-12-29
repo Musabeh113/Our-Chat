@@ -448,8 +448,12 @@ function handleWsUpgrade(req, socket) {
   socket.on('error', () => {});
 }
 
-function createStaticServer() {
+function createStaticServer(offlineRef = { current: false }) {
   return http.createServer((req, res) => {
+    if (offlineRef.current) {
+      req.socket.destroy();
+      return;
+    }
     const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
     let relPath = decodeURIComponent(reqUrl.pathname);
     if (relPath === '/') relPath = '/index.html';
@@ -477,10 +481,14 @@ function createStaticServer() {
   });
 }
 
-function createMockSupabaseServer(stateRef) {
+function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
   const wsSockets = new Set();
 
   const server = http.createServer(async (req, res) => {
+    if (offlineRef.current) {
+      req.socket.destroy();
+      return;
+    }
     if (req.method === 'OPTIONS') {
       setCors(res);
       res.writeHead(204);
@@ -647,6 +655,10 @@ function createMockSupabaseServer(stateRef) {
   });
 
   server.on('upgrade', (req, socket) => {
+    if (offlineRef.current) {
+      socket.destroy();
+      return;
+    }
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     if (url.pathname.startsWith('/realtime/v1/websocket')) {
       wsSockets.add(socket);
@@ -672,8 +684,9 @@ function listenOnLocalhost(server) {
 
 async function startMockServers() {
   const stateRef = { current: createInitialState() };
-  const staticServer = createStaticServer();
-  const { server: mockServer, wsSockets } = createMockSupabaseServer(stateRef);
+  const offlineRef = { current: false };
+  const staticServer = createStaticServer(offlineRef);
+  const { server: mockServer, wsSockets } = createMockSupabaseServer(stateRef, offlineRef);
 
   const [appPort, mockPort] = await Promise.all([
     listenOnLocalhost(staticServer),
@@ -687,6 +700,15 @@ async function startMockServers() {
     /* what the server holds, to look at or to change in a test */
     get state() {
       return stateRef.current;
+    },
+    setOffline(on) {
+      offlineRef.current = !!on;
+      if (on) {
+        for (const s of wsSockets) {
+          try { s.destroy(); } catch {}
+        }
+        wsSockets.clear();
+      }
     },
     reset() {
       stateRef.current = createInitialState();
