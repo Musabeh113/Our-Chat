@@ -2,7 +2,7 @@
    the phone, and sending belongs to the app. looks.js: filters, frames, words. draw.js: puts the picture together. work.js: the arithmetic. cut.js: the
    cut-out. ui.js: how it looks. */
 import {LOOKS,FRAMES,INKS,SETS,MORE,wishes,mine} from './looks.js';
-import {canvas,pen,picture,shrink,room,WHOLE,frameOf,turned,flipped,size,take,fits,zoom} from './draw.js';
+import {canvas,pen,alpha,picture,shrink,room,WHOLE,frameOf,turned,flipped,size,take,fits,zoom} from './draw.js';
 import {asker,cut,here,bring,next,WEAK,byHand} from './cut.js';
 import {win,button,icon,press} from './ui.js';
 
@@ -17,7 +17,7 @@ const face=(what,pic,name)=>item(what,name,`<span>${icon(pic)}</span>`),rail=(l,
 const PANELS={
   better:()=>rail([chip('better',icon('sparkle','svg-ic-sm')+'تلقائي','','axp-auto'),...FINE.map((n,i)=>chip('fine:'+i,n))])+slide('part','',-100,100),
   look:()=>slide('much','الشدة',0,100)+rail([{id:'',name:'الأصل'},...LOOKS].map(l=>item('look:'+l.id,l.name))),
-  crop:()=>rail([button('turn','turn','تدوير'),button('flip','flip','اقلبها'),...[['','حر'],['1','مربع'],['0.8','٤:٥'],['0.5625','٩:١٦']].map(r=>chip('ratio:'+r[0],r[1]))])+slide('lean','الميل',-20,20),
+  crop:()=>rail([button('turn','turn','تدوير'),button('flip','flip','اقلبها'),...[['','حر'],['1','مربعة'],['0.8','٤:٥'],['0.5625','٩:١٦']].map(r=>chip('ratio:'+r[0],r[1]))])+slide('lean','الميل',-20,20),
   words:()=>`<div class="axp-l"><input type="text" id="axpWords" maxlength="80" dir="auto" autocomplete="off" placeholder="اكتب على الصورة" aria-label="كلام على الصورة"><button type="button" class="m-btn sm" data-do="typed" hidden>تم</button></div>`
     +rail([...[['edge','حدّ'],['soft','ظل'],['plate','بطاقة']].map(s=>chip('style:'+s[0],s[1])),...INKS.map(c=>`<button type="button" class="axp-i" data-do="ink:${c[0]}" style="--c:${c[0]}" aria-label="${c[1]}"></button>`)],'held')+rail([],'wishes'),
   stk:()=>`<div class="seg">${[['faces','وجوه'],['majlis','المجلس'],['mine','ملصقاتي']].map(k=>`<button type="button" data-do="kind:${k[0]}">${k[1]}</button>`).join('')}</div>`+rail([],'stk'),
@@ -45,8 +45,8 @@ function editor(ctx){
 <div class="axp-s"><div class="axp-f"><canvas role="img" aria-label="صورة"></canvas><div class="axp-k" hidden><b></b><b></b><b></b><b></b></div></div><button type="button" class="axp-q" data-do="drop" aria-label="احذف">${icon('close','svg-ic-sm')}</button><button type="button" class="axp-q" data-grab aria-label="اسحبه لتكبّره وتميله">${icon('grab','svg-ic-sm')}</button><div class="btn-spin axp-wait" hidden></div>${send('axp-send','أرسل')}</div>
 <div class="axp-o">${TOOLS.map(k=>`<div data-panel="${k[0]}">${PANELS[k[0]]()}</div>`).join('')}</div>
 <div class="axp-b">${TOOLS.map(k=>`<button type="button" data-do="tool:${k[0]}"><span>${icon(k[1])}</span>${k[2]}</button>`).join('')}</div>`,()=>left(),{
-    close:()=>ed.hide(),send:(v,b)=>finish(s.e,b),undo:()=>step(s.past,s.next),redo:()=>step(s.next,s.past),tool(v){typed.blur();tool(v)},better:()=>set({better:!s.e.better}),fine(v){s.part=+v;sync()},look:v=>set({look:v,much:1}),frame:v=>set({frame:v}),
-    turn(){s.ratio='';set({geo:turned(s.e.geo)})},flip:()=>set({geo:flipped(s.e.geo)}),typed:()=>typed.blur(),drop(){drop();redo()},style(v){thing({look:v});redo()},ink(v){thing({ink:v});redo()},say(v,b){put(say(b.textContent))},kind(v){s.kind=v;s.held=-1;redo();faces()},
+    close:()=>ed.hide(),send:(v,b)=>finish(s.e,b),undo:()=>step(s.past,s.next),redo:()=>step(s.next,s.past),tool(v){typed.blur();tool(v)},better:()=>set({better:!s.e.better}),fine(v){s.part=+v;sync()},look(v){set({look:v,much:1});if(v&&!ctx.get({}).seen){ctx.set({seen:1});toast('اضغط مطوّلًا على الصورة لترى الأصل','',{ms:4500})}},frame(v){set({frame:v});stay();redo()},
+    turn(){s.ratio='';set({geo:turned(s.e.geo)})},flip:()=>set({geo:flipped(s.e.geo)}),typed:()=>typed.blur(),drop(){drop();redo()},style(v){thing({look:v});stay();redo()},ink(v){thing({ink:v});redo()},say(v,b){put(write(b.textContent))},kind(v){s.kind=v;s.held=-1;redo();faces()},
     ratio(v){s.ratio=v;if(v){const [W,H]=frameOf(s.e.geo,s.photo),r=v*H/W,a=Math.min(1,r),h=Math.min(1,1/r);change({geo:{...s.e.geo,box:[(1-a)/2,(1-h)/2,a,h]}});fit()}sync()},
     cut(){const c=s.cut;if(c&&JSON.stringify(c.geo)===JSON.stringify(s.e.geo))set({cut:c});else if(WEAK)handIt();else cutIt()},hand:()=>handIt(),back:v=>back(v),shade:()=>set({shade:!s.e.shade}),glow:()=>set({glow:!s.e.glow}),edge(){s.edge=!s.edge;sync()},stop(){if(s.stop)s.stop.abort()}});
   const ask=(m,give)=>s?s.work.ask(m,give):Promise.reject(new Error('ended')),hand=byHand(ctx,ask),file=six.q('[type=file]'),tiles=six.all('.axp-t'),stage=ed.q('.axp-s'),box=ed.q('.axp-f'),cv=box.querySelector('canvas'),k=ed.q('.axp-k'),typed=ed.q('#axpWords');
@@ -68,16 +68,15 @@ function editor(ctx){
   }
   // A photo that comes without its background, from the gallery of the phone, is a cut-out already
   function bare(c){
-    const [W,H]=size(WHOLE,c,640),x=pen(canvas(W,H),true);x.drawImage(c,0,0,W,H);const m=x.getImageData(0,0,W,H).data.filter((v,i)=>(i&3)===3),many=f=>m.reduce((a,v)=>a+f(v),0)/m.length;
+    const [W,H]=size(WHOLE,c,640),x=pen(canvas(W,H),true);x.drawImage(c,0,0,W,H);const m=alpha(x,W,H),many=f=>m.reduce((a,v)=>a+f(v),0)/m.length;
     return many(v=>v<20)>.02&&many(v=>v>200)>.01?{m,all:m,W,H,geo:WHOLE,id:next()}:null;
   }
   const wish=n=>{const l=wishes(new Date(),arabic);return ctx.t(l[Math.min(n,l.length-1)])};
   const write=(words,more)=>({kind:'words',words,x:.5,y:.13,lean:0,ink:'#ffffff',dark:s.dark,look:'edge',auto:true,size:fits({words}),...more});
-  const say=w=>{const f=FRAMES.find(f=>f.id===s.e.frame);return write(w,{y:.13+(f?f.edge[0]*.8:0)})};     // under the frame
 
   /* ---------- six results ---------- */
   const view=on=>{six.all('[data-in]').forEach(x=>{x.hidden=(x.dataset.in==='six')!==on});six.q('h3').textContent=on?'أيّ واحدة ترسل؟':'محرر الصور'};
-  const settings=p=>({...BLANK,better:!!p.better,look:p.look||'',frame:p.frame||'',cut:p.cut?s.cut:null,rim:p.rim||47,glow:!!p.glow,back:p.back?{scene:p.back}:null,on:p.wish===undefined?[]:[write(wish(p.wish),p.cut?{y:.93}:p.frame?{y:.2}:{})]});
+  const settings=p=>({...BLANK,better:!!p.better,look:p.look||'',frame:p.frame||'',cut:p.cut?s.cut:null,rim:p.rim||47,glow:!!p.glow,back:p.back?{scene:p.back}:null,on:p.wish===undefined?[]:[write(wish(p.wish),p.cut&&{y:.93})]});
   const choose=i=>{s.pick=i;press(tiles,b=>b===tiles[i])},made=i=>s.photo&&!tiles[i].querySelector('.btn-spin');
   function lay(){
     s.tiles=SETS[s.set%SETS.length].map(p=>({...(!p.cut||s.ready&&!s.none?p:p.offer&&!WEAK&&!s.none?{get:true}:p.or)}));if(s.mine)s.tiles[0]={name:'تعديلك',e:s.mine};
@@ -102,10 +101,10 @@ function editor(ctx){
       for(const i of late)if(on())await one(i);
     }catch(e){if(on())oops(e,SPOILT)}
   }
-  // The engine comes once. tell: how much of it is here
+  // The engine comes once. tell: how much of it is here. cut: a new version of this add-on takes it away, and can know that it was here
   async function fetchIt(tell){
     const me=s;if(s.stop){s.stop.abort();return}const a=s.stop=new AbortController();tell(0);
-    try{await bring(tell,a.signal);return s===me&&(s.ready=true)}catch(e){if(!a.signal.aborted)oops(e,'تعذّر التنزيل. تأكد من الإنترنت وحاول مرة أخرى.')}finally{me.stop=null}
+    try{await bring(v=>{if(me.stop===a)tell(v)},a.signal);ctx.set({cut:1});return s===me&&(s.ready=true)}catch(e){if(!a.signal.aborted)oops(e,'تعذّر التنزيل. تأكد من الإنترنت وحاول مرة أخرى.');a.abort()}finally{me.stop=null}
   }
   file.onchange=()=>{const f=file.files[0],o=s&&s.other;file.value='';if(!f||!s)return;s.other=null;(o||begin)(f)};
   file.addEventListener('cancel',()=>{if(s&&!s.photo)six.hide()});
@@ -127,7 +126,6 @@ function editor(ctx){
     const {e}=p,said=p.wish!==undefined;
     Object.assign(s,{e,first:e,past:[],next:[],tool:said?'words':e.cut?'back':'look',held:said?0:-1,l:null,edge:false,part:0,ratio:'',kind:'faces'});typed.value='';cv.width=cv.height=1;ed.show();tool(s.tool);
     if(!s.small){s.small=true;small()}
-    if(!ctx.get({}).seen){ctx.set({seen:1});toast('اضغط مطوّلًا على الصورة لترى الأصل','',{ms:4500})}
   }
   // Back to the six. What was changed is one of them now
   function left(){if(!s||s.out)return;s.l=null;typed.blur();if(s.e!==s.first){s.mine=s.e;lay()}}
@@ -155,14 +153,19 @@ function editor(ctx){
   // more: the same step goes on, such as a slider that is still moving
   function change(part,more){if(!more){s.past.push(s.e);if(s.past.length>40)s.past.shift();s.next=[]}s.e={...s.e,...part}}
   const set=part=>{change(part);paint();sync()},redo=()=>{draw();sync()};
-  const thing=(part,more)=>change({on:s.e.on.map((o,i)=>i===s.held?{...o,...part}:o)},more),put=(o,more)=>{change({on:[...s.e.on,o]},more);s.held=s.e.on.length-1;redo()},drop=more=>{change({on:s.e.on.filter((o,i)=>i!==s.held)},more);s.held=-1};
+  const thing=(part,more)=>change({on:s.e.on.map((o,i)=>i===s.held?{...o,...part}:o)},more),put=(o,more)=>{change({on:[...s.e.on,o]},more);s.held=s.e.on.length-1;stay();redo()},drop=more=>{change({on:s.e.on.filter((o,i)=>i!==s.held)},more);s.held=-1};
+  // Words stay on the photo and inside its frame, until someone puts them where he wants
+  function stay(){
+    if(!s.l||s.e.cut&&!s.e.back)return;const {W,H}=s.l,[a,,b]=(FRAMES.find(f=>f.id===s.e.frame)||{edge:[0,0,0]}).edge.map(v=>v*Math.min(W,H)/H+.015);
+    change({on:s.e.on.map((o,i)=>{const h=s.room.half(s.e,s.l,i)[1]/H;return o.auto?{...o,y:Math.max(h+a,Math.min(1-h-b,o.y))}:o})},true);
+  }
   const step=(a,b)=>{b.push(s.e);s.e=a.pop();s.held=-1;paint();sync()};
   // The sliders: what they say, and what they change
   const VALUES={part:[()=>s.e.fine[s.part],v=>({fine:s.e.fine.map((o,i)=>i===s.part?v:o)})],much:[()=>s.e.much*100,v=>({much:v/100})],lean:[()=>s.e.geo.lean,v=>({geo:{...s.e.geo,lean:v}})],rim:[()=>s.e.rim,v=>({rim:v})]};
   // The buttons that are pressed now, and what is there at all
   const PRESSED={tool:v=>s.tool===v,better:()=>s.e.better,fine:v=>s.part===+v,look:v=>s.e.look===v,ratio:v=>s.ratio===v,frame:v=>s.e.frame===v,edge:()=>s.edge,shade:()=>s.e.shade,glow:()=>s.e.glow,kind:v=>s.kind===v,style:v=>now().look===v,ink:v=>now().ink===v,
     back:v=>v==='whole'?!s.e.cut:!!s.e.cut&&(s.e.back?s.e.back.ink||s.e.back.scene||'photo':'')===v};
-  const words=()=>now().kind==='words',SHOW={held:words,wishes:()=>!words(),ask:()=>!s.e.cut&&!s.stop,weight:()=>!s.ready&&!WEAK,load:()=>!!s.stop,cut:()=>!!s.e.cut,uncut:()=>!s.e.cut&&!s.stop,backs:()=>!!s.e.cut&&!s.edge,rim:()=>!!s.e.cut&&s.edge};
+  const words=()=>now().kind==='words',SHOW={held:words,wishes:()=>!words(),ask:()=>!s.e.cut&&!s.stop,weight:()=>!s.ready&&!WEAK,load:()=>!!s.stop,cut:()=>!!s.e.cut,uncut:()=>!s.e.cut&&!s.stop&&!WEAK,backs:()=>!!s.e.cut&&!s.edge,rim:()=>!!s.e.cut&&s.edge};
   function sync(){
     const p=ed.q(`[data-panel=${s.tool}]`);ed.all('[data-panel]').forEach(x=>{x.hidden=x!==p});ed.q('[data-do=undo]').disabled=!s.past.length;ed.q('[data-do=redo]').disabled=!s.next.length;
     ed.all('[data-do]').forEach(b=>{const [n,v]=b.dataset.do.split(':');if(PRESSED[n])b.setAttribute('aria-pressed',PRESSED[n](v))});
@@ -225,7 +228,7 @@ function editor(ctx){
       return;
     }
     const w=typed.value.trim(),o=now();
-    if(!words()){if(w)put(say(w),s.typing)}else if(w)thing({words:w,...(o.auto?{size:fits({words:w})}:{})},s.typing);else drop(s.typing);
+    if(!words()){if(w)put(write(w),s.typing)}else if(w){thing({words:w,...(o.auto?{size:fits({words:w})}:{})},s.typing);stay()}else drop(s.typing);
     s.typing=true;draw();
   });
   ed.m.addEventListener('change',e=>{if(s&&e.target!==typed){s.sliding=false;paint(true);paint();sync()}});
@@ -279,6 +282,7 @@ function editor(ctx){
     change({geo:{...s.e.geo,box:[a,b,c-a,d-b]}},more);fit();
   }
   new ResizeObserver(()=>{if(ed.on())fit()}).observe(stage);
+  ctx.onEnd(()=>{const d=s;s=null;if(d){d.work.end();d.end(null)}});     // the add-on was taken away while it was open
 
   return f=>new Promise(end=>{
     if(s){end(null);return}s={end,set:0,turn:0,pick:0,work:asker(new URL('./work.js',import.meta.url).href)};view(false);six.show();

@@ -1,6 +1,6 @@
 /* Taking the background out. The engine is a folder of its own (addons/photo/1), 2.2 MB that come once, when someone asks for them, and are kept with the
    files of this add-on: so it works without internet, and goes when the add-on goes. */
-import {canvas,pen,size,take,shape,moved,around as ring} from './draw.js';
+import {canvas,pen,alpha,size,take,shape,moved,around as ring} from './draw.js';
 import {win,button,icon,press} from './ui.js';
 
 // A worker that is asked for one thing, and answers with a promise
@@ -103,7 +103,7 @@ export function byHand(ctx,ask){
     // with some room around it, and not too narrow, because the engine sees a square
     let w=b-a+.28*long+12,h=d-c+.28*long+12;w=Math.round(Math.min(W,Math.max(w,h*.6)));h=Math.round(Math.min(H,Math.max(h,w*.6)));
     const mid=(v,size,room)=>Math.round(Math.max(0,Math.min(room-size,(v-size)/2))),y=pen(canvas(W,H),true);trace(y,p);y.closePath();y.fill();y.lineWidth=.06*long;y.stroke();wait(true);
-    try{const r=await cut(j.photo,j.geo,[mid(a+b,w,W),mid(c+d,h,H),w,h],Uint8Array.from(y.getImageData(0,0,W,H).data.filter((v,i)=>(i&3)===3))),n=await ask({what:'parts',all:r.m});if(j===me)set({mask:r.m,n,say:r.found<.08?'colours':''})}
+    try{const r=await cut(j.photo,j.geo,[mid(a+b,w,W),mid(c+d,h,H),w,h],alpha(y,W,H)),n=await ask({what:'parts',all:r.m});if(j===me)set({mask:r.m,n,say:r.found<.08?'colours':''})}
     catch(e){console.error('photo',e);if(j===me)toast('لم يعمل القص على هذا الهاتف. جرّب الفرشاة.','err')}finally{path=null;wait(false);draw()}
   }
   async function touch(p){const r=await ask({what:'touch',mask:j.m,all:j.all,at:p}).catch(()=>{});if(j&&r)r.mask?set(r):say(r.say)}

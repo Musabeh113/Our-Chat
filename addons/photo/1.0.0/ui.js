@@ -40,7 +40,7 @@ const CSS=`
 .axp-e{background:none}
 .axp-w small{font-size:calc(12.5px*var(--fs));font-weight:400;color:var(--ink)}
 .axp-go{display:flex;gap:10px;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}.axp-go .m-btn:first-child{flex:1}
-.axp-s{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.axp-s{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .axp-s>canvas:first-child{position:absolute;inset:0;width:100%;height:100%}
 .axp-f{position:relative}.axp-f.trim{overflow:hidden}.axp-f canvas{display:block;width:100%;height:100%}
 .axp-f.clear{background:repeating-conic-gradient(rgba(127,127,127,.3) 0 25%,rgba(127,127,127,.14) 0 50%) 0 0/24px 24px}
@@ -51,9 +51,9 @@ const CSS=`
 .axp-k b{position:absolute;width:26px;height:26px;border:0 solid #fff}
 .axp-k b:nth-child(-n+2){top:0;border-top-width:5px}.axp-k b:nth-child(n+3){bottom:0;border-bottom-width:5px}.axp-k b:nth-child(odd){left:0;border-left-width:5px}.axp-k b:nth-child(even){right:0;border-right-width:5px}
 .axp-q{position:absolute;margin:-16px;padding:7px;border:0;border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:var(--shadow-2);touch-action:none}.axp-q::after{content:'';position:absolute;inset:-7px}
-.axp-o{display:flex;flex-direction:column;justify-content:center;min-height:calc(100px + 44px*var(--fs));padding:8px 0 6px}
+.axp-o{display:flex;flex-direction:column;justify-content:center;min-height:calc(116px + 51px*var(--fs));padding:8px 0 6px}
 .axp-r{display:flex;align-items:flex-start;gap:8px;overflow-x:auto;padding:4px 14px;scrollbar-width:none}.axp-r::-webkit-scrollbar{display:none}
-.axp-r>*{flex:none}.axp-r .m-btn.sm{min-height:44px;padding-inline:12px}
+.axp-r>*{flex:none}.axp-r .m-btn.sm{min-height:44px;padding-inline:12px}.axp-l .m-btn{min-height:44px}
 .axp-l{display:flex;align-items:center;gap:10px;padding:0 16px}
 .axp-l label{margin:0;font-size:calc(14px*var(--fs));color:var(--sub)}
 .axp-l input{flex:1;min-width:0;margin:0;padding:10px 14px}
@@ -68,11 +68,11 @@ const CSS=`
 .axp-i::before{content:'';display:block;width:36px;height:36px;border-radius:50%;background:var(--c);border:2px solid rgba(127,127,127,.55)}
 .axp-i[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent)}
 .axp-y{width:52px;height:52px;border:0;padding:4px;background:none;font-size:32px;line-height:1.3}
-.axp .seg{margin:4px 14px}.axp .seg button{flex:1}.axp .seg [aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-1)}
+.axp .seg{margin:4px 14px}.axp .seg button{flex:1;min-height:44px}.axp .seg [aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-1)}
 .axp-b{display:flex;overflow-x:auto;scrollbar-width:none;padding:6px 4px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
 .axp-b button{flex:1 0 auto;min-width:50px;min-height:54px;padding:2px 3px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:calc(12.5px*var(--fs));line-height:1.3;color:var(--sub)}
-.axp-b span{padding:4px 12px;border-radius:99px}
-.axp-b [aria-pressed=true],.axp-m[aria-pressed=true]{color:var(--accent);font-weight:700}.axp-b [aria-pressed=true] span{background:var(--accent-soft)}
+.axp-b span{padding:4px 9px;border-radius:99px}
+.axp [aria-pressed=true]{color:var(--accent)}.axp-b [aria-pressed=true]{font-weight:700}.axp-b [aria-pressed=true] span{background:var(--accent-soft)}
 .axp-x{padding:0 16px;text-align:center}.axp-x .m-btn{width:100%}.axp-x .field-hint{margin:6px 0}
 .axp-bar{height:10px;border-radius:9px;background:var(--surface-2);overflow:hidden}.axp-bar i{display:block;height:100%;background:var(--accent)}
 .axp-tip{margin:0;padding:8px 16px 0;min-height:calc(48px*var(--fs));text-align:center;font-size:calc(14px*var(--fs));line-height:1.45}

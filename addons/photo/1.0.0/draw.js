@@ -4,6 +4,8 @@ import {LOOKS,FRAMES} from './looks.js';
 
 export const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c};
 export const pen=(c,read)=>{const x=c.getContext('2d',{willReadFrequently:!!read});x.imageSmoothingQuality='high';return x};
+// How much there is of each point, from 0 to 255
+export function alpha(x,W,H){const d=new Uint32Array(x.getImageData(0,0,W,H).data.buffer),o=new Uint8ClampedArray(d.length);for(let i=0;i<o.length;i++)o[i]=d[i]>>>24;return o}
 export const picture=async src=>{const i=new Image();i.src=src;await i.decode();return i};
 const MOST=1600;     // the longer side, as in the app
 export const shrink=i=>{const k=Math.min(1,MOST/Math.max(i.naturalWidth,i.naturalHeight)),c=canvas(i.naturalWidth*k,i.naturalHeight*k);pen(c).drawImage(i,0,0,c.width,c.height);return c};
@@ -30,8 +32,7 @@ export function take(g,p,W,H){const c=canvas(W,H),x=pen(c,true);x.setTransform(m
 export function shape(m,W,H){const c=canvas(W,H),x=pen(c,true),I=x.createImageData(W,H);for(let i=0;i<m.length;i++)I.data[i*4+3]=m[i];x.putImageData(I,0,0);return c}
 // The same cut-out when the photo lies in another way
 export function moved(cut,g,p,W,H){
-  const x=pen(canvas(W,H),true);x.setTransform(matrix(g,p,W,H).multiply(matrix(cut.geo,p,cut.W,cut.H).inverse()));x.drawImage(shape(cut.m,cut.W,cut.H),0,0);
-  return x.getImageData(0,0,W,H).data.filter((v,i)=>(i&3)===3);
+  const x=pen(canvas(W,H),true);x.setTransform(matrix(g,p,W,H).multiply(matrix(cut.geo,p,cut.W,cut.H).inverse()));x.drawImage(shape(cut.m,cut.W,cut.H),0,0);return alpha(x,W,H);
 }
 const SIDE=384,SMALL=320;     // of a sticker, as in «ملصقاتي». The small one is for an iPhone, which can only write PNG
 // How thick the edge is, up to 7 percent of a sticker, which keeps its size. b: where the cut-out is
@@ -40,13 +41,13 @@ const rimOf=(rim,b)=>{if(!b||!rim)return 0;const e=SIDE*.07*Math.pow(rim/100,1.4
 /* ---------- words, faces and stickers ----------
    {kind: 'words', 'face' or 'pic', x, y: the middle, size: of the letters, or of the whole sticker, as a part of the shorter side, lean} */
 const bright=c=>{const n=parseInt(c.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>140},family=()=>getComputedStyle(document.body).fontFamily;
-// No line is wider than some ten letters
+// No line is wider than some ten letters, and none is much shorter than the others
 function lines(x,t,f){
-  const out=[];let l='';
-  t.words.trim().split(/\s+/).forEach(w=>{const n=l?l+' '+w:w;if(l&&x.measureText(n).width>9.5*f){out.push(l);l=w}else l=n});return [...out,l];
+  const fill=k=>{const out=[];let l='';t.words.trim().split(/\s+/).forEach(w=>{const n=l?l+' '+w:w;if(l&&x.measureText(n).width>k*f){out.push(l);l=w}else l=n});return [...out,l]};
+  let a=fill(9.5);for(let k=9;k>3;k-=.5){const b=fill(k);if(b.length>a.length)break;a=b}return a;
 }
 // How large new words can be
-export function fits(t){const x=pen(canvas(1,1));x.font=`700 100px ${family()}`;return Math.max(.05,Math.min(.17,86/Math.max(...lines(x,t,100).map(l=>x.measureText(l).width))))}
+export function fits(t){const x=pen(canvas(1,1));x.font=`700 100px ${family()}`;const l=lines(x,t,100);return Math.max(.05,Math.min(.17,.23/l.length,86/Math.max(...l.map(v=>x.measureText(v).width))))}
 function one(t,S,pics){
   const f=Math.max(3,t.size*S),p=pics[t.pic],word=t.kind==='words',font=word?`700 ${f}px ${family()}`:`${f}px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif`;let c,x;
   if(p){const k=f/Math.max(p.width,p.height);c=canvas(p.width*k,p.height*k);pen(c).drawImage(p,0,0,c.width,c.height);return {c,w:c.width,h:c.height}}
@@ -100,12 +101,12 @@ export function room(photo,ask,pics){
   // The photo in this size, with its filter and without its background
   async function layers(e,most,at){
     const g=e.geo,[W,H]=size(g,photo,most),{cut,back:b}=e,key=[W,H,g,cut&&cut.id];
-    const box=await step(at,'base',key,()=>{const px=pen(take(g,photo,W,H),true).getImageData(0,0,W,H).data.buffer,mask=cut&&moved(cut,g,photo,W,H);return ask({what:'base',at,px,W,H,mask},mask?[px,mask.buffer]:[px])});
+    const box=await step(at,'base',key,async()=>{const px=pen(take(g,photo,W,H),true).getImageData(0,0,W,H).data.buffer;if(cut)await new Promise(r=>setTimeout(r));const mask=cut&&moved(cut,g,photo,W,H);return ask({what:'base',at,px,W,H,mask},mask?[px,mask.buffer]:[px])});
     const pic=await step(at,'pic',[key,e.better,e.look,e.much,e.fine],async()=>image(await ask({what:'looks',at,better:e.better,look:LOOKS.find(l=>l.id===e.look),much:e.much,fine:fine(e.fine)}),W,H));
     const rim=cut?rimOf(e.rim,box):0,edge=rim<.4?null:await step(at,'edge',[key,rim],async()=>{
       // at half the size, and a little over the side of the picture
       const k=Math.min(1,800/Math.max(W,H)),p=Math.ceil(rim*k)+2,c=canvas(W*k+2*p,H*k+2*p),{width:w,height:h}=c,x=pen(c,true);x.drawImage(pic,p,p,W*k,H*k);
-      const a=x.getImageData(0,0,w,h).data.filter((v,i)=>(i&3)===3);return {c:image(await ask({what:'rim',a,W:w,H:h,e:rim*k},[a.buffer]),w,h),at:-p/k,w:w/k,h:h/k};
+      const a=alpha(x,w,h);return {c:image(await ask({what:'rim',a,W:w,H:h,e:rim*k},[a.buffer]),w,h),at:-p/k,w:w/k,h:h/k};
     });
     const back=!b||b.ink?null:b.pic?pics[b.pic]:await (scenes[b.scene]=scenes[b.scene]||picture('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(WALL_SCENES.find(s=>s.id===b.scene).svg().replace('<svg ','<svg width="900" height="1600" '))));
     return {W,H,pic,edge,rim,box,back,lean:g.lean};

@@ -1127,6 +1127,7 @@ function addonWhereHint(m){
   if(ui.rec && ui.call) return 'تجدها عند زر 🎭 أثناء تسجيل رسالة صوتية أو في مكالمة';
   if(ui.rec) return 'تجدها عند زر 🎭 أثناء تسجيل رسالة صوتية';
   if(ui.call) return 'تجدها أثناء المكالمة';
+  if(ui.attach) return 'تجدها عند زر «ملفات» أو «+» داخل أي محادثة';
   return '';
 }
 window.renderStoreAddons = function(){

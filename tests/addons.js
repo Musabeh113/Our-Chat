@@ -257,6 +257,8 @@ async function inspectCleanup(page, addon) {
   if (ui.attach) {
     const attachItems = await page.evalJS(`Addons.items('attach').some(x => x.addon === ${idQ})`);
     assert.strictEqual(attachItems, false, `${addon.id}: still returned by Addons.items("attach")`);
+    const windows = await page.evalJS('document.querySelectorAll("#axpSix, #axpEdit, #axpHand").length');
+    assert.strictEqual(windows, 0, `${addon.id}: its windows are still in DOM after removal`);
   }
 
   // Check cache ourchat-addons-v1 and storage ourchat_ax_<id> (IndexedDB + localStorage)
@@ -520,6 +522,86 @@ async function openVoiceChangerFromRec(page, mock, effectId, labelSuffix, sendIt
   await closeFriendChat(page);
 }
 
+// Opens the photo editor from the files menu of the chat, and gives it a photo: a sticker of the app on a plain wall.
+// Without a finger the browser would not open its file window, so its place is taken by a file made here
+async function openPhotoEditor(page, label) {
+  await openFriendChat(page);
+  await page.evalJS(`(function(){
+    if (window.__noFileWindow) return; window.__noFileWindow = true;
+    const click = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function () { if (this.type !== 'file') return click.call(this); };
+  })()`);
+  await page.click('#attachBtn');
+  await page.waitFor('!!document.querySelector("#attachMenu:not(.hidden) .ax-item")', `editor offered in the files menu (${label})`);
+  await page.click('#attachMenu .ax-item');
+  await page.waitFor('!!document.querySelector("#axpSix.on [data-do=file]")', `photo editor opened (${label})`, 15000);
+  await page.evalJS(`(async () => {
+    const c = document.createElement('canvas'), x = c.getContext('2d'), i = new Image();
+    c.width = 900; c.height = 700;
+    i.src = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700"><rect width="900" height="700" fill="#cfe0ea"/><rect y="520" width="900" height="180" fill="#b9a58c"/><g transform="translate(450 390)"><ellipse cy="60" rx="130" ry="170" fill="#d2641e"/><circle cy="-130" r="115" fill="#e8782a"/><path d="M-100-190L-80-300L-20-230ZM100-190L80-300L20-230Z" fill="#c25312"/><circle cx="-42" cy="-140" r="20" fill="#16202b"/><circle cx="42" cy="-140" r="20" fill="#16202b"/></g></svg>');
+    await i.decode(); x.drawImage(i, 0, 0);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9)), dt = new DataTransfer(), inp = document.querySelector('#axpSix input[type="file"]');
+    dt.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+    inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await photoResults(page, label);
+}
+
+async function photoResults(page, label) {
+  await page.waitFor(
+    'document.querySelectorAll("#axpSix .axp-t canvas, #axpSix .axp-w").length === 6 && !document.querySelector("#axpSix .axp-t .btn-spin")',
+    `six results (${label})`,
+    60000
+  );
+}
+
+async function sentPhoto(page, mock, beforeCount, sticker) {
+  await page.click('#axpSix [data-do="send"]');
+  await page.waitFor('!document.getElementById("axpSix").classList.contains("on")', 'photo editor closed after sending', 30000);
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    const m = mock.getInsertedMessages().slice(beforeCount).find((x) => x.msg_type === 'image');
+    if (m) return assert.strictEqual(String(m.text || '').includes('stkp'), sticker, sticker ? 'sent as a sticker' : 'sent as a photo');
+    await sleep(80);
+  }
+  assert.fail('edited photo recorded by mock server');
+}
+
+async function testPhotoOnline(page, mock) {
+  // Words and a filter over a photo, sent from the first screen
+  let before = mock.getInsertedMessages().length;
+  await openPhotoEditor(page, 'online');
+  await page.click('#axpSix .axp-t:nth-child(2)');
+  await sentPhoto(page, mock, before, false);
+
+  // The engine that takes the background out: 2.2 MB, only when asked for
+  const engine = `(async () => (await (await caches.open('ourchat-addons-v1')).keys()).filter((k) => k.url.includes('/addons/photo/1/')).length)()`;
+  assert.strictEqual(await page.evalJS(engine), 0, 'the engine does not come before someone asks for it');
+  before = mock.getInsertedMessages().length;
+  await openPhotoEditor(page, 'online, for a sticker');
+  await page.click('#axpSix .axp-w');
+  await page.waitFor('!document.querySelector("#axpSix .axp-w")', 'engine downloaded', 60000);
+  await photoResults(page, 'with the engine');
+  assert.strictEqual(await page.evalJS(engine), 6, 'the six files of the engine are kept on the phone');
+  await sentPhoto(page, mock, before, true);
+  await closeFriendChat(page);
+}
+
+async function testPhotoOffline(page) {
+  await openPhotoEditor(page, 'offline');
+  assert.strictEqual(await page.evalJS('!!document.querySelector("#axpSix .axp-w")'), false, 'the engine works without internet');
+  await page.click('#axpSix [data-do="edit"]');
+  await page.waitFor('!!document.querySelector("#axpEdit.on") && document.querySelector("#axpEdit canvas").width > 1', 'tools opened offline', 15000);
+  await page.click('#axpEdit [data-do="look:neon"]');
+  await page.waitFor('document.querySelector(\'#axpEdit [data-do="look:neon"]\').getAttribute("aria-pressed") === "true"', 'filter chosen offline');
+  await page.click('#axpEdit [data-do="close"]');
+  await page.waitFor('!document.getElementById("axpEdit").classList.contains("on")', 'back to the six results');
+  await photoResults(page, 'after the tools');
+  await page.click('#axpSix [data-do="close"]');
+  await page.waitFor('!document.getElementById("axpSix").classList.contains("on")', 'photo editor closed offline');
+  await closeFriendChat(page);
+}
+
 const HANDLERS = {
   prayer: {
     online: (page) => testPrayerOnline(page),
@@ -536,6 +618,10 @@ const HANDLERS = {
   voice: {
     online: (page, mock) => openVoiceChangerFromRec(page, mock, 'robot', 'online', true),
     offline: (page) => openVoiceChangerFromRec(page, null, 'sinjab', 'offline', false),
+  },
+  photo: {
+    online: (page, mock) => testPhotoOnline(page, mock),
+    offline: (page) => testPhotoOffline(page),
   },
 };
 
