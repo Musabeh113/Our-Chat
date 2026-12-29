@@ -161,8 +161,8 @@ var Addons=(function(){
     await stop(id,'remove');delete S().on[id];save();forget(id);
     await sweep(id);
   }
-  // Where an add-on keeps pictures
-  function forget(id){try{indexedDB.deleteDatabase('ourchat_ax_'+id)}catch(e){}}
+  // What an add-on kept: settings and pictures
+  function forget(id){var k='ourchat_ax_'+id;lsDel(k+'_'+S().u);try{indexedDB.deleteDatabase(k)}catch(e){}}
   async function sweep(id,keep){
     var c=await caches.open(CACHE);
     (await c.keys()).forEach(function(q){if(q.url.indexOf(DIR+id+'/')===0&&!(keep&&q.url.indexOf(keep)===0))c.delete(q)});

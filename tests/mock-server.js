@@ -448,8 +448,12 @@ function handleWsUpgrade(req, socket) {
   socket.on('error', () => {});
 }
 
-function createStaticServer() {
+function createStaticServer(offlineRef = { current: false }) {
   return http.createServer((req, res) => {
+    if (offlineRef.current) {
+      req.socket.destroy();
+      return;
+    }
     const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
     let relPath = decodeURIComponent(reqUrl.pathname);
     if (relPath === '/') relPath = '/index.html';
@@ -477,10 +481,14 @@ function createStaticServer() {
   });
 }
 
-function createMockSupabaseServer(stateRef) {
+function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
   const wsSockets = new Set();
 
   const server = http.createServer(async (req, res) => {
+    if (offlineRef.current) {
+      req.socket.destroy();
+      return;
+    }
     if (req.method === 'OPTIONS') {
       setCors(res);
       res.writeHead(204);
@@ -492,6 +500,34 @@ function createMockSupabaseServer(stateRef) {
     const groups = mockGroups(state, ROOT);
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const p = url.pathname;
+
+    // Storage upload & public download
+    if (p.startsWith('/storage/v1/object/')) {
+      const rest = p.slice('/storage/v1/object/'.length);
+      if (req.method === 'POST' || req.method === 'PUT') {
+        const chunks = [];
+        req.on('data', (c) => chunks.push(c));
+        req.on('end', () => {
+          state.storage = state.storage || new Map();
+          state.storage.set(rest, {
+            buf: Buffer.concat(chunks),
+            type: req.headers['content-type'] || 'application/octet-stream',
+          });
+          sendJson(res, 200, { Key: rest, Id: rest });
+        });
+        return;
+      }
+      if (req.method === 'GET' && rest.startsWith('public/')) {
+        const key = rest.slice('public/'.length);
+        const item = state.storage && state.storage.get(key);
+        if (!item) return sendJson(res, 404, { error: 'not_found' });
+        setCors(res);
+        res.writeHead(200, { 'Content-Type': item.type });
+        res.end(item.buf);
+        return;
+      }
+    }
+
     const body = await readBody(req);
 
     // Auth endpoints
@@ -582,7 +618,7 @@ function createMockSupabaseServer(stateRef) {
       }
       if (name === 'sched_list') return sendJson(res, 200, []);
       if (name === 'auto_reply_get') return sendJson(res, 200, { away_on: false, greet_on: false });
-      if (name === 'get_game_wins') return sendJson(res, 200, {});
+      if (name === 'get_game_wins') return sendJson(res, 200, []);
       return sendJson(res, 200, { ok: true });
     }
 
@@ -647,6 +683,10 @@ function createMockSupabaseServer(stateRef) {
   });
 
   server.on('upgrade', (req, socket) => {
+    if (offlineRef.current) {
+      socket.destroy();
+      return;
+    }
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     if (url.pathname.startsWith('/realtime/v1/websocket')) {
       wsSockets.add(socket);
@@ -672,8 +712,9 @@ function listenOnLocalhost(server) {
 
 async function startMockServers() {
   const stateRef = { current: createInitialState() };
-  const staticServer = createStaticServer();
-  const { server: mockServer, wsSockets } = createMockSupabaseServer(stateRef);
+  const offlineRef = { current: false };
+  const staticServer = createStaticServer(offlineRef);
+  const { server: mockServer, wsSockets } = createMockSupabaseServer(stateRef, offlineRef);
 
   const [appPort, mockPort] = await Promise.all([
     listenOnLocalhost(staticServer),
@@ -687,6 +728,15 @@ async function startMockServers() {
     /* what the server holds, to look at or to change in a test */
     get state() {
       return stateRef.current;
+    },
+    setOffline(on) {
+      offlineRef.current = !!on;
+      if (on) {
+        for (const s of wsSockets) {
+          try { s.destroy(); } catch {}
+        }
+        wsSockets.clear();
+      }
     },
     reset() {
       stateRef.current = createInitialState();
