@@ -202,15 +202,15 @@ function editor(ctx){
 
   /* ---------- the background ---------- */
   async function cutIt(){
-    const me=s,g=s.e.geo;if(s.cutting)return;
-    if(!s.ready){const p=ed.q('[data-in=load]'),ok=fetchIt(v=>{p.querySelector('b').textContent=percent(v);p.querySelector('i').style.width=v*100+'%'});sync();await ok;if(s!==me||!ed.on())return;sync();if(!s.ready)return}
+    const me=s,g=s.e.geo;if(s.cutting||s.stop)return;
+    if(!await here()){const p=ed.q('[data-in=load]'),coming=fetchIt(v=>{p.querySelector('b').textContent=percent(v);p.querySelector('i').style.width=v*100+'%'});sync();const ok=await coming;if(s!==me||!ed.on())return;sync();if(!ok)return}
     const wait=on=>{me.cutting=on;ed.q('.axp-wait').hidden=!on};wait(true);
     try{const c=await cut(s.photo,g);if(s!==me)return;if(c.part<.004)toast('لم نجد شيئًا واضحًا في الصورة. حدّده بيدك.');else{s.cut=c;set({cut:c})}}
     catch(e){if(s===me)oops(e,'لم يعمل القص على هذا الهاتف. جرّب الفرشاة.')}finally{wait(false)}
   }
   async function handIt(){
-    const me=s,e=s.e,l=await s.room.layers({...e,cut:null},900,'hand');if(s!==me)return;const c=await hand(s.photo,e.geo,l.pic,e.cut);if(s!==me||!c)return;
-    if(c.m.some(v=>v>127)){s.cut=c;set({cut:c})}else set({cut:null,back:null});
+    const me=s,e=s.e;
+    try{const l=await s.room.layers({...e,cut:null},900,'hand'),c=s===me&&await hand(s.photo,e.geo,l.pic,e.cut);if(s===me&&c)if(c.m.some(v=>v>127)){s.cut=c;set({cut:c})}else set({cut:null,back:null})}catch(x){if(s===me)oops(x,SPOILT)}
   }
   function back(v){
     if(v!=='photo'){set(v==='whole'?{cut:null,back:null}:{back:!v?null:v[0]==='#'?{ink:v}:{scene:v}});return}
@@ -227,8 +227,8 @@ function editor(ctx){
       if(s.l){const a=s.l.lean,f=frameOf(s.e.geo,s.photo);cv.style.transform=`rotate(${r.value-a}deg) scale(${zoom(+r.value,f)/zoom(a,f)})`}
       return;
     }
-    const w=typed.value.trim(),o=now();
-    if(!words()){if(w)put(write(w),s.typing)}else if(w){thing({words:w,...(o.auto?{size:fits({words:w})}:{})},s.typing);stay()}else drop(s.typing);
+    const w=typed.value.trim(),o=now();if(!w&&!words())return;
+    if(!words())put(write(w),s.typing);else if(w){thing({words:w,...(o.auto?{size:fits({words:w})}:{})},s.typing);stay()}else drop(s.typing);
     s.typing=true;draw();
   });
   ed.m.addEventListener('change',e=>{if(s&&e.target!==typed){s.sliding=false;paint(true);paint();sync()}});

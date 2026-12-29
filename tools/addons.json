@@ -104,6 +104,6 @@
   },
   "price": 0,
   "billingType": "free",
-  "license": {"type": "original", "holder": "Our-Chat"}
+  "license": {"type": "original", "holder": "Our-Chat", "engine": "addons/photo/1/LICENSE.txt"}
  }
 ]
