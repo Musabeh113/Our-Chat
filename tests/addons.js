@@ -1,0 +1,625 @@
+'use strict';
+/* End-to-end test for every add-on in addons/catalog.json:
+   1. Install each add-on from the store, one by one.
+   2. Open it from its real place in the app and verify it works.
+   3. Cut the internet (CDP offline + mock server offline), reload the app, and verify it still opens.
+   4. Remove it from the store and verify nothing remains: no button/UI, no files in
+      ourchat-addons-v1 cache, and no data in ourchat_ax_<id> (IndexedDB or localStorage). */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const { startMockServers, CHAT_ID, TEST_PASSWORD } = require('./mock-server');
+const { launchMobilePage } = require('./cdp');
+
+const ROOT = path.resolve(__dirname, '..');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function step(name, fn) {
+  const t = Date.now();
+  try {
+    await fn();
+    console.log(`  PASS ${name} (${Date.now() - t}ms)`);
+  } catch (err) {
+    console.error(`  FAIL ${name} (${Date.now() - t}ms): ${err.message}`);
+    throw err;
+  }
+}
+
+async function signIn(page, appUrl) {
+  await page.goto(`${appUrl}/index.html`);
+  await page.waitFor('!!document.querySelector("#pg-welcome:not(.hidden)")', 'welcome visible');
+  await page.click('#pg-welcome button[onclick*="pg(\'login\')"]');
+  await page.waitFor('!!document.querySelector("#pg-login:not(.hidden)")', 'login visible');
+  await page.type('#i-lu', 'testuser');
+  await page.type('#i-lp', TEST_PASSWORD);
+  await page.click('#btnLogin');
+  await page.waitFor(
+    'document.getElementById("app").classList.contains("on") && !!window.me',
+    'app opened'
+  );
+  await page.waitFor(
+    `!!document.querySelector('#tgChatList .chat-item[data-chat="${CHAT_ID}"]')`,
+    'friend chat item visible'
+  );
+  await page.waitFor(
+    'typeof window.openGamesModal === "function" && typeof window.renderStoreAddons === "function"',
+    'store scripts loaded'
+  );
+  await page.waitFor(
+    `(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      const reg = await navigator.serviceWorker.getRegistration();
+      return !!(reg && reg.active && navigator.serviceWorker.controller);
+    })()`,
+    'service worker active and controlling',
+    25000
+  );
+  await page.waitFor('!!localStorage.getItem("ourchat_note")', 'offline note saved', 15000);
+}
+
+async function openAddonsStore(page) {
+  await page.evalJS('if (typeof hideEmoji === "function") hideEmoji(); 1');
+  const inChat = await page.evalJS(
+    'document.getElementById("app").classList.contains("in-chat") && !document.getElementById("activeChatBox").classList.contains("hidden")'
+  );
+  if (inChat) {
+    await page.click('.chat-hdr button[onclick="onChatBack()"]');
+    await page.waitFor('!document.getElementById("app").classList.contains("in-chat")', 'back to chats');
+  }
+  await page.click('#tab-games');
+  await page.waitFor('document.getElementById("gamesModal")?.classList.contains("on")', 'store modal open');
+  await page.click('#stTabAddons');
+  await page.waitFor(
+    '!!document.querySelector("#storeAddonsTab:not(.hidden)") && document.querySelectorAll("#storeAddonsList .shop-perk-card").length > 0',
+    'addons store tab rendered'
+  );
+}
+
+async function closeStore(page) {
+  const open = await page.evalJS('!!document.getElementById("gamesModal")?.classList.contains("on")');
+  if (open) {
+    await page.click('#gamesModal .x-btn');
+    await page.waitFor('!document.getElementById("gamesModal").classList.contains("on")', 'store modal closed');
+  }
+}
+
+async function openFriendChat(page) {
+  const already = await page.evalJS(
+    `document.getElementById("app").classList.contains("in-chat") && typeof activeChat !== "undefined" && activeChat === ${JSON.stringify(CHAT_ID)}`
+  );
+  if (already) return;
+  await page.click(`#tgChatList .chat-item[data-chat="${CHAT_ID}"]`);
+  await page.waitFor(
+    '!!document.querySelector("#activeChatBox:not(.hidden)") && (document.getElementById("chat-title") || {}).textContent.includes("سارة")',
+    'friend chat opened'
+  );
+}
+
+async function closeFriendChat(page) {
+  await page.evalJS('if (typeof hideEmoji === "function") hideEmoji(); 1');
+  const inChat = await page.evalJS('document.getElementById("app").classList.contains("in-chat")');
+  if (!inChat) return;
+  await page.click('.chat-hdr button[onclick="onChatBack()"]');
+  await page.waitFor('!document.getElementById("app").classList.contains("in-chat")', 'returned from chat');
+}
+
+async function installFromStore(page, addon) {
+  await openAddonsStore(page);
+  const idQ = JSON.stringify(addon.id);
+  const addSel = `#storeAddonsList button[onclick*='addAddon("${addon.id}"']`;
+  await page.click(addSel);
+  await page.waitFor(
+    `!!document.querySelector('#storeAddonsList button[onclick*=\\'removeAddon("${addon.id}"\\']') && !!Addons.state().on[${idQ}]`,
+    `addon ${addon.id} installed in store`
+  );
+  const cached = await page.evalJS(`(async () => {
+    const c = await caches.open('ourchat-addons-v1');
+    return (await c.keys()).map(k => k.url).filter(u => u.includes('/addons/' + ${idQ} + '/'));
+  })()`);
+  const expectedFiles = Object.keys(addon.integrityHash || {});
+  for (const f of expectedFiles) {
+    assert.ok(
+      cached.some((u) => u.endsWith(`/addons/${addon.id}/${addon.version}/${f}`)),
+      `${addon.id}: expected ${f} in ourchat-addons-v1 cache, got ${JSON.stringify(cached)}`
+    );
+  }
+  await closeStore(page);
+}
+
+async function removeFromStore(page, addon) {
+  await openAddonsStore(page);
+  const idQ = JSON.stringify(addon.id);
+  await page.click(`#storeAddonsList button[onclick*='removeAddon("${addon.id}"']`);
+  await page.waitFor('!!document.querySelector("#dialogModal.on")', `confirm dialog for removing ${addon.id}`);
+  await page.click('#dlgOk');
+  await page.waitFor(
+    `!document.querySelector("#dialogModal.on") && !!document.querySelector('#storeAddonsList button[onclick*=\\'addAddon("${addon.id}"\\']') && !Addons.state().on[${idQ}]`,
+    `addon ${addon.id} removed in store`
+  );
+  await closeStore(page);
+}
+
+async function goOfflineAndReload(page, mock) {
+  await page.setOffline(true);
+  mock.setOffline(true);
+  await page.goto(`${mock.appUrl}/index.html`);
+  await page.waitFor(
+    'document.getElementById("app").classList.contains("on") && !!window.me && navigator.onLine === false',
+    'app reopened offline',
+    20000
+  );
+  await page.waitFor(
+    'typeof window.Addons === "object" && typeof window.openGamesModal === "function"',
+    'offline app scripts ready',
+    15000
+  );
+}
+
+async function goOnlineAndReload(page, mock) {
+  mock.setOffline(false);
+  await page.setOffline(false);
+  await page.goto(`${mock.appUrl}/index.html`);
+  await page.waitFor(
+    'document.getElementById("app").classList.contains("on") && !!window.me && navigator.onLine === true && !isOffline()',
+    'app reopened online',
+    20000
+  );
+  await page.waitFor(
+    'typeof window.openGamesModal === "function" && typeof window.renderStoreAddons === "function"',
+    'online store scripts ready',
+    15000
+  );
+}
+
+async function inspectCleanup(page, addon) {
+  const idQ = JSON.stringify(addon.id);
+
+  // Check store has neither remove nor open button
+  const storeState = await page.evalJS(`({
+    on: !!Addons.state().on[${idQ}],
+    live: Addons.live().includes(${idQ}),
+    hasRemove: !!document.querySelector('#storeAddonsList button[onclick*=\\'removeAddon("${addon.id}"\\']'),
+    hasOpen: !!document.querySelector('#storeAddonsList button[onclick*=\\'openAddon("${addon.id}"\\']')
+  })`);
+  assert.strictEqual(storeState.on, false, `${addon.id}: still marked on in Addons.state()`);
+  assert.strictEqual(storeState.live, false, `${addon.id}: still in Addons.live()`);
+  assert.strictEqual(storeState.hasRemove, false, `${addon.id}: remove button still in store`);
+  assert.strictEqual(storeState.hasOpen, false, `${addon.id}: open button still in store`);
+
+  // Check UI entry points based on catalog hooks/ui
+  const hooks = addon.hooks || [];
+  const ui = addon.ui || {};
+
+  if (hooks.includes('profile')) {
+    await page.click('#top-my-av-btn');
+    await page.waitFor('document.getElementById("myProfileModal").classList.contains("on")', 'profile opened');
+    await page.click('#myProfileModal .mp-tab[data-tab="settings"]');
+    await sleep(150);
+    const profState = await page.evalJS(`({
+      sec: !!document.querySelector('#axProfile [data-addon=${idQ}]'),
+      stripShown: !document.getElementById('topStrip').classList.contains('hidden') && document.getElementById('topStrip').dataset.by === ${idQ}
+    })`);
+    await page.click('#myProfileModal .x-btn');
+    await page.waitFor('!document.getElementById("myProfileModal").classList.contains("on")', 'profile closed');
+    assert.strictEqual(profState.sec, false, `${addon.id}: profile section still present after removal`);
+    assert.strictEqual(profState.stripShown, false, `${addon.id}: top strip still visible after removal`);
+  }
+
+  if (ui.emoji) {
+    await openFriendChat(page);
+    await page.click('#emojiBtn');
+    await page.waitFor('!document.getElementById("emojiPanel").classList.contains("hidden")', 'emoji panel opened');
+    const emojiState = await page.evalJS(`({
+      tab: !!document.querySelector('#emojiPanel [data-tab=${idQ}]'),
+      host: !!document.querySelector('#emojiPanel [data-addon=${idQ}]'),
+      axsBox: ${addon.id === 'mystickers' ? '!!document.getElementById("axsBox")' : 'false'},
+      items: Addons.items('emoji').some(x => x.addon === ${idQ})
+    })`);
+    await page.evalJS('hideEmoji(); 1');
+    await closeFriendChat(page);
+    assert.strictEqual(emojiState.tab, false, `${addon.id}: emoji tab button still present after removal`);
+    assert.strictEqual(emojiState.host, false, `${addon.id}: emoji panel host still present after removal`);
+    assert.strictEqual(emojiState.axsBox, false, `${addon.id}: editor modal still in DOM after removal`);
+    assert.strictEqual(emojiState.items, false, `${addon.id}: still returned by Addons.items("emoji")`);
+  }
+
+  if (ui['msg:menu']) {
+    const menuItems = await page.evalJS(`({
+      img: Addons.items('msg:menu', 'image').some(x => x.addon === ${idQ}),
+      stk: Addons.items('msg:menu', 'sticker').some(x => x.addon === ${idQ})
+    })`);
+    assert.strictEqual(menuItems.img, false, `${addon.id}: still in msg:menu for image`);
+    assert.strictEqual(menuItems.stk, false, `${addon.id}: still in msg:menu for sticker`);
+  }
+
+  if (ui.rec) {
+    await openFriendChat(page);
+    await page.click('#mainActBtn');
+    await page.waitFor('!document.getElementById("recBar").classList.contains("hidden")', 'rec bar opened');
+    const recState = await page.evalJS(`({
+      btn: !!document.querySelector('#recAx button[onclick*=${JSON.stringify(addon.id)}]'),
+      recItems: Addons.items('rec').some(x => x.addon === ${idQ}),
+      axvBox: ${addon.id === 'voice' ? '!!document.getElementById("axvBox")' : 'false'}
+    })`);
+    await page.evalJS('cancelVoiceIfRecording(); 1');
+    await page.waitFor('document.getElementById("recBar").classList.contains("hidden")', 'rec bar closed');
+    await closeFriendChat(page);
+    assert.strictEqual(recState.btn, false, `${addon.id}: button still in #recAx after removal`);
+    assert.strictEqual(recState.recItems, false, `${addon.id}: still returned by Addons.items("rec")`);
+    assert.strictEqual(recState.axvBox, false, `${addon.id}: voice modal still in DOM after removal`);
+  }
+
+  if (ui.call) {
+    const callItems = await page.evalJS(`Addons.items('call').some(x => x.addon === ${idQ})`);
+    assert.strictEqual(callItems, false, `${addon.id}: still returned by Addons.items("call")`);
+  }
+
+  if (ui.attach) {
+    const attachItems = await page.evalJS(`Addons.items('attach').some(x => x.addon === ${idQ})`);
+    assert.strictEqual(attachItems, false, `${addon.id}: still returned by Addons.items("attach")`);
+  }
+
+  // Check cache ourchat-addons-v1 and storage ourchat_ax_<id> (IndexedDB + localStorage)
+  // Wait briefly for any async IndexedDB deleteDatabase or cache.delete to settle
+  await sleep(250);
+  const leftovers = await page.evalJS(`(async () => {
+    const id = ${idQ};
+    const c = await caches.open('ourchat-addons-v1');
+    const cacheUrls = (await c.keys()).map(k => k.url).filter(u => u.includes('/addons/' + id + '/'));
+    let dbs = [];
+    if (indexedDB.databases) {
+      dbs = (await indexedDB.databases())
+        .map(d => d.name)
+        .filter(n => n === 'ourchat_ax_' + id || (n && n.startsWith('ourchat_ax_' + id + '_')));
+    }
+    const lsKeys = Object.keys(localStorage).filter(
+      k => k === 'ourchat_ax_' + id || k.startsWith('ourchat_ax_' + id + '_')
+    );
+    return { cacheUrls, dbs, lsKeys };
+  })()`);
+
+  assert.deepStrictEqual(
+    leftovers.cacheUrls,
+    [],
+    `${addon.id}: files left in ourchat-addons-v1 cache: ${JSON.stringify(leftovers.cacheUrls)}`
+  );
+  assert.deepStrictEqual(
+    leftovers.dbs,
+    [],
+    `${addon.id}: IndexedDB databases left for ourchat_ax_${addon.id}: ${JSON.stringify(leftovers.dbs)}`
+  );
+  assert.deepStrictEqual(
+    leftovers.lsKeys,
+    [],
+    `${addon.id}: localStorage keys left for ourchat_ax_${addon.id}: ${JSON.stringify(leftovers.lsKeys)}`
+  );
+}
+
+/* ---------- Per-addon functional checks ---------- */
+
+async function testPrayerOnline(page) {
+  await page.click('#top-my-av-btn');
+  await page.waitFor('document.getElementById("myProfileModal").classList.contains("on")', 'profile opened');
+  await page.click('#myProfileModal .mp-tab[data-tab="settings"]');
+  await page.waitFor(
+    '!!document.querySelector(\'#axProfile section[data-addon="prayer"] [data-pr="on"]\')',
+    'prayer section rendered in profile'
+  );
+
+  // Turn prayer alerts on
+  await page.click('#axProfile section[data-addon="prayer"] label.switch');
+  await page.waitFor(
+    '!!document.querySelector(\'#axProfile section[data-addon="prayer"] .pr-box:not(.hidden)\') && document.querySelectorAll(\'#axProfile section[data-addon="prayer"] .pr-row\').length === 6',
+    'prayer times table shown with 6 rows'
+  );
+
+  // Change city to Abu Dhabi and verify update + top strip
+  await page.evalJS(`(function(){
+    const sel = document.querySelector('#axProfile section[data-addon="prayer"] select[data-pr="city"]');
+    sel.value = 'auh';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await page.waitFor(
+    'document.querySelector(\'#axProfile section[data-addon="prayer"] select[data-pr="city"]\').value === "auh"',
+    'prayer city changed to auh'
+  );
+  const info = await page.evalJS(`({
+    nextText: document.querySelector('#axProfile section[data-addon="prayer"] .pr-next')?.textContent || '',
+    stripShown: !document.getElementById('topStrip').classList.contains('hidden'),
+    stripBy: document.getElementById('topStrip').dataset.by,
+    stripText: document.getElementById('topStrip').textContent
+  })`);
+  assert.ok(info.nextText.includes('🕌'), `expected next prayer pill, got "${info.nextText}"`);
+  assert.strictEqual(info.stripShown, true, 'Maghrib top strip should be visible');
+  assert.strictEqual(info.stripBy, 'prayer', 'top strip should belong to prayer addon');
+  assert.ok(info.stripText.includes('أبوظبي'), `top strip should show selected city أبوظبي, got "${info.stripText}"`);
+
+  await page.click('#myProfileModal .x-btn');
+  await page.waitFor('!document.getElementById("myProfileModal").classList.contains("on")', 'profile closed');
+}
+
+async function testPrayerOffline(page) {
+  await page.click('#top-my-av-btn');
+  await page.waitFor('document.getElementById("myProfileModal").classList.contains("on")', 'profile opened offline');
+  await page.click('#myProfileModal .mp-tab[data-tab="settings"]');
+  await page.waitFor(
+    '!!document.querySelector(\'#axProfile section[data-addon="prayer"] .pr-box:not(.hidden)\') && document.querySelectorAll(\'#axProfile section[data-addon="prayer"] .pr-row\').length === 6',
+    'prayer section opened and rendered offline'
+  );
+  const city = await page.evalJS(
+    'document.querySelector(\'#axProfile section[data-addon="prayer"] select[data-pr="city"]\').value'
+  );
+  assert.strictEqual(city, 'auh', 'saved city persisted offline');
+  await page.click('#myProfileModal .x-btn');
+  await page.waitFor('!document.getElementById("myProfileModal").classList.contains("on")', 'profile closed offline');
+}
+
+async function testStickersOnline(page, mock) {
+  const beforeCount = mock.getInsertedMessages().length;
+  await openFriendChat(page);
+  await page.click('#emojiBtn');
+  await page.waitFor('!!document.querySelector(\'#emojiPanel .ax-tabs button[data-tab="stickers"]\')', 'stickers tab visible');
+  await page.click('#emojiPanel .ax-tabs button[data-tab="stickers"]');
+  await page.waitFor(
+    `(function(){
+      const h = document.querySelector('#emojiPanel [data-addon="stickers"]');
+      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelectorAll('.g button').length >= 4);
+    })()`,
+    'stickers grid rendered in shadow DOM'
+  );
+
+  // Send the first sticker
+  await page.evalJS(`document.querySelector('#emojiPanel [data-addon="stickers"]').shadowRoot.querySelector('.g button').click(); 1`);
+  await page.waitFor(
+    '!!document.querySelector("#msgs .mwrap.me img.ax-stk")',
+    'sticker message rendered in chat'
+  );
+  const deadline = Date.now() + 8000;
+  let sent = null;
+  while (Date.now() < deadline) {
+    sent = mock.getInsertedMessages().slice(beforeCount).find((m) => m.msg_type === 'ax' && String(m.text).includes('stk1'));
+    if (sent) break;
+    await sleep(80);
+  }
+  assert.ok(sent, 'sticker ax message recorded by mock server');
+  await closeFriendChat(page);
+}
+
+async function testStickersOffline(page) {
+  await openFriendChat(page);
+  await page.click('#emojiBtn');
+  await page.waitFor('!!document.querySelector(\'#emojiPanel .ax-tabs button[data-tab="stickers"]\')', 'stickers tab visible offline');
+  await page.click('#emojiPanel .ax-tabs button[data-tab="stickers"]');
+  await page.waitFor(
+    `(function(){
+      const h = document.querySelector('#emojiPanel [data-addon="stickers"]');
+      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelectorAll('.g button').length >= 4);
+    })()`,
+    'stickers grid opened offline from cache'
+  );
+  await page.evalJS('hideEmoji(); 1');
+  await closeFriendChat(page);
+}
+
+async function testMyStickersOnline(page) {
+  await openFriendChat(page);
+  await page.click('#emojiBtn');
+  await page.waitFor('!!document.querySelector(\'#emojiPanel .ax-tabs button[data-tab="mystickers"]\')', 'mystickers tab visible');
+  await page.click('#emojiPanel .ax-tabs button[data-tab="mystickers"]');
+  await page.waitFor(
+    `(function(){
+      const h = document.querySelector('#emojiPanel [data-addon="mystickers"]');
+      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelector('.a button.n'));
+    })()`,
+    'mystickers panel rendered'
+  );
+
+  // Open "ملصق جديد" editor and save a generated PNG sticker
+  await page.evalJS(`document.querySelector('#emojiPanel [data-addon="mystickers"]').shadowRoot.querySelector('.a button.n').click(); 1`);
+  await page.waitFor('!!document.querySelector("#axsBox.on [data-in=pick]:not([hidden])")', 'mystickers picker modal opened');
+
+  await page.evalJS(`(async () => {
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 96;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1a5fd0'; g.fillRect(8, 8, 80, 80);
+    g.fillStyle = '#ffd400'; g.beginPath(); g.arc(48, 48, 24, 0, Math.PI * 2); g.fill();
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], 'sample.png', { type: 'image/png' }));
+    const inp = document.querySelector('#axsBox input[type="file"]');
+    inp.files = dt.files;
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await page.waitFor('!!document.querySelector("#axsBox.on [data-in=edit]:not([hidden])")', 'mystickers editor loaded image');
+
+  // Exercise motion + sound preference (ctx.set) and save to IndexedDB (ourchat_ax_mystickers)
+  await page.click('#axsBox [data-do="tab:move"]');
+  await page.click('#axsBox [data-do="move:bounce"]');
+  await page.click('#axsBox [data-do="sound:"]');
+  await page.click('#axsBox [data-do="keep"]');
+  await page.waitFor('!document.getElementById("axsBox").classList.contains("on")', 'mystickers modal closed after save');
+
+  // Reopen panel and confirm sticker is stored and listed
+  await page.click('#emojiBtn');
+  await page.waitFor('!!document.querySelector(\'#emojiPanel .ax-tabs button[data-tab="mystickers"]\')', 'mystickers tab visible again');
+  await page.click('#emojiPanel .ax-tabs button[data-tab="mystickers"]');
+  await page.waitFor(
+    `(function(){
+      const h = document.querySelector('#emojiPanel [data-addon="mystickers"]');
+      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelectorAll('.g button').length === 1);
+    })()`,
+    'saved sticker shown in mystickers panel'
+  );
+  const hasDb = await page.evalJS(`(async () => {
+    const dbs = await indexedDB.databases();
+    return dbs.some(d => d.name === 'ourchat_ax_mystickers');
+  })()`);
+  assert.strictEqual(hasDb, true, 'ourchat_ax_mystickers IndexedDB should exist after saving sticker');
+  await page.evalJS('hideEmoji(); 1');
+  await closeFriendChat(page);
+}
+
+async function testMyStickersOffline(page) {
+  await openFriendChat(page);
+  await page.click('#emojiBtn');
+  await page.waitFor('!!document.querySelector(\'#emojiPanel .ax-tabs button[data-tab="mystickers"]\')', 'mystickers tab visible offline');
+  await page.click('#emojiPanel .ax-tabs button[data-tab="mystickers"]');
+  await page.waitFor(
+    `(function(){
+      const h = document.querySelector('#emojiPanel [data-addon="mystickers"]');
+      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelectorAll('.g button').length === 1);
+    })()`,
+    'mystickers panel opened offline with saved sticker'
+  );
+  await page.evalJS(`document.querySelector('#emojiPanel [data-addon="mystickers"]').shadowRoot.querySelector('.a button.n').click(); 1`);
+  await page.waitFor('!!document.querySelector("#axsBox.on")', 'mystickers editor opened offline');
+  await page.click('#axsBox [data-do="close"]');
+  await page.waitFor('!document.getElementById("axsBox").classList.contains("on")', 'mystickers editor closed offline');
+  await closeFriendChat(page);
+}
+
+async function openVoiceChangerFromRec(page, mock, effectId, labelSuffix, sendIt) {
+  const beforeCount = mock ? mock.getInsertedMessages().length : 0;
+  await openFriendChat(page);
+  await page.click('#mainActBtn');
+  await page.waitFor(
+    '!document.getElementById("recBar").classList.contains("hidden") && !!document.querySelector("#recAx button")',
+    `rec bar and voice addon button visible (${labelSuffix})`
+  );
+  // Recording must be >= 1s (Math.round(dur) >= 1 in onRecStop)
+  await sleep(1250);
+  await page.click('#recAx button');
+  await page.waitFor(
+    '!!document.querySelector("#axvBox.on") && document.querySelectorAll("#axvBox .axv-g button").length >= 10',
+    `voice changer modal opened (${labelSuffix})`,
+    20000
+  );
+  await page.click(`#axvBox .axv-g button[data-do="${effectId}"]`);
+  await page.waitFor(
+    `document.querySelector('#axvBox .axv-g button[data-do="${effectId}"]')?.getAttribute('aria-pressed') === 'true'`,
+    `voice effect ${effectId} selected (${labelSuffix})`
+  );
+  if (sendIt) {
+    await page.click('#axvBox [data-do="send"]');
+    await page.waitFor('!document.getElementById("axvBox").classList.contains("on")', 'voice modal closed after send', 25000);
+    const deadline = Date.now() + 10000;
+    let sent = null;
+    while (Date.now() < deadline) {
+      sent = mock.getInsertedMessages().slice(beforeCount).find(
+        (m) => m.msg_type === 'voice' && String(m.text).includes('fx␟' + effectId)
+      );
+      if (sent) break;
+      await sleep(80);
+    }
+    assert.ok(sent, `modified voice note with effect ${effectId} recorded by mock server`);
+  } else {
+    await page.click('#axvBox [data-do="close"]');
+    await page.waitFor('!document.getElementById("axvBox").classList.contains("on")', `voice modal closed (${labelSuffix})`);
+  }
+  await closeFriendChat(page);
+}
+
+const HANDLERS = {
+  prayer: {
+    online: (page) => testPrayerOnline(page),
+    offline: (page) => testPrayerOffline(page),
+  },
+  stickers: {
+    online: (page, mock) => testStickersOnline(page, mock),
+    offline: (page) => testStickersOffline(page),
+  },
+  mystickers: {
+    online: (page) => testMyStickersOnline(page),
+    offline: (page) => testMyStickersOffline(page),
+  },
+  voice: {
+    online: (page, mock) => openVoiceChangerFromRec(page, mock, 'robot', 'online', true),
+    offline: (page) => openVoiceChangerFromRec(page, null, 'sinjab', 'offline', false),
+  },
+};
+
+async function testGenericOpen(page, addon, mode) {
+  const ui = addon.ui || {};
+  const hooks = addon.hooks || [];
+  const idQ = JSON.stringify(addon.id);
+  if (hooks.includes('profile')) {
+    await page.click('#top-my-av-btn');
+    await page.waitFor(`!!document.querySelector('#axProfile [data-addon=${idQ}]')`, `${addon.id} profile (${mode})`);
+    await page.click('#myProfileModal .x-btn');
+  } else if (ui.emoji) {
+    await openFriendChat(page);
+    await page.click('#emojiBtn');
+    await page.click(`#emojiPanel .ax-tabs button[data-tab=${idQ}]`);
+    await page.waitFor(`!!document.querySelector('#emojiPanel [data-addon=${idQ}]:not([hidden])')`, `${addon.id} emoji (${mode})`);
+    await page.evalJS('hideEmoji(); 1');
+    await closeFriendChat(page);
+  } else if (ui.attach) {
+    await openFriendChat(page);
+    await page.evalJS(`Addons.open(${idQ}, 'attach')`);
+    await page.waitFor(`Addons.live().includes(${idQ})`, `${addon.id} attach (${mode})`);
+    await closeFriendChat(page);
+  } else {
+    await page.evalJS(`Addons.start(${idQ})`);
+    await page.waitFor(`Addons.live().includes(${idQ})`, `${addon.id} started (${mode})`);
+  }
+}
+
+async function main() {
+  const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'addons/catalog.json'), 'utf8'))
+    .filter((m) => !m.gone);
+  assert.ok(catalog.length > 0, 'addons/catalog.json must have at least one active add-on');
+
+  const mock = await startMockServers();
+  let page = null;
+  try {
+    page = await launchMobilePage({
+      mockOrigin: mock.mockOrigin,
+      mockWsOrigin: mock.mockWsOrigin,
+      initLang: 'ar',
+    });
+
+    await step('sign_in_and_sw_ready', () => signIn(page, mock.appUrl));
+
+    const failures = [];
+    for (const addon of catalog) {
+      const h = HANDLERS[addon.id];
+      console.log(`\n--- Add-on: ${addon.id} (${addon.name}, v${addon.version}) ---`);
+      try {
+        await step(`${addon.id}:install`, () => installFromStore(page, addon));
+        await step(`${addon.id}:open_and_work_online`, () => (h ? h.online(page, mock) : testGenericOpen(page, addon, 'online')));
+        await step(`${addon.id}:open_offline`, async () => {
+          await goOfflineAndReload(page, mock);
+          if (!(addon.hooks || []).includes('login')) {
+            const liveBefore = await page.evalJS(`Addons.live().includes(${JSON.stringify(addon.id)})`);
+            assert.strictEqual(liveBefore, false, `${addon.id}: expected cold load offline, but already live`);
+          }
+          await (h ? h.offline(page, mock) : testGenericOpen(page, addon, 'offline'));
+        });
+        await step(`${addon.id}:remove_and_cleanup`, async () => {
+          await goOnlineAndReload(page, mock);
+          await removeFromStore(page, addon);
+          await inspectCleanup(page, addon);
+        });
+      } catch (err) {
+        failures.push(`${addon.id}: ${err.message}`);
+        try { await goOnlineAndReload(page, mock); } catch {}
+      }
+    }
+
+    const errors = page.getErrors();
+    if (errors.length) failures.push(`uncaught JS errors (${errors.length}): ${errors.join(' | ')}`);
+    if (failures.length) {
+      throw new Error(failures.join('\n  '));
+    }
+    console.log(`\nAll add-ons tests passed (${catalog.map((m) => m.id).join(', ')}).`);
+  } finally {
+    if (page) await page.close();
+    await mock.close();
+  }
+}
+
+main().catch((err) => {
+  console.error('\nAdd-ons test suite FAILED:', err.message || err);
+  process.exit(1);
+});

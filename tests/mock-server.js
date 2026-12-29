@@ -500,6 +500,34 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
     const groups = mockGroups(state, ROOT);
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const p = url.pathname;
+
+    // Storage upload & public download
+    if (p.startsWith('/storage/v1/object/')) {
+      const rest = p.slice('/storage/v1/object/'.length);
+      if (req.method === 'POST' || req.method === 'PUT') {
+        const chunks = [];
+        req.on('data', (c) => chunks.push(c));
+        req.on('end', () => {
+          state.storage = state.storage || new Map();
+          state.storage.set(rest, {
+            buf: Buffer.concat(chunks),
+            type: req.headers['content-type'] || 'application/octet-stream',
+          });
+          sendJson(res, 200, { Key: rest, Id: rest });
+        });
+        return;
+      }
+      if (req.method === 'GET' && rest.startsWith('public/')) {
+        const key = rest.slice('public/'.length);
+        const item = state.storage && state.storage.get(key);
+        if (!item) return sendJson(res, 404, { error: 'not_found' });
+        setCors(res);
+        res.writeHead(200, { 'Content-Type': item.type });
+        res.end(item.buf);
+        return;
+      }
+    }
+
     const body = await readBody(req);
 
     // Auth endpoints
@@ -590,7 +618,7 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
       }
       if (name === 'sched_list') return sendJson(res, 200, []);
       if (name === 'auto_reply_get') return sendJson(res, 200, { away_on: false, greet_on: false });
-      if (name === 'get_game_wins') return sendJson(res, 200, {});
+      if (name === 'get_game_wins') return sendJson(res, 200, []);
       return sendJson(res, 200, { ok: true });
     }
 

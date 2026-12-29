@@ -5,4 +5,5 @@ command -v node >/dev/null 2>&1 || { echo "tests/run.sh: node is required"; exit
 node tests/group-rules.js
 node tests/rooms.js
 node tests/groups.js
+node tests/addons.js
 exec node tests/e2e.js "$@"
