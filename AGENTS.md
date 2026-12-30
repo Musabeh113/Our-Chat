@@ -32,4 +32,19 @@ Several agents work here at the same time: Claude, often in more than one sessio
 - **Claude**: the database, sign-in and encryption, publishing, and the merge when the owner asks for it.
 - **All the rest**, such as `js/chat.js`, `css/app.css`, `js/app.js`, `js/calls.js` and `theme.js`, is for whoever has a draft open on it.
 
+## Commands of Antigravity
+
+Claude writes the prompts for it, and the owner pastes them. Its commands stand first, one or more, and then the task: `/goal /a11y-debugging ...`
+
+- `/plan`: before it builds a game or an add-on. The owner reads the plan before a file changes.
+- `/goal`: for a task with an end that can be checked. Write that end in the prompt: without one it can use up the quota.
+- `/a11y-debugging`: for words that are too pale, buttons that are too small, and buttons without a name.
+- `/debug-optimize-lcp`: for how soon the first screen is there on a slow phone.
+- `/ourchat-design`: for what people see and touch. Not `/web-app-development`, which does not know this app.
+- `/swarm`: for wide work in parts that do not need each other, with two workers at most. They all draw on the same quota.
+- `/schedule in 5 hours and 15 minutes, continue the unfinished work`: sent when a long task has begun, so that it goes on after the quota is back. The computer and the conversation have to stay open. Not tried yet.
+- `/learn`: after a mistake in its work was corrected. The owner shows Claude what it wants to save before agreeing to it. It does not go in this file.
+
+Not for this project: `/teamwork`, which is for projects that take days, and `/cookie-debugging`, because the app has no cookies.
+
 This project is public. Keys, passwords and the details of a security hole do not belong here.
