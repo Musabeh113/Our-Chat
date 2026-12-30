@@ -1205,7 +1205,7 @@ function toggleMyProfile(show,tab){
 }
 /* ===== إنجازات الألعاب (عدد الفوز على الأصحاب) ===== */
 var myGameWinsCache=null;
-var GAME_WIN_INFO={xo:['❌','إكس أو'],uno:['🃏','أونو'],snakes:['🐍','السلم والثعبان'],chess:['♟️','الشطرنج'],blockblast:['🧱','بلوك بلاست'],memory:['🧠','الذاكرة']};
+var GAME_WIN_INFO={xo:['❌','إكس أو'],uno:['🃏','أونو'],snakes:['🐍','السلم والثعبان'],chess:['♟️','الشطرنج'],blockblast:['🧱','بلوك بلاست'],memory:['🧠','الذاكرة'],numtrack:['🔢','تتبّع الأرقام']};
 async function fetchGameWins(code){
   if(!code||isGuestMode||typeof db==='undefined'||!db)return null;
   try{var r=await db.rpc('get_game_wins',{p_code:code});if(r.error)return null;return r.data||[]}catch(e){return null}

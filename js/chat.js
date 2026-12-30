@@ -44,9 +44,9 @@ function setupComposer(){
   [['touchstart',true],['touchend',false],['touchcancel',false]].forEach(function(e){sc.addEventListener(e[0],function(){readerHolds=e[1]},{passive:true})});
   sc.addEventListener('scroll',function(){
     var own=Math.abs(sc.scrollTop-ownTop)<=1;     // we moved it (drawMsgs), not the reader
-    if(!own){movedAt=Date.now();didMove()}
+    if(!own){movedAt=Date.now();didMove();daysMove()}
     if(raf)return;
-    raf=requestAnimationFrame(function(){raf=0;updateJumpBtn();var cm=$('ctxMenu');if(!own&&!cm.classList.contains('hidden'))cm.classList.add('hidden')});
+    raf=requestAnimationFrame(function(){raf=0;updateJumpBtn();daysOver();var cm=$('ctxMenu');if(!own&&!cm.classList.contains('hidden'))cm.classList.add('hidden')});
   },{passive:true});
   setupLongPress();setupDoubleTapReact();
   updateMainAct();
@@ -332,7 +332,20 @@ var readerMoved=false,readerHolds=false,movedAt=0,ownTop=-1;     // did the read
 function fromEnd(){var sc=$('msgsScroll');return sc.scrollHeight-sc.scrollTop-sc.clientHeight}
 function isNearBottom(){return fromEnd()<160}
 function didMove(){if(readerHolds||Math.abs($('msgsScroll').scrollTop-ownTop)>4)readerMoved=true;return readerMoved}
-function scrollSelf(top){var sc=$('msgsScroll');sc.scrollTop=top;ownTop=sc.scrollTop}
+function scrollSelf(top){var sc=$('msgsScroll');sc.scrollTop=top;ownTop=sc.scrollTop;daysOver()}
+/* The name of the day stays at the top while its messages move under it. Once they stand still it goes, or it would hide what is being
+   read. In its own place, above the first message of the day, it is always there.
+   .over: it is on top of a message. .now: the last of those, the day that is being looked at; the days before it are under it. */
+var daysT=0;
+function daysOver(){
+  var all=Array.prototype.slice.call($('msgs').querySelectorAll('.day-sep')),now=all.length-1;
+  while(now>=0){var n=all[now].nextElementSibling;if(n&&n.getBoundingClientRect().top<all[now].getBoundingClientRect().bottom-1)break;now--}     // those before it are over a message too
+  all.forEach(function(d,i){d.classList.toggle('over',i<=now);d.classList.toggle('now',i===now)});
+}
+function daysMove(){
+  var c=$('msgs').classList;c.add('moves');c.remove('rests');
+  clearTimeout(daysT);daysT=setTimeout(function(){daysOver();c.add('rests');c.remove('moves')},1200);
+}
 function scrollToBottom(smooth){
   var sc=$('msgsScroll');
   if(!smooth)scrollSelf(sc.scrollHeight);
