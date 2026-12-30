@@ -72,6 +72,7 @@ function dismissChatFirstHint(){lsSet('chat_hint_seen','1');$('chatFirstHintBar'
 
 /* ---------- Open / close ---------- */
 function leaveCurrentChatState(){
+  if(window.Find)Find.close();
   saveDraft();
   cancelVoiceIfRecording();
   vpStop();
@@ -255,6 +256,7 @@ async function closeChat(fromPop){
   }
 }
 async function onChatBack(){
+  if(window.Find&&Find.on()){Find.close();return}
   if(isGuestMode){
     var ok=await uiConfirm('هل تريد الخروج؟',isCallCode(guestGrpCode)?'ستخرج من المكالمة.':'ستخرج من المجموعة.','اخرج',true,'logout');
     if(!ok)return;
@@ -1209,6 +1211,7 @@ function replySnipOf(row){
 function startReply(id){
   var row=msgRows[id];
   if(!row||row._pending||row._failed||isNaN(Number(id)))return;
+  if(window.Find)Find.close(id);
   var who=(me&&row.from_user===me.user)?'نفسك':activeIsGroup?shownName(row.from_user):namesByUser[row.from_user]||'صديقك';
   pendingReply={to:String(row.id),snip:replySnipOf(row),chat:activeChat,who:who};
   var bar=$('replyBar');
@@ -1280,6 +1283,7 @@ function ctxEdit(){
   var w=ctxMsg;ctxMsg=null;
   var row=w&&msgRows[w.dataset.id];
   if(!row||!me||row.from_user!==me.user||needsNet())return;
+  if(window.Find)Find.close(row.id);
   editingMsg={id:row.id,chatId:activeChat};
   clearReply();if(typeof clearStoryReply==='function')clearStoryReply();
   var el=$('i-msg');if(el){el.value=String(row.text||'');autoGrowComposer();updateMainAct();el.focus();}
@@ -2137,6 +2141,7 @@ function showCtx(e,wrap){
   ctxMsg=wrap;
   var row=msgRows[wrap.dataset.id]||{},t=wrap.dataset.type||'text',items=[];
   var write=mayWriteHere();       // an answer, a change and a pin are writing too
+  if(window.Find&&Find.folded())items.push(['chat','اذهب إلى مكانها','Find.go(ctxMsg.dataset.id)','']);
   if(write&&t!=='call'&&t!=='timer'&&t!=='clear'&&!isNaN(Number(wrap.dataset.id)))items.push(['reply','رد','ctxReply()','']);
   var unsent=!!wrap.dataset.failed;   // not gone yet: it can only be copied or deleted
   if(!unsent&&canForwardRow(row,t))items.push(['send','إعادة توجيه','ctxForward()','']);

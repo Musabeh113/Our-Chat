@@ -457,6 +457,7 @@ function closeLayerUI(name){
   else if(name==='board'&&typeof wbBack==='function')wbBack();
   else if(name==='grpcall'&&typeof grpStageBack==='function')grpStageBack();
   else if(name==='gmap'&&typeof groupMapBack==='function')groupMapBack();
+  else if(/^find/.test(name)&&window.Find)Find.onBack(name);
   else if(name==='shape:new'&&window.Shapes)Shapes.onBack();
   else if(typeof gameBack==='function'&&gameBack(name)){}
   else if(name.indexOf('modal:')===0)hideModal(name.slice(6),true);
@@ -649,11 +650,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-30-v167';
-var APP_BUILD_AT='2026-12-30T14:02:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-30-v168';
+var APP_BUILD_AT='2026-12-30T14:25:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'54d910ec8cf5','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'fbea43bc2182','js/i18n-en.js':'b7293f00196b','js/i18n-am.js':'c40d855b911e'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'54d910ec8cf5','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'fbea43bc2182','js/i18n-en.js':'05f1c9f37734','js/i18n-am.js':'30a66c15873f','js/find.js':'8bca53c0f95e'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
@@ -887,7 +888,7 @@ function setupIosViewport(){
   var upd=function(){
     document.documentElement.style.setProperty('--app-h',Math.round(window.visualViewport.height)+'px');
     var a=document.activeElement;
-    if(a&&(a.id==='i-msg'||(a.id==='srchChats'&&shapeHas('command')))&&window.scrollY)window.scrollTo(0,0);
+    if(a&&(a.id==='i-msg'||a.id==='i-find'||(a.id==='srchChats'&&shapeHas('command')))&&window.scrollY)window.scrollTo(0,0);
   };
   window.visualViewport.addEventListener('resize',upd);
   window.visualViewport.addEventListener('scroll',upd);

@@ -592,6 +592,28 @@ html.guest-mode #inviteFriendsBtn{display:none}
 }
 #i-msg:placeholder-shown{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #i-msg:focus{background:var(--surface);border-color:var(--accent)}
+/* Search inside a chat (js/find.js): it takes the place of the message box, and the chat folds to what was found */
+.chat-box.finding>:not(.chat-hdr,.msgs-scroll,.grp-call-stage,.find-bar){display:none!important}
+.find-bar{flex:0 0 auto;border-top:1px solid var(--line);background:var(--surface);z-index:4;padding-bottom:env(safe-area-inset-bottom)}
+.find-kinds{display:flex;gap:8px;padding:8px 12px 0;overflow-x:auto;scrollbar-width:none}
+.find-kinds .chip{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.find-kinds .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.find-row{display:flex;align-items:center;gap:6px;padding:8px}
+.find-bar .find-row .sb-search{flex:1;min-width:0;padding:0}
+.find-row .sb-search input{min-height:46px;font-size:calc(16px*var(--fs))}
+.find-bar .find-row .sb-search .svg-ic-sm{inset-inline-start:14px;top:50%}
+.find-row input::-webkit-search-cancel-button{display:none}
+.find-bar input:not(:placeholder-shown){padding-inline-end:50px}
+.find-n{position:absolute;inset-inline-end:18px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:calc(15px*var(--fs));font-weight:600;pointer-events:none}
+.find-none{margin:0;padding:24px 16px;text-align:center;color:var(--sub);font-size:calc(15px*var(--fs))}
+.msgs-scroll.folded{display:flex;flex-direction:column}
+.folded>#msgs{flex:none;width:100%;margin-top:auto}      /* what was found last is right above the words that are looked for */
+#msgs.folded>:not(.hit,.older-wrap){display:none}
+html #msgs.folded .day-sep{position:static;opacity:1}
+#msgs.folded .mwrap.hit.cont{margin-top:8px}
+#msgs.folded .bub[data-who]::before{content:attr(data-who);display:block;overflow:hidden;color:var(--who);font-size:calc(13px*var(--fs));font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+html[data-shape="barq"] #msgs.folded .bub[data-who]::before{font-size:inherit}
+::highlight(find){background-color:var(--saffron-soft);color:var(--saffron-ink)}
 .rec-bar{
   flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));
   background:var(--surface);border-top:1px solid var(--line);z-index:4;
