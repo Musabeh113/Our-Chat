@@ -487,8 +487,8 @@ function ringPlace(m){
 
 /* ---------- Modals & dialogs ---------- */
 var modalHooks={};
-/* The small window of a call stays over a game, to go on talking. Under any other window: there it would stand on words and buttons */
-function pipUnder(){$('floatingCallPip').classList.toggle('low',openWindows().some(function(m){return m.matches('.modal-backdrop:not([id$="PlayModal"],#numTrackModal)')}))}
+/* The small window of a call stays over the games, to go on talking there. Under any other window: it would stand on its words and buttons */
+function pipUnder(){$('floatingCallPip').classList.toggle('low',openWindows().some(function(m){return m.matches('.modal-backdrop:not(#gamesModal,[id$="PlayModal"],#numTrackModal)')}))}
 function showModal(id,noLayer){
   var m=$(id);if(!m)return;
   var isNew=!m.classList.contains('on');

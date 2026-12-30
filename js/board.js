@@ -106,7 +106,7 @@
   function callTitle(){
     if(!wb.room){
       var c=activeCallPeerCode;
-      return {t:namesByCode[c]||'صديق',own:!!(typeof hasRealName==='function'&&hasRealName(c))};
+      return {t:namesByCode[c]||appWords('صديق'),own:!!(typeof hasRealName==='function'&&hasRealName(c))};
     }
     var gr=(g('myGroups')||[]).find(function(x){return sameId(x.id,activeCallRoomId)});
     return (gr&&!isCallCode(gr.code))?{t:gr.name||'مجموعة',own:!!gr.name}:{t:'مكالمة بالرابط',own:false};

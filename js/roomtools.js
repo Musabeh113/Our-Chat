@@ -103,6 +103,7 @@
     var ref=(st.classList.contains('wb-full')&&st.querySelector('.wb-area'))||$('grpVideosGrid');
     if(ref&&strip.nextSibling!==ref)ref.parentNode.insertBefore(strip,ref);
     strip.classList.toggle('on',timerBox.classList.contains('on')||handsPanel.classList.contains('on'));
+    strip.classList.toggle('card',handsPanel.classList.contains('own'));     // whose turn it is: too tall for the top bar of a phone on its side
   }
 
   /* ---------------- who may ----------------

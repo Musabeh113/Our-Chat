@@ -302,9 +302,11 @@ function toggleGrpTools(){
 }
 /* On the board the tools open under its head and under the line of the timer and the raised hands, so all of it stays in sight. */
 function belowBoardHead(){
-  var st=$('grpCallStage'),low=0;
-  st.querySelectorAll('.wb-top,.wb-head,.rt-strip.on').forEach(function(e){low=Math.max(low,e.getBoundingClientRect().bottom)});
-  if(low)st.style.setProperty('--wb-below',Math.round(low-st.getBoundingClientRect().top+8)+'px');
+  var st=$('grpCallStage'),box=st.getBoundingClientRect(),low=0;
+  st.querySelectorAll('.wb-top,.wb-head,.rt-strip.on').forEach(function(e){
+    var r=e.getBoundingClientRect();if(r.top<box.top+box.height/2)low=Math.max(low,r.bottom);     // on a phone on its side that line is at the bottom
+  });
+  if(low)st.style.setProperty('--wb-below',Math.round(low-box.top+8)+'px');
 }
 function closeGrpTools(){
   var t=$('grpTools');if(t)t.classList.add('hidden');

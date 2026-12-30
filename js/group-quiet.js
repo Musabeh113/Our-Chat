@@ -91,7 +91,7 @@ function noWrite(){
 
 function setCnt(n){
   var b=$('grpJoinCallBtn'),sp=b&&b.dataset.busy!=='1'&&b.querySelector('span:not(.btn-spin)');if(!sp)return;
-  var cnt=n>0?Math.floor(n):0,l=lang();b.classList.toggle('gq-live',cnt>0);b.closest('.chat-hdr').classList.toggle('call-on',cnt>0);
+  var cnt=n>0?Math.floor(n):0,l=lang();b.classList.toggle('gq-live',cnt>0);var hd=b.closest('.chat-hdr');if(hd)hd.classList.toggle('call-on',cnt>0);
   if(b._gqC===cnt&&b._gqL===l)return;
   b._gqC=cnt;b._gqL=l;sp.textContent=cnt>0?('ادخل · '+arDigits(cnt)):'اتصال';
 }
