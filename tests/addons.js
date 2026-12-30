@@ -463,7 +463,36 @@ async function testMyStickersOnline(page) {
   await stickerWithoutBackground(page);
   await page.evalJS('hideEmoji(); 1');
   await closeFriendChat(page);
+
+  // On the board of a call: one that is kept, and a new one, which is kept too
+  await openBoard(page);
+  await page.click('.wb-tools > .wb-tool:nth-of-type(4)');
+  const mine = '[...document.querySelectorAll(".wb-one img")].filter((i) => i.src.startsWith("blob:")).length';
+  await page.waitFor(`${mine} > 0 && document.querySelectorAll('.wb-one img[src*="/majlis/"]').length === 16`, 'my stickers and those of the app on the board');
+  const had = await page.evalJS(mine);
+  await page.click('.wb-one:nth-child(2)');
+  await page.waitFor(`document.querySelectorAll('.wb-stk[src^="data:image/"]').length === 1 && !document.querySelector('.wb-hold').hidden`, 'my sticker on the board, in hand');
+  await page.click('.wb-new');
+  await page.waitFor('!!document.querySelector("#axsBox.top.on [data-in=pick]:not([hidden])")', 'the window of a new sticker, over the call');
+  await givePhoto(page, '#axsBox input[type="file"]');
+  await page.waitFor(`${SEEN('[data-do=send]')} && !${SEEN('[data-do=keep]')} && !${SEEN('[data-do="tab:move"]')}`, 'one button, and no motions');
+  await page.click('#axsBox [data-do="send"]');
+  await page.waitFor(`document.querySelectorAll('.wb-stk[src^="data:image/"]').length === 2 && ${mine} === ${had + 1}`, 'the new one is on the board, and one of mine');
+  assert.strictEqual(await page.evalJS('SAID.join(" ")'), 'open pic stk pic stk', 'each picture goes out once, and then the sticker');
+  await closeBoard(page);
 }
+
+/* The board of a call with a friend. What would go out to him is noted in SAID */
+async function openBoard(page) {
+  await page.evalJS(`(() => {
+    const send = window.sendSigTo, stage = document.getElementById('callOverlay').classList, was = activeCallPeerCode; window.SAID = [];
+    window.sendSigTo = function (to, d) { if (!d || d.type !== 'draw') return send.apply(this, arguments); SAID.push(d.act); };
+    window.__hangUp = () => { wbClose(); window.sendSigTo = send; inCall = callConnected = false; activeCallPeerCode = was; stage.remove('on'); return 1; };
+    activeCallPeerCode = Object.keys(namesByCode).find((k) => k !== me.code); inCall = callConnected = true; stage.add('on'); wbToggle();
+  })()`);
+  await page.waitFor('wbIsActive()', 'the board of a call is open');
+}
+const closeBoard = (page) => page.evalJS('__hangUp()');
 
 const SEEN = (sel) => `(function(){ const e = document.querySelector('#axsBox ' + ${JSON.stringify(sel)}); return !!e && e.getClientRects().length > 0; })()`;
 const IS_CUT = `${SEEN('[data-do="shape:cut"][aria-pressed="true"]')} && !document.querySelector('#axsBox [data-do="keep"]').disabled`;
@@ -543,7 +572,7 @@ async function testMyStickersOffline(page) {
   await page.waitFor(
     `(function(){
       const h = document.querySelector('#emojiPanel [data-addon="mystickers"]');
-      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelectorAll('.g button').length === 2);
+      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelectorAll('.g button').length === 3);
     })()`,
     'mystickers panel opened offline with saved stickers'
   );
@@ -667,6 +696,7 @@ async function testPhotoOnline(page, mock, addon) {
   assert.strictEqual(await page.evalJS(engine), 6, 'the six files of the engine are kept on the phone');
   await sentPhoto(page, mock, before, true);
   await closeFriendChat(page);
+  await photoOnBoard(page);
 
   // An update takes the version before away, and leaves the engine, which is the same
   const old = fs.readdirSync(path.join(ROOT, 'addons/photo')).find((v) => /^\d+\.\d+\.\d+$/.test(v) && v !== addon.version);
@@ -679,6 +709,41 @@ async function testPhotoOnline(page, mock, addon) {
     await page.waitFor(`(${files}).then((l) => l.every((v) => v === '1' || v === ${JSON.stringify(m.version)}))`, `only ${m.version} is left on the phone`);
     assert.strictEqual(await page.evalJS(engine), 6, `the engine stays when ${m.version} comes`);
   }
+}
+
+// On the board of a call the photo passes through the editor first, and nobody sees it before that
+async function photoOnBoard(page) {
+  const pick = async () => {
+    await page.evalJS(`[...document.querySelectorAll('.wb-sg')].find((b) => b.textContent === 'صورة').click(); 1`);
+    await givePhoto(page, 'body > input[type="file"]');
+    await page.waitFor('!!document.querySelector("#axpSix.top.on")', 'the editor, over the call');
+    await photoResults(page, 'on the board');
+  };
+  const page1 = 'document.querySelector(".wb-sg.on").textContent';
+  await openBoard(page);
+  await pick();
+  assert.strictEqual(await page.evalJS('document.querySelector("#axpSix .axp-t[aria-pressed=true]").textContent'), 'كما هي');
+  await page.click('#axpSix [data-do="close"]');
+  await sleep(300);
+  assert.deepStrictEqual([await page.evalJS('SAID.join(" ")'), await page.evalJS(page1)], ['open', 'لوحة'], 'closed: nothing went out, and the page is as it was');
+  await pick();
+  await page.click('#axpSix [data-do="send"]');
+  await page.waitFor(`${page1} === 'صورة' && !document.querySelector('.modal-backdrop.on')`, 'the photo is on the board');
+  assert.ok(/^open( img)+$/.test(await page.evalJS('SAID.join(" ")')), 'and goes out to the friend');
+  // without its background it is a sticker on the page that is there
+  await pick();
+  await page.evalJS(`[...document.querySelectorAll('#axpSix .axp-t')].find((t) => t.textContent === 'ملصق').click(); 1`);
+  await page.click('#axpSix [data-do="send"]');
+  await page.waitFor(`document.querySelectorAll('.wb-stk[src^="data:image/"]').length === 1`, 'the sticker is on the board');
+  assert.ok(/ pic stk$/.test(await page.evalJS('SAID.join(" ")')), 'its picture goes out, then the sticker');
+  // «ملصقاتي» is not on this phone: the board asks before it adds it
+  await page.click('.wb-new');
+  await page.waitFor('document.getElementById("dialogModal").classList.contains("on")', 'a question first');
+  assert.strictEqual(await page.evalJS('!!Addons.state().on.mystickers'), false);
+  await page.click('#dlgOk');
+  await page.waitFor('!!document.querySelector("#axsBox.top.on")', 'added, and its window is open', 15000);
+  await page.evalJS('hideModal("axsBox"); Addons.remove("mystickers")');
+  await closeBoard(page);
 }
 
 async function testPhotoOffline(page) {

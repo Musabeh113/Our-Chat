@@ -17,7 +17,7 @@
   var FADE_LIFE=5000, FADE_START=3500;          // ms: whole until 3.5s, gone by 5s
   var IMG_MAX=1400, IMG_Q=0.72, CHUNK=40000;
   var STK_MOST=40, STK_LOW=0.08, STK_TOP=1.4;   // stickers: how many a page takes, and how small and how large one can be
-  var PIC_MOST=400000, PICS_MOST=150;           // the letters of a sticker's picture, and how many of those one call can bring
+  var PIC_MOST=400000, PICS_MOST=2.4e7;         // the letters of a sticker's picture, and of all of them in one call
   var SIZES=[[3,'رفيع'],[5.5,'وسط'],[11,'عريض']];
   /* White is no use on a white page, and orange or purple get lost on a video */
   var INK={
@@ -43,7 +43,7 @@
       cur:null, pid:null, raf:0, seq:0, bgImage:null, imgUrl:'', imgbuf:null,
       late:null,          // catching up after joining late, see catchUp()
       hold:'',            // the sticker in hand
-      pics:{}, bits:{}, keys:{}, asked:{}, given:{}    // the pictures of stickers, by their key (see below)
+      pics:{}, sum:0, bits:{}, keys:{}, asked:{}, given:{}    // the pictures of stickers, by their key (see below)
     };
   }
   wb=fresh();
@@ -607,7 +607,10 @@
     var W=page.clientWidth, H=page.clientHeight, u=Math.sqrt(W*H), was=nodes, n=0; nodes=Object.create(null); moved=false;
     stkList().forEach(function(s){
       var e=nodes[s.id]=was[s.id]||el('img','wb-stk'), src=srcOf(s.k); delete was[s.id];
-      if(e._src!==src){ e._src=src; e.alt=''; e.onerror=function(){e.removeAttribute('src')}; if(src)e.src=src; }
+      if(e._src!==src){
+        e._src=src; e.alt=''; if(src)e.src=src;
+        e.onerror=function(){ e.removeAttribute('src'); e._src=''; if((e._n=(e._n||0)+1)<9)setTimeout(stir,4000); };      // no internet for a moment
+      }
       e.style.cssText=lie(s,u); e.classList.toggle('mine',!!hand&&hand.s===s);
       if(stks.children[n]!==e)stks.insertBefore(e,stks.children[n]||null); n++;
     });
@@ -686,23 +689,25 @@
   /* A picture that only this phone has. It is sent once, and from then on the others know it by its key. id: which one of mine it is */
   function bring(pic,id){
     var w=wb, r=new FileReader(); if(!mayDraw())return;
-    if(id&&wb.keys[id]){ stick(wb.keys[id]); return; }
-    r.onload=function(){
-      if(w!==wb)return;
-      if(!PIC.test(r.result)||r.result.length>PIC_MOST){ say('تعذّر فتح الملصق'); return; }
-      var k=newId(); wb.pics[k]=r.result; if(id)wb.keys[id]=k;
-      pieces('pic',k,r.result).forEach(function(o){send(o)}); stick(k);
+    r.onloadend=function(){
+      var k=newId(); if(w!==wb)return;
+      if(!keepPic(k,r.result)){ say('تعذّر فتح الملصق'); return; }
+      if(id)wb.keys[id]=k; pieces('pic',k,r.result).forEach(function(o){send(o)}); stick(k);
     };
     r.readAsDataURL(pic);
   }
+  function keepPic(k,u){
+    if(!PIC.test(u)||u.length>PIC_MOST||wb.sum+u.length>PICS_MOST)return false;
+    wb.pics[k]=u; wb.sum+=u.length; return true;
+  }
   function takePic(d,from){
     var k=String(d.k), q=wb.asked[k], b=wb.bits[k];
-    if(!KEY.test(k)||wb.pics[k]||Object.keys(wb.pics).length>=PICS_MOST||!(d.n>0&&d.n<=PIC_MOST/CHUNK)||!(d.i>=0&&d.i<d.n)||typeof d.b!=='string'||d.b.length>CHUNK)return;
+    if(!KEY.test(k)||wb.pics[k]||!(d.n>0&&d.n<=PIC_MOST/CHUNK)||!(d.i>=0&&d.i<d.n)||typeof d.b!=='string'||d.b.length>CHUNK)return;
     if(d.to&&!(q&&q.to===from))return;                           // an answer to what I did not ask
     if(!b||b.n!==d.n){ if(Object.keys(wb.bits).length>30)wb.bits={}; b=wb.bits[k]={n:d.n,got:0,l:[]}; }
     if(b.l[d.i]===undefined){ b.l[d.i]=d.b; b.got++; }
     if(b.got<b.n)return;
-    delete wb.bits[k]; b=b.l.join(''); if(PIC.test(b)){ wb.pics[k]=b; stir(); }
+    delete wb.bits[k]; if(keepPic(k,b.l.join('')))stir();
   }
   /* A picture that did not come: I joined after it was sent, or the connection broke. I ask for it, first whoever told me of the sticker, then the others. */
   function want(k,from,now){
@@ -716,7 +721,7 @@
   }
   var giving=[], giveT=0;
   function give(k,to){
-    var g=to+' '+k; if(!KEY.test(k)||!wb.pics[k]||(wb.given[g]=(wb.given[g]||0)+1)>4)return;
+    var who=to+' '+k; if(!KEY.test(k)||!wb.pics[k]||(wb.given[who]=(wb.given[who]||0)+1)>4)return;
     giving=giving.concat(pieces('pic',k,wb.pics[k],to?{to:to}:null)); pour();
   }
   function pour(){ if(!giveT&&giving.length)giveT=setTimeout(function(){ giveT=0; if(wb.session&&giving.length)send(giving.shift()); pour(); },90); }
@@ -748,7 +753,9 @@
       b.one.pic().then(function(p){ var u=URL.createObjectURL(p); thumbs.push(u); b.firstChild.src=u; }).catch(function(e){console.error('board',e)});
     }); },{root:ui.rail,rootMargin:'0px 200px'});
     own.forEach(function(x){
-      var b=one('ملصق',function(){ x.still().then(function(p){bring(p,x.id)}).catch(function(e){ console.error('board',e); say('تعذّر فتح الملصق'); }); });
+      var b=one('ملصق',function(){
+        if(wb.keys[x.id])stick(wb.keys[x.id]); else x.still().then(function(p){bring(p,x.id)}).catch(function(e){ console.error('board',e); say('تعذّر فتح الملصق'); });
+      });
       b.one=x; see.observe(b);
     });
     app.forEach(function(x){ one(x.name,function(){stick(x.k)}).firstChild.src=srcOf(x.k); });
@@ -905,7 +912,7 @@
       case 'end': var e=wb.live[d.id]; if(e){ delete wb.live[d.id]; commit(e); } break;
       case 'shape': commit({id:d.id,m:wb.sheets[d.m]?d.m:wb.mode,tool:d.tool,color:d.color,size:d.size,p0:[d.x0,d.y0],p1:[d.x1,d.y1]}); break;
       case 'stk': case 'mv':
-        var st=stkOf(d), mine=hand&&hand.s; if(!st||mine&&mine.id===st.id)return;       // what is in my hand goes where I say
+        var st=stkOf(d); if(!st||hand&&hand.s&&hand.s.id===st.id)return;       // what is in my hand goes where I say
         if(a==='mv'){ if(has(d.m,st.id))put(d.m,st); return; }
         put(wb.sheets[d.m]?d.m:wb.mode,st); want(st.k,from); break;
       case 'pic': takePic(d,from); return;
