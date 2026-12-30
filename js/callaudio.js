@@ -108,6 +108,25 @@ W.openCallAudio=async function(){
   var b=$('dlgBody');if(b&&!b._ca){b._ca=1;b.addEventListener('click',onTap)}
   await p;
 };
+/* Where the button is: in the row of a call between two (calls.js), on the small window of any call, and among the tools of a group call.
+   The old round button at the top of a call between two is gone: people looked for it in the row. */
+function place(){
+  var top=document.querySelector('#callOverlay .call-sound');if(top)top.remove();
+  var bar=document.querySelector('#floatingCallPip .fcp-bar'),ex=bar&&bar.querySelector('.fcp-btn.expand');
+  if(bar&&!$('fcpSoundBtn')){
+    var b=document.createElement('button');b.type='button';b.className='fcp-btn';b.id='fcpSoundBtn';
+    b.setAttribute('aria-label','صوت المكالمة');b.title='صوت المكالمة';b.innerHTML=ic('volume');
+    b.onclick=function(e){e.stopPropagation();W.openCallAudio()};
+    bar.insertBefore(b,ex||null);
+  }
+  var tools=$('grpTools'),map=$('grpMapBtn');
+  if(tools&&!$('grpSoundBtn')){
+    var t=document.createElement('button');t.type='button';t.className='grp-tool';t.id='grpSoundBtn';
+    t.innerHTML='<b>🔊</b><span>الصوت</span>';t.onclick=function(){W.openCallAudio()};
+    tools.insertBefore(t,map?map.nextSibling:null);
+  }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);else place();
 /* a new call starts with what was chosen last time; Web Audio may only start after a tap, so it tries again then */
 document.addEventListener('pointerdown',function(){if(ctx&&ctx.state!=='running'&&st.boost>1&&els().some(function(el){return !!el.srcObject}))ctx.resume().then(applyAll).catch(function(){})},true);
 })();
