@@ -6,6 +6,7 @@
    4. Remove it from the store and verify nothing remains: no button/UI, no files in
       ourchat-addons-v1 cache, and no data in ourchat_ax_<id> (IndexedDB or localStorage). */
 const assert = require('assert');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { startMockServers, CHAT_ID, TEST_PASSWORD } = require('./mock-server');
@@ -434,6 +435,7 @@ async function testMyStickersOnline(page) {
     inp.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
   await page.waitFor('!!document.querySelector("#axsBox.on [data-in=edit]:not([hidden])")', 'mystickers editor loaded image');
+  assert.strictEqual(await page.evalJS(SEEN('[data-do="cut:"]')), false, 'a picture that has no background is not offered to have it removed');
 
   // Exercise motion + sound preference (ctx.set) and save to IndexedDB (ourchat_ax_mystickers)
   await page.click('#axsBox [data-do="tab:move"]');
@@ -458,8 +460,79 @@ async function testMyStickersOnline(page) {
     return dbs.some(d => d.name === 'ourchat_ax_mystickers');
   })()`);
   assert.strictEqual(hasDb, true, 'ourchat_ax_mystickers IndexedDB should exist after saving sticker');
+  await stickerWithoutBackground(page);
   await page.evalJS('hideEmoji(); 1');
   await closeFriendChat(page);
+}
+
+const SEEN = (sel) => `(function(){ const e = document.querySelector('#axsBox ' + ${JSON.stringify(sel)}); return !!e && e.getClientRects().length > 0; })()`;
+const IS_CUT = `${SEEN('[data-do="shape:cut"][aria-pressed="true"]')} && !document.querySelector('#axsBox [data-do="keep"]').disabled`;
+// How much of the sticker is see-through, and how much of it is blue, like the edge that the test chooses
+const STICKER = `(function(){
+  const c = document.querySelector('#axsBox canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let clear = 0, blue = 0;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 9) clear++; else if (d[i] < 45 && Math.abs(d[i + 1] - 122) < 14 && d[i + 2] > 210) blue++; }
+  return { clear: clear * 4 / d.length, blue: blue * 4 / d.length, middle: d[(c.width * c.height / 2 + c.width / 2) * 4 + 3] };
+})()`;
+
+async function openStickerMaker(page) {
+  await page.evalJS(`document.querySelector('#emojiPanel [data-addon="mystickers"]').shadowRoot.querySelector('.a button.n').click(); 1`);
+  await page.waitFor('!!document.querySelector("#axsBox.on [data-in=pick]:not([hidden])")', 'sticker maker opened');
+  await givePhoto(page, '#axsBox input[type="file"]');
+  await page.waitFor(SEEN('[data-do="cut:"]'), '«أزل الخلفية» offered for a photo');
+}
+
+// «أزل الخلفية» brings the photo editor and its engine, and says so before
+async function stickerWithoutBackground(page) {
+  await openStickerMaker(page);
+  assert.strictEqual(await page.evalJS('!!Addons.state().on.photo'), false, 'the photo editor is not there yet');
+  assert.ok(await page.evalJS(`${SEEN('[data-in="add"]')} && ${SEEN('[data-in="weigh"]')}`), 'it says what will be added, and how large it is');
+
+  // The internet breaks in the middle: it says so, and can be pressed again
+  await page.evalJS(`(function(){
+    const real = window.fetch;
+    window.fetch = function (u, o) { if (!/photo\\/1\\/general\\.bin/.test(String(u))) return real(u, o); window.fetch = real; return Promise.reject(new TypeError('Failed to fetch')); };
+  })()`);
+  await page.click('#axsBox [data-do="cut:"]');
+  await page.waitFor(`[...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('تعذّر التنزيل'))`, 'a broken download is said', 30000);
+  await sleep(600);
+  assert.ok(await page.evalJS(`${SEEN('[data-do="cut:"]')} && !${SEEN('[data-in="load"]')} && !document.querySelector('#axsBox [data-do="keep"]').disabled`), 'after a broken download the button is there again');
+
+  await page.click('#axsBox [data-do="cut:"]');
+  await page.waitFor(IS_CUT, 'background removed', 60000);
+  const cut = await page.evalJS(STICKER);
+  assert.ok(cut.clear > 0.3 && cut.middle > 200, `what stands out is left, and nothing around it: ${JSON.stringify(cut)}`);
+
+  // The colour of the edge, how thick it is, and none at all
+  await page.click('#axsBox [data-do="tab:edge"]');
+  await page.click('#axsBox [data-do="ring:#1f7ae0"]');
+  const usual = await page.evalJS(STICKER);
+  await page.evalJS(`(function(){ const z = document.getElementById('axsZoom'); z.value = 100; z.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await page.waitFor(`${STICKER}.blue > ${usual.blue * 1.5}`, 'a thicker edge');
+  await page.click('#axsBox [data-do="ring:"]');
+  await page.waitFor(`${STICKER}.blue < 0.002`, 'no edge');
+  await page.click('#axsBox [data-do="ring:#1f7ae0"]');
+  await page.waitFor(`${STICKER}.blue > 0.02`, 'the edge is back');
+
+  // The photo with its background is one press away, and so is the way back
+  await page.click('#axsBox [data-do="tab:shape"]');
+  await page.click('#axsBox [data-do="shape:circle"]');
+  assert.strictEqual(await page.evalJS(SEEN('[data-do="hand:"]')), false, '«عدّل القص» only belongs to a cut-out');
+  await page.click('#axsBox [data-do="shape:cut"]');
+
+  // The finger takes over where the engine was wrong, over this window
+  await page.click('#axsBox [data-do="hand:"]');
+  await page.waitFor('!!document.querySelector("#axpHand.on")', 'tools for the finger opened', 15000);
+  await page.click('#axpHand [data-do="done"]');
+  await page.waitFor(`!document.querySelector("#axpHand.on") && ${IS_CUT}`, 'back in the sticker maker');
+  await page.click('#axsBox [data-do="keep"]');
+  await page.waitFor('!document.getElementById("axsBox").classList.contains("on")', 'sticker kept');
+  await page.click('#emojiBtn');
+  await page.click('#emojiPanel .ax-tabs button[data-tab="mystickers"]');
+  await page.waitFor(
+    `document.querySelector('#emojiPanel [data-addon="mystickers"]')?.shadowRoot.querySelectorAll('.g button').length === 2`,
+    'both stickers in the panel'
+  );
 }
 
 async function testMyStickersOffline(page) {
@@ -470,15 +543,19 @@ async function testMyStickersOffline(page) {
   await page.waitFor(
     `(function(){
       const h = document.querySelector('#emojiPanel [data-addon="mystickers"]');
-      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelectorAll('.g button').length === 1);
+      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelectorAll('.g button').length === 2);
     })()`,
-    'mystickers panel opened offline with saved sticker'
+    'mystickers panel opened offline with saved stickers'
   );
-  await page.evalJS(`document.querySelector('#emojiPanel [data-addon="mystickers"]').shadowRoot.querySelector('.a button.n').click(); 1`);
-  await page.waitFor('!!document.querySelector("#axsBox.on")', 'mystickers editor opened offline');
+  // The engine is on the phone now: nothing more to bring, and it works without internet
+  await openStickerMaker(page);
+  assert.strictEqual(await page.evalJS(SEEN('[data-in="weigh"]')), false, 'nothing to download any more');
+  await page.click('#axsBox [data-do="cut:"]');
+  await page.waitFor(IS_CUT, 'background removed offline', 60000);
   await page.click('#axsBox [data-do="close"]');
   await page.waitFor('!document.getElementById("axsBox").classList.contains("on")', 'mystickers editor closed offline');
   await closeFriendChat(page);
+  await page.evalJS('Addons.remove("photo")');     // it has a test of its own
 }
 
 async function openVoiceChangerFromRec(page, mock, effectId, labelSuffix, sendIt) {
@@ -535,16 +612,21 @@ async function openPhotoEditor(page, label) {
   await page.waitFor('!!document.querySelector("#attachMenu:not(.hidden) .ax-item")', `editor offered in the files menu (${label})`);
   await page.click('#attachMenu .ax-item');
   await page.waitFor('!!document.querySelector("#axpSix.on [data-do=file]")', `photo editor opened (${label})`, 15000);
+  await givePhoto(page, '#axpSix input[type="file"]');
+  await photoResults(page, label);
+}
+
+// A photo with something in it that stands out, as if it was chosen on the phone
+async function givePhoto(page, input) {
   await page.evalJS(`(async () => {
     const c = document.createElement('canvas'), x = c.getContext('2d'), i = new Image();
     c.width = 900; c.height = 700;
     i.src = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700"><rect width="900" height="700" fill="#cfe0ea"/><rect y="520" width="900" height="180" fill="#b9a58c"/><g transform="translate(450 390)"><ellipse cy="60" rx="130" ry="170" fill="#d2641e"/><circle cy="-130" r="115" fill="#e8782a"/><path d="M-100-190L-80-300L-20-230ZM100-190L80-300L20-230Z" fill="#c25312"/><circle cx="-42" cy="-140" r="20" fill="#16202b"/><circle cx="42" cy="-140" r="20" fill="#16202b"/></g></svg>');
     await i.decode(); x.drawImage(i, 0, 0);
-    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9)), dt = new DataTransfer(), inp = document.querySelector('#axpSix input[type="file"]');
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9)), dt = new DataTransfer(), inp = document.querySelector(${JSON.stringify(input)});
     dt.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
     inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
-  await photoResults(page, label);
 }
 
 async function photoResults(page, label) {
@@ -567,7 +649,7 @@ async function sentPhoto(page, mock, beforeCount, sticker) {
   assert.fail('edited photo recorded by mock server');
 }
 
-async function testPhotoOnline(page, mock) {
+async function testPhotoOnline(page, mock, addon) {
   // Words and a filter over a photo, sent from the first screen
   let before = mock.getInsertedMessages().length;
   await openPhotoEditor(page, 'online');
@@ -585,6 +667,18 @@ async function testPhotoOnline(page, mock) {
   assert.strictEqual(await page.evalJS(engine), 6, 'the six files of the engine are kept on the phone');
   await sentPhoto(page, mock, before, true);
   await closeFriendChat(page);
+
+  // An update takes the version before away, and leaves the engine, which is the same
+  const old = fs.readdirSync(path.join(ROOT, 'addons/photo')).find((v) => /^\d+\.\d+\.\d+$/.test(v) && v !== addon.version);
+  if (!old) return;
+  const integrityHash = Object.fromEntries(fs.readdirSync(path.join(ROOT, 'addons/photo', old)).map((f) =>
+    [f, 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(path.join(ROOT, 'addons/photo', old, f))).digest('base64')]));
+  const files = `(async () => (await (await caches.open('ourchat-addons-v1')).keys()).map((k) => k.url.split('/addons/photo/')[1]).filter(Boolean).map((u) => u.split('/')[0]))()`;
+  for (const m of [{ ...addon, version: old, integrityHash }, addon]) {
+    await page.evalJS(`Addons.install(${JSON.stringify(m)})`);
+    await page.waitFor(`(${files}).then((l) => l.every((v) => v === '1' || v === ${JSON.stringify(m.version)}))`, `only ${m.version} is left on the phone`);
+    assert.strictEqual(await page.evalJS(engine), 6, `the engine stays when ${m.version} comes`);
+  }
 }
 
 async function testPhotoOffline(page) {
@@ -620,7 +714,7 @@ const HANDLERS = {
     offline: (page) => openVoiceChangerFromRec(page, null, 'sinjab', 'offline', false),
   },
   photo: {
-    online: (page, mock) => testPhotoOnline(page, mock),
+    online: (page, mock, addon) => testPhotoOnline(page, mock, addon),
     offline: (page) => testPhotoOffline(page),
   },
 };
@@ -673,7 +767,7 @@ async function main() {
       console.log(`\n--- Add-on: ${addon.id} (${addon.name}, v${addon.version}) ---`);
       try {
         await step(`${addon.id}:install`, () => installFromStore(page, addon));
-        await step(`${addon.id}:open_and_work_online`, () => (h ? h.online(page, mock) : testGenericOpen(page, addon, 'online')));
+        await step(`${addon.id}:open_and_work_online`, () => (h ? h.online(page, mock, addon) : testGenericOpen(page, addon, 'online')));
         await step(`${addon.id}:open_offline`, async () => {
           await goOfflineAndReload(page, mock);
           if (!(addon.hooks || []).includes('login')) {
@@ -689,7 +783,11 @@ async function main() {
         });
       } catch (err) {
         failures.push(`${addon.id}: ${err.message}`);
-        try { await goOnlineAndReload(page, mock); } catch {}
+        // The next one starts from nothing, also when this one stopped half way
+        try {
+          await goOnlineAndReload(page, mock);
+          await page.evalJS('(async () => { for (const id of Object.keys(Addons.state().on)) await Addons.remove(id); })()');
+        } catch {}
       }
     }
 
