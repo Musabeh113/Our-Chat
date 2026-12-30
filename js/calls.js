@@ -1869,6 +1869,7 @@ function renderActiveCallControls(){
   html+=ctrlBtnHTML(camOff&&isVideoCall?'off':'','toggleCam()',camOff?SVG_CAM_OFF:SVG_CAM,camOff?'الكاميرا مغلقة':'الكاميرا',camOff?'شغّل الكاميرا':'أغلق الكاميرا');
   if(canShareScreen())html+=ctrlBtnHTML(screenSharing?'on':'','toggleScreenShare()',ic('screen'),screenSharing?'أوقف المشاركة':'شارك الشاشة','',!callConnected);
   if(board)html+=ctrlBtnHTML((wbIsActive()?'on':'')+(wbHasNews()?' news':''),'wbToggle()',ic('board'),'السبورة','',!callConnected);
+  html+=ctrlBtnHTML('','openCallAudio()',ic('volume'),'الصوت','صوت المكالمة');     // js/callaudio.js: louder, and which speaker
   html+=ctrlBtnHTML('','minimizeOneToOneCall()',ic('chat'),'الدردشة','فتح الدردشة');
   html+=ctrlBtnHTML('hang','endCall()',SVG_HANGUP,'إنهاء','إنهاء المكالمة');
   var row=$('callActs');row.classList.add('in-call');row.innerHTML=html;
