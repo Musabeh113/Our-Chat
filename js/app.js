@@ -788,6 +788,12 @@ function renderFriends(){
       +'</div></div>';
   }).join('');
 }
+/* The friends who share their live location with me, on one map (js/friendmap.js, fetched when it opens) */
+function openFriendMap(){
+  if(!me||isGuestMode)return;
+  if(window.FriendMap){FriendMap.open();return}
+  loadScript([fileUrl('js/friendmap.js')],function(){if(window.FriendMap)FriendMap.open()},function(){toast('تعذّر فتح الخريطة. تأكد من الإنترنت ثم حاول ثانية.','err')});
+}
 function renderRooms(){
   if(!me||isGuestMode)return;
   if(window.Shapes)Shapes.onRooms();

@@ -962,6 +962,7 @@ window.addEventListener('beforeinstallprompt',function(e){
           <button type="button" class="action-tile" onclick="openAddFriendModal('code')"><span class="at-ic"><i data-ic="personAdd"></i></span><span><span class="at-title" style="display:block">إضافة شخص</span></span></button>
           <button type="button" class="action-tile" onclick="openAddFriendModal('near')"><span class="at-ic">👋</span><span><span class="at-title" style="display:block">أضف من بجانبي</span></span></button>
         </div>
+        <button type="button" class="action-tile green fm-tile" onclick="openFriendMap()"><span class="at-ic"><i data-ic="pin"></i></span><span><span class="at-title">خريطة الأصحاب</span><span class="at-sub">من يشاركك موقعه الآن</span></span></button>
         <input id="srchFriends" class="search-box" type="search" placeholder="ابحث بالاسم" oninput="renderFriends()" aria-label="بحث في جهات الاتصال">
         <div class="sec-title" id="friendsCountLbl">أصحابك</div>
         <div id="friendsList" class="friends-list"></div>
