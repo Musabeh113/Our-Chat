@@ -4,11 +4,11 @@
      top     back to the call, who you are with, mic, camera, end
      then    what you draw on (white page, a photo, the video) and who may draw
      middle  the page itself, with the other person in a small window
-     bottom  the marker shelf and the tools, each one with its name
+     bottom  the marker shelf and the tools, each one with its name. With the sticker tool, stickers stand on the shelf
    Going back to the call never wipes the page: the drawing stays until the
    call ends. Everyone sees the same page shape, so a mark lands on the same
    spot on a phone and on a computer.
-   Strokes and photos travel over the existing signalling: sendSigTo
+   Strokes, stickers and photos travel over the existing signalling: sendSigTo
    type:'draw' (1:1) or the room channel tagged {wb:1} (group).
    Styles are in css/app.css under «السبورة».
    Uses globals from core.js and calls.js.
@@ -16,6 +16,8 @@
 (function(){
   var FADE_LIFE=5000, FADE_START=3500;          // ms: whole until 3.5s, gone by 5s
   var IMG_MAX=1400, IMG_Q=0.72, CHUNK=40000;
+  var STK_MOST=40, STK_LOW=0.08, STK_TOP=1.4;   // stickers: how many a page takes, and how small and how large one can be
+  var PIC_MOST=400000, PICS_MOST=2.4e7;         // the letters of a sticker's picture, and of all of them in one call
   var SIZES=[[3,'رفيع'],[5.5,'وسط'],[11,'عريض']];
   /* White is no use on a white page, and orange or purple get lost on a video */
   var INK={
@@ -39,12 +41,14 @@
       canDraw:true, allowOthers:true,
       sheets:{blank:[],image:[],annotate:[]}, fades:[], live:{}, trash:{}, undo:[],
       cur:null, pid:null, raf:0, seq:0, bgImage:null, imgUrl:'', imgbuf:null,
-      late:null           // catching up after joining late, see catchUp()
+      late:null,          // catching up after joining late, see catchUp()
+      hold:'',            // the sticker in hand
+      pics:{}, sum:0, bits:{}, keys:{}, asked:{}, given:{}    // the pictures of stickers, by their key (see below)
     };
   }
   wb=fresh();
 
-  var wrap=null, area=null, page=null, vid=null, bgcv=null, bgctx=null, cv=null, ctx=null, pip=null, pipV=null;
+  var wrap=null, area=null, page=null, vid=null, bgcv=null, bgctx=null, stks=null, cv=null, ctx=null, pip=null, pipV=null;
   var base=document.createElement('canvas'), bctx=base.getContext('2d'), dirty=true;
   var ui={seg:{},ink:[],size:[],tool:{},shape:{}}, tick=0, sayT=0, myScreen=null, lastLock=0;
 
@@ -72,6 +76,8 @@
     pen:S+'<path d="M4 20l1-4.4L16.6 4a2 2 0 012.8 0l.6.6a2 2 0 010 2.8L8.4 19z"/><path d="M14.4 6.2l3.4 3.4"/>'+E,
     fade:S+'<path d="M8.5 15.5l.8-3.5 7.8-7.8a1.8 1.8 0 012.5 0l.2.2a1.8 1.8 0 010 2.5L12 14.7z"/><path d="M3 20.5h3.5"/><path d="M10 20.5h2.6" opacity=".6"/><path d="M16.2 20.5h1.4" opacity=".32"/>'+E,
     shapes:S+'<rect x="3.5" y="11" width="9.5" height="9.5" rx="1.6"/><circle cx="15.3" cy="8.7" r="5.4"/>'+E,
+    stk:S+'<path d="M20.5 12.5V6A2.5 2.5 0 0018 3.5H6A2.5 2.5 0 003.5 6v12A2.5 2.5 0 006 20.5h6.5z"/><path d="M20.5 12.5h-5a3 3 0 00-3 3v5"/><path d="M8.4 8.6v.5M14 8.6v.5M7.8 12.4c.8 1.1 1.8 1.7 3 1.7"/>'+E,
+    grab:S+'<path d="M5.5 5.5l13 13M18.5 12v6.5H12M5.5 12V5.5H12"/>'+E,
     line:S+'<path d="M5 19L19 5"/>'+E,
     rect:S+'<rect x="4" y="5.5" width="16" height="13" rx="1.6"/>'+E,
     circle:S+'<circle cx="12" cy="12" r="8"/>'+E,
@@ -173,16 +179,18 @@
     vid=el('video','wb-vid',page); pip=el('div','wb-pip',area); pipV=el('video','',pip);
     [vid,pipV].forEach(function(v){ v.muted=true; v.autoplay=true; v.playsInline=true; v.setAttribute('playsinline',''); v.setAttribute('muted',''); });
     vid.addEventListener('loadedmetadata',layout); vid.addEventListener('resize',layout);
-    bgcv=el('canvas','wb-bgcv',page); cv=el('canvas','wb-cv',page);
+    bgcv=el('canvas','wb-bgcv',page); stks=el('div','wb-stks',page); cv=el('canvas','wb-cv',page);
     bgctx=bgcv.getContext('2d'); ctx=cv.getContext('2d');
     ui.note=el('div','wb-note',page);
     ui.hint=el('div','wb-hint',page); ui.h1=el('b','',ui.hint); ui.h2=el('span','',ui.hint);
+    ui.hold=el('div','wb-hold',page); ui.drop=btn('wb-knob',ic('close'),'حذف الملصق',dropHeld,page); ui.grab=btn('wb-knob',SV.grab,'اسحبه لتكبّره وتميله',null,page);
+    ui.hold.hidden=ui.drop.hidden=ui.grab.hidden=true; ui.grab.tabIndex=-1;
     ui.say=el('div','wb-say',area); ui.say.setAttribute('role','status');
     /* drag it out of the way, or tap to make it small (a tap on a phone also arrives as a mouse click, so count it once) */
     var tapAt=0; if(typeof makeElementDraggable==='function')makeElementDraggable(pip,function(){ if(Date.now()-tapAt<600)return; tapAt=Date.now(); pipSize(); });
 
     var dock=el('div','wb-dock',wrap);
-    var shelf=el('div','wb-shelf',dock), row=el('div','wb-inks',shelf);
+    var shelf=ui.shelf=el('div','wb-shelf',dock), row=el('div','wb-inks',shelf);
     row.setAttribute('role','radiogroup'); lbl(row,'اللون');
     for(var i=0;i<6;i++)(function(n){
       var b=btn('wb-ink',marker(),'',function(){ wb.ink[inkKind()]=inks()[n][0]; if(wb.tool==='eraser')wb.tool='pen'; closePop(); sync(); },row);
@@ -194,11 +202,13 @@
       b.setAttribute('role','radio'); ui.size.push(b);
     });
 
+    ui.rail=el('div','wb-rail',dock); ui.rail.setAttribute('role','group'); lbl(ui.rail,'ملصقات');
     var tools=el('div','wb-tools',dock);
     function tool(k,svg,name,fn){ var b=btn('wb-tool',svg+'<span></span>','',fn,tools); b._s=b.lastChild; txt(b._s,name); ui.tool[k]=b; return b; }
     tool('pen',SV.pen,'قلم',function(){setTool('pen')});
     tool('fade',SV.fade,'قلم يختفي',function(){ setTool('fade'); say('خطك يختفي بعد '+arDigits(5)+' ثوانٍ'); });
     tool('shapes',SV.shapes,'أشكال',function(){ togglePop(); });
+    tool('stk',SV.stk,'ملصق',function(){setTool('stk')});
     tool('eraser',SV.eraser,'ممحاة',function(){setTool('eraser')});
     el('i','wb-sep',tools);
     tool('undo',SV.undo,'تراجع',undo);
@@ -253,9 +263,11 @@
     var sh=SHAPES.filter(function(s){return s[0]===wb.shape})[0], shOn=wb.tool===wb.shape, sb=ui.tool.shapes, want=shOn?wb.shape:'shapes';
     if(sb._i!==want){ sb._i=want; sb.replaceChild(document.createRange().createContextualFragment(SV[want]),sb.firstChild); }
     txt(sb._s,shOn?sh[1]:'أشكال'); on(sb,shOn); sb.setAttribute('aria-haspopup','menu'); sb.setAttribute('aria-expanded',ui.pop.classList.contains('on')?'true':'false');
-    ['pen','fade','eraser'].forEach(function(x){ on(ui.tool[x],wb.tool===x); ui.tool[x].setAttribute('aria-pressed',wb.tool===x?'true':'false'); });
+    ['pen','fade','stk','eraser'].forEach(function(x){ on(ui.tool[x],wb.tool===x); ui.tool[x].setAttribute('aria-pressed',wb.tool===x?'true':'false'); });
     SHAPES.forEach(function(s){ on(ui.shape[s[0]],wb.tool===s[0]); });
-    ['pen','fade','shapes','eraser'].forEach(function(x){ ui.tool[x].disabled=!free; });
+    ['pen','fade','shapes','stk','eraser'].forEach(function(x){ ui.tool[x].disabled=!free; });
+    ui.rail.hidden=wb.tool!=='stk'; ui.shelf.hidden=!ui.rail.hidden;
+    for(var c=ui.rail.firstChild;c;c=c.nextSibling)c.disabled=!free;
     ui.tool.undo.disabled=!free||!lastUndo();
     ui.tool.clear.hidden=!mayLead(); ui.tool.clear.disabled=!free||!sheet().length;
 
@@ -277,9 +289,9 @@
     if(!wb.active)return;
     var show=wb.mode==='blank'&&!sheet().length&&!wb.cur&&!wb.fades.length&&!Object.keys(wb.live).length;
     on(ui.hint,show); if(!show)return;
-    var free=mayDraw();
-    txt(ui.h1,free?(isTouch()?'ارسم هنا بإصبعك':'ارسم هنا'):'السبورة جاهزة');
-    txt(ui.h2,!free?'الرسم بيد '+wb.hostName+' الآن':(wb.room?'ما ترسمه يظهر عند الجميع مباشرة':'ما ترسمه يظهر عند '+callTitle().t+' مباشرة'));
+    var free=mayDraw(), stk=free&&wb.tool==='stk';
+    txt(ui.h1,stk?'اختر ملصقًا':free?(isTouch()?'ارسم هنا بإصبعك':'ارسم هنا'):'السبورة جاهزة');
+    txt(ui.h2,stk?'يظهر هنا، ثم تسحبه إلى مكانه':!free?'الرسم بيد '+wb.hostName+' الآن':(wb.room?'ما ترسمه يظهر عند الجميع مباشرة':'ما ترسمه يظهر عند '+callTitle().t+' مباشرة'));
   }
   function say(t){
     if(!wb.active){ return; }
@@ -288,7 +300,7 @@
   }
   function togglePop(){ on(ui.pop,!ui.pop.classList.contains('on')); sync(); }
   function closePop(){ if(ui.pop)ui.pop.classList.remove('on'); }
-  function setTool(t){ wb.tool=t; closePop(); sync(); }
+  function setTool(t){ wb.tool=t; closePop(); if(t==='stk')fillRail(); else letGo(); sync(); }
   function toggleAllow(){
     wb.allowOthers=!wb.allowOthers; send({act:'allow',v:wb.allowOthers});
     say(wb.allowOthers?'يمكن للجميع الرسم الآن':'أنت فقط ترسم الآن'); sync();
@@ -313,7 +325,7 @@
   }
   function modeMsg(){ return {act:'mode',mode:wb.mode,ar:wb.ar,src:wb.src}; }
   function setMode(m){
-    endStroke(true); wb.mode=m; wb.fades=[]; dirty=true;
+    endStroke(true); letGo(); wb.mode=m; wb.fades=[]; dirty=true;
     if(wb.active){ sync(); layout(); }
   }
   function takeMode(d){
@@ -326,14 +338,22 @@
   function pickImage(){
     var inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.style.display='none';
     inp.onchange=function(){
-      var f=inp.files&&inp.files[0]; try{inp.remove()}catch(e){}
+      var f=inp.files&&inp.files[0], w=wb, ed=Addons.items('photo')[0]; try{inp.remove()}catch(e){}
       if(!f)return;
-      var rd=new FileReader();
-      rd.onload=function(){ downscale(rd.result,function(url){ setImage(url,true); }); };
-      rd.onerror=imgFail;
-      rd.readAsDataURL(f);
+      /* Whoever has the photo editor changes it first. Nobody sees it before that. */
+      if(ed)Addons.open(ed.addon,'photo',f).then(function(r){
+        if(w!==wb||r===null||!mayLead())return;                 // closed without choosing one
+        if(r&&r.sticker)bring(r.file); else readImage(r?r.file:f);
+      });
+      else readImage(f);
     };
     document.body.appendChild(inp); inp.click();
+  }
+  function readImage(f){
+    var rd=new FileReader();
+    rd.onload=function(){ downscale(rd.result,function(url){ setImage(url,true); }); };
+    rd.onerror=imgFail;
+    rd.readAsDataURL(f);
   }
   function imgFail(){ say('تعذّر تحميل الصورة'); }
   function downscale(dataUrl,cb){
@@ -382,7 +402,7 @@
     if(cv.width!==pw||cv.height!==ph){ cv.width=pw; cv.height=ph; bgcv.width=pw; bgcv.height=ph; dirty=true; }
     bgctx.setTransform(1,0,0,1,0,0); bgctx.clearRect(0,0,pw,ph);
     if(wb.mode==='image'&&wb.bgImage)bgctx.drawImage(wb.bgImage,0,0,pw,ph);
-    render();
+    moved=true; render();
   }
   var lastW=0, lastH=0, arT=0;
   function onResize(){
@@ -409,9 +429,11 @@
       ev.preventDefault(); var popped=ui.pop.classList.contains('on'); closePop(); if(popped)sync();
       if(!mayDraw()){ if(Date.now()-lastLock>3000){ lastLock=Date.now(); say('الرسم بيد '+wb.hostName+' الآن'); } return; }
       try{cv.setPointerCapture(ev.pointerId)}catch(e){}
+      if(wb.tool==='stk'){ handDown(ev); return; }
       var p=relPt(ev), c={id:newId(),m:wb.mode,tool:wb.tool,color:color(),size:wb.size,born:Date.now()};
       if(isShape(c.tool)){ c.p0=p; c.p1=p; } else { c.pts=[p]; send({act:'begin',id:c.id,m:c.m,tool:c.tool,color:c.color,size:c.size,x:p[0],y:p[1],ar:wb.ar}); }
       wb.cur=c; wb.pid=ev.pointerId; hint(); kick();
+      if(c.tool==='eraser'&&!wb.rubbed&&under(ev.clientX,ev.clientY)){ wb.rubbed=true; say('لحذف الملصق اختر «ملصق»، ثم اضغط عليه.'); }
     });
     cv.addEventListener('pointermove',function(ev){
       var c=wb.cur; if(!c||ev.pointerId!==wb.pid)return; ev.preventDefault();
@@ -428,8 +450,17 @@
     cv.addEventListener('pointerup',up);
     cv.addEventListener('pointercancel',up);
     cv.addEventListener('lostpointercapture',up);
+    ui.grab.addEventListener('pointerdown',function(ev){
+      if(ev.button>0||!mayDraw())return;
+      ev.preventDefault(); try{ui.grab.setPointerCapture(ev.pointerId)}catch(e){} handDown(ev,true);
+    });
+    [cv,ui.grab].forEach(function(e){
+      e.addEventListener('pointermove',handMove);
+      ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){ e.addEventListener(t,handUp); });
+    });
   }
   function endStroke(quiet){
+    if(hand)handEnd();
     var c=wb.cur; if(!c)return;
     flushPts(); wb.cur=null; wb.pid=null;
     if(c.p0){
@@ -437,9 +468,10 @@
       send({act:'shape',id:c.id,m:c.m,tool:c.tool,color:c.color,size:c.size,x0:c.p0[0],y0:c.p0[1],x1:c.p1[0],y1:c.p1[1],ar:wb.ar});
     }else send({act:'end',id:c.id});
     commit(c);
-    if(c.tool!=='fade'){ wb.undo.push({k:'stroke',id:c.id,m:c.m}); if(wb.undo.length>300)wb.undo.shift(); }
+    if(c.tool!=='fade')undoable({k:'stroke',id:c.id,m:c.m});
     if(!quiet)sync();
   }
+  function undoable(u){ wb.undo.push(u); if(wb.undo.length>300)wb.undo.shift(); }
   function commit(s){
     if(s.tool==='fade'){ s.born=Date.now(); if(s.m===wb.mode)wb.fades.push(s); kick(); return; }
     (wb.sheets[s.m]||wb.sheets.blank).push(s);
@@ -458,7 +490,7 @@
   /* ---------- undo and clear (both can be taken back) ---------- */
   function has(m,id){ return (wb.sheets[m]||[]).some(function(s){return s.id===id}); }
   function lastUndo(){
-    for(var i=wb.undo.length-1;i>=0;i--){ var u=wb.undo[i]; if(u.m!==wb.mode)continue; if(u.k==='clear'?wb.trash[u.id]:has(u.m,u.id))return u; }
+    for(var i=wb.undo.length-1;i>=0;i--){ var u=wb.undo[i]; if(u.m!==wb.mode)continue; if(u.k==='clear'?wb.trash[u.id]:has(u.m,u.id)!==(u.k==='gone'))return u; }
     return null;
   }
   function undo(){
@@ -467,6 +499,7 @@
     var u=lastUndo(); if(!u){ sync(); return; }
     wb.undo.splice(wb.undo.indexOf(u),1);
     if(u.k==='clear'){ unclear(u.id); send({act:'unclear',id:u.id}); }
+    else if(u.at){ var s=put(u.m,u.at); if(s)tell('stk',s); }       // a sticker that was moved or taken away: back to where it was
     else { drop(u.id); send({act:'undo',id:u.id}); }
     sync();
   }
@@ -505,6 +538,7 @@
   }
   function render(){
     if(!ctx||!wb.active)return;
+    if(dirty||moved)stickers();
     if(dirty){
       base.width=cv.width; base.height=cv.height; dirty=false;
       sheet().forEach(function(s){ paint(bctx,s,1); });
@@ -519,6 +553,7 @@
     if(wb.cur)paint(ctx,wb.cur,1);
   }
   function paint(c,s,a){
+    if(isStk(s))return;                                          // it has a layer of its own
     var w=cv.width, h=cv.height, k=Math.sqrt(w*h)/424;           // line thickness follows the page, so it looks the same on every screen
     c.globalAlpha=a; c.lineCap='round'; c.lineJoin='round';
     c.strokeStyle=s.color||'#111'; c.lineWidth=(s.size||4)*k;
@@ -541,6 +576,208 @@
     c.globalCompositeOperation='source-over'; c.globalAlpha=1;
   }
 
+  /* ---------- stickers ----------
+     They lie between the page and the lines: people write over them, and the eraser leaves them where they are. One is a thing on its page as a line is:
+     {id, m, tool:'stk', k: its picture, x, y: its middle, w: its side as a part of the square root of the page, r: how it leans}.
+     k is the name of a picture that every phone can open (majlis@1/hala), or the key of one that someone sent through this call (wb.pics). */
+  var PACK=/^([a-z0-9-]{2,24})@(\d{1,4})\/([a-z0-9-]{1,32})$/, KEY=/^[a-z0-9]{1,8}-\d{1,6}$/, PIC=/^data:image\/(webp|png|jpeg);base64,[\w+\/=]+$/;
+  var nodes=Object.create(null), moved=true, hand=null, mvT=0;
+  function isStk(s){ return s.tool==='stk'; }
+  function stkList(){ return sheet().filter(isStk); }
+  function held(){ return stkList().filter(function(s){return s.id===wb.hold})[0]; }
+  function spotOf(s){ return {x:s.x,y:s.y,w:s.w,r:s.r}; }
+  function within(v,a,b){ return Math.max(a,Math.min(b,+v||0)); }
+  function srcOf(k){ var p=PACK.exec(k); return p?'./addons/packs/'+p[1]+'/'+p[2]+'/'+p[3]+'.webp':wb.pics[k]||''; }
+  /* From another phone: the numbers stay within the page, and the picture is never an address from outside */
+  function stkOf(d){
+    var k=String(d.k); if(!PACK.test(k)&&!KEY.test(k))return null;
+    return {id:String(d.id),tool:'stk',k:k,x:within(d.x,0,1),y:within(d.y,0,1),w:within(d.w,STK_LOW,STK_TOP),r:within(d.r,-4,4)};
+  }
+  /* A new one, or where one lies now. What was touched last is on top. */
+  function put(m,s){
+    var l=wb.sheets[m], i=l.findIndex(function(o){return o.id===s.id});
+    if(i<0?l.filter(isStk).length>=STK_MOST:!isStk(l[i]))return null;
+    if(i>=0){ s=Object.assign(l[i],spotOf(s)); l.splice(i,1); if(wb.late&&i<wb.late.at[m])wb.late.at[m]--; }
+    s.m=m; s.t=Date.now(); l.push(s); stir(); return s;
+  }
+  function stir(){ moved=true; kick(); }
+  function tell(a,s){ send({act:a,id:s.id,m:s.m,k:s.k,x:round4(s.x),y:round4(s.y),w:round4(s.w),r:round4(s.r),ar:wb.ar}); }
+  function lie(s,u){ return 'left:'+s.x*100+'%;top:'+s.y*100+'%;width:'+s.w*u+'px;transform:translate(-50%,-50%) rotate('+s.r+'rad)'; }
+  function stickers(){
+    var W=page.clientWidth, H=page.clientHeight, u=Math.sqrt(W*H), was=nodes, n=0; nodes=Object.create(null); moved=false;
+    stkList().forEach(function(s){
+      var e=nodes[s.id]=was[s.id]||el('img','wb-stk'), src=srcOf(s.k); delete was[s.id];
+      if(e._src!==src){
+        e._src=src; e.alt=''; if(src)e.src=src;
+        e.onerror=function(){ e.removeAttribute('src'); e._src=''; if((e._n=(e._n||0)+1)<9)setTimeout(stir,4000); };      // no internet for a moment
+      }
+      e.style.cssText=lie(s,u); e.classList.toggle('mine',!!hand&&hand.s===s);
+      if(stks.children[n]!==e)stks.insertBefore(e,stks.children[n]||null); n++;
+    });
+    for(var k in was)was[k].remove();
+    /* The one in hand: a line around it, a button that takes it away, and one to make it larger and turn it. The two stay on the page. */
+    var h=held(), d, c, i; if(!h)wb.hold='';
+    ui.hold.hidden=ui.drop.hidden=ui.grab.hidden=!h; if(!h)return;
+    ui.hold.style.cssText=lie(h,u); d=Math.max(h.w*u/2,30); c=Math.cos(h.r); i=Math.sin(h.r);
+    [[ui.drop,-d],[ui.grab,d]].forEach(function(o){ o[0].style.left=within(h.x*W+o[1]*(c-i),20,W-20)+'px'; o[0].style.top=within(h.y*H+o[1]*(c+i),20,H-20)+'px'; });
+  }
+  function letGo(){ if(wb.hold){ wb.hold=''; stir(); } }
+  function dropHeld(){
+    var s=held(); if(!s||!mayDraw())return;
+    drop(s.id); undoable({k:'gone',id:s.id,m:s.m,at:s}); send({act:'undo',id:s.id}); sync();
+  }
+
+  /* One finger moves the sticker under it. Two, anywhere on the page, make the one in hand larger and turn it, and so does one finger on its corner.
+     at: where the fingers are, from: where they were when one last came or went, o: how the sticker lay then, was: before all of it */
+  function fingers(){ return Object.keys(hand.at).map(function(k){return hand.at[k]}); }
+  function apart(a,b){ return Math.hypot(a[0]-b[0],a[1]-b[1]); }
+  function under(x,y){
+    var b=cv.getBoundingClientRect(), u=Math.sqrt(b.width*b.height);
+    return stkList().reverse().filter(function(s){
+      var dx=x-b.left-s.x*b.width, dy=y-b.top-s.y*b.height, c=Math.cos(s.r), i=Math.sin(s.r), half=Math.max(s.w*u/2,22);
+      return Math.abs(dx*c+dy*i)<half&&Math.abs(dy*c-dx*i)<half;
+    })[0];
+  }
+  function handDown(ev,corner){
+    var n=hand?fingers().length:0; if(n>1||n&&(corner||hand.corner))return;
+    if(!hand){
+      var s=corner?held():under(ev.clientX,ev.clientY); hand={at:{},s:s,was:s&&spotOf(s),corner:corner};
+      if(s){ hand.up=stkList().pop()!==s; put(s.m,s); wb.hold=s.id; }
+    }else if(!hand.s&&held()){ hand.s=held(); hand.was=spotOf(hand.s); }
+    hand.at[ev.pointerId]=[ev.clientX,ev.clientY]; settleHand();
+  }
+  function settleHand(){ hand.from=fingers(); hand.o=hand.s&&spotOf(hand.s); stir(); }
+  function handMove(ev){
+    if(!hand||!hand.at[ev.pointerId])return;
+    ev.preventDefault(); hand.at[ev.pointerId]=[ev.clientX,ev.clientY];
+    var s=hand.s, o=hand.o, a=hand.from, b=fingers(), one=b.length<2, way=apart(a[0],b[0]);
+    if(!s){ if(one&&way>24&&!hand.said){ hand.said=1; say('اضغط «قلم» لترسم'); } return; }
+    if(!hand.moved&&one&&way<5||!has(s.m,s.id))return;           // it only shook, or someone took it away meanwhile
+    hand.moved=true;
+    var r=cv.getBoundingClientRect(), n={}, turn=function(l){return Math.atan2(l[1][1]-l[0][1],l[1][0]-l[0][0])};
+    if(hand.corner){ var mid=[r.left+o.x*r.width,r.top+o.y*r.height]; a=[mid,a[0]]; b=[mid,b[0]]; }
+    else{ var go=function(i){ return (b[0][i]-a[0][i]+(one?0:b[1][i]-a[1][i]))/(one?1:2); }; n.x=within(o.x+go(0)/r.width,0,1); n.y=within(o.y+go(1)/r.height,0,1); }
+    if(b.length>1){
+      n.w=within(o.w*apart(b[0],b[1])/Math.max(1,apart(a[0],a[1])),STK_LOW,STK_TOP);
+      n.r=o.r+turn(b)-turn(a); n.r=Math.atan2(Math.sin(n.r),Math.cos(n.r)); if(Math.abs(n.r)<0.06)n.r=0;      // nearly straight is straight
+    }
+    Object.assign(s,n); stir();
+    if(!mvT)mvT=setTimeout(function(){ mvT=0; if(hand&&hand.s)tell('mv',hand.s); },110);
+  }
+  function handUp(ev){
+    if(!hand||!hand.at[ev.pointerId])return;
+    delete hand.at[ev.pointerId]; if(fingers().length){ settleHand(); return; }
+    if(!hand.s&&!hand.said)letGo();                              // a tap beside it
+    handEnd(); sync();
+  }
+  function handEnd(){
+    var h=hand, s=h.s; hand=null; clearTimeout(mvT); mvT=0; stir();
+    if(!s||!has(s.m,s.id)||!h.moved&&!h.up)return;
+    if(h.moved)undoable({k:'move',id:s.id,m:s.m,at:Object.assign({id:s.id},h.was)});
+    tell('stk',s);
+  }
+
+  /* A sticker that was chosen comes to the middle of the page, in hand */
+  function stick(k){
+    var n=stkList().length, d=[0,1,-1,2,-2][n%5]*0.07; if(!mayDraw())return;
+    if(n>=STK_MOST){ say('امتلأت الصفحة بالملصقات. احذف بعضها أولًا.'); return; }
+    if(wb.tool!=='stk')setTool('stk');
+    var s=put(wb.mode,{id:newId(),tool:'stk',k:k,x:0.5+d,y:0.42+d,w:0.32,r:0}); wb.hold=s.id;
+    undoable({k:'stroke',id:s.id,m:s.m}); tell('stk',s); sync();
+    if(!wb.told){ wb.told=true; say('اسحبه إلى مكانه. ومن زاويته تكبّره وتميله.'); }
+  }
+  /* A picture that only this phone has. It is sent once, and from then on the others know it by its key. id: which one of mine it is */
+  function bring(pic,id){
+    var w=wb, r=new FileReader(); if(!mayDraw())return;
+    r.onloadend=function(){
+      var k=newId(); if(w!==wb)return;
+      if(!keepPic(k,r.result)){ say('تعذّر فتح الملصق'); return; }
+      if(id)wb.keys[id]=k; pieces('pic',k,r.result).forEach(function(o){send(o)}); stick(k);
+    };
+    r.readAsDataURL(pic);
+  }
+  function keepPic(k,u){
+    if(!PIC.test(u)||u.length>PIC_MOST||wb.sum+u.length>PICS_MOST)return false;
+    wb.pics[k]=u; wb.sum+=u.length; return true;
+  }
+  function takePic(d,from){
+    var k=String(d.k), q=wb.asked[k], b=wb.bits[k];
+    if(!KEY.test(k)||wb.pics[k]||!(d.n>0&&d.n<=PIC_MOST/CHUNK)||!(d.i>=0&&d.i<d.n)||typeof d.b!=='string'||d.b.length>CHUNK)return;
+    if(d.to&&!(q&&q.to===from))return;                           // an answer to what I did not ask
+    if(!b||b.n!==d.n){ if(Object.keys(wb.bits).length>30)wb.bits={}; b=wb.bits[k]={n:d.n,got:0,l:[]}; }
+    if(b.l[d.i]===undefined){ b.l[d.i]=d.b; b.got++; }
+    if(b.got<b.n)return;
+    delete wb.bits[k]; if(keepPic(k,b.l.join('')))stir();
+  }
+  /* A picture that did not come: I joined after it was sent, or the connection broke. I ask for it, first whoever told me of the sticker, then the others. */
+  function want(k,from,now){
+    if(srcOf(k)||wb.asked[k])return;
+    var w=wb, q=wb.asked[k]={to:from}, n=0;
+    setTimeout(function ask(){
+      if(w!==wb||wb.pics[k])return;
+      var l=wb.room?Object.keys(roomSeen):[]; if(n&&l.length)q.to=l[(l.indexOf(q.to)+1)%l.length];
+      send(wb.room?{act:'want',k:k,to:q.to}:{act:'want',k:k}); if(++n<6)setTimeout(ask,5000);
+    },now?80*Object.keys(wb.asked).length:2500);
+  }
+  var giving=[], giveT=0;
+  function give(k,to){
+    var who=to+' '+k; if(!KEY.test(k)||!wb.pics[k]||(wb.given[who]=(wb.given[who]||0)+1)>4)return;
+    giving=giving.concat(pieces('pic',k,wb.pics[k],to?{to:to}:null)); pour();
+  }
+  function pour(){ if(!giveT&&giving.length)giveT=setTimeout(function(){ giveT=0; if(wb.session&&giving.length)send(giving.shift()); pour(); },90); }
+
+  /* The shelf of stickers: a new one, mine (the add-on «ملصقاتي»), and those of the app, which everybody has */
+  var railN=0, thumbs=[], see=null, packP=null;
+  function mine(){
+    var a=Addons.items('stickers')[0]; if(!a)return Promise.resolve([]);
+    return Addons.open(a.addon,'stickers').then(function(l){return l||[]});
+  }
+  function pack(){
+    if(!packP)(packP=Addons.catalog().then(function(l){
+      var m=l.filter(function(m){return m.id==='stickers'&&!m.gone})[0];
+      return m?fetch('./addons/stickers/'+m.version+'/pack.json').then(function(r){return r.json()}):{list:[]};
+    }).then(function(p){return p.list.map(function(x){return {k:p.id+'@'+p.v+'/'+x[0],name:x[1]}})})).catch(function(){packP=null});
+    return packP.catch(function(e){console.warn('board',e);return []});
+  }
+  function fillRail(){
+    var w=wb, n=++railN;
+    if(!ui.rail.firstChild)lineUp([],[]);
+    Promise.all([mine(),pack()]).then(function(l){ if(w===wb&&n===railN)lineUp(l[0],l[1]); });
+  }
+  function lineUp(own,app){
+    emptyRail();
+    if(!g('isGuestMode')){ var b=btn('wb-one wb-new',ic('plus')+'<span></span>','ملصق جديد',newStk,ui.rail); txt(b.lastChild,'جديد'); }
+    function one(name,fn){ return btn('wb-one','<img alt="" draggable="false">',name,fn,ui.rail); }
+    see=new IntersectionObserver(function(l){ l.forEach(function(x){        // mine are opened when they come into sight
+      var b=x.target; if(!x.isIntersecting)return; see.unobserve(b);
+      b.one.pic().then(function(p){ var u=URL.createObjectURL(p); thumbs.push(u); b.firstChild.src=u; }).catch(function(e){console.error('board',e)});
+    }); },{root:ui.rail,rootMargin:'0px 200px'});
+    own.forEach(function(x){
+      var b=one('ملصق',function(){
+        if(wb.keys[x.id])stick(wb.keys[x.id]); else x.still().then(function(p){bring(p,x.id)}).catch(function(e){ console.error('board',e); say('تعذّر فتح الملصق'); });
+      });
+      b.one=x; see.observe(b);
+    });
+    app.forEach(function(x){ one(x.name,function(){stick(x.k)}).firstChild.src=srcOf(x.k); });
+    if(wb.active)sync();
+  }
+  function emptyRail(){ if(see)see.disconnect(); thumbs.forEach(function(u){URL.revokeObjectURL(u)}); thumbs=[]; ui.rail.replaceChildren(); ui.rail.scrollLeft=0; }
+  /* «ملصقاتي» makes it. Whoever does not have it is asked first, and it comes from the store. */
+  function newStk(){
+    var w=wb, had=Addons.state().on.mystickers;
+    function go(){
+      var a=Addons.items('stickers')[0];
+      if(a&&w===wb&&wb.active)Addons.open(a.addon,'stickers',function(p){ var ok=w===wb&&wb.active&&mayDraw(); if(ok){ bring(p); fillRail(); } return ok; });
+    }
+    if(Addons.items('stickers').length){ go(); return; }
+    (had?Promise.resolve(true):uiConfirm('أضف «ملصقاتي»؟','تصنع بها ملصقًا من صورك وتزيل خلفيتها. وهي مجانية.','أضفها',false,'sparkle')).then(function(ok){
+      return ok&&Addons.catalog().then(function(l){
+        var m=l.filter(function(m){return m.id==='mystickers'})[0];
+        return Addons.install(m).then(function(){ if(!had)toast(m.say.added,'ok'); go(); });
+      });
+    }).catch(function(e){ console.error('board',e); toast('تعذّر التنزيل. تأكد من الإنترنت وحاول مرة أخرى.','err'); });
+  }
+
   /* ---------- sync out ---------- */
   function send(d){
     try{
@@ -548,10 +785,13 @@
       else if(activeCallPeerCode)sendSigTo(activeCallPeerCode,Object.assign({type:'draw'},d));
     }catch(e){}
   }
-  function sendImg(url){
-    var n=Math.ceil(url.length/CHUNK), k=newId();
-    for(var i=0;i<n;i++)send({act:'img',k:k,n:n,i:i,s:url.substr(i*CHUNK,CHUNK)});
+  /* A picture goes in pieces. In a group call s is the number of the message (roomSend, roomTake), so there the piece is b */
+  function pieces(act,k,url,more){
+    var n=Math.ceil(url.length/CHUNK), l=[];
+    for(var i=0;i<n;i++){ var o=Object.assign({act:act,k:k,n:n,i:i},more); o[act==='pic'||wb.room?'b':'s']=url.substr(i*CHUNK,CHUNK); l.push(o); }
+    return l;
   }
+  function sendImg(url){ pieces('img',newId(),url).forEach(function(o){send(o)}); }
 
   /* Someone joined the group call after the board was opened, or came back after a broken connection: send them,
      and only them, the board as it is now. The one who opened it does this; if they have left, one of those still here does.
@@ -569,7 +809,7 @@
         function flush(){ if(list.length)q.push({act:'strokes',m:m,list:list}); list=[]; len=0; }
         wb.sheets[m].forEach(function(s){
           if(sent[s.id])return; sent[s.id]=1;
-          var c={id:s.id,tool:s.tool,color:s.color,size:s.size}; if(s.p0){ c.p0=s.p0; c.p1=s.p1; } else c.pts=s.pts;
+          var c={id:s.id,tool:s.tool,color:s.color,size:s.size}; if(isStk(s))Object.assign(c,{k:s.k},spotOf(s)); else if(s.p0){ c.p0=s.p0; c.p1=s.p1; } else c.pts=s.pts;
           list.push(c); len+=80+(s.pts?s.pts.length*16:0); if(len>30000)flush();
         });
         flush();
@@ -578,7 +818,7 @@
     function go(){ var n=q.length; q.forEach(function(o,i){ setTimeout(function(){ if(wb.session&&roomSeen[pid])send(Object.assign({to:pid},o)); },i*90); }); q=[]; return n*90; }
     q.push({act:'state',host:wb.host,hostName:wb.isHost?((g('me')&&(me.name||me.user))||'مشارك'):wb.hostName,mode:wb.mode,ar:wb.ar,src:wb.src,
       allow:wb.isHost?wb.allowOthers:wb.canDraw,open:wb.active});
-    if(wb.imgUrl&&!again){ var u=wb.imgUrl, n=Math.ceil(u.length/CHUNK), k=newId(); for(var i=0;i<n;i++)q.push({act:'img',late:1,k:k,n:n,i:i,s:u.substr(i*CHUNK,CHUNK)}); }
+    if(wb.imgUrl&&!again)q=q.concat(pieces('img',newId(),wb.imgUrl,{late:1}));
     strokes();
     /* a moment later: the lines that were half drawn just then, and the list of what is really on the board */
     setTimeout(function(){
@@ -588,14 +828,15 @@
     },go()+4000);
   }
   /* The other side of it. What was drawn before I came goes under what is being drawn now (late.at counts it; -1 = that page was cleared meanwhile),
-     and what is no longer on the board goes away (late.seen: everything I have that is not from this very moment). */
+     and what is no longer on the board goes away (late.seen: everything I have that is not from this very moment). A sticker that I have lies where they say,
+     unless it was touched since (late.t). */
   function catchUp(d){
     var L=wb.late, a=d.act, m=d.m;
     if(a==='state'){
       if(wb.session&&wb.isHost)return;
       if(!wb.session&&d.host===selfId()){ start(selfId(),''); wb.allowOthers=d.allow!==false; }     // it was mine: I left the call and came back
       else if(!wb.session)start(d.host||d.from,roomShown(String(d.hostName||''))||theirName(d));
-      L=wb.late={mode:d.mode||'',at:{},seen:{},photo:false}; for(m in wb.sheets)wb.sheets[m].forEach(function(s){L.seen[s.id]=1});
+      L=wb.late={mode:d.mode||'',at:{},seen:{},photo:false,t:Date.now()}; for(m in wb.sheets)wb.sheets[m].forEach(function(s){L.seen[s.id]=1});
       if(typeof d.allow==='boolean'&&!wb.isHost)wb.canDraw=d.allow;
       takeMode(d);
       if(d.open)arrive(); else if(!wb.active){ wb.news=true; callButtons(); }
@@ -603,9 +844,13 @@
     }else if(!L)return;
     else if(a==='strokes'){
       if(!wb.sheets[m]||!Array.isArray(d.list)||L.at[m]<0)return;
-      var have={}, at=L.at[m]||0; wb.sheets[m].forEach(function(s){have[s.id]=1});
-      var add=d.list.filter(function(s){ if(!s||!s.id)return false; L.seen[s.id]=1; return !have[s.id]&&(s.p0&&s.p1||Array.isArray(s.pts)); });
-      add.forEach(function(s){ s.m=m; });
+      var have={}, at=L.at[m]||0, add=[]; wb.sheets[m].forEach(function(s){have[s.id]=s});
+      d.list.forEach(function(s){
+        if(!s||!s.id)return; var h=have[s.id]; L.seen[s.id]=1;
+        if(isStk(s)){ if(!(s=stkOf(s)))return; want(s.k,d.wb?d.from:d.fromCode,true); if(h&&isStk(h)&&h.t<L.t){ Object.assign(h,spotOf(s)); moved=true; } s.t=0; }
+        else if(!(s.p0&&s.p1||Array.isArray(s.pts)))return;
+        if(!h){ s.m=m; add.push(s); }
+      });
       wb.sheets[m]=wb.sheets[m].slice(0,at).concat(add,wb.sheets[m].slice(at)); L.at[m]=at+add.length; dirty=true; kick(); sync();
     }else if(a==='all'){
       var mine={}; wb.undo.forEach(function(u){mine[u.id]=1});
@@ -629,7 +874,7 @@
   function onRemote(d){
     if(!d||!d.act)return;
     if(!wb.session)wb.room=!!d.wb;
-    var a=d.act, from=d.wb?d.from:d.fromCode, news=a==='begin'||a==='shape'||(a==='img'&&!d.late);
+    var a=d.act, from=d.wb?d.from:d.fromCode, news=a==='begin'||a==='shape'||a==='stk'||(a==='img'&&!d.late);
     if(a==='state'||a==='strokes'||a==='all'){ catchUp(d); return; }
     if(a==='img'&&d.late&&!wb.session)return;
     if(a==='open'){
@@ -649,7 +894,7 @@
       case 'imgclear': setMode('blank'); break;
       case 'allow':
         if(wb.isHost)break;
-        var was=wb.canDraw; wb.canDraw=d.v!==false; if(!wb.canDraw){ endStroke(true); closePop(); }
+        var was=wb.canDraw; wb.canDraw=d.v!==false; if(!wb.canDraw){ endStroke(true); closePop(); letGo(); }
         if(!wb.hostName)wb.hostName=theirName(d);
         if(was!==wb.canDraw)say(wb.canDraw?'يمكنك الرسم الآن':'الرسم بيد '+wb.hostName+' الآن');
         break;
@@ -659,13 +904,19 @@
       case 'img':
         if(!(d.n>0&&d.n<=400))return;
         var slot=d.late?'lateImg':'imgbuf', b=wb[slot]; if(!b||b.k!==d.k||b.n!==d.n){ b=wb[slot]={k:d.k,n:d.n,got:0,parts:new Array(d.n)}; if(d.n>2&&!d.late)say('جارٍ استلام صورة…'); }
-        if(b.parts[d.i]===undefined){ b.parts[d.i]=d.s; b.got++; }
+        if(b.parts[d.i]===undefined){ b.parts[d.i]=d.b===undefined?d.s:d.b; b.got++; }
         if(b.got>=b.n){ wb[slot]=null; setImage(b.parts.join(''),false,!!d.late); }
         return;
       case 'begin': wb.live[d.id]={id:d.id,m:wb.sheets[d.m]?d.m:wb.mode,tool:d.tool,color:d.color,size:d.size,pts:[[d.x,d.y]],at:Date.now()}; kick(); hint(); return;
       case 'pts': var s=wb.live[d.id]; if(s&&d.pts){ for(var i=0;i<d.pts.length;i++)s.pts.push(d.pts[i]); s.at=Date.now(); kick(); } return;
       case 'end': var e=wb.live[d.id]; if(e){ delete wb.live[d.id]; commit(e); } break;
       case 'shape': commit({id:d.id,m:wb.sheets[d.m]?d.m:wb.mode,tool:d.tool,color:d.color,size:d.size,p0:[d.x0,d.y0],p1:[d.x1,d.y1]}); break;
+      case 'stk': case 'mv':
+        var st=stkOf(d); if(!st||hand&&hand.s&&hand.s.id===st.id)return;       // what is in my hand goes where I say
+        if(a==='mv'){ if(has(d.m,st.id))put(d.m,st); return; }
+        put(wb.sheets[d.m]?d.m:wb.mode,st); want(st.k,from); break;
+      case 'pic': takePic(d,from); return;
+      case 'want': give(String(d.k),wb.room?from:''); return;
       default: return;
     }
     sync();
@@ -694,7 +945,7 @@
     wrap.classList.add('on'); pip.classList.remove('mini');
     if(typeof roomToolsPlace==='function')roomToolsPlace();
     if(typeof pushLayer==='function')pushLayer('board');
-    dirty=true; sync();
+    dirty=true; if(wb.tool==='stk')fillRail(); sync();
     if(wb.isHost&&!wb.sheets.blank.length&&area.clientWidth&&area.clientHeight)wb.ar=clampAr(area.clientWidth/area.clientHeight);
     lastW=area.clientWidth; lastH=area.clientHeight; layout();
     clearInterval(tick); tick=setInterval(sync,1000);
@@ -702,7 +953,7 @@
   }
   function back(fromPop){
     if(!wb.active)return;
-    endStroke(true); closePop(); clearInterval(tick); tick=0; clearTimeout(sayT); ui.say.classList.remove('on');
+    endStroke(true); letGo(); closePop(); clearInterval(tick); tick=0; clearTimeout(sayT); ui.say.classList.remove('on');
     wb.active=false; if(wb.raf){cancelAnimationFrame(wb.raf);wb.raf=0;}
     wrap.classList.remove('on'); vid.srcObject=null; pipV.srcObject=null;
     var gs=$('grpCallStage'); if(gs)gs.classList.remove('wb-full');
@@ -725,7 +976,8 @@
     if(wb.active)send({act:'open',mode:wb.mode,ar:wb.ar,src:wb.src,allow:wb.isHost?wb.allowOthers:undefined});
   }
   function reset(){
-    var was=wb.active; back(); wb=fresh(); dirty=true; myScreen=null; ptBuf=[];
+    var was=wb.active; back(); wb=fresh(); dirty=true; myScreen=null; ptBuf=[]; giving=[];
+    if(wrap){ emptyRail(); stks.replaceChildren(); nodes=Object.create(null); }
     if(was||wrap)callButtons();
   }
 
