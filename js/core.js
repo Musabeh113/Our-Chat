@@ -584,8 +584,8 @@ function copyText(t,okMsg){
     navigator.clipboard.writeText(t).then(done).catch(function(){legacyCopy(t)?done():fail()});
   }else{legacyCopy(t)?done():fail()}
 }
-function openWhatsApp(text){
-  var u='https://wa.me/?text='+encodeURIComponent(text);
+function openWhatsApp(text,to){     // to: a number with its country, or nobody yet
+  var u='https://wa.me/'+(to||'')+'?text='+encodeURIComponent(text);
   var w=window.open(u,'_blank','noopener');
   if(!w)location.href=u;
 }
@@ -654,7 +654,7 @@ var APP_BUILD_VER='2026-12-30-v168';
 var APP_BUILD_AT='2026-12-30T14:25:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'54d910ec8cf5','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'fbea43bc2182','js/i18n-en.js':'05f1c9f37734','js/i18n-am.js':'30a66c15873f','js/find.js':'8bca53c0f95e'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'54d910ec8cf5','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'fbea43bc2182','js/i18n-en.js':'05f1c9f37734','js/i18n-am.js':'30a66c15873f','js/find.js':'8bca53c0f95e','js/phone.js':'0'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
@@ -688,7 +688,7 @@ if('serviceWorker' in navigator){
      message is on its way or someone is choosing who gets a file (js/shared.js).
      The chat that is open opens again then (alertTap in app.js), with what was being written in it */
   var midway=function(){
-    try{return Shared.asking()||Object.keys(pendingPayloads).some(function(k){var p=pendingPayloads[k];return !p.failed&&!p.adopted})}catch(e){return false}
+    try{return Shared.asking()||window.Phone&&Phone.busy()||Object.keys(pendingPayloads).some(function(k){var p=pendingPayloads[k];return !p.failed&&!p.adopted})}catch(e){return false}
   };
   var startNewVersion=function(){
     clearTimeout(_updWait);
@@ -724,6 +724,7 @@ if('serviceWorker' in navigator){
     if(d&&d.type==='SHARED'&&typeof Shared==='object')Shared.here(ev.ports[0],d.ok);
     if(d&&d.type==='APP_VERSION'&&verNo(d.ver)>verNo(APP_BUILD_VER))startNewVersion();
     if(d&&(d.type==='OPEN_CALL'||d.type==='OPEN_CHAT')&&typeof openFromAlert==='function')openFromAlert(d.chat,d.callerCode);
+    if(d&&d.type==='OPEN_ASKS'&&typeof askDoor==='function')askDoor().then(showAsks);
   });
   /* Once the app is open on screen, clear our notifications from the phone's notification bar */
   var clearTrayNotifs=function(){

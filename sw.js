@@ -329,13 +329,16 @@ var RINGS = ['call', 'vcall', 'gcall', 'game', 'chal'];
 var SAY = {
   ar: { msg: 'رسالة جديدة', two: 'رسالتان جديدتان', few: '{n} رسائل جديدة', many: '{n} رسالة جديدة', by: 'رسالة جديدة من {p}', men: '{p} أشار إليك',
     call: '📞 مكالمة صوتية', vcall: '📹 مكالمة فيديو', gcall: '📞 مكالمة جماعية من {p}', ginv: 'أضافك {p} إلى المجموعة', game: '🎮 دعوة لعبة {g}', chal: '🎮 قبل تحديك في {g}',
-    test: 'التنبيهات تعمل ✓', testb: 'هكذا يصلك تنبيه المكالمات والرسائل.', other: 'لديك إشعار جديد', done: 'تم على جهازك الآخر ✓', rep: '🚩 بلاغ جديد', reps: '🚩 {n} بلاغات تنتظر المراجعة' },
+    test: 'التنبيهات تعمل ✓', testb: 'هكذا يصلك تنبيه المكالمات والرسائل.', other: 'لديك إشعار جديد', done: 'تم على جهازك الآخر ✓', rep: '🚩 بلاغ جديد', reps: '🚩 {n} بلاغات تنتظر المراجعة',
+    fask: 'يريد إضافتك. افتح لتقبل أو ترفض' },
   en: { msg: 'New message', many: '{n} new messages', by: 'New message from {p}', men: '{p} mentioned you',
     call: '📞 Voice call', vcall: '📹 Video call', gcall: '📞 Group call from {p}', ginv: '{p} added you to the group', game: '🎮 {g} game invite', chal: '🎮 Accepted your challenge in {g}',
-    test: 'Notifications are on ✓', testb: 'This is how calls and messages will reach you.', other: 'You have a new notification', done: 'Done on your other device ✓', rep: '🚩 New report', reps: '🚩 {n} reports waiting for review' },
+    test: 'Notifications are on ✓', testb: 'This is how calls and messages will reach you.', other: 'You have a new notification', done: 'Done on your other device ✓', rep: '🚩 New report', reps: '🚩 {n} reports waiting for review',
+    fask: 'Wants to add you. Open to accept or decline' },
   am: { msg: 'አዲስ መልዕክት', many: '{n} አዲስ መልዕክቶች', by: 'አዲስ መልዕክት ከ{p}', men: '{p} ጠቅሶዎታል',
     call: '📞 የድምጽ ጥሪ', vcall: '📹 የቪዲዮ ጥሪ', gcall: '📞 የቡድን ጥሪ ከ{p}', ginv: '{p} ወደ ቡድኑ ጨምሮዎታል', game: '🎮 የ{g} ጨዋታ ግብዣ', chal: '🎮 በ{g} ፈተናዎን ተቀብሏል',
-    test: 'ማሳወቂያዎች በርተዋል ✓', testb: 'የጥሪና የመልዕክት ማሳወቂያ እንዲህ ይደርስዎታል።', other: 'አዲስ ማሳወቂያ አለዎት', done: 'በሌላው መሣሪያዎ ላይ ተከናውኗል ✓', rep: '🚩 አዲስ ሪፖርት', reps: '🚩 {n} ሪፖርቶች ግምገማ ይጠብቃሉ' }
+    test: 'ማሳወቂያዎች በርተዋል ✓', testb: 'የጥሪና የመልዕክት ማሳወቂያ እንዲህ ይደርስዎታል።', other: 'አዲስ ማሳወቂያ አለዎት', done: 'በሌላው መሣሪያዎ ላይ ተከናውኗል ✓', rep: '🚩 አዲስ ሪፖርት', reps: '🚩 {n} ሪፖርቶች ግምገማ ይጠብቃሉ',
+    fask: 'ሊጨምርዎ ይፈልጋል። ለመቀበል ወይም ላለመቀበል ይክፈቱ' }
 };
 var GAME_NAMES = {
   xo: ['إكس أو', 'Tic-tac-toe', 'ኤክስ ኦ'], uno: ['أونو', 'UNO', 'UNO'], snakes: ['السلم والثعبان', 'Snakes and ladders', 'እባብና መሰላል'],
@@ -374,6 +377,7 @@ function pushWords(d, lang, n) {
   if (d.k === 'gcall' || d.k === 'ginv') return [place, put(s[d.k])];
   if (d.k === 'test') return [s.test, s.testb];
   if (d.k === 'rep') { n = Number(d.n) || 1; return ['Our chat', put(n > 1 ? s.reps : s.rep)]; }     /* to an admin: a report came (js/admin.js) */
+  if (d.k === 'fask') return [from, s.fask];     /* somebody who has this person's phone number asks to add them (js/family.js) */
   if (s[d.k] && RINGS.indexOf(d.k) >= 0) return [from, put(s[d.k])];
   return [d.title || from, d.note || d.body || s.other];
 }
@@ -451,7 +455,7 @@ self.addEventListener('notificationclick', function(event) {
       for (var i = 0; i < list.length; i++) {
         var c = list[i];
         if ('focus' in c) {
-          c.postMessage(d.k === 'rep' ? { type: 'OPEN_ADMIN' } : chat ? { type: 'OPEN_CHAT', chat: chat } : { type: 'OPEN_CALL', callerCode: code });
+          c.postMessage(d.k === 'rep' ? { type: 'OPEN_ADMIN' } : d.k === 'fask' ? { type: 'OPEN_ASKS' } : chat ? { type: 'OPEN_CHAT', chat: chat } : { type: 'OPEN_CALL', callerCode: code });
           return c.focus();
         }
       }

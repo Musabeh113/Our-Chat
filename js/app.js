@@ -114,6 +114,7 @@ function askMine(early){
   var q={had:myGroups.map(function(g){return String(g.id)}),chats:early?chatsNow():null};
   if(early){q.words=loadChatMeta();q.words.then(renderChatSidebarSoon,function(){})}
   q.lists=Promise.all([loadGroups(),loadNicknames()]);q.lists.catch(function(){});
+  askDoor();     // who asks to add me, and my phone number (family.js)
   return q;
 }
 function chatsNow(){return allMyChatIds().sort().join()}
@@ -726,6 +727,7 @@ function shouldShowPushCard(){
 }
 function renderHomeCards(){
   if(!me||Offline.on())return '';
+  if(Door.asks.length)return askCardHTML();
   if(shouldShowPushCard()){
     return '<div class="home-card"><span class="hc-ic">'+ic('bell')+'</span><div class="hc-title">شغّل التنبيهات ورنين المكالمات</div>'
       +'<button type="button" class="m-btn sm" onclick="enablePush()" aria-label="تشغيل التنبيهات">شغّل</button>'
@@ -953,7 +955,7 @@ async function resyncAfterGap(){
   if(activeChat)loadMsgs({soft:true});
   if(isGuestMode)return;
   try{await loadGroups();await loadChatMeta()}catch(e){}
-  refreshAllViews();
+  refreshAllViews();askDoor();
   if(typeof loadStories==='function')loadStories();
 }
 
@@ -1024,6 +1026,7 @@ function startGlobalUnreadSub(){
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){if(p.old)Kept.gone(p.old.id)})
     .on('broadcast',{event:'call'},function(p){onCallTaken(p.payload)})
     .on('broadcast',{event:'read'},function(p){Reads.hear(p.payload)})
+    .on('broadcast',{event:'fask'},function(){askDoor(true)})     // from the database itself: somebody asks to add me
     .on('system',{},function(s){if(newsBegan(s))lookForMissed()})
     .subscribe(function(st){if(st==='SUBSCRIBED')Reads.joined()});
 }
@@ -1255,12 +1258,12 @@ async function loadFriendGameWins(code){
   if(h){box.innerHTML=h;box.classList.remove('hidden')}
 }
 function openHelp(){renderAppUpdated();showModal('helpModal')}
-function shareMyCode(mode){
+function shareMyCode(mode,to){
   if(!me)return;
   var url=shareCodeUrl();
   var txt=appWords('تعال دردش معي في Our chat 👋\nافتح الرابط وسجّل، وسنكون متصلين مباشرة:\n'+url+'\n(كودي: '+me.code+')');
   lsSet('did_share_'+me.user,'1');
-  if(mode==='wa')openWhatsApp(txt);else shareText('Our chat',txt);
+  if(mode==='wa')openWhatsApp(txt,to);else shareText('Our chat',txt);
 }
 async function uploadMyAvatar(input){
   if(!input.files||!input.files[0]||!me)return;

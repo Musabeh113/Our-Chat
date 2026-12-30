@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const mockGroups = require('./mock-groups');
+const mockPhone = require('./mock-phone');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -146,6 +147,7 @@ function createInitialState() {
     chat_reads: [],
     chat_timers: [],
     e2e_keybox: [],
+    phones: mockPhone.empty(),
     tfa: { on: false, ok: true },      // the second password of the account. ok: it was given here
     hold: {},                          // how many milliseconds an answer waits, by the name of the question: { account_private: 3000 }
     asked: [],                         // the names of the questions, in the order they came
@@ -326,7 +328,7 @@ function handleWsUpgrade(req, socket) {
   }
   const accept = crypto
     .createHash('sha1')
-    .update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B04')
+    .update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')
     .digest('base64');
 
   socket.write(
@@ -345,6 +347,12 @@ function handleWsUpgrade(req, socket) {
     socket.write(wsEncodeFrame(0x1, Buffer.from(str, 'utf8')));
   }
 
+  let lists = true;      // how the app writes its messages, and so how it reads them
+  socket.tell = (topic, event, payload) => {
+    const say = { type: 'broadcast', event, payload };
+    sendText(JSON.stringify(lists ? [null, null, `realtime:${topic}`, 'broadcast', say] : { topic: `realtime:${topic}`, event: 'broadcast', payload: say, ref: null }));
+  };
+
   function handleMessage(rawText) {
     let msg;
     try {
@@ -353,7 +361,8 @@ function handleWsUpgrade(req, socket) {
       return;
     }
 
-    if (Array.isArray(msg)) {
+    lists = Array.isArray(msg);
+    if (lists) {
       const [joinRef, ref, topic, event, payload] = msg;
       if (event === 'phx_join') {
         const pgChanges = (payload && payload.config && payload.config.postgres_changes) || [];
@@ -587,6 +596,7 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
       if (fn === 'turn') return sendJson(res, 200, { iceServers: [] });
       if (fn === 'notify') return sendJson(res, 200, { ok: true });
       if (fn === 'account') return sendJson(res, 200, { ok: true });
+      if (fn === 'phone') return sendJson(res, 200, mockPhone(state).fn(body));
       return sendJson(res, 200, { ok: true });
     }
 
@@ -602,7 +612,7 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
     if (p.startsWith('/rest/v1/rpc/')) {
       const name = p.slice('/rest/v1/rpc/'.length);
       const args = body && typeof body === 'object' ? body : {};
-      const ours = groups.call(name, args);
+      const ours = groups.call(name, args) || mockPhone(state).call(name, args);
       if (ours) return sendJson(res, ours.status, ours.body);
       if (name === 'login_lookup') {
         const q = String(args.p_user || '').trim().toLowerCase();
@@ -768,6 +778,10 @@ async function startMockServers() {
     },
     reset() {
       stateRef.current = createInitialState();
+    },
+    /* the server says something on a live channel of the app: tell('global_unread_testuser', 'fask', {}) */
+    tell(topic, event, payload) {
+      for (const s of wsSockets) if (s.tell) s.tell(topic, event, payload);
     },
     getInsertedMessages() {
       return stateRef.current.recordedInserts.slice();

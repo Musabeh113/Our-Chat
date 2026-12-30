@@ -260,12 +260,13 @@ declare v_code text := public.my_code(); r public.friend_requests;
 begin
   if v_code is null then raise exception 'not_signed_in'; end if;
   select * into r from public.friend_requests q where q.id = p_id and q.to_code = v_code and q.state = 'wait' for update;
-  if not found or not exists (select 1 from public.accounts a where a.code = r.from_code) or public.is_blocked_pair(r.from_code, v_code) then
-    return jsonb_build_object('state', 'gone');
-  end if;
+  if not found then return jsonb_build_object('state', 'gone'); end if;
   if not coalesce(p_yes, false) then
     update public.friend_requests q set state = 'no', at = now() where q.id = r.id;
     return jsonb_build_object('state', 'no');
+  end if;
+  if not exists (select 1 from public.accounts a where a.code = r.from_code) or public.is_blocked_pair(r.from_code, v_code) then
+    return jsonb_build_object('state', 'gone');
   end if;
   perform public._befriend(v_code, r.from_code);
   return jsonb_build_object('state', 'done', 'person', public._nearby_card(r.from_code));

@@ -8,4 +8,5 @@ node tests/groups.js
 node tests/addons.js
 node tests/clear.js
 node tests/find.js
+node tests/phone.js
 exec node tests/e2e.js "$@"

@@ -493,6 +493,10 @@ window.addEventListener('beforeinstallprompt',function(e){
         </details>
       </section>
 
+      <section class="prof-sec hidden" id="phoneSec">
+        <div class="set-row"><div><div class="sr-txt">رقم هاتفي</div><div class="sr-sub" id="phoneSub"></div></div><button type="button" class="m-btn tonal sm" id="phoneBtn" onclick="openMyPhone()"></button></div>
+      </section>
+
       <button type="button" class="m-btn tonal full" style="margin-top:14px" onclick="openHelp()"><i data-ic="help" data-c="svg-ic-sm"></i><span>المساعدة والأسئلة الشائعة</span></button>
       <div class="logout-row">
         <button type="button" class="m-btn danger-soft full" onclick="doLogout()"><i data-ic="logout" data-c="svg-ic-sm"></i><span>تسجيل الخروج</span></button>
@@ -508,8 +512,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="modal-hdr"><h3>إضافة صاحب</h3><button type="button" class="m-icon-btn x-btn" onclick="closeAddFriendModal()" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div class="qr-tabs" role="tablist">
       <button type="button" class="qr-tab-btn" id="af-tab-near" onclick="switchAddFriendMode('near')">👋 بجانبي</button>
-      <button type="button" class="qr-tab-btn active" id="af-tab-code" onclick="switchAddFriendMode('code')">بالكود</button>
-      <button type="button" class="qr-tab-btn" id="af-tab-email" onclick="switchAddFriendMode('email')">بالإيميل</button>
+      <button type="button" class="qr-tab-btn active" id="af-tab-code" onclick="switchAddFriendMode('code')">اكتب</button>
       <button type="button" class="qr-tab-btn" id="af-tab-qr" onclick="switchAddFriendMode('qr')">رمز QR</button>
     </div>
     <div id="af-mode-near" class="hidden near-box">
@@ -524,17 +527,12 @@ window.addEventListener('beforeinstallprompt',function(e){
       </form>
       <div id="nearList"></div>
     </div>
-    <form id="af-mode-code" onsubmit="event.preventDefault();addFriend()">
-      <label for="i-fc">كود الشخص</label>
-      <input id="i-fc" placeholder="FAM-XXXXX" dir="ltr" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-align:center;font-weight:700;font-size:calc(20px*var(--fs));letter-spacing:2px">
-      <div class="field-hint">اطلب من الشخص فتح حسابه ونسخ الكود الخاص به، ثم الصقه هنا.</div>
-      <button type="submit" class="m-btn lg full" id="btnAddFriend"><i data-ic="personAdd"></i><span>إضافة</span></button>
-    </form>
-    <form id="af-mode-email" class="hidden" onsubmit="event.preventDefault();addFriendByEmail()">
-      <label for="i-fe-add">البريد الإلكتروني للشخص</label>
-      <input id="i-fe-add" type="email" dir="ltr" placeholder="name@example.com" autocomplete="email" inputmode="email" style="text-align:center;font-size:calc(17px*var(--fs))">
-      <div class="field-hint">يجب أن يكون لديك بريد إلكتروني محفوظ في حسابك، وأن يكون الشخص قد أضاف بريده الإلكتروني في حسابه أيضاً.</div>
-      <button type="submit" class="m-btn lg full" id="btnAddFriendEmail"><i data-ic="mail"></i><span>إضافة بالإيميل</span></button>
+    <form id="af-mode-code" onsubmit="event.preventDefault();addTyped()">
+      <label for="i-fc" id="afLbl">كوده أو بريده</label>
+      <div class="inline-field"><input id="i-fc" class="ph-in" placeholder="FAM-XXXXX" dir="ltr" autocapitalize="off" autocomplete="off" spellcheck="false" oninput="afTyping()"><button type="button" class="m-btn tonal sm noi18n hidden" id="afKeys" onclick="afPad(true)">ABC</button></div>
+      <div id="afCountry" class="hidden"></div>
+      <div class="field-hint" id="afHint"></div>
+      <button type="submit" class="m-btn lg full" id="btnAddFriend"><i data-ic="personAdd"></i><span id="afGo">إضافة</span></button>
     </form>
     <div id="af-mode-qr" class="hidden" style="text-align:center">
       <div class="qr-cam-box hidden" id="qrCamWrap"><video id="qrVideo" playsinline muted></video><div class="qr-scan-frame"></div></div>
@@ -545,7 +543,12 @@ window.addEventListener('beforeinstallprompt',function(e){
       <button type="button" class="m-btn tonal full" onclick="document.getElementById('qrImgInput').click()"><i data-ic="image" data-c="svg-ic-sm"></i><span>أو اختر صورة المربع من الاستوديو</span></button>
     </div>
     <div class="msg" id="m-friend" style="text-align:center"></div>
-    <div class="privacy-note" style="margin-top:16px"><i data-ic="share" data-c="svg-ic-sm"></i><span>أو أرسل لهم كودك ليضيفوك: <button type="button" class="forgot-link" style="margin:0;padding:0" onclick="shareMyCode('wa')">إرسال الكود عبر واتساب</button></span></div>
+    <div id="afContacts" class="hidden">
+      <div class="or-sep"><span>أو</span></div>
+      <button type="button" class="m-btn tonal lg full" onclick="needPhone(function(){Phone.pick()})"><i data-ic="people"></i><span>اختر من جهات اتصالي</span></button>
+      <div class="field-hint" style="text-align:center">نرى من تختاره فقط، ولا نحفظ رقمه.</div>
+    </div>
+    <div class="privacy-note" style="margin-top:16px"><i data-ic="share" data-c="svg-ic-sm"></i><span>أو أرسل لهم كودك ليضيفوك: <button type="button" class="forgot-link" style="margin:0;padding:0" onclick="shareMyCode('wa')">إرسال الكود عبر واتساب</button><span id="afMine" class="hidden"><br>أو أضف رقمك ليجدوك به: <button type="button" class="forgot-link" style="margin:0;padding:0" onclick="closeAddFriendModal();openMyPhone()">رقم هاتفي</button></span></span></div>
   </div>
 </div>
 
@@ -663,6 +666,7 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="modal-hdr"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3>المساعدة</h3><span style="font-size:calc(12.5px*var(--fs));font-weight:600;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:10px" id="helpUpdated">إصدار</span></div><button type="button" class="m-icon-btn x-btn" onclick="hideModal('helpModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div class="help-list">
       <details><summary>كيف أضيف شخصاً إلى قائمة اتصالاتي؟</summary><p>لكل شخص كود عائلي مثل FAM-AB12C. اطلب كود قريبك واكتبه في (إضافة شخص)، أو أرسل له كودك عبر واتساب ليضيفك. بعد ذلك يظهر كل منكما عند الآخر.</p></details>
+      <details id="helpPhone" class="hidden"><summary>كيف أضيف شخصًا برقم هاتفه؟</summary><p>اكتب رقمه في (إضافة شخص). يصله طلبك، وعندما يقبله يظهر عندك. لا نجده إلا إذا أضاف رقمه هو أيضًا وسمح بأن يجده من عنده رقمه. وأضف رقمك أنت من (حسابي) ← (الحساب) ← (رقم هاتفي).</p></details>
       <details><summary>كيف أبدأ مكالمة صوتية أو مرئية؟</summary><p>افتح دردشة الشخص واضغط زر السماعة الخضراء للصوت، أو زر الكاميرا للفيديو. وفي المجموعات اضغط (اتصال) ثم (رنّ على الكل).</p></details>
       <details><summary>كيف أرسل رسالة صوتية؟</summary><p>اضغط زر المايك مرة واحدة وتكلم، ثم اضغط (إرسال). إذا غيّرت رأيك اضغط (إلغاء).</p></details>
       <details><summary>كيف أرسل صورة أو ملفًا من برنامج آخر؟</summary><p>افتح الصورة أو الملف واضغط (مشاركة)، ثم اختر (دردشتنا) وحدّد من تُرسل إليه واضغط (إرسال). يظهر البرنامج بين خيارات المشاركة في هواتف أندرويد بعد تثبيته على الشاشة الرئيسية، ولا يتيح الآيفون ذلك.</p></details>
