@@ -79,11 +79,15 @@ function renderChatMoreBtn(){
   var m=$('chatMoreBtn');if(!m)return;
   m.classList.toggle('hidden',!(activeChat&&me&&!isGuestMode));
 }
-/* «⋮» in the chat header: mute, disappearing messages, encryption, members or profile */
+/* Search inside the chat (js/find.js). The file comes when «⋮» opens, so the keyboard is there with the first tap. */
+function needFind(ok,no){if(window.Find){if(ok)ok()}else loadScript([fileUrl('js/find.js')],ok,no)}
+function openFind(){var c=activeChat;needFind(function(){if(c===activeChat)Find.open()},function(){toast('تعذر فتح البحث. تأكد من الإنترنت.','err')})}
+/* «⋮» in the chat header: search, mute, disappearing messages, encryption, members or profile */
 function openChatMenu(){
   if(!activeChat||!me||isGuestMode)return;
   var chatId=activeChat,opts=[];
   function opt(icon,title,sub,fn){opts.push('<button type="button" class="timer-opt" onclick="hideModal(\'chatMenuModal\');'+fn+'"><span class="cm-ic">'+icon+'</span><span class="to-txt"><b>'+esc(title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></button>')}
+  needFind();opt(ic('search','svg-ic-sm'),'بحث في المحادثة','كلمة أو صورة أو صوت أو رابط','openFind()');
   var ga=$('grpAddBtn');
   if(activeIsGroup&&ga&&!ga.classList.contains('hidden')){var og=grpOpen();opt('👥',og&&grpAdmin(og,me.user)?'إدارة المجموعة':'أعضاء المجموعة','','openGrpMembersModal()')}
   var mb=$('muteBtn');
