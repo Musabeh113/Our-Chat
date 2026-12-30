@@ -236,13 +236,12 @@ async function main() {
       await E('hideModal("phoneSheet"); 1');
       await sleep(200);
       assert.strictEqual(await E('Phone.busy()'), false);
+      await enter();
+      assert.strictEqual(await E('!!document.getElementById("phCode")'), false, 'closed by themselves: it does not come back by itself');
       await E('openMyPhone(); 1');
-      await sleep(200);
-      assert.strictEqual(await shown('#phCode'), true, 'it still waits for the code');
-      await page.goto(`${mock.appUrl}/index.html`);      // the phone started the app again while they read the message
-      await page.waitFor('document.getElementById("app").classList.contains("on") && Door.open', 'the app again');
-      await E('openMyPhone(); 1');
-      await page.waitFor('!!document.getElementById("phCode")', 'and the code is asked for');
+      await page.waitFor('!!document.getElementById("phCode")', 'but it still waits for the code');
+      await page.goto(`${mock.appUrl}/index.html`);      // the phone closed the app while they read the message
+      await page.waitFor('!!document.getElementById("phCode") && Phone.busy()', 'the page for the code opens again');
       await write('phCode', '١٢٣٤٥٦');
       await page.waitFor(have, 'the number is mine');
       assert.strictEqual(P.mine, '+971501234567');

@@ -171,11 +171,12 @@ if(!window.Phone)window.Phone=(function(){
   }
   function sheet(page,html){
     at=page;clearInterval(clockT);
-    modalHooks.phoneSheet=function(){clearInterval(clockT)};
+    modalHooks.phoneSheet=function(){clearInterval(clockT);if(at==='code'&&wait)keep(Object.assign(wait,{shut:1}))};
     return xSheet('phoneSheet','رقم هاتفي',html);
   }
   function open(page){var m=$('phoneSheet');return at===page&&!!m&&m.classList.contains('on')}
-  // It is kept until the window closes: people leave the app to read the message, and the phone may start it again meanwhile
+  // It is kept until the window closes: people leave the app to read the message, and the phone may start it again meanwhile.
+  // shut: they closed the page themselves, so it does not open by itself then (codeAgain in family.js)
   function keep(w){wait=w;try{if(w)sessionStorage.setItem('ourchat_code',JSON.stringify(w));else sessionStorage.removeItem('ourchat_code')}catch(e){}}
   function kept(){
     var w=wait;if(!w)try{w=JSON.parse(sessionStorage.getItem('ourchat_code')||'null')}catch(e){}
@@ -245,6 +246,7 @@ if(!window.Phone)window.Phone=(function(){
     });
   }
   function codePage(){
+    keep(Object.assign(wait,{shut:0}));
     sheet('code','<p class="x-hint">أرسلنا رمزًا من ٦ أرقام إلى هذا الرقم:</p><div class="ph-no noi18n" dir="ltr">'+esc(show(wait.n))+'</div>'
       +'<form id="phForm"><label for="phCode">الرمز</label><input id="phCode" class="ph-in ph-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="••••••">'
       +'<div class="msg" id="phMsg" role="alert"></div><button type="submit" class="m-btn lg full" id="phGo"><span>أكّد رقمي</span></button></form>'

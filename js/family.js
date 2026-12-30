@@ -435,7 +435,7 @@ async function askDoor(rang){
   var had=Door.asks.map(function(a){return a.id});
   Door=r.data;
   var a=rang&&Door.asks.filter(function(x){return had.indexOf(x.id)<0})[0],l=$('tgChatList');
-  drawDoor();
+  drawDoor();codeAgain();
   if(a&&!(l.offsetParent&&l.scrollTop<40))toast((a.name||'شخص')+' يريد إضافتك','',{icon:'personAdd',ms:6000,action:'افتح',onAction:showAsks});
 }
 function drawDoor(){renderChatSidebarSoon();phoneRow();Offline.saveSoon()}
@@ -487,3 +487,9 @@ function phoneRow(){
   $('phoneBtn').textContent=Door.tail?'افتح':'أضفه';
 }
 function openMyPhone(){needPhone(function(){Phone.mine()})}
+/* A phone with little memory may close the app while they read the message with the code: when it opens again, so does the page for it */
+var codeLooked=false;
+function codeAgain(){
+  if(codeLooked)return;codeLooked=true;
+  try{var w=JSON.parse(sessionStorage.getItem('ourchat_code')||'null');if(w&&!w.shut&&w.u===me.user&&Date.now()-w.t<600000)openMyPhone()}catch(e){}
+}
