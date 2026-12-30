@@ -160,6 +160,8 @@ html.has-session #auth{display:none}
 html.is-join #auth{display:none}
 html.is-join #guestWaitScreen{display:flex}
 #guestWaitScreen.on{display:flex}
+#guestWaitScreen{overflow-y:auto;justify-content:safe center}      /* the keyboard is up: what does not fit is reached by moving the page */
+@media(max-height:440px){#guestWaitScreen .gw-brand{display:none}}
 .splash .wordmark{font-size:calc(30px*var(--fs));color:var(--ink)}
 .splash-msg{color:var(--sub);font-size:calc(15px*var(--fs));max-width:300px}
 .star-mark{position:relative;width:76px;height:76px;display:block;flex:0 0 auto}
@@ -449,7 +451,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .bub .sender{font-size:calc(13px*var(--fs));font-weight:700;margin-bottom:2px}
 .bub .txt{white-space:pre-wrap}
 /* people's words keep their own order on any screen: an English word inside an Arabic sentence, or the mark at its end */
-.txt,.chat-link,.vo-content,:is(textarea,#pollQ,#clTitle,#secRemNote,.rt-qopt input,.x-sheet input:not([type]))[placeholder]:not(:placeholder-shown){unicode-bidi:plaintext}
+.txt,.chat-link,.vo-content,:is(textarea,#pollQ,#clTitle,#secRemNote,.x-sheet input:not([type]))[placeholder]:not(:placeholder-shown){unicode-bidi:plaintext}
 /* where only one line has room for them they still sit on the side of the rest */
 .poll-q[dir],.po-txt[dir],.cl-it-tx[dir],.cl-ttl-tx[dir],.chat-banner.pinned .pb-txt[dir],#replyBarSnip[dir]{text-align:end}
 .bub .meta{

@@ -58,7 +58,7 @@
       '.rt-qcard{background:rgba(28,28,32,.97);backdrop-filter:blur(10px);border-radius:18px;padding:16px;width:min(420px,94%);max-height:88%;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.5);color:#fff;display:flex;flex-direction:column;gap:12px}',
       '.rt-qcard h4{margin:0;text-align:center;font-size:calc(15px*var(--fs));font-weight:700}',
       '.rt-qtitle{font-size:calc(17px*var(--fs));font-weight:700;text-align:center;line-height:1.4}',
-      '.rt-qq{width:100%;border-radius:10px;border:1px solid #444;background:#111;color:#fff;padding:9px;font-size:calc(15px*var(--fs));resize:vertical}',
+      '.rt-qq{width:100%;flex:none;border-radius:10px;border:1px solid #444;background:#111;color:#fff;padding:9px;font-size:calc(15px*var(--fs));resize:vertical}',
       '.rt-qopts{display:flex;flex-direction:column;gap:8px}',
       '.rt-qopt{display:flex;align-items:center;gap:7px}',
       '.rt-qopt input{flex:1;border-radius:10px;border:1px solid #444;background:#111;color:#fff;padding:9px;font-size:calc(14px*var(--fs))}',
@@ -229,10 +229,11 @@
     if(!leads()){ toastSafe('الاختبار للمدراء فقط'); return; }
     if(!build())return;
     closeMenu();
-    var opts=['',''], correct=0, qtext='';
+    var opts=['',''], correct=0, qtext='', card=null;
     function draw(){
+      var at=card?card.scrollTop:0;     // it is made anew at every tap, and stays where it was
       quizBox.className='rt-quiz on'; quizBox.innerHTML='';
-      var card=document.createElement('div'); card.className='rt-qcard';
+      card=document.createElement('div'); card.className='rt-qcard';
       var h=document.createElement('h4'); h.textContent='سؤال جديد'; card.appendChild(h);
       var qi=document.createElement('textarea'); qi.className='rt-qq'; qi.rows=2; qi.placeholder='اكتب السؤال'; qi.value=qtext;
       qi.oninput=function(){ qtext=qi.value; }; card.appendChild(qi);
@@ -242,8 +243,8 @@
         var row=document.createElement('div'); row.className='rt-qopt';
         var rb=document.createElement('button'); rb.type='button'; rb.className='rt-qcorrect'+(correct===i?' on':''); rb.title='الإجابة الصحيحة'; rb.setAttribute('aria-label','الإجابة الصحيحة'); rb.setAttribute('aria-pressed',correct===i); rb.textContent='✓';
         rb.onclick=(function(idx){return function(){ correct=idx; draw(); };})(i);
-        var ti=document.createElement('input'); ti.type='text'; ti.placeholder='خيار '+(i+1); ti.value=v;
-        ti.oninput=(function(idx,el){return function(){ opts[idx]=el.value; };})(i,ti);
+        var ti=document.createElement('input'); ti.type='text'; ti.placeholder='خيار '+(i+1); ti.value=v; ti.dir=wordsDir(v);
+        ti.oninput=(function(idx,el){return function(){ opts[idx]=el.value; el.dir=wordsDir(el.value); };})(i,ti);
         row.appendChild(rb); row.appendChild(ti);
         if(opts.length>2){ var del=document.createElement('button'); del.type='button'; del.className='rt-qdel'; del.innerHTML='&times;';
           del.onclick=(function(idx){return function(){ opts.splice(idx,1); if(correct>=opts.length)correct=opts.length-1; draw(); };})(i); row.appendChild(del); }
@@ -256,7 +257,7 @@
       act.appendChild(go);
       var cn=document.createElement('button'); cn.type='button'; cn.className='rt-qcancel'; cn.textContent='إلغاء'; cn.onclick=quizClear; act.appendChild(cn);
       card.appendChild(act);
-      quizBox.appendChild(card);
+      quizBox.appendChild(card); if(at)requestAnimationFrame(function(){ card.scrollTop=at; });     // in English it is as high as it will be only when its words are there
     }
     draw();
   }

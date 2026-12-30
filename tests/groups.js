@@ -116,13 +116,13 @@ async function main() {
       await page.evalJS(`openGroup(${JSON.stringify(classGid)}); 1`);
       await page.waitFor('!!document.querySelector("#grpQuietRow:not(.hidden)")', 'quiet row visible');
       const before = await page.evalJS('document.getElementById("grpQuietRow").textContent');
-      assert.ok(before.includes('الكل يكتب') && before.includes('الكل يتكلم'), 'class initial buttons');
+      assert.ok(before.includes('الكل يكتب') && before.includes('المتحدث فقط'), 'class initial buttons');
 
       // Click write toggle -> admins only (saffron) + undo toast
       await page.click('#grpQuietRow button[data-kind="write"]');
       await page.waitFor('grpRules(myGroups.find(g => sameId(g.id, activeGrpId))).write === "admins"', 'write switched to admins');
       const after = await page.evalJS('document.getElementById("grpQuietRow").textContent');
-      assert.ok(after.includes('المدراء فقط يكتبون') && after.includes('اضغط ليكتب الكل'), 'saffron write state');
+      assert.ok(after.includes('المدراء فقط') && after.includes('اضغط ليكتب الكل'), 'saffron write state');
       assert.ok(await page.evalJS('document.querySelector("#grpQuietRow button[data-kind=write]").classList.contains("on")'), 'saffron class set');
       // Restore write to all
       await page.click('#grpQuietRow button[data-kind="write"]');
@@ -390,6 +390,16 @@ async function main() {
       await page.evalJS('dlgAnswer(false); 1');
     });
 
+    await step('an_event_is_not_called_a_poll', async () => {
+      const at = new Date(Date.now() + 36e5).toISOString();
+      assert.strictEqual(await page.evalJS(`previewOf(${JSON.stringify({ chat_id: 'group_1', from_user: 'testuser', msg_type: 'evrem', text: `⏰ عشاء العائلة\n${at}\n51` })}, true)`), 'أنت: ⏰ تذكير: عشاء العائلة');
+      await page.evalJS(`msgRows.ev = ${JSON.stringify({ id: 'ev', from_user: 'testuser', poll: { q: 'عشاء العائلة', o: ['أ', 'ب', 'ج'], ev: { at } } })}; pollClose('ev'); 1`);
+      await page.waitFor('document.getElementById("dialogModal").classList.contains("on")', 'asked');
+      const words = await page.evalJS('document.getElementById("dialogModal").textContent');
+      assert.ok(words.includes('هل تغلق الموعد؟') && !words.includes('تصويت'), words);
+      await page.evalJS('dlgAnswer(false); delete msgRows.ev; 1');
+    });
+
     await step('keyboard_and_quiet_row', async () => {
       await page.setViewport(390, 844);
       await page.evalJS('groupUi(); document.getElementById("i-msg").focus(); 1');
@@ -398,6 +408,24 @@ async function main() {
       await page.waitFor('document.getElementById("grpQuietRow").classList.contains("hidden")', 'the keyboard is up');
       await page.setViewport(390, 844);
       await page.waitFor('!document.getElementById("grpQuietRow").classList.contains("hidden")', 'closed with Back: there again, with the cursor still in the box');
+    });
+
+    /* The link of a closed group on a phone where nobody is signed in: a new account opens nothing there, but its own members come in */
+    await step('closed_door_lets_a_member_sign_in', async () => {
+      await set({ owner: 'fatima', members: ['fatima', 'testuser'], admins: [], rules: { type: 'class', join: 'closed' } });
+      const g = JSON.parse(await page.evalJS(`JSON.stringify(${G})`));
+      await page.evalJS('db.auth.signOut({ scope: "local" }).then(() => { localStorage.clear(); return 1; })');
+      await page.goto(`${mock.appUrl}/index.html?join=${g.code}`);
+      const seen = '[...document.querySelectorAll("#guestWaitScreen button")].filter((b) => b.getClientRects().length).map((b) => b.textContent)';
+      await page.waitFor(`${seen}.length > 0`, 'the door');
+      assert.deepStrictEqual(await page.evalJS(`[document.querySelector('#gwSub b').textContent].concat(${seen})`), [g.name, 'دخول بحسابي', 'رجوع']);
+      await page.click('#gwIn');
+      await page.waitFor('!!document.querySelector("#pg-login:not(.hidden)")', 'sign in');
+      await page.type('#i-lu', 'testuser');
+      await page.type('#i-lp', TEST_PASSWORD);
+      await page.click('#btnLogin');
+      await page.waitFor(`typeof activeGrpId !== 'undefined' && activeIsGroup && sameId(activeGrpId, ${JSON.stringify(classGid)}) && !isGuestMode && !location.search`, 'the group of the link');
+      assert.ok(!(await shown('#gwTitle')), 'the door is gone');
     });
 
     // ---------- Errors & overflow check ----------

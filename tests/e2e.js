@@ -167,6 +167,19 @@ async function runLanguage(spec) {
       assert(!!match, `message "${spec.sampleMsg}" not recorded by mock server`);
     }, logs);
 
+    /* the add-ons were the last thing looked at in the store */
+    await runStep(spec.lang, 'share_a_game', async () => {
+      await page.waitFor('typeof storeSetStoreTab === "function"', 'games.js loaded');
+      const on = 'document.getElementById("gamesModal").classList.contains("on")';
+      await page.evalJS('openGamesModal(); storeSetStoreTab("addons"); hideModal("gamesModal"); 1');
+      await page.waitFor('!uiLayers.includes("modal:gamesModal") && !dropTimer && !onTheWayBack', 'the store is closed');
+      await page.evalJS('shareGameFromChat(); 1');
+      await page.waitFor(`${on} && document.querySelectorAll("#storeGamesList .store-app-card").length > 0`, 'the store is open');
+      assert(await page.evalJS('document.getElementById("storeGamesSection").getClientRects().length > 0 && !document.getElementById("storeAddonsTab").getClientRects().length'), 'the games are shown, not the add-ons');
+      await page.evalJS('hideModal("gamesModal"); 1');
+      await page.waitFor(`!${on} && !dropTimer && !onTheWayBack`, 'closed again');
+    }, logs);
+
     await runStep(spec.lang, 'call_screen', async () => {
       await page.click('#callAudioBtn');
       await page.waitFor(

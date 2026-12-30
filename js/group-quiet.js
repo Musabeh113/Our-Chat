@@ -66,7 +66,7 @@ function drawRow(g,r){
   qRow._k=k;qRow.innerHTML='';
   var w=r.write==='admins',sp=r.speak==='stage';
   /* large: how it is now. Small: what a tap does */
-  qRow.appendChild(qBtn('write',w,w?'المدراء فقط يكتبون':'الكل يكتب',w?'اضغط ليكتب الكل':'اضغط للهدوء','chat',g.id,w?'all':'admins',r.write));
+  qRow.appendChild(qBtn('write',w,w?'المدراء فقط':'الكل يكتب',w?'اضغط ليكتب الكل':'اضغط للهدوء','chat',g.id,w?'all':'admins',r.write));
   qRow.appendChild(qBtn('speak',sp,sp?'المتحدث فقط':'الكل يتكلم',sp?'اضغط ليتكلم الكل':'اضغط للمتحدث فقط',sp?'micOff':'mic',g.id,sp?'all':'stage',r.speak));
 }
 
