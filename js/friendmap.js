@@ -58,6 +58,7 @@ window.FriendMap=window.FriendMap||(function(){
       '.fm-top p{margin:0;font-size:calc(13px*var(--fs));color:var(--sub);line-height:1.4}',
       '.fm-top>div{flex:1;min-width:0}',
       '.fm-map{flex:1;min-height:160px;position:relative;background:var(--surface-2)}',
+      '.fm-map .leaflet-bottom{bottom:18px}',     /* the panel lies over the lowest strip of the map */
       '.fm-say{margin:0;height:100%;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:var(--sub);font-size:calc(15px*var(--fs));line-height:1.6}',
       '.fm-panel{background:var(--surface);border-top:1px solid var(--line);border-radius:26px 26px 0 0;margin-top:-18px;position:relative;z-index:500;padding:14px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:58%;overflow:auto;box-shadow:0 -6px 18px rgba(0,0,0,.12)}',
       '.fm-faces{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}',
