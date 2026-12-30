@@ -682,7 +682,7 @@ function roomHeard(pid,text){
 }
 /* In the order in which they were said. One that is missing is waited for, not for long, and is still taken when it comes after all. */
 function roomTake(d){
-  if(!d||!d.s||!d.from){handleRoomAvSignal(d);return}
+  if(!d||typeof d.s!=='number'||!d.from){handleRoomAvSignal(d);return}     // an app from before calls a piece of a photo s too
   var q=roomGot[d.from];
   if(!q){                                           // the first that I hear of them does not wait. One from before it may still be on its way
     q=roomGot[d.from]={n:d.s-1,wait:{},lost:{},t:0};

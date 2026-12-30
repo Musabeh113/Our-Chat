@@ -146,6 +146,65 @@ async function main() {
       assert.strictEqual(await R.on('ali', 'rtHands().map((h) => h.name).join()'), 'noor,omar');
       step('over a broken line nothing is lost: it goes through the server');
     }
+    { // The board: what one puts there, as the others see it
+      const people = ['ali', 'noor', 'omar'];
+      const R = await room(page, mock.appUrl, people);
+      for (const u of ['ali', 'noor']) await R.join(u);
+      await R.lines({ ali: 'noor', noor: 'ali', omar: '' });
+      const press = (u, t) => R.on(u, `[...document.querySelectorAll('.wb-wrap button')].find((b) => b.getClientRects().length && (b.textContent.trim() === '${t}' || b.getAttribute('aria-label') === '${t}')).click(); 1`);
+      /* the page of a phone: is there a photo on it, and its stickers, each with the place of its middle */
+      const seen = (u) => R.on(u, `(() => { const c = document.querySelector('.wb-bgcv'); if (!c) return ''; const photo = c.width && c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3];
+        return [photo ? 'photo' : 'white', ...[...document.querySelectorAll('.wb-stk')].map((e) => (/majlis.1.(\\w+)/.exec(e.src) || ['', e.src.slice(0, 10)])[1] + ' ' + Math.round(parseFloat(e.style.left)) + ' ' + Math.round(parseFloat(e.style.top)))].join(', '); })()`);
+      const same = async (who, want, what) => {
+        const have = {};
+        for (const end = Date.now() + 9000; Date.now() < end; await sleep(150)) {
+          for (const u of who) have[u] = await seen(u);
+          if (who.every((u) => have[u] === want)) return;
+        }
+        assert.deepStrictEqual(have, Object.fromEntries(who.map((u) => [u, want])), what);
+      };
+      const finger = (u, from, to) => R.on(u, `(() => { const c = document.querySelector('.wb-cv'), r = c.getBoundingClientRect(), go = (t, x, y) => c.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 5, clientX: r.left + r.width * x, clientY: r.top + r.height * y }));
+        const a = ${JSON.stringify(from)}, b = ${JSON.stringify(to || from)}; go('pointerdown', ...a); if (a + '' !== b + '') for (let i = 1; i <= 5; i++) go('pointermove', a[0] + (b[0] - a[0]) * i / 5, a[1] + (b[1] - a[1]) * i / 5); go('pointerup', ...b); })(); 1`);
+      await R.on('ali', 'wbToggle(); 1');
+      await page.waitFor("frames[1].eval('wbIsActive()')", 'the board has come');
+      await R.on('ali', `(() => {
+        const c = document.createElement('canvas'), x = c.getContext('2d'), click = HTMLInputElement.prototype.click;
+        c.width = 900; c.height = 700; for (let i = 0; i < 4000; i++) { x.fillStyle = 'hsl(' + i * 37 % 360 + ',70%,60%)'; x.fillRect(i * 173 % 900, i * 91 % 700, 30, 30); }
+        HTMLInputElement.prototype.click = function () { HTMLInputElement.prototype.click = click; c.toBlob((b) => { const d = new DataTransfer(); d.items.add(new File([b], 'a.jpg', { type: 'image/jpeg' })); this.files = d.files; this.dispatchEvent(new Event('change')); }, 'image/jpeg', .9); };
+      })(); 1`);
+      await press('ali', 'صورة');
+      await same(['ali', 'noor'], 'photo', 'the photo');
+      step('a photo on the board reaches the others in the call');
+      /* a sticker of the app, and one that only the phone of ali has */
+      await R.on('ali', `(() => { const c = document.createElement('canvas'); c.width = c.height = 384; const x = c.getContext('2d'); x.fillStyle = '#e33'; x.arc(192, 192, 180, 0, 7); x.fill(); const pic = () => new Promise((ok) => c.toBlob(ok, 'image/webp'));
+        const items = Addons.items; Addons.items = (slot) => slot === 'stickers' ? [{ addon: 'mine' }] : items(slot); Addons.open = () => Promise.resolve([{ id: 'one', pic, still: pic }]); })(); 1`);
+      await press('ali', 'ملصق');
+      await page.waitFor("frames[0].eval(\"document.querySelectorAll('.wb-one').length\") > 10", 'the shelf of stickers');
+      await press('ali', '👋 هلا وغلا');
+      await R.on('ali', "document.querySelectorAll('.wb-one')[1].click(); 1");
+      await same(['ali', 'noor'], 'photo, hala 50 42, data:image 57 49', 'the two stickers');
+      await press('noor', 'ملصق');
+      await finger('noor', [0.36, 0.32], [0.26, 0.22]);
+      await same(['ali', 'noor'], 'photo, data:image 57 49, hala 40 32', 'moved by noor, and on top now');
+      step('a sticker lies where it was put, on every phone, and whoever may draw moves it');
+      await R.join('omar');
+      await same(['omar'], 'photo, data:image 57 49, hala 40 32', 'the board of omar');
+      step('who comes later gets the photo and the stickers, also one that a single phone had');
+      await finger('noor', [0.6, 0.55]);
+      await press('noor', 'حذف الملصق');
+      await same(people, 'photo, hala 40 32', 'taken away');
+      await press('noor', 'تراجع');
+      await same(people, 'photo, hala 40 32, data:image 57 49', 'and back');
+      await press('noor', 'تراجع');
+      await same(people, 'photo, data:image 57 49, hala 50 42', 'hala is where it was before noor moved it');
+      step('a sticker is taken away and comes back, and a move is undone');
+      await R.set({ rules: { tools: 'admins' } });
+      await R.on('noor', "roomSend({ wb: 1, act: 'stk', id: 'x-1', m: 'image', k: 'majlis@1/dahk', x: 0.5, y: 0.5, w: 0.3, r: 0 }); roomSend({ wb: 1, act: 'mv', id: 'x-1', m: 'image', k: 'majlis@1/dahk', x: 0.5, y: 0.5, w: 0.3, r: 0 }); 1");
+      await R.on('ali', "roomSend({ wb: 1, act: 'stk', id: 'x-2', m: 'image', k: 'https://example.com/a.png', x: 0.5, y: 0.5, w: 0.3, r: 0 }); 1");
+      await sleep(700);
+      await same(people, 'photo, data:image 57 49, hala 50 42', 'nothing new');
+      step('nobody takes a sticker from who may not draw, or a picture from outside');
+    }
     { // Only the speaker
       const people = ['teacher', 'ali', 'noor', 'zed'];
       const R = await room(page, mock.appUrl, people, { rules: { type: 'class', speak: 'stage' } });

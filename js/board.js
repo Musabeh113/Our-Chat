@@ -433,6 +433,7 @@
       var p=relPt(ev), c={id:newId(),m:wb.mode,tool:wb.tool,color:color(),size:wb.size,born:Date.now()};
       if(isShape(c.tool)){ c.p0=p; c.p1=p; } else { c.pts=[p]; send({act:'begin',id:c.id,m:c.m,tool:c.tool,color:c.color,size:c.size,x:p[0],y:p[1],ar:wb.ar}); }
       wb.cur=c; wb.pid=ev.pointerId; hint(); kick();
+      if(c.tool==='eraser'&&!wb.rubbed&&under(ev.clientX,ev.clientY)){ wb.rubbed=true; say('لحذف الملصق اختر «ملصق»، ثم اضغط عليه.'); }
     });
     cv.addEventListener('pointermove',function(ev){
       var c=wb.cur; if(!c||ev.pointerId!==wb.pid)return; ev.preventDefault();
@@ -628,8 +629,8 @@
   function fingers(){ return Object.keys(hand.at).map(function(k){return hand.at[k]}); }
   function apart(a,b){ return Math.hypot(a[0]-b[0],a[1]-b[1]); }
   function under(x,y){
-    var b=cv.getBoundingClientRect(), u=Math.sqrt(b.width*b.height), h=held(), l=stkList().reverse(); if(h)l.unshift(h);
-    return l.filter(function(s){
+    var b=cv.getBoundingClientRect(), u=Math.sqrt(b.width*b.height);
+    return stkList().reverse().filter(function(s){
       var dx=x-b.left-s.x*b.width, dy=y-b.top-s.y*b.height, c=Math.cos(s.r), i=Math.sin(s.r), half=Math.max(s.w*u/2,22);
       return Math.abs(dx*c+dy*i)<half&&Math.abs(dy*c-dx*i)<half;
     })[0];
@@ -759,7 +760,7 @@
     var w=wb, had=Addons.state().on.mystickers;
     function go(){
       var a=Addons.items('stickers')[0];
-      if(a&&w===wb&&wb.active)Addons.open(a.addon,'stickers',function(p){ if(w===wb){ bring(p); fillRail(); } });
+      if(a&&w===wb&&wb.active)Addons.open(a.addon,'stickers',function(p){ var ok=w===wb&&wb.active&&mayDraw(); if(ok){ bring(p); fillRail(); } return ok; });
     }
     if(Addons.items('stickers').length){ go(); return; }
     (had?Promise.resolve(true):uiConfirm('أضف «ملصقاتي»؟','تصنع بها ملصقًا من صورك وتزيل خلفيتها. وهي مجانية.','أضفها',false,'sparkle')).then(function(ok){
@@ -777,10 +778,10 @@
       else if(activeCallPeerCode)sendSigTo(activeCallPeerCode,Object.assign({type:'draw'},d));
     }catch(e){}
   }
-  /* A picture goes in pieces. In a group call s is the number of the message (roomSend), so there the piece is b. What is for one of them has no number. */
+  /* A picture goes in pieces. In a group call s is the number of the message (roomSend, roomTake), so there the piece is b */
   function pieces(act,k,url,more){
     var n=Math.ceil(url.length/CHUNK), l=[];
-    for(var i=0;i<n;i++){ var o=Object.assign({act:act,k:k,n:n,i:i},more); o[act==='pic'||wb.room&&!o.to&&!o.late?'b':'s']=url.substr(i*CHUNK,CHUNK); l.push(o); }
+    for(var i=0;i<n;i++){ var o=Object.assign({act:act,k:k,n:n,i:i},more); o[act==='pic'||wb.room?'b':'s']=url.substr(i*CHUNK,CHUNK); l.push(o); }
     return l;
   }
   function sendImg(url){ pieces('img',newId(),url).forEach(function(o){send(o)}); }
