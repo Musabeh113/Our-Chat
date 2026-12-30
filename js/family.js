@@ -36,6 +36,7 @@ function afStart(){
   var pick=Door.open&&'contacts' in navigator&&!!window.ContactsManager;
   $('afContacts').classList.toggle('hidden',!pick);
   $('afMine').classList.toggle('hidden',!(Door.open&&!Door.tail));
+  $('afCountry').innerHTML='';
   if(Door.open)needPhone(null,function(){});     // so that it is here with the first tap
   afNow='';afTyping();
 }

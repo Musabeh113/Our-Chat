@@ -85,6 +85,14 @@ async function main() {
         assert.strictEqual(await text('afGo'), go, words);
         assert.strictEqual(await shown('#afCc'), land, 'the country: ' + words);
       }
+      await write('i-fc', '0911 22 33 44');
+      await E('document.getElementById("afCc").value = "ET"; 1');
+      await send();
+      assert.deepStrictEqual(P.asked.splice(0), ['FAM-MERYM'], 'a number of another country');
+      await E('closeAddFriendModal(); 1');
+      await add();
+      await write('i-fc', '050');
+      assert.strictEqual(await E('document.getElementById("afCc").value'), await E('(function(){ Phone.country("050"); return document.querySelector("#afCc option[selected]").value; })()'), 'the next one is from here again');
       const keys = () => E('[document.getElementById("i-fc").inputMode, document.getElementById("afKeys").textContent].join()');
       if (await E('isTouch()')) {
         assert.strictEqual(await keys(), 'tel,ABC');
@@ -171,9 +179,14 @@ async function main() {
       const go = async (n) => { await E(`document.getElementById("phNo").value = ${JSON.stringify(n)}; document.getElementById("phGo").click(); 1`); await sleep(450); };
       await go('04 123 4567');
       assert.ok((await text('phMsg')).includes('رقم هاتف محمول'), 'no message reaches a landline');
+      P.key = '';
+      await go('050 123 4567');
+      assert.ok((await text('phMsg')).includes('لم نستطع إرسال الرمز الآن') && (await text('phMsg')).includes('NO_KEY'), 'whoever sets it up sees why');
+      P.key = 'SITE';
       await E('__robot = 1; 1');
       await go('050 123 4567');
       assert.ok((await text('phMsg')).includes('لست برنامجًا'));
+      assert.strictEqual(P.sms.length, 0);
       P.full = true;
       await E('__robot = 0; 1');
       await go('050 123 4567');
@@ -186,6 +199,33 @@ async function main() {
       assert.ok((await E('document.getElementById("phoneSheet").innerText')).includes('+971 50 123 4567'));
       assert.strictEqual(await E('document.getElementById("phAgain").disabled'), true, 'not two in a row');
       assert.strictEqual(await E('document.getElementById("phCode").autocomplete'), 'one-time-code');
+    });
+
+    await step('the check of Google: its file, the pictures that somebody closes, and the strict one', async () => {
+      const go = () => E('document.getElementById("phGo").click(); 1');
+      const free = '(function(){ var b = document.getElementById("phGo"); return !!b && !b.disabled; })()';
+      await E('document.getElementById("phOther").click(); document.getElementById("phNo").value = "0501234567"; window.grecaptcha = undefined; window.__src = ""; window.__add = document.head.appendChild; document.head.appendChild = function (s) { if (/google/.test(s.src || "")) { __src = s.src; return s; } return __add.call(document.head, s); }; 1');
+      await go();
+      await page.waitFor('!!__src', 'the file');
+      assert.strictEqual(await E('__src'), 'https://www.google.com/recaptcha/api.js?render=explicit&hl=ar&onload=phoneHuman');
+      await E(`window.grecaptcha = { render: function (el, o) { window.__asked = o; return 5; }, execute: function () {
+        var d = document.createElement('div'); d.id = 'pics'; d.innerHTML = '<iframe src="about:blank?/bframe"></iframe>'; document.body.appendChild(d); } }; phoneHuman(); 1`);
+      await sleep(900);
+      assert.strictEqual(await E(free), false, 'it waits for the pictures');
+      await E('document.getElementById("pics").style.visibility = "hidden"; 1');
+      await page.waitFor(free, 'closed without choosing: the button is back', 5000);
+      assert.strictEqual(await text('phMsg'), '');
+      P.strict = true;
+      await E('document.getElementById("pics").remove(); window.grecaptcha = undefined; __src = ""; 1');
+      await go();
+      await page.waitFor('!!__src', 'the other file');
+      assert.strictEqual(await E('__src'), 'https://www.google.com/recaptcha/enterprise.js?render=SITE&hl=ar&onload=phoneHuman');
+      await E('window.grecaptcha = { enterprise: { ready: function (f) { f(); }, execute: function (k, o) { window.__strict = k + " " + o.action; return Promise.resolve("human"); } } }; phoneHuman(); 1');
+      await page.waitFor('!!document.getElementById("phCode")', 'the page for the code');
+      assert.strictEqual(await E('__strict'), 'SITE sendVerificationCode');
+      P.strict = false;
+      await E('document.head.appendChild = __add; 1');
+      await human();
     });
 
     await step('the code: a wrong one, the way back to it, and the right one', async () => {

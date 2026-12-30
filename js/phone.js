@@ -25,7 +25,7 @@ if(!window.Phone)window.Phone=(function(){
   var ZERO=/^(39|378|225|242|241)$/;     // here the 0 in front stays when the country is written before it
 
   function dial(cc){for(var i=0;i<DIAL.length;i++)if(DIAL[i].slice(0,2)===cc)return DIAL[i].slice(2);return ''}
-  function home(){
+  function home(){     // phone_cc: the country of my own number, once it was confirmed
     var z='',l=/-([A-Z]{2})\b/.exec(navigator.language||'');
     try{z=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
     return [lsGet('phone_cc'),ZONE[z],l&&l[1],'AE'].filter(function(c){return c&&dial(c)})[0];
@@ -57,7 +57,7 @@ if(!window.Phone)window.Phone=(function(){
       lands=DIAL.map(function(x){var cc=x.slice(0,2);return {cc:cc,nm:dn?dn.of(cc):cc,d:x.slice(2)}}).sort(function(a,b){return a.nm.localeCompare(b.nm,uiLocale())});
     }
     var cc=home();
-    return '<select id="'+id+'" class="noi18n" onchange="lsSet(\'phone_cc\',this.value)">'+lands.map(function(l){
+    return '<select id="'+id+'" class="noi18n">'+lands.map(function(l){
       return '<option value="'+l.cc+'"'+(l.cc===cc?' selected':'')+'>'+esc(l.nm)+' (\u2066+'+l.d+'\u2069)</option>'}).join('')+'</select>';
   }
   // In the page for adding: only under a number that came without its country
@@ -199,17 +199,18 @@ if(!window.Phone)window.Phone=(function(){
       e.preventDefault();
       var n=full($('phNo').value,$('phCc').value);
       if(!n||/^\+971/.test(n)&&!/^\+9715\d{8}$/.test(n)){say({error:'bad_phone'});return}
-      send(n,$('phGo'));
+      send(n,$('phGo'),$('phCc').value);
     };
+    if(!isTouch())setTimeout(function(){var i=$('phNo');if(i)i.focus()},120);
     if(Door.tail)$('phBack').onclick=havePage;
   }
-  async function send(n,b){
+  async function send(n,b,cc){
     if(needsNet())return;
     $('phMsg').textContent='';
     setBusy(b,true,'نرسل الرمز…');
     var page=at,r=await fn('captcha');
     if(r.ok)r=await human(r).then(function(t){return fn('send',{phone:n,token:t,strict:!!r.strict})},function(e){return e});
-    if(r.ok)keep({n:n,t:Date.now(),u:me.user});
+    if(r.ok)keep({n:n,cc:cc,t:Date.now(),u:me.user});
     if(!open(page))return;     // they closed it meanwhile. When it opens again it asks for the code
     setBusy(b,false);
     if(r.ok)codePage();else say(r);
@@ -251,7 +252,7 @@ if(!window.Phone)window.Phone=(function(){
     var i=$('phCode');
     i.oninput=function(){var v=normDigits(i.value).replace(/\D/g,'').slice(0,6);if(v!==i.value)i.value=v;if(v.length===6)check()};
     $('phForm').onsubmit=function(e){e.preventDefault();check()};
-    $('phAgain').onclick=function(){send(wait.n,this)};
+    $('phAgain').onclick=function(){send(wait.n,this,wait.cc)};
     $('phOther').onclick=function(){keep(null);numberPage()};
     clock();clockT=setInterval(clock,1000);
     try{i.focus({preventScroll:true})}catch(e){}
@@ -272,6 +273,7 @@ if(!window.Phone)window.Phone=(function(){
       try{i.focus({preventScroll:true})}catch(e){}
       return;
     }
+    if(wait.cc&&wait.n.indexOf('+'+dial(wait.cc))===0)lsSet('phone_cc',wait.cc);
     keep(null);
     Door.tail=r.tail;Door.findable=true;
     await askDoor();     // whoever changes the number may have switched off that they are found

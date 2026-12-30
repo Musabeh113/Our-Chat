@@ -83,22 +83,23 @@ $function$;
 -- 3. My own number: for the server function "phone", which sends the code and checks it
 -- ---------------------------------------------------------------------------
 -- The first ten messages of a day are free, so no more than ten are sent in any 24 hours. Three to one person, and three to one number:
--- nobody can use this to bother somebody else's phone.
+-- nobody can use this to bother somebody else's phone. An admin may use all ten, to try it out.
 create or replace function public.phone_may_send(p_uid uuid, p_phone text)
 returns jsonb
 language plpgsql security definer set search_path to 'public'
 as $function$
-declare v_hash text := public._phone_hash(p_phone); v_id bigint; v_me public.accounts;
+declare v_hash text := public._phone_hash(p_phone); v_id bigint; v_me public.accounts; v_max int := 3;
 begin
   select * into v_me from public.accounts a where a.auth_id = p_uid;
   if not found or public.is_banned(v_me."user") or not public._phone_open(p_uid) then return jsonb_build_object('why', 'closed'); end if;
   if v_hash is null then return jsonb_build_object('why', 'bad_phone'); end if;
+  if exists (select 1 from public.admins m where m."user" = v_me."user") then v_max := 10; end if;
   perform pg_advisory_xact_lock(hashtext('phone_sends'));
   if exists (select 1 from public.phone_sends s where s.auth_id = p_uid and s.at > now() - interval '45 seconds') then
     return jsonb_build_object('why', 'soon');
   end if;
-  if (select count(*) from public.phone_sends s where s.auth_id = p_uid and s.at > now() - interval '1 day') >= 3
-     or (select count(*) from public.phone_sends s where s.phone_hash = v_hash and s.at > now() - interval '1 day') >= 3 then
+  if (select count(*) from public.phone_sends s where s.auth_id = p_uid and s.at > now() - interval '1 day') >= v_max
+     or (select count(*) from public.phone_sends s where s.phone_hash = v_hash and s.at > now() - interval '1 day') >= v_max then
     return jsonb_build_object('why', 'day');
   end if;
   if (select count(*) from public.phone_sends s where s.at > now() - interval '1 day') >= 10 then return jsonb_build_object('why', 'full'); end if;

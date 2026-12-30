@@ -55,10 +55,10 @@ module.exports = function mockPhone(state) {
 
   const no = (error, detail) => (detail ? { ok: false, error, detail } : { ok: false, error });
   const fn = {
-    captcha: () => (P.key ? { ok: true, key: P.key } : no('google', 'NO_KEY')),
+    captcha: () => (P.key ? Object.assign({ ok: true, key: P.key }, P.strict ? { strict: true } : {}) : no('google', 'NO_KEY')),
     send: (b) => {
       if (!/^\+[1-9]\d{7,14}$/.test(b.phone) || (/^\+971/.test(b.phone) && !/^\+9715\d{8}$/.test(b.phone))) return no('bad_phone');
-      if (b.token !== 'human') return no('captcha', 'CAPTCHA_CHECK_FAILED');
+      if (b.token !== 'human' || !!b.strict !== !!P.strict) return no('captcha', 'CAPTCHA_CHECK_FAILED');
       if (P.full) return no('full');
       P.sms.push({ to: b.phone, code: '123456', tries: 0, lang: b.lang });
       return { ok: true };
