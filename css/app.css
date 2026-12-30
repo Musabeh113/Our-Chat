@@ -92,7 +92,7 @@ h1,h2,h3{font-weight:700;line-height:1.3}
   display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
   transition:background .15s,transform .1s;
 }
-.m-icon-btn.pinned{background:var(--accent);color:#fff}
+.m-icon-btn.pinned{background:var(--accent);color:var(--accent-ink)}
 .m-icon-btn:active{transform:scale(.94)}
 .m-icon-btn[aria-disabled="true"]{opacity:.45}
 .m-icon-btn.plain{background:transparent;color:var(--sub)}
@@ -106,9 +106,11 @@ h1,h2,h3{font-weight:700;line-height:1.3}
    A finger needs about 44 dots (--tap). Round each of these there is a place that can be pressed and is not seen:
    --hit is how far it goes over and under what is seen, --hitx how far beside it. A new small button gets its name in both lists.
    It must not be position:static anywhere, or that place would grow over whatever is behind it. */
-:where(.m-btn.sm,.invite-pill,.seg button,.chip,.sc-chip,.stars-pill,.rb-e,.look-stars,.forgot-link,.privacy-link,.del-acc-link,.txt-btn,.x-pill,.vo-open,.poll-link,.ev-place,.x-li-t,.reacts,.dots-btn,.st-plus,.hdr-state,.e2e-lock,.chat-hdr-acts .m-icon-btn,.home-card .m-icon-btn,.fcp-btn,.rt-x,.rt-qdel,.rt-qcorrect,.rt-lower,.wb-sg,.wb-size,.bb-chip){position:relative}
-:where(.m-btn.sm,.invite-pill,.seg button,.chip,.sc-chip,.stars-pill,.rb-e,.look-stars,.forgot-link,.privacy-link,.del-acc-link,.txt-btn,.x-pill,.vo-open,.poll-link,.ev-place,.x-li-t,.reacts,.dots-btn,.st-plus,.hdr-state,.e2e-lock,.chat-hdr-acts .m-icon-btn,.home-card .m-icon-btn,.fcp-btn,.rt-x,.rt-qdel,.rt-qcorrect,.rt-lower,.wb-sg,.wb-size,.bb-chip)::after{content:"";position:absolute;inset:var(--hit,-4px) var(--hitx,0px)}
-.sc-chip,.stars-pill,.rb-e{--hit:-3px}
+:where(.m-btn.sm,.invite-pill,.seg button,.chip,.sc-chip,.stars-pill,.hdr-btn,.rb-e,.look-stars,.forgot-link,.privacy-link,.del-acc-link,.txt-btn,.x-pill,.vo-open,.poll-link,.ev-place,.x-li-t,.reacts,.dots-btn,.st-plus,.hdr-state,.e2e-lock,.chat-hdr-acts .m-icon-btn,.home-card .m-icon-btn,.fcp-btn,.rt-x,.rt-qdel,.rt-qcorrect,.rt-lower,.wb-sg,.wb-size,.bb-chip){position:relative}
+:where(.m-btn.sm,.invite-pill,.seg button,.chip,.sc-chip,.stars-pill,.hdr-btn,.rb-e,.look-stars,.forgot-link,.privacy-link,.del-acc-link,.txt-btn,.x-pill,.vo-open,.poll-link,.ev-place,.x-li-t,.reacts,.dots-btn,.st-plus,.hdr-state,.e2e-lock,.chat-hdr-acts .m-icon-btn,.home-card .m-icon-btn,.fcp-btn,.rt-x,.rt-qdel,.rt-qcorrect,.rt-lower,.wb-sg,.wb-size,.bb-chip)::after{content:"";position:absolute;inset:var(--hit,-4px) var(--hitx,0px)}
+.rb-e{--hit:-3px}
+.sc-chip,.stars-pill{--hit:-4.5px}
+.hdr-btn{--hit:-2px;--hitx:-2px}
 .forgot-link,.del-acc-link,.look-stars{--hit:-7px}
 .privacy-link,.privacy-note .forgot-link{--hit:-12px}
 .txt-btn,.ev-place,.x-pill{--hit:-10px}
@@ -131,7 +133,7 @@ input,select,textarea{
   font-size:calc(16px*var(--fs));background:var(--surface);color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s;
 }
 input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-input::placeholder,textarea::placeholder{color:var(--sub);opacity:.75}
+input::placeholder,textarea::placeholder{color:var(--sub);opacity:1}
 label{font-weight:600;font-size:calc(14.5px*var(--fs));color:var(--ink);display:block;margin-top:12px}
 .field-hint{font-size:calc(13px*var(--fs));color:var(--sub);margin:2px 2px 6px;line-height:1.5}
 .msg{min-height:20px;font-size:calc(14.5px*var(--fs));font-weight:600;color:var(--err);margin:8px 0 0;line-height:1.5}
@@ -223,7 +225,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .stars-pill{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:6px 13px;border-radius:999px;border:1.5px solid rgba(217,154,30,.38);background:var(--saffron-soft);color:var(--saffron-ink);font-size:calc(14.5px*var(--fs));font-weight:700;line-height:1;transition:transform .1s,background .15s}
 .stars-pill:active{transform:scale(.95)}
 .stars-dot{position:absolute;top:-2px;left:-2px;width:10px;height:10px;border-radius:50%;background:var(--err);border:2px solid var(--surface)}
-.avatar-btn{position:relative;width:42px;height:42px;border-radius:50%;padding:0;overflow:hidden;border:2px solid var(--accent-soft);background:var(--accent-soft);flex:0 0 auto}
+.avatar-btn{position:relative;width:var(--tap);height:var(--tap);border-radius:50%;padding:0;overflow:hidden;border:2px solid var(--accent-soft);background:var(--accent-soft);flex:0 0 auto}
 .avatar-img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .views{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .view{flex:1;min-height:0}
@@ -496,7 +498,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 }
 .mwrap:hover .dots-btn,.dots-btn:focus-visible{opacity:.8}
 @media(hover:none){
-  .dots-btn{opacity:.35;width:26px}
+  .dots-btn{opacity:.8;width:26px}
   .bub{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 }
 .mwrap[data-pending] .bub{opacity:.82}
@@ -805,7 +807,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .seg button{border:0;background:transparent;border-radius:999px;padding:7px 12px;font-weight:600;color:var(--sub);font-size:calc(14px*var(--fs));min-height:36px}
 .seg button.on{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-1)}
 .switch{position:relative;width:52px;height:30px;flex:0 0 auto}
-.switch input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer;z-index:2}
+.switch input{position:absolute;opacity:0;inset:-7px 0;margin:0;width:100%;height:calc(100% + 14px);cursor:pointer;z-index:2} /* --tap high: a place round it that is not seen */
 .switch span{position:absolute;inset:0;border-radius:15px;background:var(--line);transition:background .2s}
 .switch span::after{content:'';position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
 .switch input:checked+span{background:var(--accent)}
@@ -848,7 +850,7 @@ details.edit-box[open] summary::after{content:'−'}
 .link-box .lb-sub{font-size:calc(13px*var(--fs));color:var(--sub);margin-bottom:8px}
 .link-box .btn-pair{flex-wrap:wrap;gap:8px}
 .link-box .btn-pair .m-btn{flex:1 1 auto;padding-inline:8px}
-.link-box input{font-size:calc(13px*var(--fs));padding:10px 12px;margin:0 0 8px;background:var(--surface);direction:ltr;text-align:left}
+.link-box input{font-size:calc(13px*var(--fs));min-height:var(--tap);padding:10px 12px;margin:0 0 8px;background:var(--surface);direction:ltr;text-align:left}
 
 /* Context menu, emoji, lightbox */
 .ctx-menu{position:fixed;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-2);z-index:300;min-width:190px;overflow:hidden;padding:6px;animation:popIn .14s ease-out}
@@ -857,10 +859,12 @@ details.edit-box[open] summary::after{content:'−'}
 .ctx-item.danger{color:var(--err)}
 .emoji-panel{
   position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line);
-  border-radius:20px;padding:10px;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;box-shadow:var(--shadow-2);
+  border-radius:20px;padding:10px;display:grid;box-shadow:var(--shadow-2);
+  grid-template-columns:repeat(auto-fill,minmax(max(38px*var(--fs),12%),1fr)); /* as many as fit at this text size, and never more than eight */
   z-index:200;width:94vw;max-width:380px;max-height:240px;overflow-y:auto;
 }
 .emoji-panel button{font-size:calc(25px*var(--fs));border:0;background:none;text-align:center;padding:5px 0;border-radius:10px;line-height:1.2}
+.emoji-panel>button{padding:7px 0}
 .emoji-panel button:hover{background:var(--surface-2)}
 .lightbox{position:fixed;inset:0;z-index:450;background:rgba(0,0,0,.92);display:none;flex-direction:column}
 .lightbox.on{display:flex;animation:fadeIn .18s}
@@ -1462,7 +1466,7 @@ html[data-look="blackgold"]{--fail:#6b0008;--seen:#0a2380}
 .qr-art-frame canvas{display:block;width:100%;height:100%;border-radius:23px;cursor:pointer;background:#fff}
 .qr-art-frame canvas.qr-pop{animation:qrPop .35s ease}
 .qr-style-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-#qrHandBtn.on{background:var(--accent);color:#fff}
+#qrHandBtn.on{background:var(--accent);color:var(--accent-ink)}
 .qr-style-lbl{font-size:calc(12px*var(--fs));color:var(--sub);min-height:16px;margin-top:-4px}
 @keyframes qrSpin{to{transform:rotate(360deg)}}
 @keyframes qrPop{0%{transform:scale(.96);filter:saturate(.6)}60%{transform:scale(1.015)}100%{transform:none;filter:none}}

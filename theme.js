@@ -413,7 +413,7 @@ function renderMyLookSection(){
       var tag = on ? '<span class="shop-price-tag active">مفعّل ✓</span>'
         : (has ? '<span class="shop-price-tag owned">' + (lk.price === 0 ? 'مجاني' : 'عندك') + '</span>'
                : '<span class="shop-price-tag">⭐ ' + arDigits(lk.price) + '</span>');
-      return '<button type="button" class="look-card' + (on ? ' on' : '') + '" onclick="onLookClick(' + jsq(lk.id) + ')" aria-label="' + esc(lk.label) + '">'
+      return '<button type="button" class="look-card' + (on ? ' on' : '') + '" onclick="onLookClick(' + jsq(lk.id) + ')" aria-pressed="' + on + '">'
         + lookPreviewHTML(lk.id) + '<span class="lk-name">' + esc(lk.label) + '</span>' + tag + '</button>';
     }).join('');
     var onCard = row.querySelector('.look-card.on');

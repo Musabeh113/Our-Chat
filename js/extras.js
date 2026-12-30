@@ -337,7 +337,7 @@ async function openAutoReply(){
   var until=a.away_until?xLocalInput(new Date(a.away_until)):xLocalInput(new Date(Date.now()+86400000));
   var h='<div class="set-row"><div><div class="sr-txt">رسالة الغياب</div><div class="sr-sub">تصل لمن يراسلك وأنت غير متاح</div></div>'
       +'<label class="switch" aria-label="رسالة الغياب"><input type="checkbox" id="arAway"'+(a.away_on?' checked':'')+'><span></span></label></div>'
-    +'<textarea id="arAwayTx" rows="2" maxlength="500" placeholder="أنا مشغول الآن، سأرد عليك لاحقًا."></textarea>'
+    +'<textarea id="arAwayTx" aria-label="رسالة الغياب" rows="2" maxlength="500" placeholder="أنا مشغول الآن، سأرد عليك لاحقًا."></textarea>'
     +'<div class="x-radios">'
       +'<label class="x-radio"><input type="radio" name="arWhen" value="always"'+(mode==='always'?' checked':'')+'> <span>طوال الوقت</span></label>'
       +'<label class="x-radio"><input type="radio" name="arWhen" value="hours"'+(mode==='hours'?' checked':'')+'> <span>كل يوم من الساعة</span> <input type="time" id="arFrom" value="'+hm(a.away_from==null?1380:a.away_from)+'"> <span>إلى</span> <input type="time" id="arTo" value="'+hm(a.away_to==null?420:a.away_to)+'"></label>'
@@ -345,7 +345,7 @@ async function openAutoReply(){
     +'</div>'
     +'<div class="set-row"><div><div class="sr-txt">رسالة ترحيب</div><div class="sr-sub">لمن يراسلك أول مرة</div></div>'
       +'<label class="switch" aria-label="رسالة ترحيب"><input type="checkbox" id="arGreet"'+(a.greet_on?' checked':'')+'><span></span></label></div>'
-    +'<textarea id="arGreetTx" rows="2" maxlength="500" placeholder="أهلًا بك! شكرًا لرسالتك، سأرد قريبًا."></textarea>'
+    +'<textarea id="arGreetTx" aria-label="رسالة ترحيب" rows="2" maxlength="500" placeholder="أهلًا بك! شكرًا لرسالتك، سأرد قريبًا."></textarea>'
     +'<p class="x-hint">يعمل في المحادثات الثنائية فقط، ومرة واحدة لكل شخص كل ست ساعات. لا يُرسَل إذا رددت بنفسك قبل قليل. يرسله الخادم وأنت غير متصل، لذلك لا يُشفَّر، ويظهر عليه «رد آلي».</p>'
     +'<button type="button" class="m-btn lg full" id="arGo" onclick="saveAutoReply()">حفظ</button>';
   xSheet('arSheet','🤖 الرد الآلي',h);

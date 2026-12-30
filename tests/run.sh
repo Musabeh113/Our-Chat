@@ -6,4 +6,5 @@ node tests/group-rules.js
 node tests/rooms.js
 node tests/groups.js
 node tests/addons.js
+node tests/clear.js
 exec node tests/e2e.js "$@"

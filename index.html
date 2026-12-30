@@ -305,7 +305,7 @@ window.addEventListener('beforeinstallprompt',function(e){
       <section class="prof-sec hidden" id="mp-look-sec">
         <div class="look-sec-top">
           <div class="sec-h">🎨 شكلك</div>
-          <button type="button" class="look-stars" onclick="openStarsThemeModal('missions')" aria-label="نجومك واجمع نجوم">⭐ <span id="mpStarsCount">0</span> <span style="font-weight:600;opacity:.85">· اجمع نجوم</span></button>
+          <button type="button" class="look-stars" onclick="openStarsThemeModal('missions')">⭐ <span id="mpStarsCount">0</span> <span style="font-weight:600;opacity:.85">· اجمع نجوم</span></button>
         </div>
         <div class="shop-sub-h">شكل التطبيق</div>
         <div class="look-hint">يغيّر مكان الأقسام والأزرار، ويبقى ثيمك كما هو. جرّبه وارجع متى شئت.</div>
@@ -595,9 +595,9 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="رابط المكالمة">
     <div class="modal-hdr"><h3>رابط المكالمة جاهز</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('instantCallLinkModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div class="link-box">
-      <div class="lb-title">أرسل الرابط لأي أحد</div>
+      <div class="lb-title" id="ic-lb">أرسل الرابط لأي أحد</div>
       <div class="lb-sub">عندما يضغط عليه يدخل معك المكالمة، حتى إذا لم يكن لديه حساب. الرابط صالح ٢٤ ساعة.</div>
-      <input id="ic-temp-url" readonly onclick="this.select()">
+      <input id="ic-temp-url" aria-labelledby="ic-lb" readonly onclick="this.select()">
       <div class="btn-pair">
         <button type="button" class="m-btn tonal sm" onclick="copyInstantCallLink()"><i data-ic="copy" data-c="svg-ic-sm"></i><span>نسخ</span></button>
         <button type="button" class="m-btn success sm" onclick="shareInstantCallLink('wa')"><i data-ic="chat" data-c="svg-ic-sm"></i><span>واتساب</span></button>
@@ -611,9 +611,9 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gm-title">
     <div class="modal-hdr"><h3 id="gm-title" class="noi18n" dir="auto"></h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal('grpMembersModal')" aria-label="إغلاق"><i data-ic="close"></i></button></div>
     <div id="gm-temp-link-box" class="link-box hidden">
-      <div class="lb-title">🔗 رابط دخول سريع</div>
+      <div class="lb-title" id="gm-lb">🔗 رابط دخول سريع</div>
       <div class="lb-sub">من يفتحه يطلب الدخول، وأنت توافق أو ترفض.</div>
-      <input id="gm-temp-url" readonly onclick="this.select()">
+      <input id="gm-temp-url" aria-labelledby="gm-lb" readonly onclick="this.select()">
       <div class="btn-pair">
         <button type="button" class="m-btn tonal sm" onclick="copyTempLink()"><i data-ic="copy" data-c="svg-ic-sm"></i><span>نسخ</span></button>
         <button type="button" class="m-btn success sm" onclick="shareTempLink('wa')"><i data-ic="chat" data-c="svg-ic-sm"></i><span>واتساب</span></button>
@@ -773,7 +773,7 @@ window.addEventListener('beforeinstallprompt',function(e){
       <span class="wordmark">Our chat</span>
     </div>
     <div class="top-actions" id="topBarActions">
-      <button type="button" id="topStarsBtn" class="stars-pill" onclick="if(typeof openStarsThemeModal==='function')openStarsThemeModal()" aria-label="نجومك وجدول المهام" title="نجومك وجدول المهام"><span>⭐</span><span id="topStarsCount">0</span><span id="topStarsDot" class="stars-dot hidden"></span></button>
+      <button type="button" id="topStarsBtn" class="stars-pill" onclick="if(typeof openStarsThemeModal==='function')openStarsThemeModal()" title="نجومك وجدول المهام"><span>⭐</span><span id="topStarsCount">0</span><span id="topStarsDot" class="stars-dot hidden"></span></button>
       <button type="button" class="m-icon-btn plain" onclick="openHelp()" aria-label="المساعدة" title="المساعدة"><i data-ic="help"></i></button>
       <button type="button" id="top-my-av-btn" class="avatar-btn" onclick="toggleMyProfile(true)" aria-label="حسابي" title="حسابي"><img id="top-my-av" class="avatar-img" alt=""></button>
     </div>

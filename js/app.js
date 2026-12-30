@@ -640,8 +640,8 @@ function renderShortcutChips(tools){
       click:it.onclick||''});
   });
   chips.sort(function(a,b){return a.o-b.o});
-  return '<div class="sc-row" role="list" aria-label="اختصارات">'+chips.map(function(c){
-    return '<button type="button" role="listitem" class="sc-chip'+(c.on?' on':'')+'" onclick="'+c.click+'">'+c.html+'</button>';
+  return '<div class="sc-row" role="group" aria-label="اختصارات">'+chips.map(function(c){
+    return '<button type="button" class="sc-chip'+(c.on?' on':'')+'" onclick="'+c.click+'">'+c.html+'</button>';
   }).join('')+'</div>';
 }
 function openGamesFromNav(){
@@ -814,11 +814,12 @@ function renderRooms(){
     var right=g.is_temp
       ?'<button type="button" class="m-btn tonal sm" onclick="copyText('+jsq(getTempGroupUrl(g))+',\'تم نسخ رابط المجموعة ✓\')">'+ic('link','svg-ic-sm')+'<span>نسخ الرابط</span></button>'
       :'<button type="button" class="m-btn tonal sm" onclick="openGrpMembersModal('+gid+')">'+ic('personAdd','svg-ic-sm')+'<span>إضافة شخص</span></button>';
-    return '<div class="room-card"><div class="room-top" role="button" tabindex="0" onclick="openGroup('+gid+')">'
+    /* a finger can press anywhere on it. For a screen reader the button is the one below: a button in a button cannot be told apart */
+    return '<div class="room-card" role="group" aria-labelledby="rn-'+esc(g.id)+'"><div class="room-top" onclick="openGroup('+gid+')">'
       +'<img src="'+esc(groupAvatar(g))+'" alt="">'
-      +'<div style="min-width:0;flex:1"><div class="room-name">'+(pinned?'📌 ':'')+esc(g.name)+temp+'</div><div class="room-sub">'+arDigits((g.members||[]).length)+' أشخاص</div></div>'
+      +'<div style="min-width:0;flex:1"><div class="room-name" id="rn-'+esc(g.id)+'">'+(pinned?'📌 ':'')+esc(g.name)+temp+'</div><div class="room-sub">'+arDigits((g.members||[]).length)+' أشخاص</div></div>'
       +(unread?'<span class="unread-badge">'+unread+'</span>':'')
-      +'<button type="button" class="m-icon-btn'+(pinned?' pinned':'')+'" onclick="event.stopPropagation();togglePin(\'groups\','+gid+')" aria-label="تثبيت" title="'+(pinned?'إلغاء التثبيت':'تثبيت للأعلى')+'">'+ic('pinTop','svg-ic-sm')+'</button></div>'
+      +'<button type="button" class="m-icon-btn'+(pinned?' pinned':'')+'" onclick="event.stopPropagation();togglePin(\'groups\','+gid+')" aria-label="تثبيت" aria-pressed="'+pinned+'" title="'+(pinned?'إلغاء التثبيت':'تثبيت للأعلى')+'">'+ic('pinTop','svg-ic-sm')+'</button></div>'
       +'<div class="room-acts"><button type="button" class="m-btn sm" onclick="openGroup('+gid+')">'+ic('chat','svg-ic-sm')+'<span>فتح الدردشة</span></button>'+right+'</div></div>';
   }).join('');
 }
@@ -1174,8 +1175,12 @@ function mpTab(name,keepScroll){
   lsSet('mp_tab',name);
   if(name==='code'&&typeof renderMyQrArt==='function')renderMyQrArt();
   if(name==='security'&&typeof openSecurityTab==='function')openSecurityTab();
-  if(!keepScroll){var card=box.querySelector('.modal-card'),tabs=box.querySelector('.mp-tabs');
-    if(card&&tabs&&card.scrollTop>tabs.offsetTop)card.scrollTop=tabs.offsetTop}
+  if(!keepScroll){
+    /* The tabs stay in sight while the page moves under them, so where they are says nothing. The part that opens begins right below them */
+    var card=box.querySelector('.modal-card'),tabs=box.querySelector('.mp-tabs'),pane=box.querySelector('.mp-pane:not(.hidden)');
+    var under=card&&tabs&&pane?tabs.getBoundingClientRect().bottom-pane.getBoundingClientRect().top:0;
+    if(under>0)card.scrollTop-=under;
+  }
 }
 function toggleMyProfile(show,tab){
   if(show){
