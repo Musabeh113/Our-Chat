@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-30-v171';
+var CACHE_NAME = 'ourchat-shell-2026-12-30-v172';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,13 +16,13 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-30-v166';
+var APP_VER = '2026-12-30-v167';
 var FILES = [
-  './index.html?v=e617b68f7019',
+  './index.html?v=4a0506b88c89',
   './css/app.css?v=6d7bf72590d2',
-  './js/core.js?v=4ab79d7d6542',
+  './js/core.js?v=3ad4ee2dddee',
   './js/app.js?v=49af25dcc17b',
-  './js/addons.js?v=252b901c5cf1',
+  './js/addons.js?v=7b356d9bdbb6',
   './js/chat.js?v=5448422271f9',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=82e7d5ceb07f',
@@ -63,12 +63,12 @@ var FILES = [
   './js/shapes.js?v=70849fd10e9f',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118',
-  './addons/catalog.json?v=fa6419933982'
+  './addons/catalog.json?v=fbea43bc2182'
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=84b264f2bc47',
-  './js/i18n-am.js?v=3bdba95ef156'
+  './js/i18n-en.js?v=b7293f00196b',
+  './js/i18n-am.js?v=c40d855b911e'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
