@@ -4,7 +4,7 @@
    a voice note plays and a link works from there. A tap on one opens the chat again around it.
    It is done on this phone. What two people write to each other is locked, and the server cannot read it.
    ========================================================= */
-window.Find=(function(){
+window.Find=window.Find||(function(){     // it may have been asked for twice
   var chat=null,bar,fld;              // the chat that is searched, and the bar that takes the place of the message box
   var kind='',words=[];               // what is looked for: photos, voice notes..., and words
   var folded=false,there=false;       // there: one of them was tapped, and the chat is open around it
@@ -12,6 +12,7 @@ window.Find=(function(){
   var known={},looksT=null,quiet;     // known: message -> [its row, its words, its plain words]
   var KINDS=[['image','image','صور'],['voice','mic','صوت'],['link','link','روابط'],['file','file','ملفات'],['location','pin','أماكن']];
   var LINK=/https?:\/\/|www\.|[a-z0-9-]\.(github\.io|com|net|org|io|app|me|co|ae)\b/i;
+  var TALK={text:1,story_reply:1,auto:1};
   var PAGES=4;                        // how many pages of older messages are fetched without being asked
 
   /* ---------- words ----------
@@ -23,7 +24,7 @@ window.Find=(function(){
     for(i=0;i<t.length;i++){
       c=t[i];k=t.charCodeAt(i);
       if(k>=0x64b&&k<=0x65f||k===0x670||k===0x640||k>=0x200b&&k<=0x200f||k>=0x202a&&k<=0x202e||k>=0x2066&&k<=0x2069)continue;
-      if(/[\s\u00a0-]/.test(c)&&/\d$/.test(s)&&/^[\s\u00a0-]*[\d٠-٩۰-۹]/.test(t.slice(i,i+4)))continue;     // inside a phone number
+      if((c===' '||c==='-'||k===0xa0)&&s&&/\d/.test(s[s.length-1])&&/^[\s-]*[\d٠-٩۰-۹]/.test(t.slice(i,i+4)))continue;     // inside a phone number
       if(k>=0x660&&k<=0x669)c=String(k-0x660);
       else if(k>=0x6f0&&k<=0x6f9)c=String(k-0x6f0);
       else if(k>=0x1200&&k<0x1380)ETHI.forEach(function(e){if(k>=e[0]&&k<e[0]+7)c=String.fromCharCode(k-e[0]+e[1])});     // Amharic letters that sound the same
@@ -35,7 +36,7 @@ window.Find=(function(){
   function wordsOf(x){
     var t=x.msg_type||'text',l;
     if(x._e2eFail||x._mkFail||x.view_once||t==='call'||t==='timer'||t==='clear')return '';
-    if(t==='text'||t==='file'||t==='story_reply'||t==='auto'||t==='evrem')return String(x.text||'');
+    if(TALK[t]||t==='evrem'||t==='file'&&x.text)return String(x.text||'');
     if(t==='poll'&&pollOf(x))return [x.poll.q].concat(x.poll.o).join('\n');
     if(t==='checklist')return (l=parseChecklist(x.text))?[l.t].concat(l.items).join('\n'):'';
     l=appWords(replySnipOf(x));          // «صورة», «رسالة صوتية»
@@ -49,7 +50,7 @@ window.Find=(function(){
   function kindOf(x){
     var t=x.msg_type||'text';
     if(t==='image')return isStickerText(x.text)?'':t;
-    return t==='video'?'image':t==='voice'||t==='file'||t==='location'?t:LINK.test(x.text||'')?'link':'';
+    return t==='video'?'image':t==='voice'||t==='file'||t==='location'?t:TALK[t]&&LINK.test(x.text||'')?'link':'';
   }
   function fits(x,l){var k=info(x);return !!k[2]&&(!kind||k[3]===kind)&&l.every(function(w){return k[2].indexOf(w)>=0})}
 
