@@ -1885,6 +1885,7 @@ html[data-shape="majlis"] .chat-item{border-radius:14px}
 html[data-shape="majlis"] .unread-badge{background:var(--saffron);color:#2b1a00}
 .sh-fab{position:absolute;bottom:16px;inset-inline-end:16px;z-index:3;display:inline-flex;align-items:center;gap:9px;min-height:52px;padding:0 20px;border:0;border-radius:18px;background:var(--strong);color:var(--strong-ink);font-size:calc(15px*var(--fs));font-weight:700;box-shadow:var(--shadow-2)}
 .sh-fab:active{transform:scale(.97)}
+.sh-call{width:100%;margin:4px 0 10px}.sh-call .at-title,.sh-call .at-sub{display:block}
 .sh-swap .sh-fab{inset-inline-end:auto;inset-inline-start:16px}
 /* three tabs; the one in use carries a small piece of the star */
 html[data-shape="majlis"] #tab-friends,html[data-shape="majlis"] #tab-rooms>.nt-ic:not(.sh-tab-ic),html[data-shape="majlis"] #tab-rooms>span:nth-child(2){display:none}

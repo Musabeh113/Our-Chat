@@ -15,7 +15,7 @@
    ============================================================ */
 (function(){
   var FADE_LIFE=5000, FADE_START=3500;          // ms: whole until 3.5s, gone by 5s
-  var IMG_MAX=1400, IMG_Q=0.72, CHUNK=40000;
+  var IMG_MAX=1400, IMG_Q=0.72, CHUNK=40000, ROOM_PIECE=7000;     // ROOM_PIECE: small enough for the lines between phones (roomSend), like a stroke
   var STK_MOST=40, STK_LOW=0.08, STK_TOP=1.4;   // stickers: how many a page takes, and how small and how large one can be
   var PIC_MOST=400000, PICS_MOST=2.4e7;         // the letters of a sticker's picture, and of all of them in one call
   var SIZES=[[3,'رفيع'],[5.5,'وسط'],[11,'عريض']];
@@ -785,13 +785,19 @@
       else if(activeCallPeerCode)sendSigTo(activeCallPeerCode,Object.assign({type:'draw'},d));
     }catch(e){}
   }
-  /* A picture goes in pieces. In a group call s is the number of the message (roomSend, roomTake), so there the piece is b */
+  /* A picture goes in pieces. In a group call s is the number of the message (roomSend, roomTake), so there the piece is b.
+     The photo of a group call goes in small pieces, one after another: then it takes the road of the drawing, from phone to phone, and not all at once
+     through the server, which let it reach some of those in the call and not others */
   function pieces(act,k,url,more){
-    var n=Math.ceil(url.length/CHUNK), l=[];
-    for(var i=0;i<n;i++){ var o=Object.assign({act:act,k:k,n:n,i:i},more); o[act==='pic'||wb.room?'b':'s']=url.substr(i*CHUNK,CHUNK); l.push(o); }
+    var c=act==='img'&&wb.room?ROOM_PIECE:CHUNK, n=Math.ceil(url.length/c), l=[];
+    for(var i=0;i<n;i++){ var o=Object.assign({act:act,k:k,n:n,i:i},more); o[act==='pic'||wb.room?'b':'s']=url.substr(i*c,c); l.push(o); }
     return l;
   }
-  function sendImg(url){ pieces('img',newId(),url).forEach(function(o){send(o)}); }
+  function sendImg(url){
+    var l=pieces('img',newId(),url), w=wb;
+    if(!wb.room){ l.forEach(function(o){send(o)}); return; }
+    (function next(){ if(w!==wb||!wb.session||wb.imgUrl!==url||!l.length)return; send(l.shift()); setTimeout(next,90); })();
+  }
 
   /* Someone joined the group call after the board was opened, or came back after a broken connection: send them,
      and only them, the board as it is now. The one who opened it does this; if they have left, one of those still here does.
