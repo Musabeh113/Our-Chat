@@ -444,6 +444,9 @@ function build(){
   f=document.querySelector('#roomsView .page-inner');
   make('<section class="sh-plaza" id="shPlaza" aria-label="الحالات"></section>',f,f.firstChild);
   move(document.querySelector('#roomsView .action-row'),f);
+  /* «مكالمة برابط» sits in the menu here, where nobody looks for it: the page for a new chat shows it too */
+  var add=document.querySelector('#friendsView .action-row');
+  make('<button type="button" class="action-tile sh-call" onclick="startInstantCallRoom()"><span class="at-ic">'+ic('link')+'</span><span><span class="at-title">مكالمة برابط</span><span class="at-sub">التواصل الفوري مع أي شخص في العالم</span></span></button>',add.parentNode,add.nextSibling);
   cardMark=mark($('myCodeCard'));
 }
 

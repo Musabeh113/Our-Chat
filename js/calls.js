@@ -612,7 +612,7 @@ function roomSure(pid){
   roomAskNames(pid);return null;
 }
 var roomHeld={};
-function roomHold(d){var q=roomHeld[d.from]=roomHeld[d.from]||[];if(q.length<60)q.push(d)}
+function roomHold(d){var q=roomHeld[d.from]=roomHeld[d.from]||[];if(q.length<400)q.push(d)}     // a photo of the board is up to 400 pieces (wbOnRemote)
 function roomUnhold(){var h=roomHeld;roomHeld={};Object.keys(h).forEach(function(pid){h[pid].forEach(handleRoomAvSignal)})}
 /* My own microphone and camera, when it is not my turn */
 function roomNotNow(){
