@@ -1,9 +1,9 @@
 'use strict';
-/* Two things that people feel before anything else (issue #194):
+/* What people feel before anything else (issues #194 and #165):
    1. The app opens without waiting for what the first screen does not show.
    2. What is on the screen can be read, pressed, and told apart by a screen reader. */
 const assert = require('assert');
-const { startMockServers, TEST_PASSWORD } = require('./mock-server');
+const { startMockServers, CHAT_ID, TEST_PASSWORD } = require('./mock-server');
 const { launchMobilePage } = require('./cdp');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -120,7 +120,7 @@ async function main() {
     await E(`(${tools})()`);
 
     await step('the faces: all in sight at every size of the screen and of the text, eight in a row at most', async () => {
-      await page.click(`${CHAT}[data-chat="FAM-PEER01_FAM-TEST01"]`);
+      await page.click(`${CHAT}[data-chat="${CHAT_ID}"]`);
       await page.waitFor('!!document.querySelector("#activeChatBox:not(.hidden)") && !!document.querySelector("#msgs .mwrap")', 'the chat');
       for (const w of [320, 360, 390, 430]) {
         await page.setViewport(w, 640);
@@ -159,6 +159,48 @@ async function main() {
       const dots = await E('T.contrast(document.querySelector("#msgs .dots-btn"))');
       assert.ok(dots >= 3, `the three dots beside a message: ${dots.toFixed(2)}`);
       await E('closeChat(); 1');
+    });
+
+    await step('the name of the day does not stay on top of a message that is being read', async () => {
+      const day = 86400e3, now = Date.now();
+      const old = S.messages.splice(0);
+      let id = 5000;
+      for (const ago of [9, 1, 0]) for (let i = 0; i < 14; i++) S.messages.push({ id: id++, chat_id: CHAT_ID, from_user: i % 2 ? 'testuser' : 'frienduser', text: 'رسالة ' + i, msg_type: 'text', delivered: true, reactions: {}, created_at: new Date(now - ago * day - 1800e3 + i * 60000).toISOString() });
+      await E('openChat("FAM-PEER01"); 1');
+      await page.waitFor('document.querySelectorAll("#msgs .mwrap").length >= 40', 'the messages');
+      const days = () => E(`[...document.querySelectorAll('#msgs .day-sep')].map(function (d) { var r = d.getBoundingClientRect(), n = d.nextElementSibling.getBoundingClientRect(); return { over: n.top < r.bottom - 1, seen: +getComputedStyle(d).opacity }; })`);
+      await sleep(500);
+      let d = await days();
+      assert.strictEqual(d.length, 3);
+      assert.ok(d.every((x) => !(x.over && x.seen > 0.01)), 'at the end, right after it opened: ' + JSON.stringify(d));
+      await E('var sc = document.getElementById("msgsScroll"); sc.scrollTop -= 120; 1');
+      await sleep(350);
+      d = await days();
+      assert.deepStrictEqual(d.map((x) => x.over && x.seen > 0.9), [false, false, true], 'while they move, the day that is being looked at, and no other: ' + JSON.stringify(d));
+      await sleep(1700);
+      d = await days();
+      assert.ok(d.every((x) => !(x.over && x.seen > 0.01)), 'they stand still: ' + JSON.stringify(d));
+      await E('sc.scrollTop = 0; 1');
+      await sleep(1900);
+      d = await days();
+      assert.ok(d.every((x) => !x.over && x.seen === 1), 'each in its own place: ' + JSON.stringify(d));
+      await E('closeChat(); 1');
+      S.messages.splice(0, S.messages.length, ...old);
+    });
+
+    await step('a win against a friend in the numbers game is counted, once', async () => {
+      await page.waitFor('typeof startFriendNumTrackGame === "function" && typeof recordStoreGameWin === "function"', 'the games');
+      const round = (mine, theirs) => E(`(function(){
+        ntMode = 'friend'; ntFriendCode = 'FAM-PEER01'; ntDecided = false; ntMyDone = ntOppDone = true; ntMyOut = ntOppOut = false; ntMyTime = ${mine}; ntOppTime = ${theirs};
+        ntDecideIfDone(); ntDecideIfDone(); return 1; })()`);
+      const wins = () => S.asked.filter((x) => x === 'record_game_win').length;
+      const before = wins();
+      await round(12.5, 14); await sleep(300);
+      assert.strictEqual(wins() - before, 1, 'won');
+      await round(15, 14); await round(14, 14); await sleep(300);
+      assert.strictEqual(wins() - before, 1, 'lost, and nobody won');
+      assert.ok(await E(`gameWinsHTML([{ game: 'numtrack', wins: 3 }], true).indexOf('تتبّع الأرقام') > 0`), 'it is in the list of wins');
+      await E('ntMode = "solo"; 1');
     });
 
     await step('small buttons are easy to hit', async () => {
