@@ -184,6 +184,7 @@ function wordsDir(s){
   return d===(UI_LANG==='ar'?'rtl':'ltr')?'':d;
 }
 function dirAttr(s){var d=wordsDir(s);return d?' dir="'+d+'"':''}
+function listSep(){return UI_LANG==='ar'?'، ':UI_LANG==='am'?'፣ ':', '}     // between the names in a list
 /* The app's own words where the translator can't reach them: a shared invitation, a phone notification,
    a name that stands in for a person. A line with a link in it stays as it is. */
 function appWords(s){
@@ -486,18 +487,21 @@ function ringPlace(m){
 
 /* ---------- Modals & dialogs ---------- */
 var modalHooks={};
+/* The small window of a call stays over the games, to go on talking there. Under any other window: it would stand on its words and buttons */
+function pipUnder(){$('floatingCallPip').classList.toggle('low',openWindows().some(function(m){return m.matches('.modal-backdrop:not(#gamesModal,[id$="PlayModal"],#numTrackModal)')}))}
 function showModal(id,noLayer){
   var m=$(id);if(!m)return;
   var isNew=!m.classList.contains('on');
   if(isNew){m.classList.add('on');if(!noLayer)pushLayer('modal:'+id)}
   if(isNew||id==='dialogModal'||RINGS.indexOf(id)>=0)ringPlace(m);     // these ask something new each time
+  pipUnder();
   if(!isTouch()){
     setTimeout(function(){var f=m.querySelector('input:not([type=hidden]):not([readonly]):not(.hidden),select');if(f&&f.offsetParent)try{f.focus({preventScroll:true})}catch(e){}},80);
   }
 }
 function hideModal(id,fromPop){
   var m=$(id);if(!m||!m.classList.contains('on'))return;
-  m.classList.remove('on');ringForget(m);ringOver(id);
+  m.classList.remove('on');ringForget(m);ringOver(id);pipUnder();
   if(!fromPop)dropLayer('modal:'+id);
   if(modalHooks[id])try{modalHooks[id]()}catch(e){}
 }
@@ -645,11 +649,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-30-v163';
-var APP_BUILD_AT='2026-12-30T08:15:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-30-v164';
+var APP_BUILD_AT='2026-12-30T09:31:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'7d7c7a927482','games.js':'423c243b47a8','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'fa6419933982','js/i18n-en.js':'c2ff6f418c31','js/i18n-am.js':'3e5c64674bc1'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'265586caf891','games.js':'423c243b47a8','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'fa6419933982','js/i18n-en.js':'e1252c1ddd7a','js/i18n-am.js':'ff03c35b84dd'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){

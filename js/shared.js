@@ -136,7 +136,7 @@ var Shared=(function(){
   function button(){
     var l=chosen();
     $('sdSend').disabled=!l.length;
-    $('sdSendTxt').textContent=l.length?'إرسال إلى '+l.map(function(it){return it.name}).join(UI_LANG==='ar'?'، ':', '):'اختر من تُرسل إليه';
+    $('sdSendTxt').textContent=l.length?'إرسال إلى '+l.map(function(it){return it.name}).join(listSep()):'اختر من تُرسل إليه';
   }
 
   /* ---------- sending ---------- */

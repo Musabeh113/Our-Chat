@@ -400,6 +400,14 @@ async function main() {
       await page.evalJS('dlgAnswer(false); delete msgRows.ev; 1');
     });
 
+    await step('small_window_of_a_call', async () => {
+      await page.waitFor('!!document.getElementById("xoPlayModal")', 'games.js loaded');
+      const low = (todo) => page.evalJS(`${todo}; document.getElementById("floatingCallPip").classList.contains("low")`);
+      assert.deepStrictEqual([await low('showModal("grpMembersModal")'), await low('hideModal("grpMembersModal")')], [true, false], 'under the members');
+      assert.deepStrictEqual([await low('showModal("xoPlayModal")'), await low('showModal("dialogModal")'), await low('hideModal("dialogModal")'), await low('hideModal("xoPlayModal")')], [false, true, false, false], 'over a game');
+      await page.waitFor('!dropTimer && !onTheWayBack', 'closed');
+    });
+
     await step('keyboard_and_quiet_row', async () => {
       await page.setViewport(390, 844);
       await page.evalJS('groupUi(); document.getElementById("i-msg").focus(); 1');

@@ -38,7 +38,9 @@ async function bringIn(peerCode,friendCode){
   if(needsNet())return;
   busy=true;var stop=toast('نجهّز المجموعة…','',{icon:'people',ms:15000});
   try{
-    var name=[me.name||me.user,namesByCode[peerCode]||peerU,namesByCode[friendCode]||friendU].map(shortName).join('، ');
+    /* My name last: I do not need to read it. All three see this name, each in their own language, so the comma is that of the names */
+    var names=[namesByCode[peerCode]||peerU,namesByCode[friendCode]||friendU,me.name||me.user].map(shortName);
+    var name=names.join(names.every(function(n){return /[\u0600-\u06FF]/.test(n)})?'، ':', ');
     var ins=await db.from('groups').insert({
       name:name,code:gc(),owner:me.user,members:[me.user],is_temp:true,
       expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),delete_on_leave:false,guest_counter:0

@@ -64,12 +64,13 @@ function pollShowVoters(id){
   var row=msgRows[id],p=pollOf(row);if(!p)return;
   var v=pollVotes(row),by=p.o.map(function(){return []});
   Object.keys(v).forEach(function(k){(v[k]||[]).forEach(function(c){if(by[c])by[c].push(k)})});
-  var nm=function(k){return (me&&k===me.user)?'<span>أنت</span>':'<span class="noi18n">'+esc(shownName(k))+'</span>'};
+  var nm=function(k){return (me&&k===me.user)?'<span>أنت</span>':'<bdi class="noi18n">'+esc(shownName(k))+'</bdi>'};
   // An event's answers are the app's own words, so they are shown in the app's language; a poll's are what its maker wrote.
   var ev=!!p.ev&&typeof EV_ANS!=='undefined';
+  // The number is dir="ltr": once the words before it were translated, Chrome showed its brackets the wrong way round.
   var h='<div class="poll-voters">'+p.o.map(function(o,i){
-    return '<div class="pv-opt">'+(ev&&EV_ANS[i]?'<b>'+(EV_PIC[i]||'')+' '+esc(EV_ANS[i])+'</b>':'<b class="noi18n">'+esc(o)+'</b>')+' <small>('+esc(arDigits(by[i].length))+')</small>'
-      +'<div class="pv-names">'+(by[i].length?by[i].map(nm).join('<span>، </span>'):'<span>لا أحد</span>')+'</div></div>';
+    return '<div class="pv-opt">'+(ev&&EV_ANS[i]?'<b>'+(EV_PIC[i]||'')+' '+esc(EV_ANS[i])+'</b>':'<b class="noi18n">'+esc(o)+'</b>')+' <small dir="ltr">('+esc(arDigits(by[i].length))+')</small>'
+      +'<div class="pv-names">'+(by[i].length?by[i].map(nm).join('<span>'+listSep()+'</span>'):'<span>لا أحد</span>')+'</div></div>';
   }).join('')+'</div>';
   uiDialog({title:ev?'من سيحضر؟':'نتيجة التصويت',html:h,okText:'تمام',cancelText:false,icon:'info'});
 }

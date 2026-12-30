@@ -302,9 +302,11 @@ function toggleGrpTools(){
 }
 /* On the board the tools open under its head and under the line of the timer and the raised hands, so all of it stays in sight. */
 function belowBoardHead(){
-  var st=$('grpCallStage'),low=0;
-  st.querySelectorAll('.wb-top,.wb-head,.rt-strip.on').forEach(function(e){low=Math.max(low,e.getBoundingClientRect().bottom)});
-  if(low)st.style.setProperty('--wb-below',Math.round(low-st.getBoundingClientRect().top+8)+'px');
+  var st=$('grpCallStage'),box=st.getBoundingClientRect(),low=0;
+  st.querySelectorAll('.wb-top,.wb-head,.rt-strip.on').forEach(function(e){
+    var r=e.getBoundingClientRect();if(r.top<box.top+box.height/2)low=Math.max(low,r.bottom);     // on a phone on its side that line is at the bottom
+  });
+  if(low)st.style.setProperty('--wb-below',Math.round(low-box.top+8)+'px');
 }
 function closeGrpTools(){
   var t=$('grpTools');if(t)t.classList.add('hidden');
@@ -894,7 +896,7 @@ function roomRules(){
     roomMicMuted=true;roomCamOn=false;                          // when it is my turn again, I open them myself
     if(roomLocalStream)roomLocalStream.getTracks().concat(fxTrack||[]).forEach(function(t){t.enabled=false});
     updateRoomCallButtons();renderLocalRoomTile();sendRoomState();
-  }
+  }else updateRoomCallButtons();
   roomFeedAll();roomHearAll();renderStageInfo();
   if(typeof roomToolsDraw==='function')roomToolsDraw();
   /* a silence that ends by itself */
@@ -1135,13 +1137,17 @@ function stopRoomVoiceMeter(){
   var meterEl=$('grpVoiceMeter');
   if(meterEl){meterEl.classList.remove('active');meterEl.querySelectorAll('span').forEach(function(s){s.style.height='5px'})}
 }
+/* My microphone is closed and I cannot open it: only the speaker speaks now, or a manager silenced me. It shows a lock then, not that I muted myself. */
+function roomMicShut(){return roomMicMuted&&!roomMaySpeak(getRoomSelfId())}
+var MIC_SHUT='المايك مقفل. ارفع يدك لتتكلم';
 function updateRoomCallButtons(){
   var mBtn=$('grpMicBtn'),cBtn=$('grpCamBtn');
   if(mBtn){
-    mBtn.classList.toggle('is-on',!roomMicMuted);mBtn.classList.toggle('is-off',roomMicMuted);
-    mBtn.innerHTML=(roomMicMuted?ic('micOff','svg-ic-sm'):ic('mic','svg-ic-sm'))+'<span>'+(roomMicMuted?'المايك مغلق':'المايك')+'</span>';
+    var shut=roomMicShut();
+    mBtn.classList.toggle('is-on',!roomMicMuted);mBtn.classList.toggle('is-off',roomMicMuted&&!shut);
+    mBtn.innerHTML=ic(shut?'lock':roomMicMuted?'micOff':'mic','svg-ic-sm')+'<span>'+(shut?'مقفل':roomMicMuted?'المايك مغلق':'المايك')+'</span>';
     mBtn.setAttribute('aria-pressed',roomMicMuted?'true':'false');
-    mBtn.setAttribute('aria-label',roomMicMuted?'شغّل المايك':'كتم المايك');
+    mBtn.setAttribute('aria-label',shut?MIC_SHUT:roomMicMuted?'شغّل المايك':'كتم المايك');
   }
   if(cBtn){
     cBtn.classList.toggle('is-on',roomCamOn);cBtn.classList.toggle('is-off',!roomCamOn);
@@ -1247,8 +1253,9 @@ function updateMiniCallBar(){
     setWords(fNm,(g&&!isCallCode(g.code))?(g.name||'مجموعة'):'مكالمة بالرابط');
     fSub.textContent=fxLine()+(peersCnt?('معك '+arDigits(peersCnt)+' بالصوت'):'في المكالمة');
     fAv.src=g?groupAvatar(g):CALL_AVATAR;
-    mBtn.classList.toggle('off',roomMicMuted);
-    mBtn.innerHTML=roomMicMuted?SVG_MIC_OFF:SVG_MIC;
+    var shut=roomMicShut();
+    mBtn.classList.toggle('off',roomMicMuted&&!shut);
+    mBtn.innerHTML=shut?ic('lock'):roomMicMuted?SVG_MIC_OFF:SVG_MIC;
     cBtn.classList.toggle('off',!roomCamOn);
     cBtn.innerHTML=roomCamOn?SVG_CAM:SVG_CAM_OFF;
 

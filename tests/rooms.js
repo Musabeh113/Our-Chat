@@ -159,6 +159,8 @@ async function main() {
       await R.on('ali', 'toggleRoomMic(); 1');
       assert.strictEqual((await R.look('ali')).mic, false);
       assert.strictEqual(await R.on('ali', '__toasts.pop()'), 'المتحدث فقط يتكلم الآن. ارفع يدك.');
+      const mic = (u) => R.on(u, "document.getElementById('grpMicBtn').textContent.trim()");
+      assert.deepStrictEqual([await mic('ali'), await mic('teacher')], ['مقفل', 'المايك']);
       step('the others cannot open the microphone, and are told why');
       await R.on('zed', 'rtToggleHand(); 1');
       await sleep(200);
@@ -172,6 +174,7 @@ async function main() {
       step('hands in their order; the teacher lowers one, and a pupil cannot');
       await R.set({ speakers: ['ali'] });
       assert.strictEqual((await R.look('ali')).mic, false, 'nobody opens it for them');
+      assert.deepStrictEqual([await mic('ali'), await mic('noor')], ['المايك مغلق', 'مقفل'], 'and it is not locked any more');
       await R.on('ali', 'toggleRoomMic(); 1');
       await R.on('teacher', 'toggleRoomMic(); 1');
       await sleep(1200);

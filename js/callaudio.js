@@ -71,7 +71,7 @@ async function outputs(){
 }
 function outName(d,i){
   if(d.deviceId==='default')return 'كما في الجهاز';
-  return d.label||('سماعة '+(i+1));
+  return d.label||('سماعة '+arDigits(i+1));
 }
 function rowHTML(k,v,label,on,noi){
   return '<button type="button" class="ca-opt'+(on?' on':'')+'" data-k="'+k+'" data-v="'+esc(String(v))+'" aria-pressed="'+(on?'true':'false')+'">'
@@ -84,7 +84,7 @@ function sheetHTML(){
   h+='<div class="ca-h">يخرج الصوت من</div>';
   if(outs&&outs.length){
     var cur=st.sink||'default';
-    h+='<div class="ca-col">'+outs.map(function(d,i){return rowHTML('sink',d.deviceId,outName(d,i),d.deviceId===cur,d.deviceId!=='default')}).join('')+'</div>';
+    h+='<div class="ca-col">'+outs.map(function(d,i){return rowHTML('sink',d.deviceId,outName(d,i),d.deviceId===cur,!!d.label&&d.deviceId!=='default')}).join('')+'</div>';
   }else{
     h+='<p class="ca-note">هاتفك يختار السماعة بنفسه: مكبر الصوت، أو سماعة الأذن أو البلوتوث إذا وصلتها. المتصفح لا يسمح للتطبيق باختيارها.</p>';
   }

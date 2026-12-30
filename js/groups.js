@@ -13,6 +13,7 @@ function switchCreateGrpMode(mode){
   $('cg-tab-temp').classList.toggle('active',isTemp);
   $('cg-mode-perm').classList.toggle('hidden',isTemp);
   $('cg-mode-temp').classList.toggle('hidden',!isTemp);
+  $(isTemp?'cg-mode-temp':'cg-mode-perm').querySelector('.sheet-foot').prepend($('m-group'));     // what is missing is said over the button that is in sight
   if(isTemp&&!$('i-tgname').value.trim())fillRandomTempName();
 }
 function fillRandomTempName(){

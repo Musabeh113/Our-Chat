@@ -145,6 +145,9 @@
     '.missions-tbl th{background:var(--surface-2);color:var(--sub);font-weight:700;padding:9px 8px;text-align:var(--start);border-bottom:1px solid var(--line)}',
     '.missions-tbl td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}',
     '.missions-tbl tr:last-child td{border-bottom:0}',
+    /* large words on a narrow phone: the mission has the whole line, and its stars and button stand under it */
+    '@media(max-width:420px){html[data-fs] .missions-tbl thead{display:none}html[data-fs] .missions-tbl tr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}'
+      +'html[data-fs] .missions-tbl tr:last-child{border-bottom:0}html[data-fs] .missions-tbl td{padding:0;border:0}html[data-fs] .missions-tbl td:first-child{flex:1 0 100%}}',
     '.m-prog{font-size:calc(11.5px*var(--fs));color:var(--sub);margin-top:2px}',
     '.m-star-cell{white-space:nowrap;font-weight:700;color:var(--saffron-ink)}',
     '.m-done-badge{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--ok-soft);color:var(--ok);font-size:calc(12px*var(--fs));font-weight:700;white-space:nowrap}',

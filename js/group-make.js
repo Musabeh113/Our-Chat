@@ -102,8 +102,8 @@
       picked=b.getAttribute('data-type')||'friends';
       render();
     });
-    var btn=$('btnCreateGrp');
-    if(btn&&btn.parentNode===form)form.insertBefore(wrap,btn);
+    var foot=form.querySelector('.sheet-foot');
+    if(foot)form.insertBefore(wrap,foot);
     else form.appendChild(wrap);
     render();
   }

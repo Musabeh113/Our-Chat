@@ -2936,10 +2936,10 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 تمام 👍	OK 👍
 سأتصل بك بعد قليل	I'll call you soon
 أنا في الطريق 🚗	I'm on my way 🚗
-اختر جملة لتضعها في الرسالة، ثم اضغط إرسال.	Pick a line to put in your message, then tap send.
-جمل جاهزة تكتبها بضغطة. في أي محادثة اكتب / في أول السطر لتظهر لك.	Ready lines you send with one tap. In any chat, type / at the start of the line to see them.
+اختر جملة لتضعها في الرسالة، ثم اضغط إرسال.	Pick a reply to put in your message, then tap send.
+جمل جاهزة تكتبها بضغطة. في أي محادثة اكتب / في أول السطر لتظهر لك.	Ready replies you write with one tap. In any chat, type / at the start of the line to see them.
 لا توجد ردود بعد.	No replies yet.
-جملة جديدة	New line
+جملة جديدة	New quick reply
 إضافة	Add
 ⚡ الردود السريعة	⚡ Quick replies
 الردود السريعة	Quick replies
@@ -3015,7 +3015,7 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 الرد الآلي يعمل ✓	Auto-reply is on ✓
 الرد الآلي متوقف ✓	Auto-reply is off ✓
 يعمل الآن	On now
-رسالة غياب وترحيب، وجمل جاهزة	Away and welcome messages, and ready lines
+رسالة غياب وترحيب، وجمل جاهزة	Away and welcome messages, and quick replies
 🤖 الرد الآلي والردود السريعة	🤖 Auto-reply and quick replies
 رد آلي	Auto-reply
 سأحضر	I'll come
@@ -3410,3 +3410,5 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 لن يستطيع أحد أن يغيّر جوابه بعد الآن، وتبقى الأجوبة ظاهرة للجميع.	Nobody can change their answer after this, and the answers stay visible to everyone.
 أغلق الموعد	Close event
 لم أستطع إغلاق الموعد، حاول مرة أخرى	I couldn't close the event, try again
+مقفل	Locked
+المايك مقفل. ارفع يدك لتتكلم	The mic is locked. Raise your hand to talk
