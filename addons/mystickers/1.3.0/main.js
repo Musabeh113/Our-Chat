@@ -117,18 +117,18 @@ function look(b){
 
 /* ---------- drawing a still one ---------- */
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
-// The photo, not larger than it needs to be, and without the empty edges of a cut-out
+// The photo, not larger than it needs to be, and without the empty edges of a cut-out. clear: some of it is see-through. bare: it came without its background
 function trim(img){
   const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,k=Math.min(1,1024/Math.max(w,h)),c=canvas(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)));
   const x=c.getContext('2d',{willReadFrequently:true}),W=c.width,H=c.height;x.imageSmoothingQuality='high';x.drawImage(img,0,0,W,H);
-  const d=x.getImageData(0,0,W,H).data;let l=W,t=H,r=-1,b=-1,clear=false;
+  const d=x.getImageData(0,0,W,H).data;let l=W,t=H,r=-1,b=-1,clear=false,none=0;
   for(let y=0,i=3;y<H;y++)for(let q=0;q<W;q++,i+=4){
     if(d[i]<250)clear=true;
-    if(d[i]>8){if(q<l)l=q;if(q>r)r=q;if(y<t)t=y;b=y}
+    if(d[i]>8){if(q<l)l=q;if(q>r)r=q;if(y<t)t=y;b=y}else none++;
   }
   if(r<0)throw new Error('empty');
   const o=canvas(r-l+1,b-t+1);o.getContext('2d').drawImage(c,-l,-t);
-  return {pic:o,clear};
+  return {pic:o,clear,bare:none>W*H*.02};
 }
 const filled=st=>st.shape==='round'||st.shape==='circle';     // the photo has to fill these
 function draw(c,st,frame){     // frame: a line around the words, while they are being placed
@@ -156,12 +156,13 @@ function draw(c,st,frame){     // frame: a line around the words, while they are
     p.lineWidth=line*2;p.strokeStyle=st.ink==='#111'?'#fff':'#111';p.fillStyle=st.ink;p.strokeText(st.words,0,(up-down)/2);p.fillText(st.words,0,(up-down)/2);p.restore();
   }
   out.clearRect(0,0,S,S);
-  if(edge>.4){     // the same, wider on every side, in one colour. In rounds: each goes only as far as what is there can fill, or a thin thing, such as hair, would get a hollow edge
+  // The same, wider on every side, in one colour. In rounds, each only as wide as what is there can fill, or a thin thing, such as hair, would get a hollow edge
+  if(edge>.4){
     let q=p,e=edge;const far=[];for(;e>2;e*=.36)far.unshift(e*.64);far.unshift(e);
     far.forEach((r,k)=>{const from=q.canvas,n=8*Math.min(3,k+1);q=pic(1+k%2);q.globalCompositeOperation='source-over';q.drawImage(from,0,0);for(let i=0;i<n;i++)q.drawImage(from,Math.cos(i/n*2*Math.PI)*r,Math.sin(i/n*2*Math.PI)*r)});
     q.globalCompositeOperation='source-in';q.fillStyle=st.ring;q.fillRect(0,0,S,S);out.drawImage(q.canvas,0,0);
   }
-  out.drawImage(p.canvas,0,0);
+  for(let i=edge>.4?3:1;i--;)out.drawImage(p.canvas,0,0);     // three times, or the edge shows through where a cut-out is not sure of itself
   if(frame&&st.on){
     const [w,h]=st.on.map(v=>v*S);out.save();out.translate(st.at[0]*S,st.at[1]*S);out.rotate(st.lean);out.lineWidth=S*.009;out.strokeStyle='rgba(0,0,0,.6)';out.strokeRect(-w,-h,2*w,2*h);
     out.setLineDash([S*.03,S*.022]);out.strokeStyle='#fff';out.strokeRect(-w,-h,2*w,2*h);out.restore();
@@ -188,25 +189,28 @@ function whole(img){
   const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=canvas(Math.max(1,Math.round(img.naturalWidth*k)),Math.max(1,Math.round(img.naturalHeight*k))),x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);return c;
 }
+// hand: with a finger, from the start
 async function cutOut(ctx,hand){
-  const s=ctx.state,st=s.st,on=()=>s.st===st,stop=new AbortController(),oops=(e,words)=>{console.error('sticker',e);if(on())toast(words,'err')};if(st.wait)return;
-  const tell=v=>{if(!on())return;if(!st.load){st.load=true;show(ctx)}const b=s.box.querySelector('[data-in=load]');b.querySelector('b').textContent=arDigits(Math.round(v*100))+'٪';b.querySelector('i').style.width=v*100+'%'};
-  st.wait=stop;show(ctx);
+  const s=ctx.state,st=s.st,stop=new AbortController(),here=()=>s.st===st,on=()=>here()&&!stop.signal.aborted,oops=(e,words)=>{console.error('sticker',e);if(on())toast(words,'err')};
+  const tell=v=>{     // how much of the engine has come
+    if(!on())return;if(!st.load){st.load=true;show(ctx)}
+    const b=s.box.querySelector('[data-in=load]');b.querySelector('b').textContent=arDigits(Math.round(v*100))+'٪';b.querySelector('i').style.width=v*100+'%';
+  };
+  if(st.wait)return;st.wait=stop;show(ctx);
   try{
     try{
       const was=Addons.state().on.photo;
-      if(!knows(was)){tell(0);const m=(await Addons.catalog()).find(m=>m.id==='photo');await Addons.install(m);st.need.add=false;if(!was&&on())toast(m.say.added,'ok')}
-      const t=st.tool=st.tool||await editor(whole(st.img));if(!on()){t.end();return}
-      hand=hand||t.weak;if(!hand&&!await t.here()){tell(0);await t.bring(tell,stop.signal)}
-      if(!hand)st.need.weigh=false;
-    }catch(e){if(!stop.signal.aborted)oops(e,'تعذّر التنزيل. تأكد من الإنترنت وحاول مرة أخرى.');return}
+      if(!knows(was)){tell(0);const m=(await Addons.catalog()).find(m=>m.id==='photo');await Addons.install(m);st.need.add=false;if(!was&&here())toast(m.say.added,'ok')}
+      const t=st.tool=st.tool||await editor(whole(st.img));if(!here())t.end();if(!on())return;
+      hand=hand||t.weak;if(!hand){if(!await t.here()){tell(0);await t.bring(tell,stop.signal)}st.need.weigh=false}
+    }catch(e){oops(e,'تعذّر التنزيل. تأكد من الإنترنت وحاول مرة أخرى.');stop.abort()}
     st.load=false;if(!on())return;show(ctx);
     let pic;if(!hand)try{pic=await st.tool.auto();if(!pic&&on())toast('لم نجد شيئًا واضحًا في الصورة. حدّده بيدك.')}catch(e){oops(e,'لم يعمل القص على هذا الهاتف. جرّب الفرشاة.')}
     if(!pic&&on())pic=await st.tool.hand();     // it opens over this window
     if(!pic||!on())return;
     try{st.cut=trim(pic).pic}catch(e){st.cut=null}     // or all of it was taken away
     st.shape=st.cut?'cut':'round';st.zoom=1;st.x=st.y=0;
-  }catch(e){oops(e,'تعذّر تجهيز الصورة. جرّب صورة أخرى.')}finally{st.wait=null;st.load=false;if(on())show(ctx)}
+  }catch(e){oops(e,'تعذّر تجهيز الصورة. جرّب صورة أخرى.')}finally{st.wait=null;st.load=false;if(here())show(ctx)}
 }
 // Closed, or another photo in its place
 function leave(st){if(!st)return;URL.revokeObjectURL(st.url);if(st.wait)st.wait.abort();if(st.tool)st.tool.end()}
@@ -230,13 +234,13 @@ const HTML=()=>`<style>
 .axs-row input[type=range]{flex:1;min-width:90px;margin:0;accent-color:var(--accent)}
 .axs-row .m-btn.sm{padding-inline:12px}
 .axs [aria-pressed=true]:not(.axs-ink){background:var(--accent);color:var(--accent-ink)}
-.axs .seg{margin-top:8px}.axs .seg button{flex:1}
+.axs .seg{margin-top:8px}.axs .seg button{flex:1;padding-inline:4px}
 .axs .seg [aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-1)}
 .axs-set{min-height:calc(122px*var(--fs));padding-bottom:8px}.axs-set .field-hint{margin:8px 2px 0}
 .axs-set input:not([type=range]){margin:10px 0 0}
 .axs-ink{padding:4px;border:0;border-radius:50%;background:none;cursor:pointer}.axs-ink::before{content:'';display:block;width:36px;height:36px;border-radius:50%;background:var(--c);border:2px solid rgba(127,127,127,.55)}
-.axs-ink[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent)}
-.axs-cut{display:flex;gap:8px;margin-top:10px}.axs-cut .m-btn{flex:1}.axs-cut+.field-hint{margin:6px 2px 0}
+.axs-ink[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent)}.axs .axs-inks{margin:4px -4px 0}
+.axs-cut{display:flex;gap:8px;margin-top:10px}.axs-cut .m-btn{flex:1 1 0;min-width:0;padding-inline:12px}[data-fs=xl] .axs-cut svg{display:none}.axs-cut+.field-hint{margin:6px 2px 0}
 .axs-load{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:48px;font-size:calc(14px*var(--fs));color:var(--sub)}.axs-load>div{flex:1}
 .axs-bar{height:10px;margin-top:6px;border-radius:9px;background:var(--surface-2);overflow:hidden}.axs-bar i{display:block;height:100%;background:var(--accent)}
 .axs-wait{position:absolute;inset:0;margin:auto;color:#fff;filter:drop-shadow(0 0 4px #000)}.axs-stage>.axs-wait{width:44px;height:44px}
@@ -259,8 +263,8 @@ ${btn('pick','اختر صورة','lg full')}${btn('paste','الصق صورة ن�
 <div class="axs-set"><div data-in="shape"><div data-in="whole"><div class="axs-cut">${btn('cut:',CUT+'<span>أزل الخلفية</span>','tonal lg')}</div><p class="field-hint"><span data-in="add">نضيف لك «محرر الصور» المجاني ليزيلها.</span> <span data-in="weigh">تنزيل ٢٫٢ م.ب مرة واحدة. صورتك لا تخرج من هاتفك.</span></p></div>
 <div class="axs-load" data-in="load"><div><span>تنزيل أداة القص:</span> <b></b><div class="axs-bar"><i></i></div></div>${btn('stop:','إلغاء','sm ghost')}</div>
 <div class="axs-cut" data-in="cut">${btn('shape:cut',CUT+'<span>بدون خلفية</span>','tonal')}${btn('hand:',ic('edit','svg-ic-sm')+'<span>عدّل القص</span>','tonal','mend')}</div>${row([['shape:none','كما هي'],['shape:round','مربع ناعم'],['shape:circle','دائرة']])}</div>
-<div data-in="edge"><div class="axs-row">${btn('ring:','بلا حد','sm ghost')}${inks('ring',RIMS)}</div></div>
-<div data-in="words"><input id="axsWords" maxlength="30" dir="auto" placeholder="مثال: صباح الخير" aria-label="كلام على الملصق" autocomplete="off"><div class="axs-row">${inks('ink',[['#fff','أبيض'],['#111','أسود'],['#ffd400','أصفر']])}${btn('place:.02','أعلى','sm ghost')}${btn('place:.98','أسفل','sm ghost')}</div><p class="field-hint">اسحب الكلام بإصبعك إلى أي مكان، وبإصبعين تكبّره وتميله.</p></div>
+<div data-in="edge"><div class="axs-row axs-inks">${btn('ring:','بلا حد','sm ghost')}${inks('ring',RIMS)}</div></div>
+<div data-in="words"><input id="axsWords" maxlength="30" dir="auto" placeholder="مثال: صباح الخير" aria-label="كلام على الملصق" autocomplete="off"><div class="axs-row axs-inks">${inks('ink',[['#fff','أبيض'],['#111','أسود'],['#ffd400','أصفر']])}${btn('place:.02','أعلى','sm ghost')}${btn('place:.98','أسفل','sm ghost')}</div><p class="field-hint">اسحب الكلام بإصبعك إلى أي مكان، وبإصبعين تكبّره وتميله.</p></div>
 <div data-in="move"><div class="axs-rail">${btn('move:','بلا حركة','sm ghost')}${MOVES.map(g=>'<span>'+g[0]+'</span>'+g[1].map(x=>btn('move:'+x[0],x[1],'sm ghost')).join('')).join('')}</div>
 <div class="axs-row">${btn('dice:','🎲 فاجئني','sm tonal')}${btn('sound:',`<i data-snd>${SND_OFF}</i><span>الصوت</span>`,'sm ghost')}</div><p class="field-hint" data-in="eyes">ضع العينين في الدائرتين: اسحب الصورة بإصبعك.</p></div></div></div>
 <div class="ed-foot"><div class="btn-pair">${btn('send','احفظ وأرسل','lg')}${btn('keep','احفظ فقط','tonal lg')}</div></div></div>
@@ -335,7 +339,7 @@ function marks(ctx){
 }
 // What the window shows now
 function show(ctx){
-  const {box,st}=ctx.state,cv=box.querySelector('canvas'),shown={pick:!st,edit:!!st,moves:!!st&&!!st.file,still:!!st&&!st.file,...(st&&{whole:!st.cut&&!st.load,load:!!st.load,cut:!!st.cut,mend:st.shape==='cut',...st.need})};
+  const {box,st}=ctx.state,cv=box.querySelector('canvas'),shown={pick:!st,edit:!!st,moves:!!st&&!!st.file,still:!!st&&!st.file,...(st&&{whole:!st.cut&&!st.load&&!st.bare,load:!!st.load,cut:!!st.cut,mend:st.shape==='cut',...st.need})};
   box.querySelectorAll('[data-in]').forEach(x=>{const k=x.dataset.in;x.hidden=k in shown?!shown[k]:!st||st.tab!==k});
   stkStop(cv);if(!st)return;
   cv.hidden=!!st.file;box.querySelector('.axs-stage img').hidden=!st.file;box.querySelector('[data-do=send]').hidden=!st.chat;
@@ -357,7 +361,7 @@ async function take(blob,ctx){
     if(info.moves&&(info.fits||!await uiConfirm('الصورة المتحركة كبيرة','الحد ٥٠٠ ك.ب و١٠ ثوانٍ و١٠٢٤ بكسل. هل تريد أن تصنع منها ملصقًا ثابتًا؟','نعم، ثابت',false,'sparkle'))){
       if(!info.fits){URL.revokeObjectURL(url);return}
       st.file=new Blob([blob],{type:info.type});s.box.querySelector('.axs-stage img').src=url;
-    }else{const t=trim(img);st.pic=t.pic;st.img=img;if(t.clear)st.shape='none';st.need=await needs()}
+    }else{const t=trim(img);st.pic=t.pic;st.img=img;if(t.clear)st.shape='none';if(!(st.bare=t.bare))st.need=await needs()}
   }catch(e){URL.revokeObjectURL(url);console.warn('sticker',e);toast('لا نستطيع فتح هذه الصورة. جرّب صورة أخرى.','err');return}
   leave(s.st);
   s.st=st;s.box.querySelector('#axsWords').value='';
