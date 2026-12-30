@@ -18,7 +18,7 @@ function switchAddFriendMode(mode){
   $('af-mode-qr').classList.toggle('hidden',!isQr);
   $('af-mode-email').classList.toggle('hidden',!isEmail);
   $('af-mode-code').classList.toggle('hidden',isQr||isEmail||isNear);
-  if(!isQr)stopQrScanner();
+  if(isQr)loadJsQr();else stopQrScanner();
   if(isNear){$('m-friend').textContent='';nearOpen()}else nearClose();
 }
 async function addFriendByEmail(){

@@ -128,7 +128,7 @@ var pc=null,localStream=null,globalCallCh=null,peerCallCh=null,peerChReady=false
 var callConnected=false,callAccepted=false,callStartTs=0,callTimerInt=null,callNoAnswerTimer=null,callLogId=null,callLogBase='',callIsOutgoing=false,callEndReason='';
 var ringTimer=null,vibTimer=null;
 var resetTargetUser='',resetVerifiedCode='';
-var qrStream=null,qrScanAnim=null,jsQrLoaded=false;
+var qrStream=null,qrScanAnim=null;
 var isGuestMode=false,guestAuthId='',guestSessionId='',guestAssignedName='',guestGrpCode='',guestGrpObj=null,guestKnockCh=null,guestKnockTimer=null,guestEntered=false,guestWaitSlowTimer=null;
 var pendingGuestKnock=null,approvedGuestsMap={},rejectedGuestsMap={},tempRoomChannels={},tempExpiryTimer=null;
 var roomCallCh=null,roomLocalStream=null,roomPcs={},roomPeerNames={},inRoomCall=false,roomMicMuted=false,roomCamOn=false,roomSelfPeerId='',roomAnnounceTimer=null;
@@ -750,11 +750,13 @@ var firstFiles=null;
 function loadFirst(){
   firstFiles=Promise.all(['theme.js','secretary.js'].map(function(f){return new Promise(function(ok){loadScript([fileUrl(f)],ok,ok)})}));
 }
+/* The reader of square codes is fetched when the page with the camera opens (switchAddFriendMode), not with the app */
+var _jsQrP=null;
 function loadJsQr(cb){
-  if(window.jsQR){jsQrLoaded=true;if(cb)cb();return}
-  loadScript(['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'],
-    function(){jsQrLoaded=true;if(cb)cb()},
-    function(){if(cb)toast('تعذر تشغيل قارئ المربع، اكتب الكود بنفسك.','err')});
+  if(!_jsQrP)_jsQrP=new Promise(function(res){
+    loadScript(['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'],function(){res(!!window.jsQR)},function(){_jsQrP=null;res(false)});
+  });
+  _jsQrP.then(function(ok){if(!cb)return;if(ok)cb();else toast('تعذر تشغيل قارئ المربع، اكتب الكود بنفسك.','err')});
 }
 /* ---------- The shape of the app (js/shapes.js) ----------
    The original shape needs none of this. For another shape the file is fetched while the splash is still up. */
@@ -782,7 +784,6 @@ function initDB(){
   applyFontScale(lsGet('ui_fs')||'n',true);
   applyAppLanguage(getAppLang(), true);
   var st=$('soundToggle');if(st)st.checked=soundOn();
-  loadJsQr();
   /* js/vendor/supabase.js: the connection library is one of the app's own files, so it is here without internet too */
   try{db=window.supabase.createClient(SURL,SKEY,{auth:{flowType:'pkce',skipAutoInitialize:Offline.startsAsleep()},global:{fetch:Offline.net}})}catch(e){bootFail();return}
   Offline.attach();

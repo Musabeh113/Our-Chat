@@ -9,14 +9,16 @@ async function enter(){
   if(!sess||(sess.user&&sess.user.is_anonymous)){lsDel('fu');showAuth();return}
   currentAccessToken=sess.access_token;
   /* التحقق بخطوتين: إن كان الحساب محميًا نطلب كلمة المرور الإضافية قبل أي بيانات */
+  var asked=fetchMyAccount(sess.user.id);     // at the same time, to save a wait. Nothing looks at it before the gate is open
   if(typeof tfaGate==='function'){var tg=await tfaGate(sess);if(tg!=='ok')return}
-  r=await fetchMyAccount(sess.user.id);
+  r=await asked;
+  if(r.error||!r.data)r=await fetchMyAccount(sess.user.id);     // the gate was still closed when it was asked
   if(Offline.opened())return;
   if(r.error){noAnswer();return}
   if(!r.data&&isGoogleUser(sess.user)){hideSplash();showGoogleNamePage(sess.user);return}
   if(!r.data){lsDel('fu');try{await db.auth.signOut({scope:'local'})}catch(e){}showAuth();toast('لم نعثر على حسابك، سجّل دخولك مرة أخرى.','err');return}
   me=r.data;myFriends=me.friends||[];
-  await loadMyEmail();
+  loadMyEmail().then(fillProfileFields);
   lsSet('last_user',me.user);
   if(typeof walletInit==='function')walletInit();
   await showApp();
