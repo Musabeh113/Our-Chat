@@ -41,7 +41,7 @@
  },
  {
   "id": "mystickers",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "minAppVersion": 161,
   "entry": "main.js",
   "icon": "✨",
@@ -49,7 +49,8 @@
   "about": "اصنع ملصقات من صورك وأزل خلفيتها، واحفظ ما يعجبك من ملصقات أصحابك",
   "ui": {
    "emoji": [{"icon": "✨", "label": "ملصقاتي"}],
-   "msg:menu": [{"icon": "sparkle", "label": "اصنع منها ملصقًا", "for": ["image"]}, {"icon": "sparkle", "label": "أضف إلى ملصقاتي", "for": ["sticker"]}]
+   "msg:menu": [{"icon": "sparkle", "label": "اصنع منها ملصقًا", "for": ["image"]}, {"icon": "sparkle", "label": "أضف إلى ملصقاتي", "for": ["sticker"]}],
+   "stickers": [{"icon": "sparkle", "label": "ملصق جديد"}]
   },
   "permissions": ["send"],
   "say": {
@@ -84,7 +85,7 @@
  },
  {
   "id": "photo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minAppVersion": 161,
   "entry": "main.js",
   "icon": "🖼️",
@@ -93,7 +94,8 @@
   "pics": ["photo/1/frame", "photo/1/sticker", "photo/1/space", "photo/1/neon"],
   "ui": {
    "attach": [{"icon": "sparkle", "label": "عدّل صورة وأرسلها"}],
-   "msg:menu": [{"icon": "sparkle", "label": "عدّل وأرسل", "for": ["image"]}]
+   "msg:menu": [{"icon": "sparkle", "label": "عدّل وأرسل", "for": ["image"]}],
+   "photo": [{"icon": "sparkle", "label": "عدّل الصورة"}]
   },
   "permissions": ["send"],
   "say": {
