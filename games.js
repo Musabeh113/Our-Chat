@@ -5808,7 +5808,10 @@ function ntDecideIfDone(){
   else if(ntMyDone) res = 'win';
   else if(ntOppDone) res = 'lose';
   else res = (ntMyProg > ntOppProg) ? 'win' : (ntMyProg < ntOppProg ? 'lose' : 'draw');
-  if(res === 'win'){ ntStatusText('فزت! 🎉'); if(typeof tone === 'function' && soundOn()) tone(988, 0, 0.16, 0.12); }
+  if(res === 'win'){
+    ntStatusText('فزت! 🎉'); if(typeof tone === 'function' && soundOn()) tone(988, 0, 0.16, 0.12);
+    recordStoreGameWin('numtrack', true, ntFriendCode);
+  }
   else if(res === 'lose') ntStatusText('فاز صاحبك هذه الجولة');
   else ntStatusText('تعادل! 🤝');
   ntRenderOpp();

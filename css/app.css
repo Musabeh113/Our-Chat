@@ -510,8 +510,12 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .fail-note.wait{color:var(--sub)}   /* not a fault: it is waiting, and will go by itself */
 .day-sep{
   align-self:center;margin:12px 0 4px;padding:4px 14px;border-radius:12px;background:var(--surface);color:var(--sub);
-  font-size:calc(13px*var(--fs));font-weight:600;box-shadow:var(--shadow-1);position:sticky;top:4px;z-index:2;
+  font-size:calc(13px*var(--fs));font-weight:600;box-shadow:var(--shadow-1);position:sticky;top:4px;z-index:2;pointer-events:none;
 }
+/* over a message it is seen only while they move (daysOver in js/chat.js) */
+.day-sep.over{opacity:0}
+#msgs.moves .day-sep.now{opacity:1;transition:opacity .12s}
+#msgs.rests .day-sep.now{transition:opacity .25s}
 .unread-sep{display:flex;align-items:center;gap:10px;margin:12px 0 2px;color:var(--saffron-ink);font-size:calc(13px*var(--fs));font-weight:700}
 .unread-sep::before,.unread-sep::after{content:'';flex:1;height:2px;background:var(--saffron);opacity:.55;border-radius:1px}
 .call-log{
