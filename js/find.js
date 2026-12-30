@@ -9,6 +9,7 @@ window.Find=window.Find||(function(){     // it may have been asked for twice
   var kind='',words=[];               // what is looked for: photos, voice notes..., and words
   var folded=false,there=false;       // there: one of them was tapped, and the chat is open around it
   var was=null,foldAt=0;              // where the reader was before, and where among what was found
+  var cur='';                         // the one that the arrows are at
   var known={},looksT=null,quiet;     // known: message -> [its row, its words, its plain words]
   var KINDS=[['image','image','صور'],['voice','mic','صوت'],['link','link','روابط'],['file','file','ملفات'],['location','pin','أماكن']];
   var LINK=/https?:\/\/|www\.|[a-z0-9-]\.(github\.io|com|net|org|io|app|me|co|ae)\b/i;
@@ -79,7 +80,9 @@ window.Find=window.Find||(function(){     // it may have been asked for twice
         b.dataset.who=who;b.style.setProperty('--who',lines?'inherit':senderColor(x.from_user));
       }
     });
-    $('findN').textContent=n?arDigits(n):'';$('findSay').textContent=looksFor()?n?count(n):'لا نتائج':'';
+    var l2=hits(),i=at(l2);
+    $('findN').textContent=n?(i>=0?arDigits(i+1)+'/':'')+arDigits(n):'';$('findSay').textContent=looksFor()?n?count(n):'لا نتائج':'';
+    $('findUp').hidden=$('findDown').hidden=!n;$('findUp').disabled=i===0;$('findDown').disabled=i<0||i===n-1;
     $('findNone').classList.toggle('hidden',!looksFor()||!!n||there);
     draw();paint(l);
   }
@@ -136,7 +139,7 @@ window.Find=window.Find||(function(){     // it may have been asked for twice
     clearTimeout(looksT);
     words=plain(fld.value).s.split(/\s+/).filter(function(w){return w&&w!=='ال'});     // the beginning of almost every word
     if(words.join('').length<2)words=[];
-    var came=there;if(there){there=false;dropLayer('find:at')}
+    var came=there;cur='';if(there){there=false;dropLayer('find:at')}
     if(looksFor()){if(!folded&&!came)was=place();fold();mark();scrollSelf($('msgsScroll').scrollHeight)}
     else if(folded){mark();unfold();back(was)}
     else mark();
@@ -149,7 +152,16 @@ window.Find=window.Find||(function(){     // it may have been asked for twice
   }
   function go(id){
     var el=msgEl(id);$('ctxMenu').classList.add('hidden');
-    if(el&&folded){around(el);jumpToMsg(id)}
+    if(el&&folded){cur=String(id);around(el);jumpToMsg(id)}
+  }
+  /* The arrows: from one that was found to the one before it (older, up) or after it (newer, down). The first press starts at the newest */
+  function hits(){return Array.prototype.filter.call($('msgs').children,function(el){return el.classList.contains('hit')&&!!msgRows[el.dataset.id]})}
+  function at(l){if(!cur)return -1;for(var i=0;i<l.length;i++)if(l[i].dataset.id===cur)return i;return -1}
+  function step(d){
+    var l=hits(),i=at(l);if(!l.length)return;
+    i=i<0?l.length-1:Math.max(0,Math.min(l.length-1,i+d));
+    var id=l[i].dataset.id;
+    if(folded)go(id);else{cur=id;jumpToMsg(id);mark()}
   }
   function results(){there=false;fold();mark();scrollSelf(foldAt)}
   // What this phone does not have is on the server.
@@ -173,11 +185,14 @@ window.Find=window.Find||(function(){     // it may have been asked for twice
     if(bar)return;
     $('activeChatBox').insertAdjacentHTML('beforeend','<div id="findBar" class="find-bar hidden" role="search"><div id="findKinds" class="find-kinds" role="group" aria-label="ما نوع الرسالة؟"></div>'
       +'<div class="find-row"><button type="button" class="m-icon-btn plain" id="findX" aria-label="إغلاق البحث">'+ic('close')+'</button>'
-      +'<div class="sb-search">'+ic('search','svg-ic-sm')+'<input id="i-find" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="ابحث في هذه المحادثة" aria-label="ابحث في هذه المحادثة"><span id="findN" class="find-n" aria-hidden="true"></span></div></div>'
+      +'<div class="sb-search">'+ic('search','svg-ic-sm')+'<input id="i-find" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="ابحث في هذه المحادثة" aria-label="ابحث في هذه المحادثة"><span id="findN" class="find-n" aria-hidden="true"></span></div>'
+      +'<button type="button" class="m-icon-btn plain find-up" id="findUp" aria-label="النتيجة السابقة" hidden>'+ic('arrowDown')+'</button>'
+      +'<button type="button" class="m-icon-btn plain" id="findDown" aria-label="النتيجة التالية" hidden>'+ic('arrowDown')+'</button></div>'
       +'<span id="findSay" class="sr-only" role="status"></span></div>');
     $('msgsScroll').insertAdjacentHTML('beforeend','<p id="findNone" class="find-none hidden">لا توجد رسالة بهذا الكلام.</p>');
     bar=$('findBar');fld=$('i-find');
     $('findX').onclick=function(){close()};
+    $('findUp').onclick=function(){step(-1)};$('findDown').onclick=function(){step(1)};
     fld.addEventListener('input',function(){clearTimeout(looksT);looksT=setTimeout(look,fld.value?120:0)});
     fld.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();look();if(isTouch())fld.blur()}});
     $('findKinds').addEventListener('click',function(e){
@@ -196,7 +211,7 @@ window.Find=window.Find||(function(){     // it may have been asked for twice
     if(!activeChat||!me)return;
     if(chat){fld.focus();return}
     build();
-    chat=activeChat;kind='';words=[];there=false;known={};fld.value='';was=place();
+    chat=activeChat;kind='';words=[];there=false;known={};cur='';fld.value='';was=place();
     hideEmoji();closeAttachMenu();
     $('activeChatBox').classList.add('finding');bar.classList.remove('hidden');
     pushLayer('find');mark();drawTop(true);back(was);

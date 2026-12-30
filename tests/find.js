@@ -102,6 +102,27 @@ async function main() {
       assert.deepStrictEqual(await coloured(), ['050-123 4567']);
     });
 
+    await step('the arrows go from one that was found to the one before it and after it, and count them', async () => {
+      await type('العنوان');
+      const N = () => E('document.getElementById("findN").textContent'), off = (b) => E(`document.getElementById('${b}').disabled`), press = async (b) => { await E(`document.getElementById('${b}').click(); 1`); await sleep(700); };
+      assert.strictEqual(await E('document.getElementById("findUp").hidden'), false, 'there are results, so the arrows are there');
+      assert.strictEqual(await off('findDown'), true, 'down waits for the first press');
+      await press('findUp');
+      assert.strictEqual(await N(), '٢/٢', 'the newest first');
+      assert.strictEqual((await seen()).length, 27, 'the chat is open around it');
+      assert.strictEqual(await inView('10'), true);
+      await press('findUp');
+      assert.strictEqual(await N(), '١/٢');
+      assert.strictEqual(await inView('2'), true);
+      assert.strictEqual(await off('findUp'), true, 'there is none before it');
+      await press('findDown');
+      assert.strictEqual(await N(), '٢/٢');
+      assert.strictEqual(await inView('10'), true);
+      await back();
+      await type('البيوت');
+      assert.strictEqual(await E('document.getElementById("findUp").hidden'), true, 'no results, no arrows');
+    });
+
     await step('photos, voice notes, links, files and places, with words and without them', async () => {
       await type('');
       const chips = await E(`[].map.call(document.querySelectorAll('#findKinds [data-kind]'), function (b) { return b.dataset.kind + ' ' + b.textContent.trim() + ' ' + b.getAttribute('aria-pressed'); })`);
