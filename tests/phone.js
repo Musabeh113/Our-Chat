@@ -52,6 +52,8 @@ async function main() {
     await page.click('#btnLogin');
     await page.waitFor('document.getElementById("app").classList.contains("on") && !!document.querySelector("#tgChatList .chat-item")', 'the chats');
     await sleep(600);
+    /* The numbers below are written for a phone in the Emirates. Without this the machine that runs the test decides (its language and time zone) */
+    await E("localStorage.setItem('phone_cc', 'AE'); 1");
 
     await step('as long as the numbers are not open: a code or an e-mail, and nothing about numbers', async () => {
       await add();
