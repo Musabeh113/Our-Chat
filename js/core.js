@@ -457,6 +457,7 @@ function closeLayerUI(name){
   else if(name==='board'&&typeof wbBack==='function')wbBack();
   else if(name==='grpcall'&&typeof grpStageBack==='function')grpStageBack();
   else if(name==='gmap'&&typeof groupMapBack==='function')groupMapBack();
+  else if(name==='fmap'&&window.FriendMap)FriendMap.back();
   else if(/^find/.test(name)&&window.Find)Find.onBack(name);
   else if(name==='shape:new'&&window.Shapes)Shapes.onBack();
   else if(typeof gameBack==='function'&&gameBack(name)){}
@@ -650,11 +651,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-30-v173';
-var APP_BUILD_AT='2026-12-30T21:25:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-30-v174';
+var APP_BUILD_AT='2026-12-30T21:32:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'54d910ec8cf5','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'d8e5cbd8c70f','js/i18n-en.js':'7290eca1dd53','js/i18n-am.js':'45b9d6065f61','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'54d910ec8cf5','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'d8e5cbd8c70f','js/i18n-en.js':'8114639c65cf','js/i18n-am.js':'b5048aaac6ae','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'17ce77cb93d8'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){

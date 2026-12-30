@@ -758,7 +758,7 @@ function msgHTML(x,cont,isNew){
     var lo=parseLoc(x.text);
     if(lo&&lo.live){
       bcls+=' loc-bub';
-      body=sender+liveLocHTML(x.id,lo.lat,lo.lng,lo.until||0,mine)+sp+meta;
+      body=sender+liveLocHTML(x.id,lo.lat,lo.lng,x.live_end?Math.min(lo.until||0,Date.parse(x.live_end)||0):(lo.until||0),mine)+sp+meta;
     }else if(lo){
       var mapsUrl='https://www.google.com/maps?q='+lo.lat+','+lo.lng;
       bcls+=' loc-bub';
@@ -1416,8 +1416,8 @@ function pruneEnded(o){var now=Date.now();Object.keys(o).forEach(function(k){var
 function recordEndedPersist(id,until){if(id==null)return;try{var o=loadEndedStore();o[String(id)]=Number(until)||0;pruneEnded(o);localStorage.setItem(LIVE_ENDED_KEY,JSON.stringify(o))}catch(e){}}
 function seedEndedFromStore(){try{var o=loadEndedStore();Object.keys(o).forEach(function(k){liveEnded[k]=1})}catch(e){}}
 seedEndedFromStore();
-async function startLiveShare(mins){
-  var chatId=activeChat;if(!chatId||!me)return;
+async function startLiveShare(mins,to){     // to: a chat that is not the open one (js/friendmap.js)
+  var chatId=to||activeChat;if(!chatId||!me)return;
   if(!navigator.geolocation){toast('جهازك لا يدعم تحديد الموقع','err');return}
   toast('أبدأ البثّ الحيّ…','');
   navigator.geolocation.getCurrentPosition(async function(pos){
@@ -1487,6 +1487,7 @@ async function stopLiveShare(){
   if(ls.timer)clearTimeout(ls.timer);
   markLiveEnded(ls.msgId);
   clearLiveStore();
+  liveEndOnServer(ls.msgId);
   toast('أوقفت مشاركة موقعك','');
   // Flush the "ended" signal to the other side BEFORE tearing down the channel;
   // removing the channel first aborts the push, so their card would stay "live".
@@ -1498,6 +1499,9 @@ async function stopLiveShare(){
   }
   if(activeChat===ls.chatId)startLiveViewer(ls.chatId);
 }
+/* The end is written on the message too, so that a phone that was not listening (its app was closed, or the friends map opens later)
+   does not show the share as running until its time is up. A phone whose server does not have live_loc_end yet only misses that. */
+function liveEndOnServer(id){if(db&&me&&isReal(id))db.rpc('live_loc_end',{p_id:Number(id)}).then(function(){},function(){})}
 /* Stop my own share from its card. Works whether or not the in-memory share
    survived (after a reload it hasn't): then we end the stored share directly. */
 function stopMyShare(id){
@@ -1512,6 +1516,7 @@ async function endStoredShareNow(s){
   if(!s||!s.msgId)return;
   clearLiveStore();
   markLiveEnded(s.msgId); // sticky: can't be revived, and updates the card if it's on screen
+  liveEndOnServer(s.msgId);
   if(!s.chatId||!db||!me)return;
   try{
     var ch=db.channel(liveTopic(s.chatId),{config:{broadcast:{self:false}}});
