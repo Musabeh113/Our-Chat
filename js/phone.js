@@ -160,10 +160,11 @@ if(!window.Phone)window.Phone=(function(){
   var at='',clockT=null,wait=null;     // the page of the sheet, the clock of the next message, and the number that got a code
   var SAY={bad_phone:'هذا الرقم غير صحيح. اكتب رقم هاتف محمول.',soon:'انتظر قليلًا، ثم اطلب رمزًا آخر.',day:'طلبت رموزًا كثيرة اليوم. حاول غدًا.',
     full:'انتهت رموز اليوم. حاول غدًا.',region:'لا نرسل الرموز إلى هذا البلد بعد.',captcha:'لم تتأكد جوجل أنك لست برنامجًا. حاول مرة أخرى.',
+    taken:'هذا الرقم محفوظ في حساب آخر.',changes:'غيّرت رقمك كثيرًا اليوم. حاول غدًا.',
     bad_code:'الرمز غير صحيح. انظر إلى الرسالة مرة أخرى.',expired:'انتهى هذا الرمز. اطلب رمزًا آخر.',closed:'هذا غير متاح لحسابك الآن.',network:NOT};
   function say(r){
     var m=$('phMsg');if(!m||!r||r.error==='shut')return;
-    m.innerHTML='<span>'+(SAY[r.error]||'لم نستطع إرسال الرمز الآن. حاول بعد قليل.')+'</span>'+(r.detail?' <small class="noi18n" dir="ltr">'+esc(r.detail)+'</small>':'');
+    m.innerHTML='<span>'+(SAY[r.error]||(Door.nocode?NOT:'لم نستطع إرسال الرمز الآن. حاول بعد قليل.'))+'</span>'+(r.detail?' <small class="noi18n" dir="ltr">'+esc(r.detail)+'</small>':'');
   }
   async function fn(action,more){
     try{var r=await db.functions.invoke('phone',{body:Object.assign({action:action,lang:UI_LANG},more)});return r.error||!r.data?{error:'network'}:r.data}
@@ -185,25 +186,42 @@ if(!window.Phone)window.Phone=(function(){
 
   function mine(){
     if(!me||needsNet())return;
-    wait=kept();
+    wait=Door.nocode?null:kept();
     if(wait)codePage();else if(Door.tail)havePage();else numberPage();
   }
   function numberPage(){
     sheet('number','<p class="x-hint">يجدك من عنده رقمك، ويصلك طلبه لتقبل أو ترفض. ولا يظهر رقمك لأحد.</p>'
       +'<form id="phForm"><label for="phCc">البلد</label>'+select('phCc')
       +'<label for="phNo">رقمك</label><input id="phNo" class="ph-in" type="tel" dir="ltr" autocomplete="tel-national" placeholder="'+(LIKE[home()]||'')+'">'
-      +'<div class="field-hint">تصلك رسالة من جوجل فيها رمز من ٦ أرقام.</div><div class="msg" id="phMsg" role="alert"></div>'
-      +'<button type="submit" class="m-btn lg full" id="phGo"><span>أرسل لي الرمز</span></button></form>'
+      +(Door.nocode?'<div class="field-hint">في وقت التجربة يُحفظ رقمك بلا رمز تأكيد.</div>':'<div class="field-hint">تصلك رسالة من جوجل فيها رمز من ٦ أرقام.</div>')
+      +'<div class="msg" id="phMsg" role="alert"></div>'
+      +'<button type="submit" class="m-btn lg full" id="phGo"><span>'+(Door.nocode?'احفظ رقمي':'أرسل لي الرمز')+'</span></button></form>'
       +(Door.tail?'<button type="button" class="m-btn ghost full" id="phBack">رجوع</button>':'')+'<div id="phHuman"></div>');
     $('phCc').addEventListener('change',function(){$('phNo').placeholder=LIKE[this.value]||''});
     $('phForm').onsubmit=function(e){
       e.preventDefault();
       var n=full($('phNo').value,$('phCc').value);
       if(!n||/^\+971/.test(n)&&!/^\+9715\d{8}$/.test(n)){say({error:'bad_phone'});return}
-      send(n,$('phGo'),$('phCc').value);
+      (Door.nocode?claim:send)(n,$('phGo'),$('phCc').value);
     };
     if(!isTouch())setTimeout(function(){var i=$('phNo');if(i)i.focus()},120);
     if(Door.tail)$('phBack').onclick=havePage;
+  }
+  /* While the numbers are tried out by known people, a number is kept without its code (supabase: phone_claim). It is marked as not
+     confirmed, and it never takes a number that another account has */
+  async function claim(n,b,cc){
+    if(needsNet())return;
+    $('phMsg').textContent='';
+    setBusy(b,true,'نحفظ…');
+    var page=at,r;
+    try{r=await db.rpc('phone_claim',{p_phone:n})}catch(e){r={error:e}}
+    r=r.error||!r.data?{error:'network'}:r.data.tail?{tail:r.data.tail}:{error:r.data.why==='day'?'changes':r.data.why};
+    if(!r.tail){if(open(page)){setBusy(b,false);say(r)}return}
+    if(cc&&n.indexOf('+'+dial(cc))===0)lsSet('phone_cc',cc);
+    Door.tail=r.tail;Door.findable=true;Door.checked=false;
+    await askDoor();
+    toast('حُفظ رقمك ✓','ok');
+    if(open(page))havePage();
   }
   async function send(n,b,cc){
     if(needsNet())return;
@@ -283,7 +301,7 @@ if(!window.Phone)window.Phone=(function(){
     if(open('code'))havePage();
   }
   function havePage(){
-    sheet('have','<div class="ph-have"><div><b class="ph-no noi18n" dir="ltr">••• ••• •'+esc(Door.tail)+'</b><span>لا يظهر رقمك لأحد</span></div><span class="ph-ok">'+ic('checkCircle','svg-ic-sm')+'<span>مؤكد</span></span></div>'
+    sheet('have','<div class="ph-have"><div><b class="ph-no noi18n" dir="ltr">••• ••• •'+esc(Door.tail)+'</b><span>لا يظهر رقمك لأحد</span></div>'+(Door.checked===false?'<span class="ph-ok no"><span>غير مؤكد</span></span>':'<span class="ph-ok">'+ic('checkCircle','svg-ic-sm')+'<span>مؤكد</span></span>')+'</div>'
       +'<div class="set-row ph-on"><div><div class="sr-txt">يجدني من عنده رقمي</div><div class="sr-sub">يصلك طلبه، وأنت تقبل أو ترفض</div></div>'
       +'<label class="switch" aria-label="يجدني من عنده رقمي"><input type="checkbox" id="phOn"'+(Door.findable?' checked':'')+'><span></span></label></div>'
       +'<button type="button" class="m-btn tonal full" id="phChange">تغيير الرقم</button><button type="button" class="m-btn ghost full err" id="phDrop">احذف رقمي</button>');

@@ -1511,6 +1511,7 @@ div.ph-no{text-align:center;margin:2px 0 6px}
 .ph-have>div{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:calc(13.5px*var(--fs));color:var(--sub)}
 .ph-have .ph-no{color:var(--ink)}
 .ph-ok{display:inline-flex;align-items:center;gap:4px;color:var(--ok);font-weight:600;font-size:calc(14px*var(--fs))}
+.ph-ok.no{color:var(--sub)}     /* kept without its code, while the numbers are tried out (phone_claim) */
 .ph-on{background:var(--surface-2);border-radius:16px;padding:12px 14px;margin-bottom:10px}.ph-on .switch{margin:0}
 #phHuman:not(:empty){display:flex;justify-content:center;margin-top:12px}
 /* مربع QR الملوّن */

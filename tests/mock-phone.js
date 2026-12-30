@@ -25,7 +25,7 @@ module.exports = function mockPhone(state) {
     find_account_by_email: ({ p_email: mail }) => row(P.book[mail]),
     friend_door: () => {
       P.asks = P.asks.filter((a) => !me.friends.includes(a.code));
-      return { open: P.open, tail: P.mine ? P.mine.slice(-3) : null, findable: P.mine ? P.findable : null, asks: P.asks.map((a) => Object.assign(card(a), { id: a.id, at: a.at })) };
+      return { open: P.open, nocode: !!P.nocode, checked: P.mine ? !P.typed : null, tail: P.mine ? P.mine.slice(-3) : null, findable: P.mine ? P.findable : null, asks: P.asks.map((a) => Object.assign(card(a), { id: a.id, at: a.at })) };
     },
     phone_here: ({ p_phones: list }) => list.map((n, k) => {
       const a = P.book[n];
@@ -51,6 +51,14 @@ module.exports = function mockPhone(state) {
     },
     phone_findable: ({ p_on: on }) => (P.findable = !!on),
     phone_forget: () => { P.mine = ''; return null; },
+    /* while it is tried out: kept without its code (20261230210000_phone_without_code.sql) */
+    phone_claim: ({ p_phone: n }) => {
+      if (!P.open || !P.nocode) return { why: 'closed' };
+      if (!/^\+[1-9]\d{7,14}$/.test(n)) return { why: 'bad_phone' };
+      if (P.book[n]) return { why: 'taken' };
+      P.mine = n; P.typed = true; P.findable = true;
+      return { tail: n.slice(-3) };
+    },
   };
 
   const no = (error, detail) => (detail ? { ok: false, error, detail } : { ok: false, error });
@@ -69,6 +77,7 @@ module.exports = function mockPhone(state) {
       if (b.code !== s.code) return no('bad_code');
       s.used = true;
       P.mine = s.to;
+      P.typed = false;
       return { ok: true, tail: s.to.slice(-3) };
     },
   };
@@ -82,4 +91,4 @@ module.exports = function mockPhone(state) {
     fn: (b) => (b && fn[b.action] ? fn[b.action](b) : no('bad_request')),
   };
 };
-module.exports.empty = () => ({ open: false, mine: '', findable: true, book: {}, asks: [], asked: [], sms: [], key: 'SITE', full: false, many: false });
+module.exports.empty = () => ({ open: false, nocode: false, typed: false, mine: '', findable: true, book: {}, asks: [], asked: [], sms: [], key: 'SITE', full: false, many: false });

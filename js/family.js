@@ -425,7 +425,7 @@ async function nearFinish(p){
    The server knows who waits, what I have here of my own number, and whether the numbers are open to me yet (supabase: friend_door).
    My number itself, and asking others by theirs: js/phone.js, which comes when it is needed.
    ========================================================= */
-var Door={open:false,tail:'',findable:false,asks:[]},askBusy=false;
+var Door={open:false,nocode:false,tail:'',findable:false,checked:true,asks:[]},askBusy=false;
 /* rang: it was heard just now, while the app is open */
 async function askDoor(rang){
   if(!me||isGuestMode)return;

@@ -319,6 +319,24 @@ async function main() {
       S.hold = {};
     });
 
+    await step('while it is tried out: the number is kept without a code, marked, and never somebody else\'s', async () => {
+      P.nocode = true; P.mine = ''; P.sms = [];
+      await E('askDoor().then(function(){ openMyPhone(); }); 1');
+      await page.waitFor('!!document.getElementById("phNo")', 'the page for the number');
+      assert.strictEqual(await E('document.getElementById("phGo").innerText.trim()'), 'احفظ رقمي');
+      await E('document.getElementById("phNo").value = "050 222 2222"; document.getElementById("phGo").click(); 1');
+      await page.waitFor('document.getElementById("phMsg").innerText.indexOf("حساب آخر") >= 0', 'somebody else has it');
+      assert.strictEqual(P.mine, '');
+      await E('document.getElementById("phNo").value = "050 777 7777"; document.getElementById("phGo").click(); 1');
+      await page.waitFor('!!document.querySelector("#phoneSheet .ph-have")', 'kept');
+      assert.strictEqual(P.mine, '+971507777777');
+      assert.deepStrictEqual(P.sms, [], 'no message went out');
+      assert.strictEqual(await E('!!document.getElementById("phCode")'), false);
+      assert.ok((await E('document.querySelector("#phoneSheet .ph-have").innerText')).includes('غير مؤكد'));
+      await E('hideModal("phoneSheet"); 1');
+      P.nocode = false;
+    });
+
     const errs = page.getErrors();
     assert.deepStrictEqual(errs, [], 'no errors on the way');
     console.log('phone numbers: all passed');
