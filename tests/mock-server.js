@@ -146,6 +146,9 @@ function createInitialState() {
     chat_reads: [],
     chat_timers: [],
     e2e_keybox: [],
+    tfa: { on: false, ok: true },      // the second password of the account. ok: it was given here
+    hold: {},                          // how many milliseconds an answer waits, by the name of the question: { account_private: 3000 }
+    asked: [],                         // the names of the questions, in the order they came
     nextMsgId: 2,
     recordedInserts: [],
     recordedBroadcasts: [],
@@ -539,6 +542,9 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
     }
 
     const body = await readBody(req);
+    const asked = p.split('/').pop();
+    state.asked.push(asked);
+    if (state.hold[asked]) await new Promise((r) => setTimeout(r, state.hold[asked]));
 
     // Auth endpoints
     if (p === '/auth/v1/health') {
@@ -615,8 +621,9 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
         if (!g.members.includes(who)) g.members = g.members.concat([who]);
         return sendJson(res, 200, [{ name: who }]);
       }
-      if (name === 'tfa_status') return sendJson(res, 200, { on: false, ok: true });
-      if (name === 'my_account') return sendJson(res, 200, [state.accounts[0]]);
+      if (name === 'tfa_status') return sendJson(res, 200, state.tfa);
+      if (name === 'tfa_verify') { state.tfa.ok = true; return sendJson(res, 200, { ok: true }); }
+      if (name === 'my_account') return sendJson(res, 200, state.tfa.on && !state.tfa.ok ? [] : [state.accounts[0]]);
       if (name === 'init_e2e_pub') {
         if (!state.accounts[0].e2e_pub && args.p_pub) {
           state.accounts[0].e2e_pub = String(args.p_pub);

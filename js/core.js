@@ -128,7 +128,7 @@ var pc=null,localStream=null,globalCallCh=null,peerCallCh=null,peerChReady=false
 var callConnected=false,callAccepted=false,callStartTs=0,callTimerInt=null,callNoAnswerTimer=null,callLogId=null,callLogBase='',callIsOutgoing=false,callEndReason='';
 var ringTimer=null,vibTimer=null;
 var resetTargetUser='',resetVerifiedCode='';
-var qrStream=null,qrScanAnim=null,jsQrLoaded=false;
+var qrStream=null,qrScanAnim=null;
 var isGuestMode=false,guestAuthId='',guestSessionId='',guestAssignedName='',guestGrpCode='',guestGrpObj=null,guestKnockCh=null,guestKnockTimer=null,guestEntered=false,guestWaitSlowTimer=null;
 var pendingGuestKnock=null,approvedGuestsMap={},rejectedGuestsMap={},tempRoomChannels={},tempExpiryTimer=null;
 var roomCallCh=null,roomLocalStream=null,roomPcs={},roomPeerNames={},inRoomCall=false,roomMicMuted=false,roomCamOn=false,roomSelfPeerId='',roomAnnounceTimer=null;
@@ -649,11 +649,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-30-v164';
-var APP_BUILD_AT='2026-12-30T09:31:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-30-v165';
+var APP_BUILD_AT='2026-12-30T13:14:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'265586caf891','games.js':'423c243b47a8','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'fa6419933982','js/i18n-en.js':'e1252c1ddd7a','js/i18n-am.js':'ff03c35b84dd'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'423c243b47a8','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'fa6419933982','js/i18n-en.js':'84b264f2bc47','js/i18n-am.js':'3bdba95ef156'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
@@ -750,11 +750,13 @@ var firstFiles=null;
 function loadFirst(){
   firstFiles=Promise.all(['theme.js','secretary.js'].map(function(f){return new Promise(function(ok){loadScript([fileUrl(f)],ok,ok)})}));
 }
+/* The reader of square codes is fetched when the page with the camera opens (switchAddFriendMode), not with the app */
+var _jsQrP=null;
 function loadJsQr(cb){
-  if(window.jsQR){jsQrLoaded=true;if(cb)cb();return}
-  loadScript(['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'],
-    function(){jsQrLoaded=true;if(cb)cb()},
-    function(){if(cb)toast('تعذر تشغيل قارئ المربع، اكتب الكود بنفسك.','err')});
+  if(!_jsQrP)_jsQrP=new Promise(function(res){
+    loadScript(['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'],function(){res(!!window.jsQR)},function(){_jsQrP=null;res(false)});
+  });
+  _jsQrP.then(function(ok){if(!cb)return;if(ok)cb();else toast('تعذر تشغيل قارئ المربع، اكتب الكود بنفسك.','err')});
 }
 /* ---------- The shape of the app (js/shapes.js) ----------
    The original shape needs none of this. For another shape the file is fetched while the splash is still up. */
@@ -782,7 +784,6 @@ function initDB(){
   applyFontScale(lsGet('ui_fs')||'n',true);
   applyAppLanguage(getAppLang(), true);
   var st=$('soundToggle');if(st)st.checked=soundOn();
-  loadJsQr();
   /* js/vendor/supabase.js: the connection library is one of the app's own files, so it is here without internet too */
   try{db=window.supabase.createClient(SURL,SKEY,{auth:{flowType:'pkce',skipAutoInitialize:Offline.startsAsleep()},global:{fetch:Offline.net}})}catch(e){bootFail();return}
   Offline.attach();
