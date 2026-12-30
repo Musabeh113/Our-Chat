@@ -163,9 +163,10 @@ var Addons=(function(){
   }
   // What an add-on kept: settings and pictures
   function forget(id){var k='ourchat_ax_'+id;lsDel(k+'_'+S().u);try{indexedDB.deleteDatabase(k)}catch(e){}}
+  // keep: the version that is on. An engine beside the versions stays too
   async function sweep(id,keep){
     var c=await caches.open(CACHE);
-    (await c.keys()).forEach(function(q){if(q.url.indexOf(DIR+id+'/')===0&&!(keep&&q.url.indexOf(keep)===0))c.delete(q)});
+    (await c.keys()).forEach(function(q){if(!q.url.indexOf(DIR+id+'/')&&(!keep||q.url.indexOf(keep)&&/\.\d+\//.test(q.url)))c.delete(q)});
   }
 
   /* ---------- what an add-on put in a message ----------
@@ -204,6 +205,6 @@ var Addons=(function(){
     el.outerHTML=msgHTML(r,el.classList.contains('cont'),false);if(near)scrollToBottom(false);
   }
 
-  return {login:login,logout:logout,sync:sync,owns:owns,emit:emit,pipe:pipe,items:items,open:open,start:start,stop:stop,install:install,remove:remove,catalog:catalog,
-    label:label,draw:draw,move:move,miss:miss,foot:foot,state:S,live:function(){return Object.keys(live)}};
+  return {login,logout,sync,owns,emit,pipe,items,open,start,stop,install,remove,catalog,
+    label,draw,move,miss,foot,state:S,live:function(){return Object.keys(live)}};
 })();

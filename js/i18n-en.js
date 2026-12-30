@@ -3280,7 +3280,12 @@ var APP_TR_DICT={"أو":"or",
 "أغلق الموعد":"Close event",
 "لم أستطع إغلاق الموعد، حاول مرة أخرى":"I couldn't close the event, try again",
 "مقفل":"Locked",
-"المايك مقفل. ارفع يدك لتتكلم":"The mic is locked. Raise your hand to talk"};
+"المايك مقفل. ارفع يدك لتتكلم":"The mic is locked. Raise your hand to talk",
+"نضيف لك «محرر الصور» المجاني ليزيلها":"We add the free \"Photo editor\" for you, which does this",
+"بدون خلفية":"No background",
+"بلا حد":"No edge",
+"بعد اختيار الصورة، تستطيع أن تزيل خلفيتها بضغطة":"After you pick the photo, you can remove its background with one tap",
+"اصنع ملصقات من صورك وأزل خلفيتها، واحفظ ما يعجبك من ملصقات أصحابك":"Make stickers from your photos, remove their background, and keep the ones you like from your friends"};
 var APP_TR_TPL=[["تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.","Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back."],
 ["طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.","Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password."],
 ["برنامج {s} قديم ولا يعرض شارة «صوت معدّل»، فلا يعمل 🎭 الآن وصوتك طبيعي. اطلب إغلاقه وفتحه من جديد.","{1} has an old version of the app that can't show the \"Changed voice\" mark, so 🎭 doesn't work now and your voice is natural. Ask them to close the app and open it again."],
