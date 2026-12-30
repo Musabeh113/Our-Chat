@@ -14,7 +14,7 @@ window.FriendMap=window.FriendMap||(function(){
   var LOOK_MS=30000;        // the server is asked again this often: a share that began or ended
   var FRESH_MS=30000;       // a share sends every 8 seconds while the app is open. Older than this: the app is closed there, or it lost the net
   var FADE_MS=120000;       // after this the face is pale
-  var st={open:false,map:null,L:null,loading:false,marks:{},shares:{},chans:{},pick:'',fit:'',look:0,tick:0,asking:false,mode:'',myMark:null};
+  var st={watch:false,wlook:0,near:{},open:false,map:null,L:null,loading:false,marks:{},shares:{},chans:{},pick:'',fit:'',look:0,tick:0,asking:false,mode:'',myMark:null};
   var bound=typeof WeakSet==='function'?new WeakSet():null;     // live channels that already pass their news here
   var page,mapEl,panel;
 
@@ -31,15 +31,19 @@ window.FriendMap=window.FriendMap||(function(){
     if(m===2)return 'قبل دقيقتين';
     if(m<=10)return 'قبل '+ar(m)+' دقائق';
     if(m<60)return 'قبل '+ar(m)+' دقيقة';
-    return 'قبل ساعة';
+    var h=Math.floor(m/60);
+    if(h===1)return 'قبل ساعة';
+    if(h===2)return 'قبل ساعتين';
+    return 'قبل '+ar(h)+' ساعات';
   }
-  function left(until){
-    var m=Math.max(1,Math.ceil((until-now())/60000));
-    if(m===1)return 'تنتهي بعد دقيقة';
-    if(m===2)return 'تنتهي بعد دقيقتين';
-    if(m<=10)return 'تنتهي بعد '+ar(m)+' دقائق';
-    return 'تنتهي بعد '+ar(m)+' دقيقة';
+  function left(until){return shareLeftText(until)}     // chat.js
+  /* metres between two points (haversine) */
+  function dist(a,b){
+    var R=6371000,r=Math.PI/180,dl=(b.lat-a.lat)*r,dg=(b.lng-a.lng)*r;
+    var x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dg/2)*Math.sin(dg/2);
+    return 2*R*Math.asin(Math.min(1,Math.sqrt(x)));
   }
+  function far(m){return m<1000?ar(Math.max(50,Math.round(m/50)*50))+' م':ar((Math.round(m/100)/10).toFixed(1).replace(/\.0$/,''))+' كم'}
   function friendCodes(){
     if(typeof myFriends==='undefined'||!me)return [];
     return myFriends.filter(function(c){return c&&!(typeof deletedCodes!=='undefined'&&deletedCodes[c])&&!(typeof isBlocked==='function'&&isBlocked(c))});
@@ -138,12 +142,42 @@ window.FriendMap=window.FriendMap||(function(){
   }
   /* Our own channels go. One that chat.js had already, it keeps: its card in the open chat goes on with it */
   function quiet(){
-    var waits=[];
-    Object.keys(st.chans).forEach(function(chat){
-      var c=st.chans[chat];delete st.chans[chat];
-      if(c.own)waits.push(Promise.race([db.removeChannel(c.ch).catch(function(){}),new Promise(function(r){setTimeout(r,1500)})]));
+    if(st.watch)return Promise.resolve();     // I still share: the friends near me are still looked at
+    return Promise.all(Object.keys(st.chans).map(drop));
+  }
+  /* The open chat may have taken our channel since (chat.js startLiveViewer): then it stays */
+  function drop(chat){
+    var c=st.chans[chat];delete st.chans[chat];
+    if(!c||!c.own||typeof liveViewer!=='undefined'&&liveViewer&&liveViewer.chatId===chat)return Promise.resolve();
+    return Promise.race([db.removeChannel(c.ch).catch(function(){}),new Promise(function(r){setTimeout(r,1500)})]);
+  }
+  /* ---------- near me ----------
+     Only while I share my live location, and only friends who share theirs with me: each of us chose to be seen.
+     Worked out on this phone: no place goes to the server. Said once, until they are 2 km away again (or a new share). */
+  var NEAR_M=500,AGAIN_M=2000,NEW_MS=120000;
+  function watch(on){
+    if(on){
+      if(st.watch)return;
+      st.watch=true;st.near={};look();
+      st.wlook=setInterval(look,60000);
+    }else{
+      if(!st.watch)return;
+      st.watch=false;clearInterval(st.wlook);st.wlook=0;st.near={};
+      if(!st.open)quiet();
+    }
+  }
+  function near(){
+    var m=myShare(),t=now();
+    if(!st.watch||!m||m.lat==null)return;
+    Object.keys(st.shares).forEach(function(k){
+      var s=st.shares[k];if(t-s.at>NEW_MS)return;     // an old place says nothing about now
+      var d=dist(m,s);
+      if(d<=NEAR_M&&!st.near[k]){
+        st.near[k]=t;
+        toast(nameOf(k)+' بالقرب منك، على بعد '+far(d),'ok',{action:'افتح الخريطة',onAction:function(){open();pick(k,true)}});
+        try{if(navigator.vibrate)navigator.vibrate(180)}catch(e){}
+      }else if(d>AGAIN_M)delete st.near[k];
     });
-    return Promise.all(waits);
   }
   function mapSays(s){if(mapEl&&!st.map)mapEl.innerHTML=s?'<p class="fm-say">'+esc(s)+'</p>':''}
 
@@ -170,16 +204,17 @@ window.FriendMap=window.FriendMap||(function(){
   }
 
   /* ---------- who shares with me ----------
-     The newest live location of each friend in the last two hours (a share lasts an hour at most), still running. */
+     The newest live location of each friend in the last nine hours (a share lasts 8 hours at most), still running.
+     It runs while the map is open, and while I share my own location (watch): then «… بالقرب منك» is worked out here, on this phone. */
   async function look(){
-    if(!st.open||st.asking||!db||!me)return;
+    if(!(st.open||st.watch)||st.asking||!db||!me)return;
     var codes=friendCodes();
     if(!codes.length){st.shares={};draw();return}
     st.asking=true;
-    var ids=codes.map(function(c){return cid(me.code,c)}),since=new Date(now()-2*3600000).toISOString(),r;
+    var ids=codes.map(function(c){return cid(me.code,c)}),since=new Date(now()-9*3600000).toISOString(),r;
     try{r=await db.from('messages').select('*').in('chat_id',ids).eq('msg_type','location').neq('from_user',me.user).gt('created_at',since).order('created_at',{ascending:false}).limit(200)}catch(e){r={error:e}}
     st.asking=false;
-    if(!st.open||!r||r.error||!r.data)return;
+    if(!(st.open||st.watch)||!r||r.error||!r.data)return;
     try{await E2E.openRows(r.data)}catch(e){}
     var seen={},next={};
     r.data.forEach(function(row){
@@ -192,8 +227,8 @@ window.FriendMap=window.FriendMap||(function(){
     });
     st.shares=next;
     Object.keys(next).forEach(function(c){listen(next[c].chat)});
-    Object.keys(st.chans).forEach(function(chat){if(!Object.keys(next).some(function(c){return next[c].chat===chat})){var c=st.chans[chat];delete st.chans[chat];if(c.own)db.removeChannel(c.ch).catch(function(){})}});
-    draw();
+    Object.keys(st.chans).forEach(function(chat){if(!Object.keys(next).some(function(c){return next[c].chat===chat}))drop(chat)});
+    near();draw();
   }
   function listen(chat){
     if(st.chans[chat]&&st.chans[chat].ch.state!=='closed')return;
@@ -212,16 +247,17 @@ window.FriendMap=window.FriendMap||(function(){
     return null;
   }
   async function onPacket(chat,pl){
-    if(!st.open||!pl||!pl.b||pl.from===me.user)return;
+    if(!(st.open||st.watch)||!pl||!pl.b||pl.from===me.user)return;
     var s=shareIn(chat,pl.id);if(!s)return;
     var txt;
     try{txt=E2E.isLocked(pl.b)?await E2E.openSealed(chat,pl.from,'liveloc',pl.b):pl.b}catch(e){return}
     var o=parseLoc(txt);if(!o)return;
     s.lat=o.lat;s.lng=o.lng;s.at=now();
-    draw();
+    near();draw();
   }
   function onEnd(chat,pl){
     var s=pl&&shareIn(chat,pl.id);if(!s)return;
+    if(typeof markLiveEnded==='function')markLiveEnded(s.id);     // kept on this phone: the next look does not bring it back
     delete st.shares[s.code];
     if(st.pick===s.code)st.pick='';
     draw();
@@ -252,6 +288,7 @@ window.FriendMap=window.FriendMap||(function(){
         +'<div><div class="fm-name"'+dirAttr(nameOf(p.code))+'><span class="noi18n">'+esc(nameOf(p.code))+'</span></div>'
         +'<div class="fm-seen'+(pr.online?' on':'')+'">'+esc(pr.text||'')+'</div></div>'
         +'<button type="button" class="m-icon-btn" data-fm="unpick" aria-label="إغلاق">'+ic('close')+'</button></div>'
+        +(myShare()&&myShare().lat!=null?'<div class="fm-when"><span>'+esc('على بعد '+far(dist(myShare(),p)))+'</span></div>':'')
         +'<div class="fm-when"><span>'+esc((old?'آخر تحديث للموقع ':'حُدّث الموقع ')+ago(p.at))+'</span> · <span>'+esc(left(p.until))+'</span>'+(old?'<br><span>'+esc('ربما أغلق التطبيق عنده، فلا يتحدّث موقعه.')+'</span>':'')+'</div>'
         +'<div class="fm-acts"><button type="button" class="m-btn" data-fm="chat">'+ic('chat','svg-ic-sm')+'<span>رسالة</span></button>'
         +'<button type="button" class="m-btn tonal" data-fm="call">'+ic('phone','svg-ic-sm')+'<span>اتصال</span></button>'
@@ -297,10 +334,10 @@ window.FriendMap=window.FriendMap||(function(){
       st.mode='pick';draw();return;
     }
     if(what==='to'&&code){
-      uiDialog({title:'مدّة البثّ الحيّ',text:'لأيّ مدّة يرى صديقك موقعك مباشرةً؟ يمكنك الإيقاف قبل انتهاء المدّة.',icon:'pin',okText:'١٥ دقيقة',altText:'ساعة واحدة',cancelText:'رجوع'}).then(function(d){
-        if(!d)return;
+      askShareMins().then(function(mins){
+        if(!mins)return;
         st.mode='';draw();
-        startLiveShare(d==='alt'?60:15,cid(me.code,code));
+        startLiveShare(mins,cid(me.code,code));
         watchMine();
       });
     }
@@ -345,5 +382,5 @@ window.FriendMap=window.FriendMap||(function(){
     }
   }
 
-  return {open:open,close:close,back:function(){close(true)}};
+  return {open:open,close:close,watch:watch,back:function(){close(true)}};
 })();

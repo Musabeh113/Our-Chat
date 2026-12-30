@@ -1371,9 +1371,7 @@ function shareLocation(){
   uiDialog({title:'مشاركة موقعك',text:'تُرسل موقعك الحالي مرة واحدة، أو بثًّا حيًّا يتحدّث لحظة بلحظة ويمكنك إيقافه متى شئت. كله مشفّر مثل رسائلك.',icon:'pin',okText:'موقعي الآن',altText:'بثّ حيّ',cancelText:'إلغاء'}).then(function(v){
     if(!v)return;
     if(v==='alt'){
-      uiDialog({title:'مدّة البثّ الحيّ',text:'لأيّ مدّة يرى صديقك موقعك مباشرةً؟ يمكنك الإيقاف قبل انتهاء المدّة.',icon:'pin',okText:'١٥ دقيقة',altText:'ساعة واحدة',cancelText:'رجوع'}).then(function(d){
-        if(!d)return;startLiveShare(d==='alt'?60:15);
-      });
+      askShareMins().then(function(m){if(m)startLiveShare(m)});
       return;
     }
     toast('أحدّد موقعك…','');
@@ -1388,6 +1386,48 @@ function shareLocation(){
 function parseLoc(t){
   try{var o=JSON.parse(t);if(o&&typeof o.lat==='number'&&typeof o.lng==='number')return {lat:o.lat,lng:o.lng,live:o.live?1:0,until:Number(o.until)||0}}catch(e){}
   return null;
+}
+
+/* How long a live share runs: 15 minutes, an hour, or 8 hours (a day out). Never without an end, and the bar at the top says
+   for as long as it runs that the location is shared (drawLocBar). Resolves with the minutes, or 0. */
+var pickedMins=0;
+function askShareMins(){
+  pickedMins=0;
+  var p=uiDialog({title:'مدّة البثّ الحيّ',icon:'pin',cancelText:'رجوع',
+    html:'<p>لأيّ مدّة يرى صديقك موقعك مباشرةً؟ يمكنك الإيقاف قبل انتهاء المدّة.</p><div class="dur-picks">'
+      +[[15,'١٥ دقيقة'],[60,'ساعة واحدة'],[480,'٨ ساعات']].map(function(x){return '<button type="button" class="m-btn tonal lg full" onclick="pickedMins='+x[0]+';dlgAnswer(true)">'+x[1]+'</button>'}).join('')+'</div>'});
+  $('dlgOk').classList.add('hidden');     // the three choices are the answer. The next dialog shows it again (uiDialog sets its class)
+  return p.then(function(ok){return ok?pickedMins:0});
+}
+/* «تنتهي بعد ٤٠ دقيقة», «تنتهي بعد ٣ ساعات» */
+function shareLeftText(until){
+  var m=Math.max(1,Math.ceil((until-Date.now())/60000)),h;
+  if(m===1)return 'تنتهي بعد دقيقة';
+  if(m===2)return 'تنتهي بعد دقيقتين';
+  if(m<=10)return 'تنتهي بعد '+arDigits(m)+' دقائق';
+  if(m<60)return 'تنتهي بعد '+arDigits(m)+' دقيقة';
+  h=Math.round(m/60);
+  if(h===1)return 'تنتهي بعد ساعة';
+  if(h===2)return 'تنتهي بعد ساعتين';
+  return 'تنتهي بعد '+arDigits(h)+' ساعات';
+}
+/* The bar under the top of the app, for as long as a live share of mine runs: with whom, until when, and «إيقاف» */
+var locBarTimer=null;
+function drawLocBar(){
+  var b=$('locBar');if(!b)return;
+  var s=liveShare||((function(){var x=readLiveStore();return x&&Number(x.until)>Date.now()?{chatId:x.chatId,msgId:x.msgId,until:Number(x.until)}:null})());
+  if(!s||!me){b.classList.add('hidden');clearInterval(locBarTimer);locBarTimer=null;return}
+  var code=myFriends.filter(function(c){return cid(me.code,c)===s.chatId})[0],nm=(code&&namesByCode[code])||'صديق';
+  b.innerHTML='<span class="llv-dot"></span><span class="lb-tx"><span>تشارك موقعك مع</span> <b class="noi18n"'+dirAttr(nm)+'>'+esc(nm)+'</b> · <span>'+esc(shareLeftText(Number(s.until)))+'</span></span>'
+    +'<button type="button" class="m-btn danger sm" onclick="stopMyShare('+jsq(String(s.msgId))+')">إيقاف</button>';
+  b.classList.remove('hidden');
+  if(!locBarTimer)locBarTimer=setInterval(drawLocBar,30000);
+}
+/* While I share, the friends who share with me are looked at too, on this phone only: «… بالقرب منك» (js/friendmap.js) */
+function nearWatch(on){
+  if(!on){if(window.FriendMap&&FriendMap.watch)FriendMap.watch(false);return}
+  if(window.FriendMap&&FriendMap.watch){FriendMap.watch(true);return}
+  loadScript([fileUrl('js/friendmap.js')],function(){if(window.FriendMap&&FriendMap.watch&&liveShare)FriendMap.watch(true)});
 }
 
 /* ----- Live location: the stream rides on a Supabase broadcast channel, so nothing
@@ -1461,6 +1501,7 @@ function beginLiveShare(chatId,msgId,until,lat0,lng0){
   liveShare.hb=setInterval(function(){if(liveShare)liveSend(liveShare.lat,liveShare.lng,true)},LIVE_HB_MS);
   liveShare.timer=setTimeout(function(){stopLiveShare()},Math.max(1000,until-Date.now()));
   startLiveSweep();
+  drawLocBar();nearWatch(true);
 }
 async function liveSend(lat,lng,force){
   if(!liveShare||!liveShare.ch||!me)return;
@@ -1472,7 +1513,7 @@ async function liveSend(lat,lng,force){
   try{liveShare.ch.send({type:'broadcast',event:'llp',payload:{id:liveShare.msgId,from:me.user,b:body}})}catch(e){}
 }
 function stopLiveShareQuiet(){
-  clearLiveStore();
+  clearLiveStore();drawLocBar();nearWatch(false);
   if(!liveShare)return;var ls=liveShare;liveShare=null;
   if(ls.watchId!=null)try{navigator.geolocation.clearWatch(ls.watchId)}catch(e){}
   if(ls.hb)clearInterval(ls.hb);
@@ -1488,6 +1529,7 @@ async function stopLiveShare(){
   markLiveEnded(ls.msgId);
   clearLiveStore();
   liveEndOnServer(ls.msgId);
+  drawLocBar();nearWatch(false);
   toast('أوقفت مشاركة موقعك','');
   // Flush the "ended" signal to the other side BEFORE tearing down the channel;
   // removing the channel first aborts the push, so their card would stay "live".
@@ -1517,6 +1559,7 @@ async function endStoredShareNow(s){
   clearLiveStore();
   markLiveEnded(s.msgId); // sticky: can't be revived, and updates the card if it's on screen
   liveEndOnServer(s.msgId);
+  drawLocBar();nearWatch(false);
   if(!s.chatId||!db||!me)return;
   try{
     var ch=db.channel(liveTopic(s.chatId),{config:{broadcast:{self:false}}});
