@@ -1,6 +1,6 @@
 /* «محرر الصور»: a photo goes in, a photo or a sticker comes out. First six results to choose from, then the tools, for who wants more. All of it happens on
-   the phone, and sending belongs to the app, or to the board of a call. looks.js: filters, frames, words. draw.js: puts the picture together. work.js: the arithmetic. cut.js: the
-   cut-out. ui.js: how it looks. */
+   the phone, and sending belongs to the app, or to the board of a call. looks.js: filters, frames, words. draw.js: puts the picture together. work.js: the
+   arithmetic. cut.js: the cut-out. ui.js: how it looks. */
 import {LOOKS,FRAMES,INKS,SETS,BOARD,MORE,wishes} from './looks.js';
 import {canvas,pen,alpha,picture,shrink,room,WHOLE,frameOf,turned,flipped,size,take,fits,zoom} from './draw.js';
 import {asker,cut,here,bring,next,WEAK,byHand} from './cut.js';
@@ -116,7 +116,7 @@ function editor(ctx){
   function closed(){
     const d=s;s=null;if(!d)return;if(d.stop)d.stop.abort();ed.hide();
     const over=()=>{d.work.end();if(d.photo)d.photo.width=0;(d.own||[]).forEach(u=>URL.revokeObjectURL(u));if(!s)for(const n in pics)delete pics[n];d.end(d.out||null)};if(d.out||!d.mine){over();return}
-    const later=setTimeout(over,8000);toast('أُغلق المحرر','',{action:'تراجع',ms:7000,onAction(){if(s)return;clearTimeout(later);s=d;six.show();lay()}});
+    const later=setTimeout(over,8000);toast(d.board?'أُغلق المحرر':'أُغلق المحرر قبل الإرسال','',{action:'تراجع',ms:7000,onAction(){if(s)return;clearTimeout(later);s=d;six.show();lay()}});
   }
   async function finish(e,b){
     const me=s;if(s.sending)return;s.sending=true;setBusy(b,true);
