@@ -579,21 +579,23 @@ function roomLets(d){
   if(!roomStrict())return true;
   var c=roomCan(d.from);
   if(c&&c.speak)return true;
-  if(d.rt&&/^(hand|quiz_ans)$/.test(d.rt_t))return true;
+  if(d.rt?/^(hand|quiz_ans)$/.test(d.rt_t):d.wb&&(d.act==='want'||d.act==='pic'&&d.to))return true;
   if(!c||c.silent)return false;
   if(d.rt)return d.rt_t==='emoji';
-  if(d.wb)return /^(begin|pts|end|shape|undo)$/.test(d.act)&&typeof wbLetsOthers==='function'&&wbLetsOthers();
+  if(d.wb)return roomDraws(d)&&typeof wbLetsOthers==='function'&&wbLetsOthers();
   return !!d.gm;
 }
 /* What only a manager says to everybody: the timer, a question and its end, opening the board and who may draw on it. A phone that is not
-   a manager's may still answer a question, raise a hand and send a late comer the board as it is (state, strokes, all). */
+   a manager's may still answer a question, raise a hand, send a late comer the board as it is (state, strokes, all), and ask for the picture of a
+   sticker or give it to who asks (want, and pic for one of them). */
 function roomLeadOnly(d){
   if(d.rt)return /^(timer|timer_stop|quiz|quiz_end|quiz_close)$/.test(d.rt_t);
   if(d.wb)return /^(open|mode|allow|clear|unclear|imgclear)$/.test(d.act)||(d.act==='img'&&!d.late);
   return false;
 }
 /* What the tools of the group decide (grpTools): reacting, the map, drawing */
-function roomToolMsg(d){return d.rt?d.rt_t==='emoji':d.wb?/^(begin|pts|end|shape|undo)$/.test(d.act):!!d.gm}
+function roomToolMsg(d){return d.rt?d.rt_t==='emoji':d.wb?roomDraws(d):!!d.gm}
+function roomDraws(d){return /^(begin|pts|end|shape|undo|stk|mv)$/.test(d.act)||d.act==='pic'&&!d.to}
 /* May this member draw on the board now? Managers and those they let always; otherwise as the board says, while the group lets everybody */
 function roomDrawOk(w){
   var g=roomCallGroup();if(!g)return true;
@@ -641,7 +643,7 @@ function roomSend(o,aloud){                         // aloud: through the server
       var out=text.length<9000?roomOutside():null,often=roomOften(m);
       if(out&&(!out.length||often)){
         for(var i in roomPcs)roomPut(i,text);
-        if(often)out.forEach(roomMissed);
+        if(often&&m.act!=='mv')out.forEach(roomMissed);          // where a sticker stops is told to everybody
         return;
       }
     }
@@ -659,7 +661,7 @@ function roomOutside(){
 }
 /* A hand that draws says fourteen things a second. In a class, one phone without a line would send all of them through the server to all the others,
    and that is more than the server takes for the whole app. So it is not told, and gets the board as it is when it has a line, or now and then. */
-function roomOften(m){return !!m.wb&&/^(begin|pts|end)$/.test(m.act)&&Object.keys(roomSeen).length>5}
+function roomOften(m){return !!m.wb&&/^(begin|pts|end|mv)$/.test(m.act)&&Object.keys(roomSeen).length>5}
 function roomMissed(pid){var s=roomSeen[pid];if(s&&!s.missed)s.missed=Date.now()}
 function roomCatchUp(pid){var s=roomSeen[pid];if(!s||!s.missed)return;s.missed=0;if(typeof wbWelcome==='function')wbWelcome(pid,true)}
 function roomHeard(pid,text){
@@ -674,7 +676,7 @@ function roomHeard(pid,text){
   /* The first two of them do, so that nothing is lost while one comes or goes. What comes twice is counted (roomTake). */
   var at=roomTops.indexOf(mine);
   if(own&&!d.to&&at>=0&&at<2&&roomTops.indexOf(pid)<0)Object.keys(roomPcs).forEach(function(o){
-    if(o!==pid&&roomTops.indexOf(o)<0&&!roomPut(o,text)&&roomOften(d))roomMissed(o);
+    if(o!==pid&&roomTops.indexOf(o)<0&&!roomPut(o,text)&&roomOften(d)&&d.act!=='mv')roomMissed(o);
   });
   roomTake(d);
 }

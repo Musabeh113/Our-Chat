@@ -1050,6 +1050,16 @@ details.edit-box[open] summary::after{content:'−'}
 .wb-hint span{font-size:calc(14px*var(--fs));line-height:1.6}
 .wb-note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--meet-sub);font-weight:600}
 .wb-note:empty{display:none}
+/* stickers lie under the lines. The one in hand has a line around it, and two buttons at its corners */
+.wb-stks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.wb-stk{position:absolute;aspect-ratio:1;object-fit:contain;transition:left .12s linear,top .12s linear,width .12s linear,transform .12s linear}
+.wb-stk.mine{transition:none}
+.wb-stk:not([src]){border-radius:20%;background:rgba(127,127,127,.2)}
+.wb-hold{position:absolute;aspect-ratio:1;border:2px dashed #fff;border-radius:6px;outline:2px solid rgba(8,13,20,.4);outline-offset:-2px;pointer-events:none}
+.wb-knob{position:absolute;display:flex;padding:7px;margin:-16px!important;border-radius:50%;background:var(--meet-card);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45);touch-action:none}
+.wb-knob::after{content:'';position:absolute;inset:-7px}
+.wb-knob svg{width:18px;height:18px}
+.wb-knob svg:not(.svg-ic){fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .wb-pip{position:absolute;bottom:8px;left:8px;z-index:3;width:84px;height:112px;border-radius:16px;overflow:hidden;border:2px solid var(--meet-pick);background:#000;box-shadow:0 5px 16px rgba(0,0,0,.35);display:none;touch-action:none;cursor:grab;transition:width .16s,height .16s,border-radius .16s}
 .wb-pip.on{display:block}
 .wb-pip.mini{width:52px;height:52px;border-radius:50%}
@@ -1074,10 +1084,16 @@ details.edit-box[open] summary::after{content:'−'}
 .wb-size{width:36px;height:38px;border-radius:12px;background:none;color:var(--meet-sub)!important;display:flex;align-items:center;justify-content:center}
 .wb-size svg{width:26px;height:26px}
 .wb-size.on{background:var(--meet-pick);color:var(--meet-pick-ink)!important}
+/* with the sticker tool, stickers stand there */
+.wb-rail{display:flex;align-items:center;gap:8px;height:54px;padding:0 4px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;border-bottom:2px solid #454c57}
+.wb-one{flex:none;width:48px;height:48px;border-radius:12px;background:none}
+.wb-one img{display:block;width:100%;height:100%;object-fit:contain}
+.wb-new{width:auto;min-width:52px;padding:0 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--meet-btn);font-size:calc(12px*var(--fs));font-weight:600;line-height:1.25}
+.wb-new svg{width:20px;height:20px}
 .wb-tools{position:relative;display:flex;align-items:flex-start;padding-top:6px}
 .wb-tool{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;font-size:min(calc(12px*var(--fs)),max(3.7vw,12px));font-weight:600;line-height:1.25;color:var(--meet-sub)!important;text-align:center}
 [dir=ltr] .wb-tool{font-size:min(calc(12px*var(--fs)),max(3.35vw,12px))}
-.wb-tool svg{width:46px;height:34px;padding:5px 11px;border-radius:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#fff;transition:background .12s}
+.wb-tool svg{width:46px;max-width:100%;height:34px;padding:5px 11px;border-radius:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#fff;transition:background .12s}
 .wb-tool.on svg{background:var(--meet-pick);color:var(--meet-pick-ink)}
 .wb-tool.on{color:#fff!important}
 .wb-tool:not(:disabled):active svg{background:var(--meet-btn)}
@@ -1090,7 +1106,7 @@ details.edit-box[open] summary::after{content:'−'}
 .wb-pop{position:absolute;inset-inline:-6px;bottom:100%;height:58px;z-index:5;display:none;align-items:center;justify-content:center;gap:10px;border-radius:20px 20px 0 0;background:#363d48}
 .wb-pop.on{display:flex;animation:fadeIn .14s ease-out}
 .wb-pop .wb-tool{width:84px;flex:none}
-.locked .wb-shelf,.locked .wb-tools{opacity:.45}
+.locked .wb-shelf,.locked .wb-rail,.locked .wb-tools{opacity:.45}
 
 /* the group's tools open under the top bar while the board is open */
 .grp-call-stage.wb-full .grp-tools,.grp-call-stage.wb-full .rt-menu{bottom:auto;top:var(--wb-below,calc(60px + env(safe-area-inset-top)))}
@@ -1099,10 +1115,10 @@ details.edit-box[open] summary::after{content:'−'}
 /* narrow phones and the larger text sizes: the words matter more than the small icons beside them */
 @media(max-width:400px){html[data-fs] .wb-sg svg,html[data-fs] .wb-allow svg{display:none}html[data-fs="xl"] .wb-back span{display:none}html[data-fs="xl"] .wb-back{padding:0 11px!important}}
 @media(max-width:379px){.wb-sg svg{display:none}}
-@media(max-width:350px){.wb-size{width:30px}.wb-allow svg{display:none}}
+@media(max-width:350px){.wb-size{width:30px}.wb-allow svg,.wb-sep{display:none}}
 @media(max-width:480px){.grp-call-stage .wb-back span{display:none}.grp-call-stage .wb-back{padding:0 11px!important}}
 /* short screens: a little less height for the shelf, more for the page */
-@media(max-height:600px){.wb-wrap{gap:6px}.wb-shelf{height:44px}.wb-ink svg{bottom:-28px}.wb-ink.on svg{transform:translateY(-12px)}.wb-size{height:32px}.wb-tool svg{height:30px;padding:3px 11px}}
+@media(max-height:600px){.wb-wrap{gap:6px}.wb-shelf,.wb-rail{height:44px}.wb-one{height:44px}.wb-ink svg{bottom:-28px}.wb-ink.on svg{transform:translateY(-12px)}.wb-size{height:32px}.wb-tool svg{height:30px;padding:3px 11px}}
 /* phone on its side: the shelf moves beside the page */
 @media(orientation:landscape) and (max-height:520px){
   .wb-wrap.on{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:6px 10px}
@@ -1111,6 +1127,7 @@ details.edit-box[open] summary::after{content:'−'}
   .wb-area{grid-column:1/3;grid-row:2}
   .wb-dock{grid-column:3;grid-row:2;width:190px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:4px 6px 6px}
   .wb-shelf{flex-wrap:wrap;height:auto;overflow:visible;border-bottom:0;padding:0;row-gap:0}
+  .wb-rail{flex-wrap:wrap;align-content:flex-start;gap:4px 8px;height:88px;padding:0}
   .wb-inks{flex:0 0 100%;height:46px;overflow:hidden;border-bottom:2px solid #454c57}
   .wb-sizes{flex:0 0 100%;justify-content:space-around;border:0;padding:4px 0}
   .wb-tools{flex-wrap:wrap;row-gap:4px;padding-top:0}.wb-tool{flex:0 0 33.33%}.wb-sep{display:none}
@@ -1119,7 +1136,7 @@ details.edit-box[open] summary::after{content:'−'}
 /* computers: markers and tools on one line */
 @media(min-width:900px) and (min-height:521px){
   .wb-dock{align-self:center;display:flex;align-items:stretch;padding:0 10px;width:min(100%,900px)}
-  .wb-shelf{flex:1;height:70px;border-bottom:0;align-items:center}
+  .wb-shelf,.wb-rail{flex:1;min-width:0;height:70px;border-bottom:0;align-items:center}.wb-rail{scrollbar-width:thin}
   .wb-ink svg{bottom:-10px}
   .wb-tools{flex:1;padding:8px 0 6px;border-inline-start:1px solid #454c57}
   .wb-head{align-self:center;width:min(100%,900px)}
