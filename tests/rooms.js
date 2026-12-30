@@ -131,6 +131,14 @@ async function main() {
       await sleep(800);
       assert.deepStrictEqual(await R.hear(), others);
       step('closed and opened again at once: heard');
+      await R.on('ali', 'wbToggle(); 1');
+      await page.waitFor("frames[1].eval('wbOpen()')", 'the board has come');
+      await R.on('noor', 'if (!wbIsActive()) wbToggle(); 1');
+      await sleep(200);
+      const may = (u) => R.on(u, `[...document.querySelectorAll('.wb-wrap button')].filter((b) => b.getClientRects().length).map((b) => b.textContent.trim()).filter((t) => /^(صورة|ممحاة|مسح الكل)$/.test(t)).join()`);
+      assert.deepStrictEqual([await may('ali'), await may('noor')], ['صورة,ممحاة,مسح الكل', 'ممحاة']);
+      for (const u of people) await R.on(u, 'wbClose(); 1');
+      step('on the board only a manager is offered another page, or to wipe it: the phones of the others take that from nobody else');
       /* the line of ali to omar is dead, and still says that it is open */
       await R.on('omar', `(() => { const p = roomPcs[Object.keys(roomPcs).find((k) => k.startsWith('ali'))]; p._line.send = () => {}; Object.defineProperty(p, 'connectionState', { get: () => 'disconnected' }); })(); 1`);
       await R.on('omar', 'rtToggleHand(); 1');

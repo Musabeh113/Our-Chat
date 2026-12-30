@@ -120,7 +120,7 @@ h1,h2,h3{font-weight:700;line-height:1.3}
 .home-card .m-icon-btn{--hit:-4px;--hitx:-4px}
 .fcp-btn{--hit:-5px;--hitx:-2px}
 .rt-x,.rt-qdel{--hit:-7px;--hitx:-7px}
-.rt-qcorrect{--hit:-5px;--hitx:-3px}
+.rt-qcorrect{--hit:-7px;--hitx:-7px}
 /* the marks beside a name and the lock under it: up from the one, down from the other */
 .hdr-state::after{inset:-12px -4px -4px}
 .e2e-lock::after{inset:-4px -8px -11px}
@@ -160,6 +160,8 @@ html.has-session #auth{display:none}
 html.is-join #auth{display:none}
 html.is-join #guestWaitScreen{display:flex}
 #guestWaitScreen.on{display:flex}
+#guestWaitScreen{overflow-y:auto;justify-content:safe center}      /* the keyboard is up: what does not fit is reached by moving the page */
+@media(max-height:440px){#guestWaitScreen .gw-brand{display:none}}
 .splash .wordmark{font-size:calc(30px*var(--fs));color:var(--ink)}
 .splash-msg{color:var(--sub);font-size:calc(15px*var(--fs));max-width:300px}
 .star-mark{position:relative;width:76px;height:76px;display:block;flex:0 0 auto}

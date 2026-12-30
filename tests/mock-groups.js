@@ -7,7 +7,7 @@ const path = require('path');
 
 const ME = 'testuser';
 const FNS = ['group_admin', 'group_rules', 'group_speaker', 'group_mute', 'group_remove', 'group_ask', 'group_asks', 'group_answer', 'call_enter', 'call_people', 'call_count'];
-const KNOWN = { type: ['friends', 'class', 'lecture', 'meeting'], join: ['members', 'ask', 'closed'], write: ['all', 'admins'], speak: ['all', 'stage'] };
+const KNOWN = { type: ['friends', 'class', 'lecture', 'meeting'], join: ['members', 'ask', 'closed'], write: ['all', 'admins'], speak: ['all', 'stage'], tools: ['all', 'admins'] };
 
 /* The app's own answers: js/group-rules.js */
 let box = null;

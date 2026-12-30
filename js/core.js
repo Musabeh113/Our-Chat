@@ -645,11 +645,11 @@ function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-29-v162';
-var APP_BUILD_AT='2026-12-29T23:46:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-30-v163';
+var APP_BUILD_AT='2026-12-30T08:15:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'7d7c7a927482','games.js':'423c243b47a8','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'fa6419933982','js/i18n-en.js':'f953e5876e02','js/i18n-am.js':'b59f40322586'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'7d7c7a927482','games.js':'423c243b47a8','js/shapes.js':'70849fd10e9f','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'fa6419933982','js/i18n-en.js':'c2ff6f418c31','js/i18n-am.js':'3e5c64674bc1'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
@@ -829,6 +829,7 @@ async function boot(){
   if(joinCode){
     joinCode=normDigits(joinCode).trim().toUpperCase();
     if(sess&&!isGuestSess){pendingJoinCode=joinCode;enter();return}
+    if(params.get('in')){pendingJoinCode=joinCode;showAuth();pg('login');return}     /* guestSignIn: the link opens once they are signed in */
     startGuestJoinFlow(joinCode);return;
   }
   if(sess&&!isGuestSess){enter();return}

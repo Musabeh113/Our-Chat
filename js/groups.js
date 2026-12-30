@@ -477,6 +477,12 @@ function onGuestWaitBtn(){
   if(memberKnocking){stopMemberKnock();return}
   location.href=location.pathname;
 }
+/* Opened a link without being signed in, and has an account: sign in, and then the same link opens (boot, in core.js).
+   A call that is left takes its step out of the browser's history first (dropLayer), and that would call off the way to the new page. */
+function guestSignIn(){
+  if(inRoomCall)leaveRoomCall(true);
+  (function go(){if(dropTimer||onTheWayBack)setTimeout(go,50);else location.href=location.pathname+'?join='+encodeURIComponent(guestGrpCode)+'&in=1'})();
+}
 
 /* =========================================================
    Guests (people without an account, from a link)
@@ -526,11 +532,7 @@ async function startGuestJoinFlow(gCode){
     enterAsGuest(g,joinedName);
     if(isCallLink)toast('دخلت المكالمة كضيف ('+joinedName+'). إذا كان لديك حساب سجّل دخولك لكي يظهر اسمك.', '', {
       icon:'login', action:'دخول بحسابي', ms:6500,
-      onAction:function(){
-        if(inRoomCall)leaveRoomCall(true);
-        isGuestMode=false;document.documentElement.classList.remove('guest-mode');
-        $('app').classList.remove('on');showAuth();pg('login');
-      }
+      onAction:guestSignIn
     });
     return;
   }

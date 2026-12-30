@@ -58,12 +58,12 @@
       '.rt-qcard{background:rgba(28,28,32,.97);backdrop-filter:blur(10px);border-radius:18px;padding:16px;width:min(420px,94%);max-height:88%;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.5);color:#fff;display:flex;flex-direction:column;gap:12px}',
       '.rt-qcard h4{margin:0;text-align:center;font-size:calc(15px*var(--fs));font-weight:700}',
       '.rt-qtitle{font-size:calc(17px*var(--fs));font-weight:700;text-align:center;line-height:1.4}',
-      '.rt-qq{width:100%;border-radius:10px;border:1px solid #444;background:#111;color:#fff;padding:9px;font-size:calc(15px*var(--fs));resize:vertical}',
+      '.rt-qq{width:100%;flex:none;border-radius:10px;border:1px solid #444;background:#111;color:#fff;padding:9px;font-size:calc(15px*var(--fs));resize:vertical}',
       '.rt-qopts{display:flex;flex-direction:column;gap:8px}',
       '.rt-qopt{display:flex;align-items:center;gap:7px}',
       '.rt-qopt input{flex:1;border-radius:10px;border:1px solid #444;background:#111;color:#fff;padding:9px;font-size:calc(14px*var(--fs))}',
-      '.rt-qcorrect{width:34px;height:34px;border-radius:9px;border:1px solid #3a4b3a;background:rgba(52,199,89,.15);color:#34c759;font-weight:700;cursor:pointer;flex:none}',
-      '.rt-qcorrect.on{background:var(--ok);color:var(--ok-ink)}',
+      '.rt-qcorrect{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--meet-sub);background:none;color:transparent;font-size:18px;font-weight:700;line-height:1;cursor:pointer;flex:none}',
+      '.rt-qcorrect.on{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}',
       '.rt-qdel{width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:18px;cursor:pointer;flex:none}',
       '.rt-qchoice{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;border:1.5px solid #3a4049;background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:12px 14px;font-size:calc(15px*var(--fs));font-weight:600;cursor:pointer}',
       '.rt-qchoice:disabled{cursor:default}',
@@ -229,20 +229,22 @@
     if(!leads()){ toastSafe('الاختبار للمدراء فقط'); return; }
     if(!build())return;
     closeMenu();
-    var opts=['',''], correct=0, qtext='';
+    var opts=['',''], correct=0, qtext='', card=null;
     function draw(){
+      var at=card?card.scrollTop:0;     // it is made anew at every tap, and stays where it was
       quizBox.className='rt-quiz on'; quizBox.innerHTML='';
-      var card=document.createElement('div'); card.className='rt-qcard';
+      card=document.createElement('div'); card.className='rt-qcard';
       var h=document.createElement('h4'); h.textContent='سؤال جديد'; card.appendChild(h);
       var qi=document.createElement('textarea'); qi.className='rt-qq'; qi.rows=2; qi.placeholder='اكتب السؤال'; qi.value=qtext;
       qi.oninput=function(){ qtext=qi.value; }; card.appendChild(qi);
+      var tip=document.createElement('div'); tip.className='rt-qinfo'; tip.textContent='ضع ✓ بجانب الجواب الصحيح'; card.appendChild(tip);
       var list=document.createElement('div'); list.className='rt-qopts';
       opts.forEach(function(v,i){
         var row=document.createElement('div'); row.className='rt-qopt';
-        var rb=document.createElement('button'); rb.type='button'; rb.className='rt-qcorrect'+(correct===i?' on':''); rb.title='الإجابة الصحيحة'; rb.textContent='✓';
+        var rb=document.createElement('button'); rb.type='button'; rb.className='rt-qcorrect'+(correct===i?' on':''); rb.title='الإجابة الصحيحة'; rb.setAttribute('aria-label','الإجابة الصحيحة'); rb.setAttribute('aria-pressed',correct===i); rb.textContent='✓';
         rb.onclick=(function(idx){return function(){ correct=idx; draw(); };})(i);
-        var ti=document.createElement('input'); ti.type='text'; ti.placeholder='خيار '+(i+1); ti.value=v;
-        ti.oninput=(function(idx,el){return function(){ opts[idx]=el.value; };})(i,ti);
+        var ti=document.createElement('input'); ti.type='text'; ti.placeholder='خيار '+(i+1); ti.value=v; ti.dir=wordsDir(v);
+        ti.oninput=(function(idx,el){return function(){ opts[idx]=el.value; el.dir=wordsDir(el.value); };})(i,ti);
         row.appendChild(rb); row.appendChild(ti);
         if(opts.length>2){ var del=document.createElement('button'); del.type='button'; del.className='rt-qdel'; del.innerHTML='&times;';
           del.onclick=(function(idx){return function(){ opts.splice(idx,1); if(correct>=opts.length)correct=opts.length-1; draw(); };})(i); row.appendChild(del); }
@@ -255,7 +257,7 @@
       act.appendChild(go);
       var cn=document.createElement('button'); cn.type='button'; cn.className='rt-qcancel'; cn.textContent='إلغاء'; cn.onclick=quizClear; act.appendChild(cn);
       card.appendChild(act);
-      quizBox.appendChild(card);
+      quizBox.appendChild(card); if(at)requestAnimationFrame(function(){ card.scrollTop=at; });     // in English it is as high as it will be only when its words are there
     }
     draw();
   }
