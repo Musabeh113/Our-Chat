@@ -605,6 +605,7 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .find-bar .find-row .sb-search .svg-ic-sm{inset-inline-start:14px;top:50%}
 .find-row input::-webkit-search-cancel-button{display:none}
 .find-bar input:not(:placeholder-shown){padding-inline-end:50px}
+.find-row .m-icon-btn[hidden]{display:none}.find-up svg{transform:rotate(180deg)}.find-row .m-icon-btn[disabled]{opacity:.38}
 .find-n{position:absolute;inset-inline-end:18px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:calc(15px*var(--fs));font-weight:600;pointer-events:none}
 .find-none{margin:0;padding:24px 16px;text-align:center;color:var(--sub);font-size:calc(15px*var(--fs))}
 .msgs-scroll.folded{display:flex;flex-direction:column}
