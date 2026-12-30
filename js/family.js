@@ -9,20 +9,60 @@ function openAddFriendModal(mode){
 function closeAddFriendModal(){hideModal('addFriendModal')}
 modalHooks.addFriendModal=function(){stopQrScanner();nearClose()};
 function switchAddFriendMode(mode){
-  var isQr=(mode==='qr'),isEmail=(mode==='email'),isNear=(mode==='near');
+  var isQr=(mode==='qr'),isNear=(mode==='near'),isText=!isQr&&!isNear;
   $('af-tab-near').classList.toggle('active',isNear);
   $('af-tab-qr').classList.toggle('active',isQr);
-  $('af-tab-email').classList.toggle('active',isEmail);
-  $('af-tab-code').classList.toggle('active',!isQr&&!isEmail&&!isNear);
+  $('af-tab-code').classList.toggle('active',isText);
   $('af-mode-near').classList.toggle('hidden',!isNear);
   $('af-mode-qr').classList.toggle('hidden',!isQr);
-  $('af-mode-email').classList.toggle('hidden',!isEmail);
-  $('af-mode-code').classList.toggle('hidden',isQr||isEmail||isNear);
+  $('af-mode-code').classList.toggle('hidden',!isText);
   if(isQr)loadJsQr();else stopQrScanner();
   if(isNear){$('m-friend').textContent='';nearOpen()}else nearClose();
+  $('afContacts').classList.add('hidden');
+  if(isText)afStart();
 }
+/* One field for a phone number, an e-mail and a code. What it holds says which. Where the numbers are not open yet (Door), it is one of the other two. */
+function afKind(){
+  var v=normDigits($('i-fc').value).replace(/[\s().\-\u2010-\u2015\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'');
+  return v.indexOf('@')>=0?'email':Door.open&&/^\+?\d+$/.test(v)?'phone':'code';
+}
+var afNow='';
+function afStart(){
+  var pads=Door.open&&isTouch();
+  $('afLbl').textContent=Door.open?'رقم هاتفه أو بريده أو كوده':'كوده أو بريده';
+  $('i-fc').placeholder=Door.open?'':'FAM-XXXXX';
+  $('afKeys').classList.toggle('hidden',!pads);
+  $('i-fc').inputMode=pads?'tel':'text';afPad();
+  var pick=Door.open&&'contacts' in navigator&&!!window.ContactsManager;
+  $('afContacts').classList.toggle('hidden',!pick);
+  $('afMine').classList.toggle('hidden',!(Door.open&&!Door.tail));
+  $('afCountry').innerHTML='';
+  if(Door.open)needPhone(null,function(){});     // so that it is here with the first tap
+  afNow='';afTyping();
+}
+/* Most people write a number here, so the keys are the ones of a phone. This button brings the letters, and the numbers back */
+function afPad(turn){
+  var f=$('i-fc'),b=$('afKeys');
+  if(turn){f.inputMode=f.inputMode==='tel'?'text':'tel';f.blur();f.focus()}
+  var tel=f.inputMode==='tel';
+  b.textContent=tel?'ABC':'123';b.setAttribute('aria-label',tel?'لوحة الحروف':'لوحة الأرقام');
+}
+function afTyping(){
+  var k=afKind();
+  if(k==='phone')needPhone(function(){if(afKind()==='phone')Phone.country($('i-fc').value)});else $('afCountry').classList.add('hidden');
+  if(k===afNow)return;afNow=k;
+  $('afGo').textContent=k==='phone'?'أرسل طلب إضافة':'إضافة';
+  $('afHint').textContent=k==='phone'?'':k==='email'?'يجب أن يكون لديك بريد إلكتروني محفوظ في حسابك، وأن يكون الشخص قد أضاف بريده الإلكتروني في حسابه أيضاً.':'الكود في صفحة «حسابي» عند صاحبه، ويبدأ بـ FAM.';
+}
+function addTyped(){
+  var k=afKind();
+  if(k==='phone')needPhone(function(){Phone.add($('i-fc').value)});
+  else if(k==='email')addFriendByEmail();
+  else addFriend();
+}
+function needPhone(ok,no){if(window.Phone){if(ok)ok()}else loadScript([fileUrl('js/phone.js')],ok,no||function(){toast('تعذر فتح هذه الصفحة. تأكد من الإنترنت.','err')})}
 async function addFriendByEmail(){
-  var em=($('i-fe-add').value||'').trim().toLowerCase(),m=$('m-friend'),btn=$('btnAddFriendEmail');
+  var em=($('i-fc').value||'').trim().toLowerCase(),m=$('m-friend'),btn=$('btnAddFriend');
   m.className='msg';m.textContent='';
   if(!me)return;
   var myEmail=(me.email||'').trim().toLowerCase();
@@ -57,7 +97,7 @@ async function addFriendByEmail(){
     var u1=await db.rpc('add_friend',{p_code:c});
     if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent=isTooMany(u1)?'حاولت كثيرًا خلال وقت قصير. انتظر قليلًا وحاول مرة أخرى.':'تعذر إتمام الإضافة، يرجى المحاولة مرة أخرى.';return}
     rememberAccount(targetAcc);
-    $('i-fe-add').value='';
+    $('i-fc').value='';
     var nm=targetAcc.name||targetAcc.user;
     m.className='msg ok';m.textContent='تمت إضافة '+nm+' بنجاح.';
     await loadNames();await loadChatMeta();refreshAllViews();
@@ -140,7 +180,7 @@ function scanQrFromFile(input){
 async function addFriend(){
   var c=extractFriendCode($('i-fc').value),m=$('m-friend'),btn=$('btnAddFriend');
   m.className='msg';m.textContent='';
-  if(!c){m.textContent='اكتب كود الشخص أولًا، أو صوّر المربع بالكاميرا.';return}
+  if(!c){m.textContent=Door.open?'اكتب رقمه أو بريده أو كوده أولًا.':'اكتب كود الشخص أولًا، أو صوّر المربع بالكاميرا.';return}
   if(!me)return;
   if(c===me.code){m.textContent='هذا كودك أنت! اكتب كود قريبك.';return}
   var openAfter=openChatAfterAdd;openChatAfterAdd=false;
@@ -378,4 +418,78 @@ async function nearFinish(p){
   closeAddFriendModal();
   openChat(c);
   toast('أُضيف '+nm+' عندك 🎉 ابدأ بالسلام','ok',{ms:4500});
+}
+
+/* =========================================================
+   «محمد يريد إضافتك»: someone who has my phone number asks, and nobody is added before I say yes.
+   The server knows who waits, what I have here of my own number, and whether the numbers are open to me yet (supabase: friend_door).
+   My number itself, and asking others by theirs: js/phone.js, which comes when it is needed.
+   ========================================================= */
+var Door={open:false,nocode:false,tail:'',findable:false,checked:true,asks:[]},askBusy=false;
+/* rang: it was heard just now, while the app is open */
+async function askDoor(rang){
+  if(!me||isGuestMode)return;
+  var who=me.user,r;
+  try{r=await db.rpc('friend_door')}catch(e){return}
+  if(r.error||!r.data||!Array.isArray(r.data.asks)||!me||me.user!==who)return;
+  var had=Door.asks.map(function(a){return a.id});
+  Door=r.data;
+  var a=rang&&Door.asks.filter(function(x){return had.indexOf(x.id)<0})[0],l=$('tgChatList');
+  drawDoor();codeAgain();
+  if(a&&!(l.offsetParent&&l.scrollTop<40))toast((a.name||'شخص')+' يريد إضافتك','',{icon:'personAdd',ms:6000,action:'افتح',onAction:showAsks});
+}
+function drawDoor(){renderChatSidebarSoon();phoneRow();Offline.saveSoon()}
+function showAsks(){
+  if(isGuestMode||!me)return;
+  if(activeChat&&!$('tgChatList').offsetParent)closeChat();
+  switchTab('chats');$('tgChatList').scrollTop=0;
+}
+/* Above the chats, one at a time */
+function askCardHTML(){
+  var a=Door.asks[0],n=Door.asks.length-1,id=+a.id;
+  return '<div class="ask-card" role="group" aria-label="طلب إضافة"><div class="ask-who">'+nearAvatarHTML(a)
+    +'<div class="near-txt"><b><span class="noi18n" dir="auto">'+esc(a.name||'شخص')+'</span> <span>يريد إضافتك</span></b><span>عنده رقم هاتفك</span></div></div>'
+    +'<div class="btn-pair"><button type="button" class="m-btn" onclick="askAnswer('+id+',true,this)">اقبل</button>'
+    +'<button type="button" class="m-btn tonal" onclick="askAnswer('+id+',false,this)">لا، شكرًا</button></div>'
+    +'<button type="button" class="m-btn ghost sm full err" onclick="askBlock('+id+')">احظره</button>'
+    +(n?'<div class="ask-more">'+(n===1?'وينتظرك طلب آخر':n===2?'وينتظرك طلبان آخران':'وينتظرك '+arDigits(n)+(n<11?' طلبات أخرى':' طلبًا آخر'))+'</div>':'')+'</div>';
+}
+function dropAsk(id){Door.asks=Door.asks.filter(function(a){return +a.id!==id});drawDoor()}
+async function askAnswer(id,yes,btn){
+  if(askBusy||needsNet())return;
+  askBusy=true;setBusy(btn,true,yes?'نضيفه…':'لحظة…');
+  var r;try{r=await db.rpc('friend_answer',{p_id:id,p_yes:yes})}catch(e){r={error:e}}
+  askBusy=false;
+  if(r.error||!r.data){setBusy(btn,false);toast('لم نستطع الوصول، حاول مرة أخرى.','err');return}
+  dropAsk(id);
+  var p=r.data.person;
+  if(!p){toast(yes?'انتهى هذا الطلب.':'لن يعرف أنك رفضت.');return}
+  await nowFriends(p);
+  toast('أُضيف '+(p.name||'صديقك')+' عندك 🎉','ok',{action:'دردش',onAction:function(){openChat(p.code)}});
+}
+async function askBlock(id){
+  var a=Door.asks.filter(function(x){return +x.id===id})[0];
+  if(!a||askBusy||needsNet())return;
+  if(!namesByCode[a.code])namesByCode[a.code]=a.name;
+  if(!await setBlock(a.code,true))return;
+  try{await db.rpc('friend_answer',{p_id:id,p_yes:false})}catch(e){}     // or it would be back when the block is lifted
+  dropAsk(id);
+}
+async function nowFriends(p){
+  if(myFriends.indexOf(p.code)<0){myFriends=myFriends.concat([p.code]);recentSelfAdds[p.code]=Date.now()}
+  try{await loadNames();await loadChatMeta();refreshAllViews()}catch(e){}
+}
+/* «رقم هاتفي» in «حسابي» */
+function phoneRow(){
+  $('phoneSec').classList.toggle('hidden',!Door.open);
+  $('helpPhone').classList.toggle('hidden',!Door.open);
+  $('phoneSub').innerHTML=Door.tail?'<bdi class="noi18n" dir="ltr">••• ••• •'+esc(Door.tail)+'</bdi>':'ليجدك به من عنده رقمك';
+  $('phoneBtn').textContent=Door.tail?'افتح':'أضفه';
+}
+function openMyPhone(){needPhone(function(){Phone.mine()})}
+/* A phone with little memory may close the app while they read the message with the code: when it opens again, so does the page for it */
+var codeLooked=false;
+function codeAgain(){
+  if(codeLooked)return;codeLooked=true;
+  try{var w=JSON.parse(sessionStorage.getItem('ourchat_code')||'null');if(w&&!w.shut&&w.u===me.user&&Date.now()-w.t<600000)openMyPhone()}catch(e){}
 }

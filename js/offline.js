@@ -47,7 +47,7 @@ var Offline=(function(){
     groups.forEach(function(g){(g.members||[]).forEach(function(m){if(!isGuestName(m))add(codeByUser[m],m)})});
     Object.keys(chatMeta).forEach(function(id){if(isMyChatId(id))at[id]=chatMeta[id].created_at});
     var n={uid:u,me:{auth_id:me.auth_id,user:me.user,name:me.name,code:me.code,avatar_url:me.avatar_url,frame_style:me.frame_style,friends:myFriends},
-      groups:groups,people:people,nick:nicknamesByCode,blocked:Object.keys(myBlocked),chats:at};
+      groups:groups,people:people,nick:nicknamesByCode,blocked:Object.keys(myBlocked),chats:at,asks:Door.asks};
     var s=JSON.stringify(n);if(s===last&&Date.now()-lastT<3600000)return;     // nothing new
     last=s;lastT=n.at=Date.now();
     lsSet(NOTE,JSON.stringify(n));
@@ -63,6 +63,7 @@ var Offline=(function(){
     nicknamesByCode=n.nick||{};
     myGroups=(n.groups||[]).filter(function(g){return !(g.is_temp&&g.expires_at&&Date.parse(g.expires_at)<=Date.now())});
     notedAt=n.chats||{};
+    Door.asks=n.asks||[];
     isBlocked('');(n.blocked||[]).forEach(function(c){myBlocked[c]=true});     // isBlocked first makes the list this account's
     applyAllNicknameOverlays();
   }

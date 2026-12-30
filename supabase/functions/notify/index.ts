@@ -1,7 +1,7 @@
 // Our chat: "notify" Edge Function
 // Tells a phone that something happened while the app is closed (Web Push).
 //
-// Four ways in:
+// Five ways in:
 //   1. { mid } from the database itself, right after a message is saved (trigger messages_push).
 //      It needs no sign-in: the database says who to tell, once for each message. Someone who has the app open
 //      in front of them gets a few seconds to read it there, before their other devices are told.
@@ -11,6 +11,8 @@
 //      people who share a group with them, and a few times a minute at most.
 //   4. { report } from the database: someone sent a report, so the admins are told (migration 20261226120000).
 //      Once for each report. It says how many wait, never what the report says.
+//   5. { fask } from the database: someone who has this person's phone number asks to add them (migration 20261230200000).
+//      Once for each request.
 //
 // What goes out says what happened and who did it, never what a message says. The phone puts it into
 // words in its own language (sw.js).
@@ -46,7 +48,7 @@ type Device = { endpoint: string; sub: webpush.PushSubscription; sender: string 
 type Alert = Record<string, unknown>;
 
 // How long an alert is worth delivering if the phone is off (seconds). A call from an hour ago should not ring.
-const LIFE: Record<string, number> = { rep: 86400, call: 35, vcall: 35, gcall: 60, game: 60, chal: 60, ginv: 86400, msg: 86400, test: 60, note: 3600, clear: 86400 };
+const LIFE: Record<string, number> = { rep: 86400, fask: 259200, call: 35, vcall: 35, gcall: 60, game: 60, chal: 60, ginv: 86400, msg: 86400, test: 60, note: 3600, clear: 86400 };
 const READING = 4000; // for someone who may be reading it now. Longer than the breath in messages_push (3 seconds)
 const AWAKE = 3000; // an app that is open behind something else takes its alert down by itself meanwhile (push_took)
 
@@ -156,6 +158,16 @@ Deno.serve(async (req) => {
       const rows = (data || []) as (Device & { open: number })[];
       if (!rows.length) return reply({ ok: true, sent: 0 });
       const sent = await send(rows.map((r) => ({ ...r, sender: "Our chat" })), "rep", (d) => ({ n: Number((d as Device & { open: number }).open) || 1, note: "🚩 بلاغ جديد" }));
+      return reply({ ok: true, sent });
+    }
+
+    // 5. Someone asks to be added
+    if (body.fask !== undefined) {
+      const id = Number(body.fask);
+      if (!Number.isSafeInteger(id) || id <= 0) return reply({ ok: false, error: "bad_request" }, 400);
+      const { data, error } = await admin.rpc("push_ask_targets", { p_id: id, p_key: key });
+      if (error) throw error;
+      const sent = await send((data || []) as Device[], "fask", () => ({ note: "يريد إضافتك" })); // the note is for phones with an older sw.js
       return reply({ ok: true, sent });
     }
 
