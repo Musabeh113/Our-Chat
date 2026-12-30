@@ -829,6 +829,7 @@ async function boot(){
   if(joinCode){
     joinCode=normDigits(joinCode).trim().toUpperCase();
     if(sess&&!isGuestSess){pendingJoinCode=joinCode;enter();return}
+    if(params.get('in')){pendingJoinCode=joinCode;showAuth();pg('login');return}     /* guestSignIn: the link opens once they are signed in */
     startGuestJoinFlow(joinCode);return;
   }
   if(sess&&!isGuestSess){enter();return}

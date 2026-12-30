@@ -6,7 +6,7 @@ let asks={},seen={},knk={},lastT=0,lastP=0,boot=0,iv=0,usr='',ogid=null,kt=0,ask
 function style(){
   if($('gdStyle'))return;
   const s=mk('style','gdStyle');
-  s.textContent='.gdb,.gdbl,.gdr,.gda,.gdf,.gdar{display:flex;align-items:center;gap:8px}.gdb{flex:none;width:100%;min-height:var(--tap);padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:var(--accent-softer);color:var(--accent);font-family:inherit;font-size:calc(14.5px*var(--fs));font-weight:700;line-height:1.35;text-align:start}.gdbl,.gdin,.gdar input{flex:1;min-width:0}#grpDoorModal .modal-card{display:flex;flex-direction:column;max-height:90dvh;overflow:hidden}#grpDoorModal .modal-hdr,.gdall,.gdf,.gdav,.gda{flex:none}.gdall{margin:2px 0 10px}.gdls{flex:1;min-height:0;overflow-y:auto}.gdr{padding:10px 2px;border-bottom:1px solid var(--line)}.gdr:last-child{border:0}.gdav{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--surface-2)}.gdin,.gdask{text-align:start}.gdn,.gds,.gdbl span{overflow-wrap:anywhere}.gdn{font-size:calc(15px*var(--fs));font-weight:700;line-height:1.35;color:var(--ink)}.gds{font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px}.gdok,.gdf .m-btn,.gdar .m-btn{min-height:var(--tap)}.gdok{padding:8px 14px}.gdno{background:var(--err-soft);color:var(--err)}.gdf{justify-content:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}.gdask{width:100%;max-width:340px;margin-top:4px}.gdask label{margin:0 0 6px;font-size:calc(14px*var(--fs))}.gdar{align-items:stretch}.gdar input{margin:0}.gdask .msg{margin-top:6px}.gdask .m-btn.full{margin-top:10px}';
+  s.textContent='.gdb,.gdbl,.gdr,.gda,.gdf,.gdar{display:flex;align-items:center;gap:8px}.gdb{flex:none;width:100%;min-height:var(--tap);padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:var(--accent-softer);color:var(--accent);font-family:inherit;font-size:calc(14.5px*var(--fs));font-weight:700;line-height:1.35;text-align:start}.gdbl,.gdin,.gdar input{flex:1;min-width:0}#grpDoorModal .modal-card{display:flex;flex-direction:column;max-height:90dvh;overflow:hidden}#grpDoorModal .modal-hdr,.gdall,.gdf,.gdav,.gda{flex:none}.gdall{margin:2px 0 10px}.gdls{flex:1;min-height:0;overflow-y:auto}.gdr{padding:10px 2px;border-bottom:1px solid var(--line)}.gdr:last-child{border:0}.gdav{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--surface-2)}.gdin,.gdask{text-align:start}.gdn,.gds,.gdbl span{overflow-wrap:anywhere}.gdn{font-size:calc(15px*var(--fs));font-weight:700;line-height:1.35;color:var(--ink)}.gds{font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px}.gdok,.gdf .m-btn,.gdar .m-btn{min-height:var(--tap)}.gdok{padding:8px 14px}.gdno{background:var(--err-soft);color:var(--err)}.gdf{justify-content:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}.gdnm{display:block;color:var(--ink);overflow-wrap:anywhere}.gdnm+span{display:block;margin-top:6px}.gdask{width:100%;max-width:340px;margin-top:4px}.gdask label{margin:0 0 6px;font-size:calc(14px*var(--fs))}.gdar{align-items:stretch}.gdar input{margin:0}.gdask .msg{margin-top:6px}.gdask .m-btn.full{margin-top:10px}';
   D.head.appendChild(s);
 }
 const now=()=>Date.now(),V=(id,on)=>$(id)&&$(id).classList.toggle('hidden',!on),T=(id,v)=>{if($(id))$(id).textContent=v},Q=(e,s)=>e.querySelector(s),has=(id,c)=>!!($(id)&&$(id).classList.contains(c));
@@ -16,7 +16,13 @@ const mk=(t,id,c)=>{const e=D.createElement(t);e.id=id;if(c)e.className=c;return
 const rst=()=>{asks={};seen={};knk={};lastT=boot=0},mgr=g=>!!(g&&me&&!isGuestMode&&!isCallCode(g.code)&&grpCan(g,me.user).manage),anyMgr=()=>!!(me&&!isGuestMode&&myGroups.some(mgr));
 const inMod=id=>has(M,'on')&&sameId(ogid,id),inChat=id=>!!(activeIsGroup&&sameId(activeGrpId,id)&&!inRoomCall&&!has('activeChatBox','hidden')&&!(innerWidth<=900&&!has('app','in-chat')));
 const reload=()=>loadGroups().then(loadNames).then(()=>{refreshAllViews();updateActiveChatStatus()},()=>{});
-const setGW=(sp,ti,su,bt)=>{V('gwSpinner',sp);T('gwTitle',ti);if(su!=null)T('gwSub',su);bt===1?showGuestSignupBtn():(V('gwBtn',!!bt),bt&&T('gwBtn',bt))};
+/* bt: the button. 1: a new account. 2: sign in, or go back. Otherwise its word. g: the group, whose name is shown */
+const setGW=(sp,ti,su,bt,g)=>{
+  V('gwSpinner',sp);T('gwTitle',ti);T('gwSub',su);
+  if(g&&g.name){$('gwSub').innerHTML=`<b class="gdnm noi18n" dir="auto">${esc(g.name)}</b>${su?`<span>${esc(su)}</span>`:''}`}
+  V('gwIn',bt===2);$('gwIn').classList.remove('ghost');
+  bt===1?showGuestSignupBtn():(V('gwBtn',!!bt),bt&&T('gwBtn',bt===2?'رجوع':bt));
+};
 function ago(iso){
   const t=Date.parse(iso),s=t?Math.max(0,(now()-t)/1000|0):0;
   if(t&&s>=60)for(const x of [[86400,'يوم','يومين','أيام','يومًا'],[3600,'ساعة','ساعتين','ساعات','ساعة'],[60,'دقيقة','دقيقتين','دقائق','دقيقة']])
@@ -99,12 +105,13 @@ function openDoor(id){
 const GONE='حُذفت المجموعة أو انتهى وقتها';
 const rmCh=()=>{if(ask.ch){try{db.removeChannel(ask.ch)}catch(e){}ask.ch=null}};
 const clrT=()=>{cI(ask.poll);cI(ask.knk);ask.poll=ask.knk=0;rmCh()};
-const hideB=()=>{const b=$('gdBox');if(b){b.classList.add('hidden');b.innerHTML=''}};
+const hideB=()=>{V('gwIn',0);const b=$('gdBox');if(b){b.classList.add('hidden');b.innerHTML=''}};
 const stopAsk=keep=>{clrT();ask={on:0};hideB();if(!keep){memberKnocking=false;$(WS).classList.remove('on');V('gwBtn',0)}};
 const endAsk=(t,s,gst)=>{clrT();ask.on=0;hideB();setGW(0,t,s||'',gst?1:'رجوع')};
+const noDoor=(t,g,gst)=>{clrT();ask.on=0;hideB();setGW(0,t,gst?'إن كنت من أعضائها، ادخل بحسابك.':'',gst?2:'رجوع',g)};     // a new account opens nothing here
 
 function setForm(g,gst,lbl,ph,btTxt,req){
-  let b=$('gdBox');if(!b&&$(WS)){style();b=mk('form','gdBox','gdask hidden');$(WS).insertBefore(b,$('gwBtn'))}
+  let b=$('gdBox');if(!b&&$(WS)){style();b=mk('form','gdBox','gdask hidden');$(WS).insertBefore(b,$('gwIn'))}
   if(!b)return;
   const inp=`<input id="gdIn" maxlength="${req?30:80}"${req?' autocomplete="name"':''} placeholder="${ph}">`;
   const bt=`<button type="submit" class="m-btn ${req?'lg full':'tonal sm'}" id="gdBt">${btTxt}</button>`;
@@ -130,7 +137,7 @@ async function enterNow(g,gst,forced){
 
 function startKnock(g,gst){
   rmCh();const mid=gst?guestSessionId:'usr_'+me.user,ch=db.channel('temp_room_'+g.code,{config:{broadcast:{self:false}}});ask.ch=ch;
-  ch.on('broadcast',{event:'knock_reply'},p=>{const d=p.payload||{};if(d.guestId===mid&&ask.on)d.approved?enterNow(g,gst,gst?d.guestName||'Guest 1':null):endAsk(NO,'',gst)})
+  ch.on('broadcast',{event:'knock_reply'},p=>{const d=p.payload||{};if(d.guestId===mid&&ask.on)d.approved?enterNow(g,gst,gst?d.guestName||'Guest 1':null):noDoor(NO,g,gst)})
     .on('broadcast',{event:'door'},()=>{clearTimeout(ask.soon);ask.soon=setTimeout(pollAsk,300+Math.random()*700)})     // a manager answered
     .on('broadcast',{event:'room_closed'},()=>{if(ask.on)gst?(clrT(),ask.on=0,handleTempGroupClosedForAll()):(stopAsk(),uiAlert('المجموعة انتهت','صاحب المجموعة أنهاها.','timer'))})
     .subscribe(st=>{
@@ -148,11 +155,10 @@ async function pollAsk(){
 
 function onAsk(st,g,gst,first){
   if(st==='in')return enterNow(g,gst);
-  if(st==='no')return endAsk(NO,'',gst);
-  if(st==='closed')return endAsk(CL,'',gst);
+  if(st==='no'||st==='closed')return noDoor(st==='no'?NO:CL,g,gst);
   if(st==='none')return gst?endAsk(GONE,'لا تستطيع الدخول لأن صاحب المجموعة أنهاها.',1):(stopAsk(),uiAlert('الرابط منتهي',GONE+'.','timer'));
   if(st!=='waiting'||!first)return;
-  setGW(1,'وصل طلبك ✓','ستدخل عندما يوافق أحد المدراء. '+(gst?'ابقَ في هذه الصفحة.':'تستطيع أن تغلق البرنامج، وستجد المجموعة هنا بعد القبول.'),gst?0:'رجوع');
+  setGW(1,'وصل طلبك ✓','ستدخل عندما يوافق أحد المدراء. '+(gst?'ابقَ في هذه الصفحة.':'تستطيع أن تغلق البرنامج، وستجد المجموعة هنا بعد القبول.'),gst?0:'رجوع',g);
   gst?hideB():setForm(g,0,'عرّف بنفسك (يراه المدراء فقط)','اختياري','إرسال',0);
   if(!ask.poll)ask.poll=sI(pollAsk,5000);if(!ask.ch)startKnock(g,gst);
 }
@@ -160,9 +166,10 @@ function onAsk(st,g,gst,first){
 async function startAsk(g,gst){
   stopAsk(1);style();ask={on:1,gst,g,w:'',poll:0,ch:null,knk:0,busy:0,soon:0};$(WS).classList.add('on');
   if(gst){
-    if(grpRules(g).join==='closed')return endAsk(CL,'',1);
-    setGW(0,'طلب الدخول',null,0);$('gwSub').innerHTML=U(g.name||'');
-    return setForm(g,1,'اسمك (يراه كل من في المجموعة)','اكتب اسمك','اطلب الدخول',1);
+    if(grpRules(g).join==='closed')return noDoor(CL,g,1);
+    setGW(0,'طلب الدخول','',0,g);
+    setForm(g,1,'اسمك (يراه كل من في المجموعة)','اكتب اسمك','اطلب الدخول',1);
+    $('gwIn').classList.add('ghost');return V('gwIn',1);
   }
   memberKnocking=true;setGW(1,'نطلب لك الدخول…','','إلغاء');
   const r=await askRpc(g.code,null);if(ask.on)(r.error?endAsk(grpWhy(r.error),'',0):onAsk(r.data,g,0,1));

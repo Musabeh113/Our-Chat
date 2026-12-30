@@ -29,6 +29,7 @@ const MIME_TYPES = {
 
 const TEST_USER_AUTH_ID = '00000000-0000-4000-8000-000000000001';
 const FRIEND_AUTH_ID = '00000000-0000-4000-8000-000000000002';
+const GUEST_AUTH_ID = '00000000-0000-4000-8000-000000000009';
 const TEST_EMAIL = 'testuser@test.invalid';
 const TEST_PASSWORD = 'TestPass1234';
 const CHAT_ID = 'FAM-PEER01_FAM-TEST01';
@@ -79,6 +80,15 @@ function makeSession() {
     },
   };
 }
+
+/* Somebody who opened a link without an account */
+function makeGuestSession() {
+  const s = makeSession();
+  s.access_token = makeMockJwt(GUEST_AUTH_ID, '');
+  s.user = Object.assign({}, s.user, { id: GUEST_AUTH_ID, email: '', is_anonymous: true, app_metadata: {} });
+  return s;
+}
+const isGuest = (req) => String(req.headers.authorization || '').includes(b64url(JSON.stringify({ sub: GUEST_AUTH_ID })).slice(0, 40));
 
 function createInitialState() {
   const nowIso = new Date().toISOString();
@@ -552,8 +562,11 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
       }
       return sendJson(res, 400, { error: 'unsupported_grant_type' });
     }
+    if (p === '/auth/v1/signup' && req.method === 'POST' && !(body && body.email)) {
+      return sendJson(res, 200, makeGuestSession());
+    }
     if (p === '/auth/v1/user' && req.method === 'GET') {
-      return sendJson(res, 200, makeSession().user);
+      return sendJson(res, 200, (isGuest(req) ? makeGuestSession() : makeSession()).user);
     }
     if (p === '/auth/v1/logout') {
       setCors(res);
@@ -593,6 +606,14 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
           ]);
         }
         return sendJson(res, 200, []);
+      }
+      if (name === 'group_by_code') return sendJson(res, 200, state.groups.filter((g) => g.code === args.p_code));
+      if (name === 'join_group_by_code') {      // the link of a call lets everybody in; a group has a door (group_ask)
+        const g = state.groups.find((x) => x.code === args.p_code);
+        if (!g || !/^CALL-/.test(g.code)) return sendJson(res, 200, []);
+        const who = isGuest(req) ? 'Guest 1' : 'testuser';
+        if (!g.members.includes(who)) g.members = g.members.concat([who]);
+        return sendJson(res, 200, [{ name: who }]);
       }
       if (name === 'tfa_status') return sendJson(res, 200, { on: false, ok: true });
       if (name === 'my_account') return sendJson(res, 200, [state.accounts[0]]);

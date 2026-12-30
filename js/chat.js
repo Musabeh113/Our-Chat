@@ -1339,7 +1339,7 @@ function shareGameFromChat(){
   }
   gmShareToFriend=activeFCode;
   gamesBrowseAll=false;
-  if(typeof renderStoreGamesList==='function')renderStoreGamesList();
+  if(typeof storeSetStoreTab==='function')storeSetStoreTab('games');     // it may have been left on the add-ons
   if(typeof showGamesStep==='function')showGamesStep('store');
   if(typeof showModal==='function')showModal('gamesModal');
 }

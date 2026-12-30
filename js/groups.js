@@ -477,6 +477,8 @@ function onGuestWaitBtn(){
   if(memberKnocking){stopMemberKnock();return}
   location.href=location.pathname;
 }
+/* Opened a link without being signed in, and has an account: sign in, and then the same link opens (boot, in core.js) */
+function guestSignIn(){location.href=location.pathname+'?join='+encodeURIComponent(guestGrpCode)+'&in=1'}
 
 /* =========================================================
    Guests (people without an account, from a link)
@@ -528,8 +530,7 @@ async function startGuestJoinFlow(gCode){
       icon:'login', action:'دخول بحسابي', ms:6500,
       onAction:function(){
         if(inRoomCall)leaveRoomCall(true);
-        isGuestMode=false;document.documentElement.classList.remove('guest-mode');
-        $('app').classList.remove('on');showAuth();pg('login');
+        guestSignIn();
       }
     });
     return;

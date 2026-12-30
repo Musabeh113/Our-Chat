@@ -43,7 +43,7 @@ function ui(){
 
 function setRule(gid,k,v,b){var p={};p[k]=v;return grpDo(gid,'group_rules',{p_rules:p},b)}
 function qBtn(k,onS,big,sm,icn,gid,next,prev){
-  var b=el('button','gq-b'+(onS?' on':''),'<span class="gq-ic">'+ic(icn,'svg-ic-sm')+'</span><span class="gq-col"><b>'+esc(big)+'</b><small>'+esc(sm)+'</small></span>',{type:'button','data-kind':k,'aria-pressed':onS?'true':'false'});
+  var b=el('button','gq-b'+(onS?' on':''),'<span class="gq-ic">'+ic(icn,'svg-ic-sm')+'</span><span class="gq-col"><b>'+esc(big)+'</b><small>'+esc(sm)+'</small></span>',{type:'button','data-kind':k});
   b.onclick=function(){change(gid,k,next,prev,b)};
   return b;
 }
@@ -65,8 +65,9 @@ function drawRow(g,r){
   if((qRow._k===k&&qRow.children.length===2)||qRow.querySelector('[data-busy="1"]'))return;
   qRow._k=k;qRow.innerHTML='';
   var w=r.write==='admins',sp=r.speak==='stage';
-  qRow.appendChild(qBtn('write',w,w?'الكل يكتب':'هدوء',w?'الآن: المدراء فقط':'الآن: الكل يكتب','chat',g.id,w?'all':'admins',r.write));
-  qRow.appendChild(qBtn('speak',sp,sp?'الكل يتكلم':'المتحدث فقط',sp?'الآن: المتحدث فقط':'الآن: الكل يتكلم',sp?'micOff':'mic',g.id,sp?'all':'stage',r.speak));
+  /* large: how it is now. Small: what a tap does */
+  qRow.appendChild(qBtn('write',w,w?'المدراء فقط يكتبون':'الكل يكتب',w?'اضغط ليكتب الكل':'اضغط للهدوء','chat',g.id,w?'all':'admins',r.write));
+  qRow.appendChild(qBtn('speak',sp,sp?'المتحدث فقط':'الكل يتكلم',sp?'اضغط ليتكلم الكل':'اضغط للمتحدث فقط',sp?'micOff':'mic',g.id,sp?'all':'stage',r.speak));
 }
 
 function silText(t){return 'أسكتك مدير المجموعة'+(t===Infinity?'':' حتى '+arDigits(fmtTime(t)))}
@@ -189,13 +190,13 @@ function speakTool(){
   var b=$('grpSpeakBtn'),g=inRoomCall&&liveGrp(roomCallGroup()),show=!!(g&&grpCan(g,me.user).manage);if(!b)return;
   b.classList.toggle('hidden',!show);b.parentNode.classList.toggle('six',show);
   if(!show){['grpToolsRuleBtn','grpWriteBtn'].forEach(function(id){var e=$(id);if(e)e.classList.add('hidden')});return}
-  var st=grpRules(g).speak==='stage';
-  b.innerHTML='<b>'+(st?'🗣️':'🤫')+'</b><span>'+(st?'الكل يتكلم':'المتحدث فقط')+'</span>';
+  var st=grpRules(g).speak==='stage',lit=function(e,yes){e.classList.toggle('is-on',yes);e.setAttribute('aria-pressed',yes)};     // the name stays, and it is lit while it is on
+  lit(b,st);
   b.onclick=function(){change(g.id,'speak',st?'all':'stage',st?'stage':'all',b)};
   /* and, for a lesson: who uses the tools and draws, and who writes */
   var r=grpRules(g),tb=$('grpToolsRuleBtn'),wb=$('grpWriteBtn'),ta=r.tools==='admins',wa=r.write==='admins';
-  if(tb){tb.classList.toggle('hidden',!show);tb.innerHTML='<b>'+(ta?'🎨':'🔒')+'</b><span>'+(ta?'الأدوات للكل':'الأدوات للمدراء')+'</span>';tb.onclick=function(){change(g.id,'tools',ta?'all':'admins',r.tools,tb)}}
-  if(wb){wb.classList.toggle('hidden',!show);wb.innerHTML='<b>'+(wa?'💬':'🤐')+'</b><span>'+(wa?'الكل يكتب':'هدوء في الرسائل')+'</span>';wb.onclick=function(){change(g.id,'write',wa?'all':'admins',r.write,wb)}}
+  if(tb){tb.classList.toggle('hidden',!show);lit(tb,ta);tb.onclick=function(){change(g.id,'tools',ta?'all':'admins',r.tools,tb)}}
+  if(wb){wb.classList.toggle('hidden',!show);lit(wb,wa);wb.onclick=function(){change(g.id,'write',wa?'all':'admins',r.write,wb)}}
 }
 
 function drawUi(){if(!inRoomCall){def=[];seenRm=null}quiet();noWrite();syncCnt();speakTool()}

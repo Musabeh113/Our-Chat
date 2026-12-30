@@ -76,6 +76,7 @@ window.addEventListener('beforeinstallprompt',function(e){
   <div class="spinner" id="gwSpinner"></div>
   <h2 id="gwTitle" style="margin:0;font-size:calc(21px*var(--fs))">جاري الاتصال بالمجموعة…</h2>
   <p id="gwSub" style="margin:0;color:var(--sub);font-size:calc(15px*var(--fs));max-width:300px">بانتظار موافقة صاحب المجموعة على دخولك.</p>
+  <button type="button" class="m-btn hidden" id="gwIn" onclick="guestSignIn()">دخول بحسابي</button>
   <button type="button" class="m-btn tonal hidden" id="gwBtn" onclick="onGuestWaitBtn()">رجوع</button>
 </div>
 

@@ -77,9 +77,11 @@ function pollShowVoters(id){
 /* end the poll (its maker or the group owner): nobody can vote after, the result stays */
 async function pollClose(id){
   var row=msgRows[id];if(!row||!pollOf(row)||needsNet())return;
-  if(!(await uiConfirm('هل تنهي التصويت؟','لن يستطيع أحد التصويت بعد الآن، وتبقى النتيجة ظاهرة للجميع.','أنهِ التصويت',false,'check')))return;
+  var ev=!!pollOf(row).ev;
+  if(!(await (ev?uiConfirm('هل تغلق الموعد؟','لن يستطيع أحد أن يغيّر جوابه بعد الآن، وتبقى الأجوبة ظاهرة للجميع.','أغلق الموعد',false,'check')
+    :uiConfirm('هل تنهي التصويت؟','لن يستطيع أحد التصويت بعد الآن، وتبقى النتيجة ظاهرة للجميع.','أنهِ التصويت',false,'check'))))return;
   var r;try{r=await db.rpc('close_poll',{p_id:Number(id)})}catch(e){r={error:e}}
-  if(r.error||!r.data){toast('لم أستطع إنهاء التصويت، حاول مرة أخرى','err');return}
+  if(r.error||!r.data){toast(ev?'لم أستطع إغلاق الموعد، حاول مرة أخرى':'لم أستطع إنهاء التصويت، حاول مرة أخرى','err');return}
   var now=msgRows[id];if(now){now.poll=r.data;pollRedraw(id)}
 }
 

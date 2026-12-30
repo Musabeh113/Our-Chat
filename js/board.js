@@ -91,6 +91,8 @@
   function stage(){ return wb.room?$('grpCallStage'):$('callOverlay'); }
   /* In a group call the managers draw, and whom they let (roomDrawOk in calls.js); between two, as the one who opened it says */
   function mayDraw(){ if(wb.isHost)return true; if(wb.room&&typeof roomDrawOk==='function'&&g('me'))return roomDrawOk(me.user); return wb.canDraw; }
+  /* The page or a photo, and wiping it all: in a group the phones of the others take these from a manager only (roomLeadOnly in calls.js) */
+  function mayLead(){ return mayDraw()&&(!wb.room||typeof grpLead!=='function'||!g('me')||grpLead(roomCallGroup(),me.user)); }
   function stageShown(){
     var st=stage(); if(!st)return false;
     if(!wb.room)return st.classList.contains('on')&&!st.classList.contains('minimized');
@@ -234,7 +236,7 @@
     ui.more.hidden=!wb.room;
 
     var free=mayDraw(), m=wb.mode;
-    ui.segBox.hidden=!free;                                      // when only the other person draws, the row just says so
+    ui.segBox.hidden=!mayLead();                                 // when only the other person draws, the row just says so
     ui.seg.annotate.hidden=!(m==='annotate'||bestSrc());
     for(var k in ui.seg){ on(ui.seg[k],m===k); ui.seg[k].setAttribute('aria-checked',m===k?'true':'false'); }
     ui.who.hidden=wb.isHost?false:free;
@@ -255,7 +257,7 @@
     SHAPES.forEach(function(s){ on(ui.shape[s[0]],wb.tool===s[0]); });
     ['pen','fade','shapes','eraser'].forEach(function(x){ ui.tool[x].disabled=!free; });
     ui.tool.undo.disabled=!free||!lastUndo();
-    ui.tool.clear.disabled=!free||!sheet().length;
+    ui.tool.clear.hidden=!mayLead(); ui.tool.clear.disabled=!free||!sheet().length;
 
     video(); hint();
   }
@@ -301,7 +303,7 @@
 
   /* ---------- what we draw on ---------- */
   function choose(m){
-    if(!mayDraw())return;
+    if(!mayLead())return;
     closePop();
     if(m==='image'&&(wb.mode==='image'||!wb.bgImage)){ pickImage(); return; }
     if(m===wb.mode)return;
@@ -473,7 +475,7 @@
     delete wb.live[id]; dirty=true; kick();
   }
   function clearAll(){
-    if(!mayDraw())return;
+    if(!mayLead())return;
     closePop(); endStroke(true); if(!sheet().length)return;
     var id=newId(); wipe(wb.mode,id); wb.undo.push({k:'clear',id:id,m:wb.mode});
     send({act:'clear',id:id,m:wb.mode});

@@ -62,8 +62,8 @@
       '.rt-qopts{display:flex;flex-direction:column;gap:8px}',
       '.rt-qopt{display:flex;align-items:center;gap:7px}',
       '.rt-qopt input{flex:1;border-radius:10px;border:1px solid #444;background:#111;color:#fff;padding:9px;font-size:calc(14px*var(--fs))}',
-      '.rt-qcorrect{width:34px;height:34px;border-radius:9px;border:1px solid #3a4b3a;background:rgba(52,199,89,.15);color:#34c759;font-weight:700;cursor:pointer;flex:none}',
-      '.rt-qcorrect.on{background:var(--ok);color:var(--ok-ink)}',
+      '.rt-qcorrect{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--meet-sub);background:none;color:transparent;font-size:18px;font-weight:700;line-height:1;cursor:pointer;flex:none}',
+      '.rt-qcorrect.on{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}',
       '.rt-qdel{width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:18px;cursor:pointer;flex:none}',
       '.rt-qchoice{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;border:1.5px solid #3a4049;background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:12px 14px;font-size:calc(15px*var(--fs));font-weight:600;cursor:pointer}',
       '.rt-qchoice:disabled{cursor:default}',
@@ -236,10 +236,11 @@
       var h=document.createElement('h4'); h.textContent='سؤال جديد'; card.appendChild(h);
       var qi=document.createElement('textarea'); qi.className='rt-qq'; qi.rows=2; qi.placeholder='اكتب السؤال'; qi.value=qtext;
       qi.oninput=function(){ qtext=qi.value; }; card.appendChild(qi);
+      var tip=document.createElement('div'); tip.className='rt-qinfo'; tip.textContent='ضع ✓ بجانب الجواب الصحيح'; card.appendChild(tip);
       var list=document.createElement('div'); list.className='rt-qopts';
       opts.forEach(function(v,i){
         var row=document.createElement('div'); row.className='rt-qopt';
-        var rb=document.createElement('button'); rb.type='button'; rb.className='rt-qcorrect'+(correct===i?' on':''); rb.title='الإجابة الصحيحة'; rb.textContent='✓';
+        var rb=document.createElement('button'); rb.type='button'; rb.className='rt-qcorrect'+(correct===i?' on':''); rb.title='الإجابة الصحيحة'; rb.setAttribute('aria-label','الإجابة الصحيحة'); rb.setAttribute('aria-pressed',correct===i); rb.textContent='✓';
         rb.onclick=(function(idx){return function(){ correct=idx; draw(); };})(i);
         var ti=document.createElement('input'); ti.type='text'; ti.placeholder='خيار '+(i+1); ti.value=v;
         ti.oninput=(function(idx,el){return function(){ opts[idx]=el.value; };})(i,ti);

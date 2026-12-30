@@ -116,13 +116,13 @@ async function main() {
       await page.evalJS(`openGroup(${JSON.stringify(classGid)}); 1`);
       await page.waitFor('!!document.querySelector("#grpQuietRow:not(.hidden)")', 'quiet row visible');
       const before = await page.evalJS('document.getElementById("grpQuietRow").textContent');
-      assert.ok(before.includes('هدوء') && before.includes('الكل يتكلم'), 'class initial buttons');
+      assert.ok(before.includes('الكل يكتب') && before.includes('الكل يتكلم'), 'class initial buttons');
 
       // Click write toggle -> admins only (saffron) + undo toast
       await page.click('#grpQuietRow button[data-kind="write"]');
       await page.waitFor('grpRules(myGroups.find(g => sameId(g.id, activeGrpId))).write === "admins"', 'write switched to admins');
       const after = await page.evalJS('document.getElementById("grpQuietRow").textContent');
-      assert.ok(after.includes('الكل يكتب') && after.includes('المدراء فقط'), 'saffron write state');
+      assert.ok(after.includes('المدراء فقط يكتبون') && after.includes('اضغط ليكتب الكل'), 'saffron write state');
       assert.ok(await page.evalJS('document.querySelector("#grpQuietRow button[data-kind=write]").classList.contains("on")'), 'saffron class set');
       // Restore write to all
       await page.click('#grpQuietRow button[data-kind="write"]');

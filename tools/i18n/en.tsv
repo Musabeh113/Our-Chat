@@ -3181,14 +3181,9 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 أنت تقبل من يدخل. الكل يكتب، وفي المكالمة يتكلم المتحدث فقط.	You approve who joins. Everyone writes, and in a call only the speaker talks.
 أنت تقبل من يدخل. المدراء فقط يكتبون ويتكلمون، ومن يرفع يده تعطيه الكلمة.	You approve who joins. Only managers write and talk, and you give the floor to whoever raises a hand.
 أنت تقبل من يدخل. الكل يكتب ويتكلم.	You approve who joins. Everyone writes and talks.
-هدوء	Quiet
-الآن: الكل يكتب	Now: everyone
 الكل يكتب	Everyone writes
-الآن: المدراء فقط	Now: managers only
 المتحدث فقط	Speaker only
-الآن: الكل يتكلم	Now: everyone
 الكل يتكلم	Everyone talks
-الآن: المتحدث فقط	Now: speaker only
 المدراء فقط يكتبون الآن	Only managers can write now
 الكل يكتب الآن	Everyone can write now
 المتحدث فقط يتكلم الآن	Only the speaker can talk now
@@ -3405,3 +3400,13 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 الصورة كاملة	Whole photo
 حجم الفرشاة	Brush size
 لم يعمل القص على هذا الهاتف. جرّب الفرشاة.	The cut-out didn't work on this phone. Try the brush.
+اضغط للهدوء	Tap for quiet
+اضغط ليكتب الكل	Tap to let everyone write
+اضغط للمتحدث فقط	Tap for speaker only
+اضغط ليتكلم الكل	Tap to let everyone talk
+ضع ✓ بجانب الجواب الصحيح	Put ✓ next to the right answer
+إن كنت من أعضائها، ادخل بحسابك.	If you are a member, sign in with your account.
+هل تغلق الموعد؟	Close the event?
+لن يستطيع أحد أن يغيّر جوابه بعد الآن، وتبقى الأجوبة ظاهرة للجميع.	Nobody can change their answer after this, and the answers stay visible to everyone.
+أغلق الموعد	Close event
+لم أستطع إغلاق الموعد، حاول مرة أخرى	I couldn't close the event, try again
