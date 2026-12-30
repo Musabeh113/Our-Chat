@@ -184,6 +184,7 @@ function wordsDir(s){
   return d===(UI_LANG==='ar'?'rtl':'ltr')?'':d;
 }
 function dirAttr(s){var d=wordsDir(s);return d?' dir="'+d+'"':''}
+function listSep(){return UI_LANG==='ar'?'، ':UI_LANG==='am'?'፣ ':', '}     // between the names in a list
 /* The app's own words where the translator can't reach them: a shared invitation, a phone notification,
    a name that stands in for a person. A line with a link in it stays as it is. */
 function appWords(s){
@@ -486,18 +487,21 @@ function ringPlace(m){
 
 /* ---------- Modals & dialogs ---------- */
 var modalHooks={};
+/* The small window of a call stays over a game, to go on talking. Under any other window: there it would stand on words and buttons */
+function pipUnder(){$('floatingCallPip').classList.toggle('low',openWindows().some(function(m){return m.matches('.modal-backdrop:not([id$="PlayModal"],#numTrackModal)')}))}
 function showModal(id,noLayer){
   var m=$(id);if(!m)return;
   var isNew=!m.classList.contains('on');
   if(isNew){m.classList.add('on');if(!noLayer)pushLayer('modal:'+id)}
   if(isNew||id==='dialogModal'||RINGS.indexOf(id)>=0)ringPlace(m);     // these ask something new each time
+  pipUnder();
   if(!isTouch()){
     setTimeout(function(){var f=m.querySelector('input:not([type=hidden]):not([readonly]):not(.hidden),select');if(f&&f.offsetParent)try{f.focus({preventScroll:true})}catch(e){}},80);
   }
 }
 function hideModal(id,fromPop){
   var m=$(id);if(!m||!m.classList.contains('on'))return;
-  m.classList.remove('on');ringForget(m);ringOver(id);
+  m.classList.remove('on');ringForget(m);ringOver(id);pipUnder();
   if(!fromPop)dropLayer('modal:'+id);
   if(modalHooks[id])try{modalHooks[id]()}catch(e){}
 }

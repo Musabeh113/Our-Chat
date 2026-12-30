@@ -285,7 +285,7 @@ function updateActiveChatStatus(){
     else if(g){
       var names=(g.members||[]).map(function(u){return {me:!!(me&&u===me.user),n:shownName(u,g)}});
       /* Member names stay as written when the screen is in English; only 'أنت' and the count are translated. */
-      el.innerHTML=names.slice(0,4).map(function(x){return x.me?'<span>أنت</span>':'<span class="noi18n">'+esc(x.n)+'</span>'}).join(UI_LANG!=='ar'?', ':'، ')+(names.length>4?'<span> و'+arDigits(names.length-4)+' غيرهم</span>':'');
+      el.innerHTML=names.slice(0,4).map(function(x){return x.me?'<span>أنت</span>':'<bdi class="noi18n">'+esc(x.n)+'</bdi>'}).join(listSep())+(names.length>4?'<span> و'+arDigits(names.length-4)+' غيرهم</span>':'');
     }else el.textContent='مجموعة';
     el.className='status-pill';
     return;
@@ -828,7 +828,7 @@ function showReactors(btn){
   var r=reactsOf(row),by={};
   Object.keys(r).forEach(function(k){var e=r[k];if(REACT_ALLOWED.indexOf(e)<0)return;
     var nm=(me&&k===me.user)?appWords('أنت'):shownName(k);(by[e]=by[e]||[]).push(nm)});
-  var lines=Object.keys(by).map(function(e){return e+' '+by[e].join(UI_LANG==='ar'?'، ':', ')});
+  var lines=Object.keys(by).map(function(e){return e+' '+by[e].join(listSep())});
   if(!lines.length)return;
   var mineE=me&&r[me.user];
   toast(lines.join('  ·  '),'',mineE?{action:'أزل تفاعلي',onAction:function(){doReact(w.dataset.id,mineE)}}:undefined);

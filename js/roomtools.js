@@ -166,7 +166,7 @@
     handsPanel.classList.toggle('on',own||!!ids.length);
     if(!own&&ids.length){
       var r=document.createElement('div'); r.className='rt-hand-row';
-      r.innerHTML='<span class="rt-i">✋</span><span class="nm" dir="auto">'+esc(ids.map(function(id){return roomShown(rt.hands[id])}).join('، '))+'</span>';
+      r.innerHTML='<span class="rt-i">✋</span><span class="nm" dir="auto">'+esc(ids.map(function(id){return roomShown(rt.hands[id])}).join(listSep()))+'</span>';
       var lb=document.createElement('button'); lb.type='button'; lb.className='rt-lower';
       lb.textContent='إنزال كل الأيدي'; lb.onclick=lowerAll;
       handsPanel.appendChild(r); if(lowers(self()))handsPanel.appendChild(lb);

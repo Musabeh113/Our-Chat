@@ -221,7 +221,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <!-- ================= 1:1 call screen ================= -->
 <div id="callOverlay" class="call-overlay" role="dialog" aria-modal="true" aria-labelledby="callPeerName">
   <div class="meet-call-top">
-    <div id="callPeerName"></div>
+    <div id="callPeerName" dir="auto"></div>
     <div class="meet-call-sub"><span id="callTitle">مكالمة</span><span id="callStatus">جاري الاتصال…</span></div>
     <div id="fx-call" class="call-fx" role="status"></div>
     <button type="button" class="gs-btn call-add hidden" id="callAddBtn" onclick="openAddToChat()" aria-label="أضف صديقًا إلى المكالمة"><i data-ic="personAdd"></i></button>
@@ -560,7 +560,7 @@ window.addEventListener('beforeinstallprompt',function(e){
       <label for="i-gname">اسم المجموعة</label>
       <input id="i-gname" maxlength="40" placeholder="مثال: جمعة جهات الاتصال">
       <div class="field-hint">بعد إنشائها، يمكنك إضافة أصحابك إليها بضغطة.</div>
-      <button type="submit" class="m-btn lg full" id="btnCreateGrp"><i data-ic="plus"></i><span>إنشاء المجموعة</span></button>
+      <div class="sheet-foot"><div class="msg" id="m-group"></div><button type="submit" class="m-btn lg full" id="btnCreateGrp"><i data-ic="plus"></i><span>إنشاء المجموعة</span></button></div>
     </form>
     <form id="cg-mode-temp" class="hidden" onsubmit="event.preventDefault();createTempGroup(document.getElementById('btnCreateTemp'))">
       <label for="i-tgname">اسم المجموعة المؤقتة</label>
@@ -586,9 +586,8 @@ window.addEventListener('beforeinstallprompt',function(e){
         <input id="i-tg-days" type="number" min="1" max="36500" value="3" inputmode="numeric">
       </div>
       <label class="chk-row"><input type="checkbox" id="i-tg-del-leave"><span>احذف المجموعة ورسائلها عندما أخرج منها</span></label>
-      <button type="submit" class="m-btn lg full" id="btnCreateTemp"><i data-ic="timer"></i><span>إنشاء المجموعة المؤقتة</span></button>
+      <div class="sheet-foot"><button type="submit" class="m-btn lg full" id="btnCreateTemp"><i data-ic="timer"></i><span>إنشاء المجموعة المؤقتة</span></button></div>
     </form>
-    <div class="msg" id="m-group"></div>
   </div>
 </div>
 

@@ -62,7 +62,7 @@
   function clOtherBadge(names){
     if(!names.length)return '';
     var t=names.length===1?('✓ '+esc(names[0])):('✓ '+esc(arDigits(names.length)));
-    return '<span class="cl-other" title="'+esc(names.join('، '))+'">'+t+'</span>';
+    return '<span class="cl-other" title="'+esc(names.join(listSep()))+'">'+t+'</span>';
   }
 
   /* Build the bubble body for one checklist message. Shows my ticks (tap to toggle)
