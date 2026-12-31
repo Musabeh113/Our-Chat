@@ -908,7 +908,7 @@ function refreshMeSoon(){
     await loadNames();
     var newest=myFriends[myFriends.length-1];
     if(myFriends.length>before&&!(recentSelfAdds[newest]&&Date.now()-recentSelfAdds[newest]<20000)){
-      toast((namesByCode[newest]||'شخص جديد')+' أضافك عنده 🎉','ok',{action:'دردش',onAction:function(){openChat(newest)}});
+      toast((namesByCode[newest]||'شخص جديد')+(askedTook(newest)?' قبل طلبك 🎉':' أضافك عنده 🎉'),'ok',{action:'دردش',onAction:function(){openChat(newest)}});
     }
     loadChatMeta().then(refreshAllViews);
   },800);
@@ -992,7 +992,7 @@ function startSubs(u){
     if(!me||st==='skip')return;
       var newest=myFriends[myFriends.length-1];
       if(myFriends.length>before&&!(recentSelfAdds[newest]&&Date.now()-recentSelfAdds[newest]<20000)){
-        toast((namesByCode[newest]||'شخص جديد')+' أضافك عنده 🎉','ok',{action:'دردش',onAction:function(){openChat(newest)}});
+        toast((namesByCode[newest]||'شخص جديد')+(askedTook(newest)?' قبل طلبك 🎉':' أضافك عنده 🎉'),'ok',{action:'دردش',onAction:function(){openChat(newest)}});
       }
       loadChatMeta().then(refreshAllViews);
     });

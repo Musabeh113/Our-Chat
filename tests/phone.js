@@ -60,17 +60,35 @@ async function main() {
       assert.strictEqual(await text('afLbl'), 'كوده أو بريده');
       for (const s of ['#afKeys', '#afContacts', '#afMine', '#phoneSec', '#afCountry', '.ask-card']) assert.strictEqual(await shown(s), false, s);
       await write('i-fc', '0502222222');
-      assert.strictEqual(await text('afGo'), 'إضافة');
+      assert.strictEqual(await text('afGo'), 'أرسل طلب إضافة');
       await send();
       assert.ok((await text('m-friend')).includes('لم نعثر على أحد بهذا الكود'));
       await write('i-fc', 'fam-ab12c');
+      assert.strictEqual(await text('afGo'), 'أرسل طلب إضافة');
       await send();
-      await page.waitFor('myFriends.indexOf("FAM-AB12C") >= 0 && !document.getElementById("addFriendModal").classList.contains("on")', 'added by code');
-      await add();
+      await page.waitFor('document.getElementById("m-friend").innerText.indexOf("أُرسل طلبك إلى بدر") >= 0', 'a request by code, and nobody added');
+      assert.deepStrictEqual(P.asked, ['FAM-AB12C']);
+      assert.strictEqual(await E('myFriends.indexOf("FAM-AB12C")'), -1);
       await write('i-fc', 'Noor@example.com');
       assert.ok((await text('afHint')).includes('بريد إلكتروني محفوظ في حسابك'));
       await send();
-      await page.waitFor('myFriends.indexOf("FAM-NOOR1") >= 0 && !document.getElementById("addFriendModal").classList.contains("on")', 'added by e-mail');
+      await page.waitFor('document.getElementById("m-friend").innerText.indexOf("أُرسل طلبك إلى نور") >= 0', 'a request by e-mail');
+      assert.deepStrictEqual(P.asked, ['FAM-AB12C', 'FAM-NOOR1']);
+      assert.strictEqual(await E('myFriends.indexOf("FAM-NOOR1")'), -1);
+      assert.deepStrictEqual(await E('[askedTook("FAM-NOOR1"), askedTook("FAM-NOOR1")]'), [true, false], 'when she says yes: «قبل طلبك», once');
+      P.asks = [{ id: 31, code: 'FAM-NOOR1', name: 'نور', how: 'code' }];
+      await write('i-fc', 'FAM-NOOR1');
+      await send();
+      await page.waitFor('myFriends.indexOf("FAM-NOOR1") >= 0 && !document.getElementById("addFriendModal").classList.contains("on")', 'she had asked me first: friends at once');
+      P.asks = [{ id: 32, code: 'FAM-KHLD1', name: 'خالد', how: 'code' }];
+      await E('askDoor(); 1');
+      await page.waitFor('!!document.querySelector("#tgChatList .ask-card")', 'the card of a request by code');
+      assert.ok((await E('document.querySelector("#tgChatList .ask-card").innerText')).includes('FAM-KHLD1'), 'it shows the code of whoever asks');
+      P.asks = []; P.asked = [];
+      await E('askDoor(); 1');
+      await page.waitFor('!document.querySelector("#tgChatList .ask-card")', 'gone');
+      await E('openAddFriendModal("code"); 1');
+      await sleep(250);
       assert.strictEqual(await E('!!window.Phone'), false, 'the file of the numbers is not here for nothing');
     });
 
@@ -82,7 +100,7 @@ async function main() {
       await add();
       assert.strictEqual(await text('afLbl'), 'رقم هاتفه أو بريده أو كوده');
       await page.waitFor('!!window.Phone', 'the file of the numbers');
-      for (const [words, go, land] of [['050 222 2222', 'أرسل طلب إضافة', true], ['+971 50 222 2222', 'أرسل طلب إضافة', false], ['٠٥٠', 'أرسل طلب إضافة', true], ['a@b.co', 'إضافة', false], ['FAM-AB12C', 'إضافة', false], ['', 'إضافة', false]]) {
+      for (const [words, go, land] of [['050 222 2222', 'أرسل طلب إضافة', true], ['+971 50 222 2222', 'أرسل طلب إضافة', false], ['٠٥٠', 'أرسل طلب إضافة', true], ['a@b.co', 'أرسل طلب إضافة', false], ['FAM-AB12C', 'أرسل طلب إضافة', false], ['', 'إضافة', false]]) {
         await write('i-fc', words);
         assert.strictEqual(await text('afGo'), go, words);
         assert.strictEqual(await shown('#afCc'), land, 'the country: ' + words);
