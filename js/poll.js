@@ -138,5 +138,6 @@ async function sendPoll(){
   btn.disabled=false;
   if(r.error||!r.data){toast('لم أستطع إرسال التصويت، حاول مرة أخرى','err');return}
   hideModal('pollModal');
+  playSentSound(chatId);
   if(activeChat===chatId&&typeof onMsgInsert==='function')onMsgInsert(r.data);
 }

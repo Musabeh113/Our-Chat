@@ -395,6 +395,14 @@ window.addEventListener('beforeinstallprompt',function(e){
           <div><div class="sr-txt">صوت الرسائل</div><div class="sr-sub">نغمة خفيفة عندما تصلك رسالة</div></div>
           <label class="switch" aria-label="صوت الرسائل"><input type="checkbox" id="soundToggle" onchange="setSoundPref(this.checked)"><span></span></label>
         </div>
+        <div class="set-row">
+          <div><div class="sr-txt">صوت الإرسال</div><div class="sr-sub">نغمة قصيرة عندما ترسل رسالة</div></div>
+          <label class="switch" aria-label="صوت الإرسال"><input type="checkbox" id="sendSoundToggle" onchange="setSendSoundPref(this.checked)"><span></span></label>
+        </div>
+        <div class="set-row wraps">
+          <div><div class="sr-txt">نوع النغمة</div><div class="sr-sub">اضغط على نغمة لتسمعها. المحادثة المكتومة بلا صوت</div></div>
+          <div class="seg" id="sndSeg" role="group" aria-label="نوع النغمة"></div>
+        </div>
         <div class="mp-speed">
           <div class="shop-sub-h">سرعة التطبيق</div>
           <div class="look-hint">الصاروخ يوقف الحركات والتأثيرات ليعمل التطبيق أسرع على الهواتف البطيئة. لهذا الهاتف فقط.</div>

@@ -607,17 +607,36 @@ function getAudioCtx(){
   }catch(e){return null}
 }
 document.addEventListener('pointerdown',function(){if(!sharedAudioCtx||sharedAudioCtx.state==='suspended')getAudioCtx()},{passive:true,capture:true});
-function tone(freq,start,dur,vol){
+function tone(freq,start,dur,vol,type,toFreq){     // type: the shape of the wave (sine when not given). toFreq: the pitch slides to it
   var c=getAudioCtx();if(!c)return;
   try{
     var t0=c.currentTime+start,o=c.createOscillator(),g=c.createGain();
-    o.type='sine';o.frequency.setValueAtTime(freq,t0);
+    o.type=type||'sine';o.frequency.setValueAtTime(freq,t0);if(toFreq)o.frequency.exponentialRampToValueAtTime(toFreq,t0+dur*0.8);
     g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
     o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+0.05);
   }catch(e){}
 }
+/* The sounds of messages: one when a message comes, one when the person sends one. They are made here, in the app, and are no
+   recording, so they belong to it and are there without internet. Each set has both. */
+function pluck(freq,start,vol){tone(freq,start,0.4,vol,'triangle');tone(freq*2,start,0.2,vol*0.35)}
+var SND_SETS={
+  tap:{name:'نقرة',got:function(){tone(880,0,0.12,0.07);tone(1318.5,0.09,0.18,0.05)},sent:function(){tone(660,0,0.1,0.06,'sine',990)}},
+  bubble:{name:'فقاعة',got:function(){tone(950,0,0.1,0.07,'sine',520);tone(1250,0.11,0.12,0.06,'sine',700)},sent:function(){tone(380,0,0.13,0.08,'sine',1150)}},
+  drop:{name:'قطرة',got:function(){tone(1800,0,0.12,0.07,'sine',700);tone(1300,0.15,0.1,0.04,'sine',620)},sent:function(){tone(1500,0,0.09,0.07,'sine',600)}},
+  oud:{name:'عود',got:function(){pluck(622.25,0,0.09);pluck(739.99,0.11,0.08)},sent:function(){pluck(392,0,0.08)}}
+};
 function soundOn(){return lsGet('ui_sound')!=='0'}
-function playMsgSound(){if(!soundOn())return;tone(880,0,0.12,0.07);tone(1318.5,0.09,0.18,0.05)}
+function sendSoundOn(){return lsGet('ui_sound_send')!=='0'}
+function soundSet(){var s=lsGet('ui_snd_set');return SND_SETS[s]?s:'tap'}
+var _sndAt=0;     // many messages at once (several pictures, a burst from a group) make one sound, not many
+function sndGap(){var n=Date.now();if(n-_sndAt<250)return false;_sndAt=n;return true}
+function playMsgSound(){if(!soundOn()||!sndGap())return;SND_SETS[soundSet()].got()}
+/* A message that the person has just written, in the chat in front of them. Not one that goes again by itself, nor in a chat they muted */
+function playSentSound(chatId){
+  if(!sendSoundOn()||sendingAgain||document.visibilityState!=='visible'||!chatId||chatId!==activeChat)return;
+  if(typeof chatMuted==='function'&&chatMuted(chatId))return;
+  if(sndGap())SND_SETS[soundSet()].sent();
+}
 function startRingtone(isIncoming){
   stopRingtone();
   var play=function(){
@@ -646,7 +665,22 @@ function applyFontScale(v,silent){
   document.querySelectorAll('#fsSeg button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-fs')===v)});
   if(window.Shapes)Shapes.redraw();
 }
-function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on)playMsgSound()}
+function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on){_sndAt=0;playMsgSound()}}
+function setSendSoundPref(on){lsSet('ui_sound_send',on?'1':'0');if(on)SND_SETS[soundSet()].sent()}
+function setSoundSet(id){
+  if(!SND_SETS[id])return;
+  lsSet('ui_snd_set',id);renderSoundSettings();
+  var s=SND_SETS[id];s.sent();setTimeout(s.got,450);     // what they chose, both ways
+}
+function renderSoundSettings(){
+  var a=$('soundToggle'),b=$('sendSoundToggle'),seg=$('sndSeg'),cur=soundSet();
+  if(a)a.checked=soundOn();
+  if(b)b.checked=sendSoundOn();
+  if(seg){
+    if(!seg.firstChild)seg.innerHTML=Object.keys(SND_SETS).map(function(k){return '<button type="button" data-snd="'+k+'" onclick="setSoundSet(\''+k+'\')">'+esc(SND_SETS[k].name)+'</button>'}).join('');
+    seg.querySelectorAll('button').forEach(function(x){var on=x.getAttribute('data-snd')===cur;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
+  }
+}
 
 /* =========================================================
    Boot
@@ -786,7 +820,7 @@ function initDB(){
   hydrateIcons();
   applyFontScale(lsGet('ui_fs')||'n',true);
   applyAppLanguage(getAppLang(), true);
-  var st=$('soundToggle');if(st)st.checked=soundOn();
+  renderSoundSettings();
   /* js/vendor/supabase.js: the connection library is one of the app's own files, so it is here without internet too */
   try{db=window.supabase.createClient(SURL,SKEY,{auth:{flowType:'pkce',skipAutoInitialize:Offline.startsAsleep()},global:{fetch:Offline.net}})}catch(e){bootFail();return}
   Offline.attach();

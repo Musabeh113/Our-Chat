@@ -198,7 +198,7 @@
     var row={id:tmpId,chat_id:chatId,from_user:me.user,text:payload,msg_type:'checklist',delivered:false,created_at:new Date().toISOString(),_pending:true};
     pendingPayloads[tmpId]={kind:'checklist',text:payload,chat:chatId,row:row};
     Unsent.keep(tmpId);
-    if(chatId===activeChat)appendMsg(row,true);
+    if(chatId===activeChat){appendMsg(row,true);playSentSound(chatId)}
     if(mustWait(tmpId))return;
     pingPresence();
     var sealed;

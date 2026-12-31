@@ -409,6 +409,7 @@ async function sendEvent(){
   btn.disabled=false;
   if(r.error||!r.data){toast('لم أستطع إرسال الموعد، حاول مرة أخرى','err');return}
   hideModal('evSheet');
+  playSentSound(chatId);
   if(activeChat===chatId&&typeof onMsgInsert==='function')onMsgInsert(r.data);
 }
 function evBodyHTML(x,sender,meta){
