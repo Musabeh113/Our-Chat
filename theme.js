@@ -1467,7 +1467,7 @@ async function confirmShopFriendAction(btn){
     setBusy(btn, true, 'جارٍ الرفع…');
     try{
       var r2 = await uploadCustomAvatarFileForFriend(code, shopSelectedFile);
-      if(r2.error){ m.textContent = 'تعذر رفع الصورة، تأكد من الاتصال بالإنترنت.'; return; }
+      if(r2.error){ m.textContent = r2.error.message === 'not-image' ? 'لا نستطيع فتح هذه الصورة. جرّب صورة أخرى.' : 'تعذر رفع الصورة، تأكد من الاتصال بالإنترنت.'; return; }
       spendUserStars(perk.price, 'perk_' + perk.id);
       recordStorePurchaseCount();
       shopSelectedFile = null;

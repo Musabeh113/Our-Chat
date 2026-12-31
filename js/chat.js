@@ -1901,10 +1901,12 @@ function sendBlockNote(r,tmpId){
 
 /* ---------- Images & files ---------- */
 // keepClear (photos in a chat): a PNG or WebP with see-through parts, like a cut-out, stays see-through, and a moving one is not touched.
-async function compressImage(file,maxSide,quality,keepClear){
+// anew (a story, the picture of an account): drawn again every time, however small the file is, so what goes up is the picture and nothing else. Null when it cannot be
+// opened. Only a GIF stays as it is, because it would stop moving.
+async function compressImage(file,maxSide,quality,keepClear,anew){
   maxSide=maxSide||1600;quality=quality||0.82;
-  if(!file||!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type))return file;
-  if(file.size<300*1024&&maxSide>=1600)return file;
+  if(!file||(anew?await isGif(file):!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type)))return file;
+  if(file.size<300*1024&&maxSide>=1600&&!anew)return file;
   var mayClear=keepClear&&/^image\/(png|webp)$/i.test(file.type);
   if(mayClear&&await picMoves(file))return file;
   try{
@@ -1918,11 +1920,12 @@ async function compressImage(file,maxSide,quality,keepClear){
     ctx.drawImage(img,0,0,cw,ch);
     URL.revokeObjectURL(url);
     var blob=await new Promise(function(res){cv.toBlob(res,clear?'image/webp':'image/jpeg',quality)});     // iPhone gives a PNG for WebP: still see-through
-    if(!blob||blob.size>=file.size)return file;
+    if(!blob||blob.size>=file.size&&!anew)return anew?null:file;
     var ext=clear?(blob.type==='image/webp'?'.webp':'.png'):'.jpg';
     return new File([blob],(file.name||'photo').replace(/\.[^.]+$/,'')+ext,{type:blob.type||'image/jpeg'});
-  }catch(e){return file}
+  }catch(e){return anew?null:file}
 }
+async function isGif(file){try{return /^GIF8/.test(await file.slice(0,6).text())}catch(e){return false}}
 function picHasClear(img){
   try{
     var c=document.createElement('canvas');c.width=c.height=48;var x=c.getContext('2d');x.drawImage(img,0,0,48,48);
