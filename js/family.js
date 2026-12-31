@@ -236,6 +236,15 @@ function openFriendModal(code){
   if(typeof loadFriendGameWins==='function')loadFriendGameWins(code);
   if(typeof renderFriendSafety==='function')renderFriendSafety(code);
   showModal('friendModal');
+  profileMedia(code);
+}
+/* What the two sent each other: photos, videos, voice notes, links and files (js/media.js, fetched when the page opens) */
+function profileMedia(code){
+  var box=$('fmMedia');if(!box)return;
+  box.innerHTML='';
+  if(!me||isGuestMode||!code||!window.E2E)return;
+  var go=function(){if(window.Media&&selectedProfileCode===code&&$('friendModal').classList.contains('on'))Media.strip(code)};
+  if(window.Media)go();else loadScript([fileUrl('js/media.js')],go);
 }
 async function upsertFriendOverride(code,nextNick,nextAvUrl){
   if(!me||!code||isGuestMode)return {error:new Error('no-session')};
