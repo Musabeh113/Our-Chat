@@ -1279,7 +1279,6 @@ function shareMyCode(mode,to){
   lsSet('did_share_'+me.user,'1');
   if(mode==='wa')openWhatsApp(txt,to);else shareText('Our chat',txt);
 }
-$('avInput').accept=PHOTO_KINDS;
 async function uploadMyAvatar(input){
   if(!input.files||!input.files[0]||!me)return;
   var file=input.files[0];input.value='';

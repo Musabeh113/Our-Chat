@@ -1958,7 +1958,7 @@ function unreadableToast(){toast('تعذّرت قراءة هذا الملف من
    null: the phone gave a file that cannot be read, or an empty one (a photo still in the cloud, or one it no longer lets the page open).
    One too big to send is left as it is: it is turned down before it is read.
    pic: a photo from a field for photos. It is read before anything else is asked about it: Chrome on Android can refuse one whose size was asked
-   for first (PHOTO_KINDS in js/core.js). */
+   for first (Chromium 40123366). */
 async function readFileNow(file,pic){
   if(!file||file._read||!pic&&file.size>60*1024*1024)return file;
   try{

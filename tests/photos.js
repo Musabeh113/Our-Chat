@@ -150,14 +150,15 @@ async function main() {
       }
     });
 
-    await step('on Android a field for a photo asks for one thing more, so that the photo window stays away', async () => {
-      await E('HTMLInputElement.prototype.click=function(){window.__asked=this.accept};pickStoryPhoto();1');
-      await page.waitFor('document.getElementById("dialogModal").classList.contains("on")', 'the question');
-      await page.click('#dlgOk');
-      await page.waitFor('!!window.__asked', 'the picker');
-      for (const got of [await E('window.__asked'), await E('document.getElementById("avInput").accept'), await E('document.getElementById("i-shop-photo").accept')]) {
-        assert.strictEqual(got, 'image/*,application/x-our-chat');
-      }
+    await step('on Android a field for photos asks for one thing more, so that the photo window stays away', async () => {
+      await E(`document.body.insertAdjacentHTML('beforeend','<div hidden><input type="file" id="tMedia" accept="image/*,video/*" multiple><input type="file" id="tCam" accept="image/*" capture="environment"><input type="file" id="tAny"></div>');
+        pickStoryPhoto();dlgAnswer(true);1`);
+      await page.waitFor('!!document.getElementById("storyInput")', 'the field of the story');
+      const pressed = (id) => E(`(function(){var f=document.getElementById('${id}');f.click();f.click();return f.accept})()`);
+      for (const id of ['storyInput', 'avInput', 'i-shop-photo', 'wallFile', 'qrImgInput']) assert.strictEqual(await pressed(id), 'image/*,application/x-our-chat', id);
+      assert.strictEqual(await pressed('tMedia'), 'image/*,video/*,application/x-our-chat');
+      assert.strictEqual(await pressed('tCam'), 'image/*', 'the one that opens the camera by itself');
+      assert.strictEqual(await pressed('tAny'), '', 'the one for any file');
     });
 
     await sleep(200);

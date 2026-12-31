@@ -138,10 +138,14 @@ var pendingJoinCode=null,memberKnocking=false,bootRetryFn=null,isNewUser=false,d
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 // Only web links (https) and the phone's own temporary files open; anything else (javascript: and the like) is dropped
-/* What a field for a photo asks for. The photo window of Android gives Chrome some photos that it cannot read, now this one and now that one
-   (Chromium 40123366). A field that asks for one thing more opens the camera and the files instead, and what they give can be read. Only there:
-   an iPhone makes its photos into JPEG by itself when a field asks for pictures alone. */
-var PHOTO_KINDS=/Android/i.test(navigator.userAgent)?'image/*,application/x-our-chat':'image/*';
+/* The photo window of Android gives Chrome some photos that it cannot read, now this one and now that one (Chromium 40123366). It opens only for a
+   field that asks for pictures and videos alone, so such a field asks for one thing more when it is pressed: the camera and the files open instead,
+   and what they give can be read. Not for the field that opens the camera by itself (capture), and only on Android: an iPhone makes its photos into
+   JPEG by itself when a field asks for pictures alone. */
+if(/Android/i.test(navigator.userAgent))document.addEventListener('click',function(e){
+  var f=e.target;
+  if(f&&f.type==='file'&&!f.hasAttribute('capture')&&/^((image|video)\/[^,]+(,|$))+$/.test(f.accept))f.accept+=',application/x-our-chat';
+},true);
 function safeUrl(u){u=String(u==null?'':u).trim();return /^(https:\/\/|blob:)/i.test(u)?u:''}
 function isTooMany(r){var e=r&&r.error;return !!e&&/too_many/.test(String(e.message||e))}
 function jsq(s){return esc(JSON.stringify(String(s==null?'':s)))}

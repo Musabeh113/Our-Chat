@@ -147,7 +147,7 @@ async function pickStoryPhoto(){
   var isPermanent=lifetime===true;
   var inp=$('storyInput');
   if(!inp){
-    inp=document.createElement('input');inp.type='file';inp.accept=PHOTO_KINDS;inp.id='storyInput';inp.className='hidden';
+    inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.id='storyInput';inp.className='hidden';
     document.body.appendChild(inp);
   }
   inp.onchange=function(){var f=inp.files&&inp.files[0];inp.value='';if(f)postStory(f,isPermanent)};

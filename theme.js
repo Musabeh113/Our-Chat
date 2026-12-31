@@ -239,7 +239,7 @@
     + '      </div>'
     + '      <div id="shopPhotoArea" class="hidden" style="text-align:center">'
     + '        <div class="field-hint" style="text-align:var(--start)">٢) اختر الصورة البديلة لهذا الصديق (تظهر لك أنت فقط):</div>'
-    + '        <input type="file" id="i-shop-photo" accept="' + PHOTO_KINDS + '" class="hidden" onchange="onShopPhotoSelected(this)">'
+    + '        <input type="file" id="i-shop-photo" accept="image/*" class="hidden" onchange="onShopPhotoSelected(this)">'
     + '        <img id="shopPhotoPreview" class="shop-photo-prev hidden" alt="">'
     + '        <button type="button" class="m-btn tonal full" onclick="document.getElementById(\'i-shop-photo\').click()">📷 اختيار صورة من الجهاز</button>'
     + '      </div>'
