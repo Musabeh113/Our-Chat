@@ -1286,7 +1286,8 @@ async function uploadMyAvatar(input){
   var m=$('m-av');m.className='msg';m.textContent='';
   var stop=toast('جاري رفع صورتك…','',{icon:'camera',ms:20000});
   try{
-    var up=await compressImage(file,512,0.86);
+    var up=await compressImage(file,512,0.86,false,true);
+    if(!up){stop();toast('لا نستطيع فتح هذه الصورة. جرّب صورة أخرى.','err');return}
     var ext=(up.type==='image/jpeg')?'jpg':((file.name.split('.').pop()||'png').toLowerCase());
     var path='avatars/'+me.code+'_'+Date.now()+'.'+ext;
     var res=await db.storage.from('chat-media').upload(path,up,{cacheControl:'3600',upsert:true,contentType:up.type||undefined});

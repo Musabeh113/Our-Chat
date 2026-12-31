@@ -1,5 +1,6 @@
 'use strict';
-/* The photo of a story (js/stories.js): what goes up is the picture, drawn again, and nothing else of the file */
+/* The photo of a story, the picture of the account, and the one that somebody gives a friend: what goes up is the picture, drawn again, and
+   nothing else of the file (compressImage in js/chat.js) */
 const assert = require('assert');
 const { startMockServers, TEST_PASSWORD } = require('./mock-server');
 const { launchMobilePage } = require('./cdp');
@@ -45,10 +46,11 @@ async function main() {
       for(var i=0;i<${Math.min(w * h, 160000) / 12};i++){r=r*16807%2147483647;g.fillStyle='rgba(255,255,255,'+(r%30/100)+')';g.fillRect(r%${w},r%${h},2,2)}
       return c.toDataURL('image/jpeg',${q}).split(',')[1];
     })()`), 'base64');
-    /* Publishes it as a story, and gives back what went up */
-    const post = async (bytes, name, type) => {
+    /* Sends it on its way, as a story if nothing else is said, and gives back what went up. f is the file */
+    const STORY = 'postStory(f,false)', ACCOUNT = "uploadMyAvatar({files:[f],value:''})", FRIEND = "uploadCustomAvatarFileForFriend('FAM-PEER01',f)";
+    const post = async (bytes, name, type, how = STORY) => {
       const before = new Set((S.storage || new Map()).keys());
-      await E(`postStory(new File([Uint8Array.from(atob('${bytes.toString('base64')}'),function(c){return c.charCodeAt(0)})],'${name}',{type:'${type}'}),false).then(function(){return 1})`);
+      await E(`(function(f){return ${how}.then(function(r){window.__said=r&&r.error&&r.error.message||'';return 1})})(new File([Uint8Array.from(atob('${bytes.toString('base64')}'),function(c){return c.charCodeAt(0)})],'${name}',{type:'${type}'}))`);
       const key = [...(S.storage || new Map()).keys()].find((k) => !before.has(k));
       return key ? Object.assign({ key }, fileIn(S.storage.get(key))) : null;
     };
@@ -58,7 +60,7 @@ async function main() {
       ok([w+'x'+h].concat([[.1,.1],[.9,.1],[.1,.9],[.9,.9]].map(function(p){var d=g.getImageData(p[0]*w|0,p[1]*h|0,1,1).data;return d[0]>d[2]?'red':'blue'})).join(' '))
       };im.src='data:${up.type};base64,${up.buf.toString('base64')}'})`);
 
-    await step('a small photo is drawn again: the picture goes up, and nothing else of the file', async () => {
+    await step('a small photo of a story is drawn again: the picture goes up, and nothing else of the file', async () => {
       const file = part(await photo(300, 200, 0.3), 0xfe, Buffer.from('NOT-THE-PICTURE'));
       const up = await post(file, 'a.jpg', 'image/jpeg');
       assert.ok(up, 'it went up');
@@ -100,6 +102,21 @@ async function main() {
       assert.ok(await post(await photo(300, 200, 0.3), 'g.jpg', 'image/jpeg'), 'the next one');
     });
 
+    await step('the picture of the account, and the one for a friend, go up in the same way', async () => {
+      const file = part(await photo(300, 200, 0.3), 0xfe, Buffer.from('NOT-THE-PICTURE'));
+      for (const [how, name] of [[ACCOUNT, /^chat-media\/avatars\/FAM-TEST01_\d+\.jpg$/], [FRIEND, /^chat-media\/custom-avatars\/FAM-TEST01_FAM-PEER01_\d+\.jpg$/]]) {
+        const up = await post(file, 'h.jpg', 'image/jpeg', how);
+        assert.ok(up && name.test(up.key), how);
+        assert.ok(up.type === 'image/jpeg' && !up.buf.includes('NOT-THE-PICTURE'), how);
+        assert.strictEqual(await look(up), '300x200 red blue red blue');
+        assert.strictEqual(await look(await post(await photo(1200, 800, 0.9), 'i.jpg', 'image/jpeg', how)), '512x341 red blue red blue');
+        await E('document.querySelectorAll(".toast").forEach(function(t){t.remove()}); 1');
+        assert.strictEqual(await post(Buffer.from('not a picture at all'), 'j.heic', 'image/heic', how), null, how);
+        assert.ok(await E('window.__said==="not-image"||[].some.call(document.querySelectorAll(".toast"),function(t){return t.textContent.indexOf("لا نستطيع فتح هذه الصورة. جرّب صورة أخرى.")>=0})'), how + ' says why');
+      }
+      assert.ok(/\/avatars\/FAM-TEST01_\d+\.jpg$/.test(S.accounts[0].avatar_url), 'the account has the new picture');
+    });
+
     await sleep(200);
     assert.deepStrictEqual(page.getErrors(), []);
   } finally {
@@ -108,4 +125,4 @@ async function main() {
   }
 }
 
-main().then(() => console.log('stories: all passed'), (e) => { console.error(e); process.exit(1); });
+main().then(() => console.log('photos: all passed'), (e) => { console.error(e); process.exit(1); });

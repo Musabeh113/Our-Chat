@@ -1901,7 +1901,7 @@ function sendBlockNote(r,tmpId){
 
 /* ---------- Images & files ---------- */
 // keepClear (photos in a chat): a PNG or WebP with see-through parts, like a cut-out, stays see-through, and a moving one is not touched.
-// anew (a story): drawn again every time, however small the file is, so what goes up is the picture and nothing else. Null when it cannot be
+// anew (a story, the picture of an account): drawn again every time, however small the file is, so what goes up is the picture and nothing else. Null when it cannot be
 // opened. Only a GIF stays as it is, because it would stop moving.
 async function compressImage(file,maxSide,quality,keepClear,anew){
   maxSide=maxSide||1600;quality=quality||0.82;

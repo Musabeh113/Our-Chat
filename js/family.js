@@ -274,7 +274,8 @@ async function uploadCustomAvatarFileForFriend(code,file){
   if(!me||!code||!file)return {error:new Error('missing-args')};
   if(!/^image\//.test(file.type))return {error:new Error('not-image')};
   try{
-    var upFile=await compressImage(file,512,0.86);
+    var upFile=await compressImage(file,512,0.86,false,true);
+    if(!upFile)return {error:new Error('not-image')};
     var ext=(upFile.type==='image/jpeg')?'jpg':((file.name.split('.').pop()||'png').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg');
     var path='custom-avatars/'+me.code+'_'+code+'_'+Date.now()+'.'+ext;
     var up=await db.storage.from('chat-media').upload(path,upFile,{cacheControl:'3600',upsert:true,contentType:upFile.type||undefined});
