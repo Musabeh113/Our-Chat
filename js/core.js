@@ -138,6 +138,14 @@ var pendingJoinCode=null,memberKnocking=false,bootRetryFn=null,isNewUser=false,d
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 // Only web links (https) and the phone's own temporary files open; anything else (javascript: and the like) is dropped
+/* The photo window of Android gives Chrome some photos that it cannot read, now this one and now that one (Chromium 40123366). It opens only for a
+   field that asks for pictures and videos alone, so such a field asks for one thing more when it is pressed: the camera and the files open instead,
+   and what they give can be read. Not for the field that opens the camera by itself (capture), and only on Android: an iPhone makes its photos into
+   JPEG by itself when a field asks for pictures alone. */
+if(/Android/i.test(navigator.userAgent))document.addEventListener('click',function(e){
+  var f=e.target;
+  if(f&&f.type==='file'&&!f.hasAttribute('capture')&&/^((image|video)\/[^,]+(,|$))+$/.test(f.accept))f.accept+=',application/x-our-chat';
+},true);
 function safeUrl(u){u=String(u==null?'':u).trim();return /^(https:\/\/|blob:)/i.test(u)?u:''}
 function isTooMany(r){var e=r&&r.error;return !!e&&/too_many/.test(String(e.message||e))}
 function jsq(s){return esc(JSON.stringify(String(s==null?'':s)))}
@@ -685,11 +693,11 @@ function renderSoundSettings(){
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-31-v185';
-var APP_BUILD_AT='2026-12-31T21:45:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-31-v186';
+var APP_BUILD_AT='2026-12-31T22:44:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'ba516679cc4c','games.js':'54d910ec8cf5','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'d8e5cbd8c70f','js/i18n-en.js':'91030c71fd02','js/i18n-am.js':'e62c486c7357','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'fe8d03e229ce','js/media.js':'58ca930c17b1'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'f781949e323e','games.js':'54d910ec8cf5','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'d8e5cbd8c70f','js/i18n-en.js':'91030c71fd02','js/i18n-am.js':'e62c486c7357','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'fe8d03e229ce','js/media.js':'58ca930c17b1'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){

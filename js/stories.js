@@ -157,10 +157,12 @@ var storyPosting=false;
 async function postStory(file,isPermanent){
   if(!me||!file||storyPosting)return;
   if(!/^image\//.test(file.type||'')&&!/\.(png|jpe?g|gif|webp|heic|heif)$/i.test(file.name||'')){toast('يجب أن تكون الحالة صورة.','err');return}
-  if(file.size>25*1024*1024){toast('الصورة كبيرة جداً.','err');return}
   storyPosting=true;
   var hideT=toast('جاري نشر حالتك...','',{ms:30000});
   try{
+    file=await readFileNow(file,true);
+    if(!file){hideT();unreadableToast();return}
+    if(file.size>25*1024*1024){hideT();toast('الصورة كبيرة جداً.','err');return}
     var upFile=await compressImage(file,1080,0.85,false,true);
     if(!upFile){hideT();toast('لا نستطيع فتح هذه الصورة. جرّب صورة أخرى.','err');return}
     var t=String(upFile.type||'').toLowerCase();

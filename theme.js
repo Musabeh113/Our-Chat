@@ -1423,11 +1423,13 @@ function pickShopEmoji(e){
   renderShopEmojiGrid();
 }
 
-function onShopPhotoSelected(input){
+async function onShopPhotoSelected(input){
   var m = $('m-shop-act'); m.textContent = '';
   if(!input.files || !input.files[0]) return;
   var file = input.files[0];
   if(!/^image\//.test(file.type)){ m.textContent = 'يرجى اختيار صورة صالحة.'; input.value = ''; return; }
+  file = await readFileNow(file, true);
+  if(!file){ input.value = ''; unreadableToast(); return; }
   shopSelectedFile = file;
   if(shopPreviewUrl){ try{ URL.revokeObjectURL(shopPreviewUrl); }catch(e){} }
   shopPreviewUrl = URL.createObjectURL(file);

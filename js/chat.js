@@ -1956,9 +1956,11 @@ function sendFile(input){
 function unreadableToast(){toast('تعذّرت قراءة هذا الملف من جهازك. احفظه في الجهاز أولًا، ثم أرسله من جديد.','err')}
 /* A copy of the file in memory, so the picture shown and every try to send it read the same bytes.
    null: the phone gave a file that cannot be read, or an empty one (a photo still in the cloud, or one it no longer lets the page open).
-   One too big to send is left as it is: it is turned down before it is read. */
-async function readFileNow(file){
-  if(!file||file._read||file.size>60*1024*1024)return file;
+   One too big to send is left as it is: it is turned down before it is read.
+   pic: a photo from a field for photos. It is read before anything else is asked about it: Chrome on Android can refuse one whose size was asked
+   for first (Chromium 40123366). */
+async function readFileNow(file,pic){
+  if(!file||file._read||!pic&&file.size>60*1024*1024)return file;
   try{
     var b=await (file.arrayBuffer?file.arrayBuffer():new Response(file).arrayBuffer());
     if(!b||!b.byteLength)return null;

@@ -117,6 +117,50 @@ async function main() {
       assert.ok(/\/avatars\/FAM-TEST01_\d+\.jpg$/.test(S.accounts[0].avatar_url), 'the account has the new picture');
     });
 
+    /* A phone that lets the page read a photo only so many times, and not at all once its size was asked for */
+    await E(`(function(){
+      var real=URL.createObjectURL.bind(URL),no=function(){return Promise.reject(new DOMException('The requested file could not be read','NotReadableError'))};
+      URL.createObjectURL=function(x){return x&&x.__may&&!x.__may()?'blob:nothing':real(x)};
+      window.picky=function(f,reads){
+        var size=f.size,all=f.arrayBuffer.bind(f),cut=f.slice.bind(f),asked=false;
+        f.__may=function(){return !asked&&reads-->0};
+        Object.defineProperty(f,'size',{get:function(){asked=true;return size}});
+        f.arrayBuffer=function(){return f.__may()?all():no()};
+        f.slice=function(a,b){var s=cut(a,b);if(!f.__may()){s.text=no;s.arrayBuffer=no}return s};
+        return f}})();1`);
+    const STORE = "onShopPhotoSelected({files:[f]}).then(function(){return shopSelectedFile?uploadCustomAvatarFileForFriend('FAM-PEER01',shopSelectedFile):0})";
+    const says = (words) => E(`[].some.call(document.querySelectorAll('.toast'),function(t){return t.textContent.indexOf('${words}')>=0})`);
+
+    await step('a photo that the phone lets the page read only once, and before anything else, goes up', async () => {
+      const file = await photo(300, 200, 0.3);
+      for (const how of [STORY, ACCOUNT, STORE]) {
+        const up = await post(file, 'k.jpg', 'image/jpeg', how.replace('[f]', '[picky(f,1)]').replace('(f,false)', '(picky(f,1),false)'));
+        assert.ok(up, how);
+        assert.strictEqual(await look(up), '300x200 red blue red blue');
+      }
+    });
+
+    await step('one that it does not let the page read says so, and the next one can go', async () => {
+      const file = await photo(300, 200, 0.3);
+      for (const how of [STORY, ACCOUNT, STORE]) {
+        await E('shopSelectedFile=null;document.querySelectorAll(".toast").forEach(function(t){t.remove()}); 1');
+        assert.strictEqual(await post(file, 'l.jpg', 'image/jpeg', how.replace('[f]', '[picky(f,0)]').replace('(f,false)', '(picky(f,0),false)')), null, how);
+        assert.strictEqual(await says('تعذّرت قراءة هذا الملف من جهازك'), true, how);
+        assert.ok(await post(file, 'm.jpg', 'image/jpeg', how), how);
+      }
+    });
+
+    await step('on Android a field for photos asks for one thing more, so that the photo window stays away', async () => {
+      await E(`document.body.insertAdjacentHTML('beforeend','<div hidden><input type="file" id="tMedia" accept="image/*,video/*" multiple><input type="file" id="tCam" accept="image/*" capture="environment"><input type="file" id="tAny"></div>');
+        pickStoryPhoto();dlgAnswer(true);1`);
+      await page.waitFor('!!document.getElementById("storyInput")', 'the field of the story');
+      const pressed = (id) => E(`(function(){var f=document.getElementById('${id}');f.click();f.click();return f.accept})()`);
+      for (const id of ['storyInput', 'avInput', 'i-shop-photo', 'wallFile', 'qrImgInput']) assert.strictEqual(await pressed(id), 'image/*,application/x-our-chat', id);
+      assert.strictEqual(await pressed('tMedia'), 'image/*,video/*,application/x-our-chat');
+      assert.strictEqual(await pressed('tCam'), 'image/*', 'the one that opens the camera by itself');
+      assert.strictEqual(await pressed('tAny'), '', 'the one for any file');
+    });
+
     await sleep(200);
     assert.deepStrictEqual(page.getErrors(), []);
   } finally {
