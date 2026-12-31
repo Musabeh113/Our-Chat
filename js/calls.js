@@ -126,6 +126,7 @@ async function joinRoomCall(fromUserTap,overAll){
       await told;
       if(roomCallCh!==ch||!inRoomCall)return;
       roomRules();roomSayHere();setTimeout(roomSayHere,700);
+      if(typeof joinBellTell==='function')joinBellTell(g);     // a manager whose phone lies locked hears it from the server
     });
 }
 function ringGroupMembers(){

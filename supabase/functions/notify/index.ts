@@ -1,7 +1,7 @@
 // Our chat: "notify" Edge Function
 // Tells a phone that something happened while the app is closed (Web Push).
 //
-// Five ways in:
+// Six ways in:
 //   1. { mid } from the database itself, right after a message is saved (trigger messages_push).
 //      It needs no sign-in: the database says who to tell, once for each message. Someone who has the app open
 //      in front of them gets a few seconds to read it there, before their other devices are told.
@@ -13,6 +13,8 @@
 //      Once for each report. It says how many wait, never what the report says.
 //   5. { fask } from the database: someone who has this person's phone number asks to add them (migration 20261230200000).
 //      Once for each request.
+//   6. { kind: "gjoin", group_id } from a signed-in person, or a guest, who just came into a group call: the managers who are in it
+//      now are told, so a phone that lies locked on the table still rings (js/joinbell.js, migration 20261231140000).
 //
 // What goes out says what happened and who did it, never what a message says. The phone puts it into
 // words in its own language (sw.js).
@@ -48,7 +50,7 @@ type Device = { endpoint: string; sub: webpush.PushSubscription; sender: string 
 type Alert = Record<string, unknown>;
 
 // How long an alert is worth delivering if the phone is off (seconds). A call from an hour ago should not ring.
-const LIFE: Record<string, number> = { rep: 86400, fask: 259200, call: 35, vcall: 35, gcall: 60, game: 60, chal: 60, ginv: 86400, msg: 86400, test: 60, note: 3600, clear: 86400 };
+const LIFE: Record<string, number> = { gjoin: 60, rep: 86400, fask: 259200, call: 35, vcall: 35, gcall: 60, game: 60, chal: 60, ginv: 86400, msg: 86400, test: 60, note: 3600, clear: 86400 };
 const READING = 4000; // for someone who may be reading it now. Longer than the breath in messages_push (3 seconds)
 const AWAKE = 3000; // an app that is open behind something else takes its alert down by itself meanwhile (push_took)
 
@@ -181,12 +183,12 @@ Deno.serve(async (req) => {
     const { data: who } = await user.auth.getUser(auth.replace(/^Bearer\s+/, ""));
     if (!who?.user) return reply({ ok: false, error: "not_signed_in" }, 401);
 
-    const kind = ["call", "vcall", "gcall", "ginv", "game", "chal", "test"].includes(String(body.kind)) ? String(body.kind) : "";
+    const kind = ["call", "vcall", "gcall", "ginv", "game", "chal", "test", "gjoin"].includes(String(body.kind)) ? String(body.kind) : "";
     const title = clean(body.title, 60); // apps from before 2026-12-23 send a sentence, or nothing for a call
     const list = Array.isArray(body.target_codes) ? body.target_codes : [body.target_code];
     const codes = [...new Set(list.map((c) => String(c ?? "").trim().toUpperCase()))]
       .filter((c) => /^[A-Z]+-[A-Z0-9]{3,20}$/.test(c)).slice(0, 60);
-    if (!codes.length) return reply({ ok: false, error: "bad_request" }, 400);
+    if (!codes.length && kind !== "gjoin") return reply({ ok: false, error: "bad_request" }, 400);
 
     const since = new Date(Date.now() - 60_000).toISOString();
     const { count } = await admin.from("notify_log").select("id", { count: "exact", head: true })
@@ -203,6 +205,22 @@ Deno.serve(async (req) => {
       const here = ((data || []) as Device[]).filter((d) => d.endpoint === String(body.endpoint ?? ""));
       const sent = await send(here, "test", () => ({}));
       return reply(sent ? { ok: true, sent } : { ok: false, reason: here.length ? "push_failed" : "no_subscription" });
+    }
+
+    // 6. Somebody came into a group call: the managers who are in it now
+    if (kind === "gjoin") {
+      const gid = String(body.group_id ?? "").trim();
+      if (!/^[0-9]{1,20}$/.test(gid)) return reply({ ok: false, error: "bad_request" }, 400);
+      const t = await admin.rpc("call_join_targets", { p_gid: gid, p_auth: who.user.id });
+      if (t.error) throw t.error;
+      const rows = (t.data || []) as { code: string; sender: string; sender_code: string | null; gname: string | null }[];
+      if (!rows.length) return reply({ ok: true, sent: 0 });
+      const { data, error } = await admin.rpc("push_people", {
+        p_codes: rows.map((r) => r.code), p_sender: rows[0].sender || "", p_sender_code: rows[0].sender_code, p_key: key,
+      });
+      if (error) throw error;
+      const sent = await send((data || []) as Device[], "gjoin", () => ({ group: gid, note: "🔔 دخل المكالمة", ...(rows[0].gname ? { gname: clean(rows[0].gname, 60) } : {}) })); // the note is for phones with an older sw.js
+      return reply({ ok: true, sent });
     }
 
     const may = await user.rpc("can_notify_all", { p_codes: codes });
