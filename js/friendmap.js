@@ -68,8 +68,8 @@ window.FriendMap=window.FriendMap||(function(){
       '.fm-top>div{flex:1;min-width:0}',
       '.fm-map{flex:1;min-height:160px;position:relative;background:var(--surface-2)}',
       '.fm-map .leaflet-bottom{bottom:18px}',
-      '.fm-look-dark,.fm-look-neon{background:#0e1117}',
-      '.fm-look-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(1.25) contrast(.85) saturate(.5)}',
+      '.fm-look-dark{background:#000}.fm-look-neon{background:#0e1117}',
+      '.fm-look-dark .leaflet-tile{filter:url(#fmDarkF)}',     /* each picture once: lighter for a slow phone than the whole layer */
       '.fm-look-neon .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(4) brightness(1.6) contrast(1.15)}',
       '.fm-looks{position:absolute;inset-inline-start:10px;top:10px;z-index:450;display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.25)}',
       '.fm-looks button{min-height:36px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--ink);font:600 calc(13px*var(--fs))/1 inherit;cursor:pointer}',
@@ -128,6 +128,18 @@ window.FriendMap=window.FriendMap||(function(){
       +[['','عادية'],['dark','داكنة'],['neon','نيون']].map(function(x){return '<button type="button" data-look="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
       +'<div class="fm-panel" id="fmPanel" aria-live="polite"></div>';
     document.body.appendChild(page);
+    /* «داكنة»: near black land, the roads in greys by how big they are, the words light. A road on the map differs from the land around it
+       by its brightness (white streets) or by its colour (yellow and orange roads), so both are kept: L = brightness, C = red minus blue.
+       Land (bright, no colour) goes black; then the two are added up into one grey. */
+    if(!$('fmDarkDefs')){
+      var L='.62 .58 .55 .52 .49 .46 .43 .40 .37 .34 .31 .28 .24 .20 .15 .12 .10 .06 .02 0 .38',C='0 .04 .2 .3 .36 .4 .43 .46 .48 .49 .5';
+      var d=document.createElement('div');d.id='fmDarkDefs';d.setAttribute('aria-hidden','true');
+      d.innerHTML='<svg width="0" height="0" style="position:absolute"><filter id="fmDarkF" color-interpolation-filters="sRGB">'
+        +'<feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0  1 0 -1 0 0  0 0 0 0 0  0 0 0 1 0"/>'
+        +'<feComponentTransfer><feFuncR type="table" tableValues="'+L+'"/><feFuncG type="table" tableValues="'+C+'"/><feFuncB type="discrete" tableValues="0"/></feComponentTransfer>'
+        +'<feColorMatrix type="matrix" values="1 1 0 0 0  1 1 0 0 0  1.05 1.05 0 0 .02  0 0 0 1 0"/></filter></svg>';
+      document.body.appendChild(d);
+    }
     mapEl=$('fmMap');panel=$('fmPanel');
     $('fmBack').onclick=function(){close()};
     mapEl.appendChild($('fmLooks'));     // over the map, in its corner
