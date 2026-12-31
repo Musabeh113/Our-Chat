@@ -7,7 +7,7 @@
    It rings for those who manage the group (the host of a call by link is its owner), and for anybody else who turned it on in «الأدوات».
    The choice is kept on this phone. calls.js tells it who came (roomSaw) and who went (dropRoomPeer). */
 (function(){
-var W=window,KEY='ourchat.joinbell',gone={},wait=[],waitT=0,last=0;
+var W=window,KEY='ourchat.joinbell',QUIET=10000,gone={},left={},wait=[],waitT=0,last=0;
 
 function grp(){return typeof roomCallGroup==='function'?roomCallGroup():null}
 function mine(){
@@ -15,7 +15,11 @@ function mine(){
   if(v==='1'||v==='0')return v==='1';
   var g=grp();return !!(g&&W.me&&typeof grpAdmin==='function'&&grpAdmin(g,me.user));
 }
-function setMine(on){try{localStorage.setItem(KEY,on?'1':'0')}catch(e){}}
+/* sw.js reads it too: the alert from the server while the phone is locked follows the same choice */
+function setMine(on){
+  try{localStorage.setItem(KEY,on?'1':'0')}catch(e){}
+  try{if('caches' in W)caches.open('ourchat-prefs').then(function(c){return c.put('./__prefs/joinbell',new Response(on?'1':'0'))}).catch(function(){})}catch(e){}
+}
 function keyOf(pid){var k=(W._roomPeerUserKeys||{})[pid];return k||('n:'+((W.roomPeerNames||{})[pid]||pid))}
 function nameOf(pid){var n=(W.roomPeerNames||{})[pid]||'';return n&&typeof roomShown==='function'?roomShown(n):n}
 
@@ -37,7 +41,7 @@ function flush(){
   toast(words,'',{icon:'personAdd',ms:3500});
   if(document.visibilityState!=='visible'&&typeof tellOutside==='function'){
     var g=grp(),title=g&&!isCallCode(g.code)&&g.name?g.name:'مكالمة بالرابط';
-    tellOutside(appWords(words),appWords(title),'join-'+(g?g.id:''),{group:g?String(g.id):''},{always:true});
+    tellOutside(appWords(words),appWords(title),'gjoin-'+(g?g.id:''),{group:g?String(g.id):'',local:true},{always:true});     // the alert from the server, a moment later, takes its place quietly
   }
 }
 
@@ -46,13 +50,20 @@ W.joinBellCame=function(pid){
   if(!W.inRoomCall||!mine())return;
   if(Date.now()-(W.roomJoinedAt||0)<6000)return;                       // those who were here before me
   var k=keyOf(pid),t=gone[k];delete gone[k];
-  if(t&&Date.now()-t<90000)return;                                     // the line broke and came back: they never left
+  if(t&&Date.now()-t<QUIET)return;                                     // the line broke and came back at once: they never left
   var nm=nameOf(pid);if(!nm)nm='شخص';
   wait.push(nm);if(!waitT)waitT=setTimeout(flush,1200);                 // several who come together ring once
 };
+/* from calls.js: they said that they leave (not a line that broke). When they come back, it rings. */
+W.joinBellLeft=function(pid){left[keyOf(pid)]=1};
 /* from calls.js: a phone is gone, or its line broke */
-W.joinBellGone=function(pid){gone[keyOf(pid)]=Date.now()};
-W.joinBellReset=function(){gone={};wait=[];clearTimeout(waitT);waitT=0};
+W.joinBellGone=function(pid){var k=keyOf(pid);if(left[k]){delete left[k];delete gone[k];return}gone[k]=Date.now()};
+/* from calls.js, once I am in the call: the server tells the managers who are in it, for a phone that lies locked (supabase/functions/notify) */
+W.joinBellTell=function(g){
+  if(!g||!W.db||!db.functions)return;
+  try{Promise.resolve(db.functions.invoke('notify',{body:{kind:'gjoin',group_id:String(g.id)}})).catch(function(){})}catch(e){}
+};
+W.joinBellReset=function(){gone={};left={};wait=[];clearTimeout(waitT);waitT=0};
 
 /* «🔔 جرس الدخول» among the tools of a group call */
 function draw(b){

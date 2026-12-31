@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2026-12-31-v187';
+var CACHE_NAME = 'ourchat-shell-2026-12-31-v188';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,11 +16,11 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2026-12-31-v182';
+var APP_VER = '2026-12-31-v183';
 var FILES = [
-  './index.html?v=deb65f3429ea',
+  './index.html?v=43acef80a2c7',
   './css/app.css?v=25bdbf6142f6',
-  './js/core.js?v=05e3ae3ebec5',
+  './js/core.js?v=2faf4fdbc312',
   './js/app.js?v=848563120056',
   './js/addons.js?v=7b356d9bdbb6',
   './js/chat.js?v=867d67998163',
@@ -36,10 +36,10 @@ var FILES = [
   './js/group-door.js?v=398652660a75',
   './js/group-people.js?v=72ebbb212c07',
   './js/group-quiet.js?v=c5ccbeb177c2',
-  './js/calls.js?v=a3c434f2eaff',
+  './js/calls.js?v=69f20a70b066',
   './js/callaudio.js?v=9cf46c042fbb',
   './js/threeway.js?v=1584046a25fd',
-  './js/joinbell.js?v=dc43649d1be9',
+  './js/joinbell.js?v=54c1fe7100c9',
   './js/i18n.js?v=74f0acd38a3a',
   './js/stories.js?v=147fd2137753',
   './js/backup.js?v=bd7737eae6f9',
@@ -334,15 +334,15 @@ var SAY = {
   ar: { msg: 'رسالة جديدة', two: 'رسالتان جديدتان', few: '{n} رسائل جديدة', many: '{n} رسالة جديدة', by: 'رسالة جديدة من {p}', men: '{p} أشار إليك',
     call: '📞 مكالمة صوتية', vcall: '📹 مكالمة فيديو', gcall: '📞 مكالمة جماعية من {p}', ginv: 'أضافك {p} إلى المجموعة', game: '🎮 دعوة لعبة {g}', chal: '🎮 قبل تحديك في {g}',
     test: 'التنبيهات تعمل ✓', testb: 'هكذا يصلك تنبيه المكالمات والرسائل.', other: 'لديك إشعار جديد', done: 'تم على جهازك الآخر ✓', rep: '🚩 بلاغ جديد', reps: '🚩 {n} بلاغات تنتظر المراجعة',
-    fask: 'يريد إضافتك. افتح لتقبل أو ترفض' },
+    fask: 'يريد إضافتك. افتح لتقبل أو ترفض', gjoin: '🔔 دخل {p} المكالمة' },
   en: { msg: 'New message', many: '{n} new messages', by: 'New message from {p}', men: '{p} mentioned you',
     call: '📞 Voice call', vcall: '📹 Video call', gcall: '📞 Group call from {p}', ginv: '{p} added you to the group', game: '🎮 {g} game invite', chal: '🎮 Accepted your challenge in {g}',
     test: 'Notifications are on ✓', testb: 'This is how calls and messages will reach you.', other: 'You have a new notification', done: 'Done on your other device ✓', rep: '🚩 New report', reps: '🚩 {n} reports waiting for review',
-    fask: 'Wants to add you. Open to accept or decline' },
+    fask: 'Wants to add you. Open to accept or decline', gjoin: '🔔 {p} joined the call' },
   am: { msg: 'አዲስ መልዕክት', many: '{n} አዲስ መልዕክቶች', by: 'አዲስ መልዕክት ከ{p}', men: '{p} ጠቅሶዎታል',
     call: '📞 የድምጽ ጥሪ', vcall: '📹 የቪዲዮ ጥሪ', gcall: '📞 የቡድን ጥሪ ከ{p}', ginv: '{p} ወደ ቡድኑ ጨምሮዎታል', game: '🎮 የ{g} ጨዋታ ግብዣ', chal: '🎮 በ{g} ፈተናዎን ተቀብሏል',
     test: 'ማሳወቂያዎች በርተዋል ✓', testb: 'የጥሪና የመልዕክት ማሳወቂያ እንዲህ ይደርስዎታል።', other: 'አዲስ ማሳወቂያ አለዎት', done: 'በሌላው መሣሪያዎ ላይ ተከናውኗል ✓', rep: '🚩 አዲስ ሪፖርት', reps: '🚩 {n} ሪፖርቶች ግምገማ ይጠብቃሉ',
-    fask: 'ሊጨምርዎ ይፈልጋል። ለመቀበል ወይም ላለመቀበል ይክፈቱ' }
+    fask: 'ሊጨምርዎ ይፈልጋል። ለመቀበል ወይም ላለመቀበል ይክፈቱ', gjoin: '🔔 {p} ጥሪውን ተቀላቀለ' }
 };
 var GAME_NAMES = {
   xo: ['إكس أو', 'Tic-tac-toe', 'ኤክስ ኦ'], uno: ['أونو', 'UNO', 'UNO'], snakes: ['السلم والثعبان', 'Snakes and ladders', 'እባብና መሰላል'],
@@ -369,7 +369,7 @@ function pushTag(d) {
   if (d.k === 'msg') return 'chat-' + d.chat;
   if (d.k === 'call' || d.k === 'vcall') return 'call-' + d.code;
   if (d.k === 'game' || d.k === 'chal') return 'game-' + d.code;
-  if (d.k === 'gcall' || d.k === 'ginv') return d.k + '-' + d.group;
+  if (d.k === 'gcall' || d.k === 'ginv' || d.k === 'gjoin') return d.k + '-' + d.group;
   return 'ourchat-' + (d.k || 'notif');
 }
 function pushWords(d, lang, n) {
@@ -378,7 +378,7 @@ function pushWords(d, lang, n) {
   var put = function(t) { return t.replace('{p}', function() { return from; }).replace('{g}', function() { return (GAME_NAMES[d.game] || GAME_NAMES.xo)[i]; }).replace('{n}', function() { return num(n); }); };
   if (d.k === 'msg' && d.men) return [place, put(s.men)];
   if (d.k === 'msg') return [place, put(n === 1 ? (d.gname ? s.by : s.msg) : n === 2 && s.two ? s.two : n < 11 && s.few ? s.few : s.many)];
-  if (d.k === 'gcall' || d.k === 'ginv') return [place, put(s[d.k])];
+  if (d.k === 'gcall' || d.k === 'ginv' || d.k === 'gjoin') return [place, put(s[d.k] || s.other)];
   if (d.k === 'test') return [s.test, s.testb];
   if (d.k === 'rep') { n = Number(d.n) || 1; return ['Our chat', put(n > 1 ? s.reps : s.rep)]; }     /* to an admin: a report came (js/admin.js) */
   if (d.k === 'fask') return [from, s.fask];     /* somebody who has this person's phone number asks to add them (js/family.js) */
@@ -444,6 +444,18 @@ self.addEventListener('push', function(event) {
   var d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) {}
   if (d.k === 'clear') { event.waitUntil(clearPush(d)); return; }
+  if (d.k === 'gjoin') {
+    event.waitUntil(caches.open(PREFS_CACHE).then(function(c) { return c.match('./__prefs/joinbell'); }).then(function(r) { return r ? r.text() : ''; })
+      .catch(function() { return ''; }).then(function(v) {
+        if (v !== '0') return Promise.all([readPrefs(), self.clients.matchAll({ type: 'window', includeUncontrolled: true }), self.registration.getNotifications({ tag: pushTag(d) })])
+          .then(function(r) { return showPush(d, r[0] || {}, r[1], r[2][0]); });
+        /* the bell is off here (js/joinbell.js): the browser wants an alert after each push, so one shows without a sound and goes */
+        return self.registration.showNotification('Our chat', { tag: pushTag(d), silent: true }).then(function() {
+          return self.registration.getNotifications({ tag: pushTag(d) }).then(function(l) { l.forEach(function(x) { x.close(); }); });
+        });
+      }));
+    return;
+  }
   event.waitUntil(Promise.all([
     readPrefs(),
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }),
