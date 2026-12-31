@@ -50,8 +50,8 @@ function afPad(turn){
 function afTyping(){
   var k=afKind();
   if(k==='phone')needPhone(function(){if(afKind()==='phone')Phone.country($('i-fc').value)});else $('afCountry').classList.add('hidden');
+  $('afGo').textContent=$('i-fc').value.trim()?'أرسل طلب إضافة':'إضافة';
   if(k===afNow)return;afNow=k;
-  $('afGo').textContent=k==='phone'?'أرسل طلب إضافة':'إضافة';
   $('afHint').textContent=k==='phone'?'':k==='email'?'يجب أن يكون لديك بريد إلكتروني محفوظ في حسابك، وأن يكون الشخص قد أضاف بريده الإلكتروني في حسابه أيضاً.':'الكود في صفحة «حسابي» عند صاحبه، ويبدأ بـ FAM.';
 }
 function addTyped(){
@@ -91,21 +91,8 @@ async function addFriendByEmail(){
       setTimeout(function(){closeAddFriendModal();openChat(c)},700);
       return;
     }
-    var nf=myFriends.concat([c]);
-    recentSelfAdds[c]=Date.now();
-    myFriends=nf;
-    var u1=await db.rpc('add_friend',{p_code:c});
-    if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent=isTooMany(u1)?'حاولت كثيرًا خلال وقت قصير. انتظر قليلًا وحاول مرة أخرى.':'تعذر إتمام الإضافة، يرجى المحاولة مرة أخرى.';return}
-    rememberAccount(targetAcc);
-    $('i-fc').value='';
-    var nm=targetAcc.name||targetAcc.user;
-    m.className='msg ok';m.textContent='تمت إضافة '+nm+' بنجاح.';
-    await loadNames();await loadChatMeta();refreshAllViews();
-    setTimeout(function(){
-      closeAddFriendModal();m.textContent='';
-      toast('تمت إضافة '+nm+' إلى قائمتك','ok',{action:'مراسلة',onAction:function(){openChat(c)}});
-    },700);
-  }finally{setBusy(btn,false)}
+    await askByCode(c,m,false,targetAcc);
+  }finally{setBusy(btn,false);afNow='';afTyping()}
 }
 function extractFriendCode(raw){
   if(!raw)return '';
@@ -188,27 +175,38 @@ async function addFriend(){
     m.className='msg ok';m.textContent='هذا الشخص موجود عندك من قبل.';
     setTimeout(function(){closeAddFriendModal();openChat(c)},700);return;
   }
-  setBusy(btn,true,'نضيفه…');
+  setBusy(btn,true,'نرسل الطلب…');
   try{
-    var nf=myFriends.concat([c]);
-    recentSelfAdds[c]=Date.now();
-    myFriends=nf;
-    var u1=await db.rpc('add_friend',{p_code:c});
-    if(u1.error){myFriends=myFriends.filter(function(x){return x!==c});m.textContent=isTooMany(u1)?'حاولت كثيرًا خلال وقت قصير. انتظر قليلًا وحاول مرة أخرى.':'لم تتم الإضافة، حاول مرة أخرى.';return}
-    var added=Array.isArray(u1.data)?u1.data[0]:u1.data;
-    if(!added){myFriends=myFriends.filter(function(x){return x!==c});delete recentSelfAdds[c];m.textContent='لم نعثر على أحد بهذا الكود. تأكد من الحروف والأرقام (مثال: FAM-AB12C).';return}
-    var r={data:added};
-    rememberAccount(r.data);
-    $('i-fc').value='';
-    var nm=r.data.name||r.data.user;
-    m.className='msg ok';m.textContent='تمت إضافة '+nm+' ✓';
-    await loadNames();await loadChatMeta();refreshAllViews();
-    setTimeout(function(){
-      closeAddFriendModal();m.textContent='';
-      if(openAfter){openChat(c);toast('أصبحت عند '+nm+' 🎉 ابدأ بالسلام','ok',{ms:4500});return}
-      toast('أُضيف '+nm+' عندك 🎉','ok',{action:'دردش',onAction:function(){openChat(c)}});
-    },700);
-  }finally{setBusy(btn,false)}
+    await askByCode(c,m,openAfter);
+  }finally{setBusy(btn,false);afNow='';afTyping()}
+}
+/* Nobody is added without saying yes (supabase: friend_ask_code). The other one gets a request and an alert; whoever asks waits.
+   If they had asked me first, we are friends at once. known: what the e-mail search already showed of them */
+var ASKED='ourchat_asked';
+function askedList(){try{return JSON.parse(lsGet(ASKED)||'[]')}catch(e){return []}}
+function askedNote(c){var l=askedList().filter(function(x){return x!==c});l.push(c);lsSet(ASKED,JSON.stringify(l.slice(-50)))}
+/* When one of them says yes, my list of friends grows (app.js): then the words are «قبل طلبك», not «أضافك» */
+function askedTook(c){var l=askedList();if(l.indexOf(c)<0)return false;lsSet(ASKED,JSON.stringify(l.filter(function(x){return x!==c})));return true}
+async function askByCode(c,m,openAfter,known){
+  var r;try{r=await db.rpc('friend_ask_code',{p_code:c})}catch(e){r={error:e}}
+  if(r.error||!r.data){m.textContent=isTooMany(r)?'حاولت كثيرًا خلال وقت قصير. انتظر قليلًا وحاول مرة أخرى.':'لم يصل الطلب. تأكد من الإنترنت وحاول مرة أخرى.';return}
+  var st=r.data.state,p=r.data.person||known||{},nm=p.name||p.user||'';
+  if(st==='none'){m.textContent='لم نعثر على أحد بهذا الكود. تأكد من الحروف والأرقام (مثال: FAM-AB12C).';return}
+  if(st==='me'){m.textContent='هذا كودك أنت! اكتب كود قريبك.';return}
+  $('i-fc').value='';
+  if(st==='sent'){
+    askedNote(c);
+    m.className='msg ok';m.textContent='أُرسل طلبك إلى '+nm+' ✓ عندما يقبله تجده في محادثاتك.';
+    return;
+  }
+  // friend, done
+  if(p.code)await nowFriends(p);
+  m.className='msg ok';m.textContent=st==='done'?'تمت إضافة '+nm+' ✓':'هذا الشخص موجود عندك من قبل.';
+  setTimeout(function(){
+    closeAddFriendModal();m.textContent='';
+    if(st==='friend'||openAfter){openChat(c);if(openAfter&&st==='done')toast('أصبحت عند '+nm+' 🎉 ابدأ بالسلام','ok',{ms:4500});return}
+    toast('أُضيف '+nm+' عندك 🎉','ok',{action:'دردش',onAction:function(){openChat(c)}});
+  },700);
 }
 function refreshFriendModalUI(code){
   if(!code)return;
@@ -448,7 +446,8 @@ function showAsks(){
 function askCardHTML(){
   var a=Door.asks[0],n=Door.asks.length-1,id=+a.id;
   return '<div class="ask-card" role="group" aria-label="طلب إضافة"><div class="ask-who">'+nearAvatarHTML(a)
-    +'<div class="near-txt"><b><span class="noi18n" dir="auto">'+esc(a.name||'شخص')+'</span> <span>يريد إضافتك</span></b><span>عنده رقم هاتفك</span></div></div>'
+    +'<div class="near-txt"><b><span class="noi18n" dir="auto">'+esc(a.name||'شخص')+'</span> <span>يريد إضافتك</span></b>'
+    +(a.how==='code'?'<bdi class="noi18n" dir="ltr">'+esc(a.code||'')+'</bdi>':'<span>عنده رقم هاتفك</span>')+'</div></div>'
     +'<div class="btn-pair"><button type="button" class="m-btn" onclick="askAnswer('+id+',true,this)">اقبل</button>'
     +'<button type="button" class="m-btn tonal" onclick="askAnswer('+id+',false,this)">لا، شكرًا</button></div>'
     +'<button type="button" class="m-btn ghost sm full err" onclick="askBlock('+id+')">احظره</button>'
