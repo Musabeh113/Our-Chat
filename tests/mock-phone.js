@@ -23,9 +23,20 @@ module.exports = function mockPhone(state) {
       return row(a);
     },
     find_account_by_email: ({ p_email: mail }) => row(P.book[mail]),
+    /* by a code (also an e-mail, the square, a link): a request, as by a number (20261231100000_ask_to_add.sql) */
+    friend_ask_code: ({ p_code: raw }) => {
+      const c = String(raw || '').trim().toUpperCase();
+      const a = Object.values(P.book).find((x) => x.code === c);
+      if (c === me.code) return { state: 'me' };
+      if (!a) return { state: 'none' };
+      if (me.friends.includes(c)) return { state: 'friend', person: card(a) };
+      if (P.asks.some((x) => x.code === c)) return { state: 'done', person: befriend(a) };
+      if (!P.asked.includes(c)) P.asked.push(c);
+      return { state: 'sent', person: card(a) };
+    },
     friend_door: () => {
       P.asks = P.asks.filter((a) => !me.friends.includes(a.code));
-      return { open: P.open, nocode: !!P.nocode, checked: P.mine ? !P.typed : null, tail: P.mine ? P.mine.slice(-3) : null, findable: P.mine ? P.findable : null, asks: P.asks.map((a) => Object.assign(card(a), { id: a.id, at: a.at })) };
+      return { open: P.open, nocode: !!P.nocode, checked: P.mine ? !P.typed : null, tail: P.mine ? P.mine.slice(-3) : null, findable: P.mine ? P.findable : null, asks: P.asks.map((a) => Object.assign(card(a), { id: a.id, at: a.at, how: a.how || 'phone' })) };
     },
     phone_here: ({ p_phones: list }) => list.map((n, k) => {
       const a = P.book[n];
