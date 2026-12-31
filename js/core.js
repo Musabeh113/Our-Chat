@@ -685,11 +685,11 @@ function renderSoundSettings(){
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-31-v180';
-var APP_BUILD_AT='2026-12-31T12:49:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-31-v181';
+var APP_BUILD_AT='2026-12-31T14:50:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'54d910ec8cf5','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'d8e5cbd8c70f','js/i18n-en.js':'25462fd78aaf','js/i18n-am.js':'01dfe34d678c','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'fe8d03e229ce','js/media.js':'380b46ee634e'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'54d910ec8cf5','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'d8e5cbd8c70f','js/i18n-en.js':'94eaf0fc5588','js/i18n-am.js':'376ea641f291','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'fe8d03e229ce','js/media.js':'58ca930c17b1'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){

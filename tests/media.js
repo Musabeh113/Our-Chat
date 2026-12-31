@@ -39,6 +39,8 @@ async function main() {
     say(S, 11, 2, ME, '1:05', { msg_type: 'voice', attachment_url: 'https://example.com/b.webm' });
     say(S, 12, 3, HE, 'قائمة المشتريات.pdf', { msg_type: 'file', attachment_url: 'https://example.com/b.pdf' });
     say(S, 13, 1, HE, 'رسالة عادية');
+    say(S, 14, 1, ME, '☕ قهوة␟stk1␟majlis@1/gahwa', { msg_type: 'ax' });
+    say(S, 15, 1, HE, 'تحية␟poll␟x', { msg_type: 'ax' });
     S.nextMsgId = 900;
 
     page = await launchMobilePage({ mockOrigin: mock.mockOrigin, mockWsOrigin: mock.mockWsOrigin, initLang: 'ar' });
@@ -55,7 +57,7 @@ async function main() {
     // Pictures that this browser can draw, in place of the ones on example.com that it cannot reach (only for the pictures of the screens)
     const paint = () => E(`(function(){
       var c=['#e9a23b','#2f6fd6','#3aa676','#d65b5b','#8a6be0','#4bb3c9'],i=0;
-      document.querySelectorAll('.md-th img,.md-tile img').forEach(function(im){
+      document.querySelectorAll('.md-th img,.md-tile img:not(.ax-stk)').forEach(function(im){
         var k=document.createElement('canvas');k.width=k.height=60;var g=k.getContext('2d');
         g.fillStyle=c[i%6];g.fillRect(0,0,60,60);g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.arc(20+i*7%30,22,10,0,7);g.fill();i++;
         im.src=k.toDataURL();
@@ -77,18 +79,18 @@ async function main() {
     await step('a tap opens the five kinds, photos first', async () => {
       await E('document.querySelector("#fmMedia .fm-media-row").click(); 1');
       await page.waitFor('document.getElementById("mediaModal").classList.contains("on") && !!document.querySelector("#mdList .md-tile")', 'the sheet');
-      assert.deepStrictEqual(await kinds(), ['image true', 'video false', 'voice false', 'link false', 'file false']);
+      assert.deepStrictEqual(await kinds(), ['image true', 'video false', 'voice false', 'link false', 'file false', 'sticker false']);
       const tiles = await ids('.md-tile');
       assert.deepStrictEqual(tiles.slice(0, 3), ['5', '4', '169']);
       assert.ok(tiles.indexOf('6') < 0 && tiles.indexOf('7') < 0 && tiles.indexOf('8') < 0, 'no sticker, view-once or gone photo');
-      assert.strictEqual(tiles.length, 53, 'the first page: 60 files, 53 of them photos');
+      assert.strictEqual(tiles.length, 51, 'the first page: 60 files, 51 of them photos');
       assert.strictEqual(await E('!!document.querySelector("#mdList .md-more")'), true, 'there are older ones');
       await shot('2-photos');
     });
 
     await step('older photos come with «عرض الأقدم»', async () => {
       await E('document.querySelector("#mdList .md-more").click(); 1');
-      await page.waitFor('!document.querySelector("#mdList .md-wait") && document.querySelectorAll("#mdList .md-tile").length > 53', 'the older page');
+      await page.waitFor('!document.querySelector("#mdList .md-wait") && document.querySelectorAll("#mdList .md-tile").length > 51', 'the older page');
       assert.strictEqual((await ids('.md-tile')).length, 72);
       assert.strictEqual(await E('!!document.querySelector("#mdList .md-more")'), false, 'nothing older');
     });
@@ -110,6 +112,10 @@ async function main() {
       assert.deepStrictEqual(await ids('.md-row'), ['12']);
       assert.ok(/قائمة المشتريات\.pdf/.test(await E('document.querySelector("#mdList .md-row b").textContent')));
       await shot('5-files');
+      await tap('sticker');
+      assert.deepStrictEqual(await ids('.md-tile'), ['14', '6'], 'the stickers of the add-ons and the ones a person made, and no other add-on message');
+      assert.ok((await E('document.querySelector("#mdList .md-tile img").getAttribute("src")')).indexOf('packs/majlis/1/gahwa') >= 0);
+      await shot('7-stickers');
     });
 
     await step('a photo opens in the viewer, a video in its own window', async () => {
@@ -143,6 +149,9 @@ async function main() {
       await E('document.querySelector("#fmMedia .fm-media-row").click(); 1');
       await page.waitFor('!!document.querySelector("#mdList .empty-state")', 'the empty sheet');
       assert.strictEqual(await E('document.querySelector("#mdList .empty-state p").textContent'), 'لا توجد صور بينكما بعد.');
+      await tap('sticker');
+      await page.waitFor('!!document.querySelector("#mdList .empty-state")', 'no stickers');
+      assert.strictEqual(await E('document.querySelector("#mdList .empty-state p").textContent'), 'لا توجد ملصقات بينكما بعد.');
       await tap('link');
       await page.waitFor('!!document.querySelector("#mdList .empty-state")', 'no links');
       await shot('6-empty');
