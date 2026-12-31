@@ -1668,7 +1668,7 @@ async function sendLocationMessage(lat,lng,chatId){
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:payload,msg_type:'location',delivered:false,created_at:new Date().toISOString(),_pending:true};
   pendingPayloads[tmpId]={kind:'loc',text:payload,chat:chatId,row:row};
   Unsent.keep(tmpId);
-  if(chatId===activeChat)appendMsg(row,true);
+  if(chatId===activeChat){appendMsg(row,true);playSentSound(chatId)}
   if(mustWait(tmpId))return;
   pingPresence();
   var sealed;
@@ -1705,7 +1705,7 @@ async function sendTextMessage(v,chatId,storyUrl,replyInfo,once){   // once: sen
   if(rep){row.reply_to=String(rep.to);row.reply_snip=rep.snip}
   pendingPayloads[tmpId]={kind:'text',text:v,chat:chatId,storyUrl:storyUrl||'',reply:rep,vo:vo,row:row};
   Unsent.keep(tmpId);
-  if(chatId===activeChat)appendMsg(row,true);
+  if(chatId===activeChat){appendMsg(row,true);playSentSound(chatId)}
   if(mustWait(tmpId))return false;
   pingPresence();
   var ins,sealed;
@@ -1731,7 +1731,7 @@ async function sendTyped(plain,chatId,replyInfo){
   if(rep){row.reply_to=String(rep.to);row.reply_snip=rep.snip}
   pendingPayloads[tmpId]={kind:'ax',text:plain,chat:chatId,reply:rep,row:row};
   Unsent.keep(tmpId);
-  if(chatId===activeChat)appendMsg(row,true);
+  if(chatId===activeChat){appendMsg(row,true);playSentSound(chatId)}
   if(mustWait(tmpId))return false;
   pingPresence();
   var ins,sealed;
@@ -1984,7 +1984,7 @@ async function sendOneFile(file,chatId,replyInfo,once,stk){     // true: it arri
   if(rep){row.reply_to=String(rep.to);row.reply_snip=rep.snip}
   pendingPayloads[tmpId]={kind:'file',file:file,chat:chatId,localUrl:localUrl,reply:rep,vo:vo,row:row};
   Unsent.keep(tmpId);
-  if(chatId===activeChat)appendMsg(row,true);
+  if(chatId===activeChat){appendMsg(row,true);playSentSound(chatId)}
   if(mustWait(tmpId))return;
   // Lock the file name first, so a phone without the key doesn't upload a file it can't send.
   var sealed;
@@ -2086,7 +2086,7 @@ async function uploadVoice(blob,durSec,chatId,mime,fx){
   var row={id:tmpId,chat_id:chatId,from_user:me.user,text:durTxt,msg_type:'voice',attachment_url:localUrl,created_at:new Date().toISOString(),_pending:true};
   pendingPayloads[tmpId]={kind:'voice',blob:blob,dur:durSec,chat:chatId,mime:mime,localUrl:localUrl,row:row};
   Unsent.keep(tmpId);
-  if(chatId===activeChat)appendMsg(row,true);
+  if(chatId===activeChat){appendMsg(row,true);playSentSound(chatId)}
   if(mustWait(tmpId))return;
   // In a locked chat: lock the length shown and the recording itself before upload.
   var sealed,lock=null,vblob=new Blob([blob],{type:base});

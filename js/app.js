@@ -1206,7 +1206,7 @@ function toggleMyProfile(show,tab){
     $('mp-name').textContent=me?(me.name||me.user):'';
     $('mycode').textContent=me?me.code:'';
     applyFontScale(lsGet('ui_fs')||'n',true);
-    $('soundToggle').checked=soundOn();
+    renderSoundSettings();
     applyAppLanguage(getAppLang(), true);
     updatePushBtnUI();
     loadMyGameWins();

@@ -396,6 +396,14 @@ window.addEventListener('beforeinstallprompt',function(e){
           <div><div class="sr-txt">صوت الرسائل</div><div class="sr-sub">نغمة خفيفة عندما تصلك رسالة</div></div>
           <label class="switch" aria-label="صوت الرسائل"><input type="checkbox" id="soundToggle" onchange="setSoundPref(this.checked)"><span></span></label>
         </div>
+        <div class="set-row">
+          <div><div class="sr-txt">صوت الإرسال</div><div class="sr-sub">نغمة قصيرة عندما ترسل رسالة</div></div>
+          <label class="switch" aria-label="صوت الإرسال"><input type="checkbox" id="sendSoundToggle" onchange="setSendSoundPref(this.checked)"><span></span></label>
+        </div>
+        <div class="set-row wraps">
+          <div><div class="sr-txt">نوع النغمة</div><div class="sr-sub">اضغط على نغمة لتسمعها. المحادثة المكتومة بلا صوت</div></div>
+          <div class="seg" id="sndSeg" role="group" aria-label="نوع النغمة"></div>
+        </div>
         <div class="mp-speed">
           <div class="shop-sub-h">سرعة التطبيق</div>
           <div class="look-hint">الصاروخ يوقف الحركات والتأثيرات ليعمل التطبيق أسرع على الهواتف البطيئة. لهذا الهاتف فقط.</div>
@@ -1007,10 +1015,10 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=f8b72e8726ba"></script>
-<script src="./js/app.js?v=cfd377c79405"></script>
+<script src="./js/core.js?v=3b62786a4b5b"></script>
+<script src="./js/app.js?v=848563120056"></script>
 <script src="./js/addons.js?v=7b356d9bdbb6"></script>
-<script src="./js/chat.js?v=6df8e280a962"></script>
+<script src="./js/chat.js?v=867d67998163"></script>
 <script src="./js/unsent.js?v=60b38f22b64d"></script>
 <script src="./js/offline.js?v=2c83f47fc98f"></script>
 <script src="./js/kept.js?v=f7a0d94aba55"></script>
@@ -1035,13 +1043,13 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/block.js?v=e23aac7b3113"></script>
 <script src="./js/e2e.js?v=911c03410735"></script>
 <script src="./js/security.js?v=316bc64bb98f"></script>
-<script src="./js/poll.js?v=30f0e41f1622"></script>
-<script src="./js/checklist.js?v=4fb566e2f3bf"></script>
+<script src="./js/poll.js?v=341a066853ca"></script>
+<script src="./js/checklist.js?v=8ce50db8d114"></script>
 <script src="./js/viewonce.js?v=03d825ae9f69"></script>
 <script src="./js/board.js?v=4d29ccea90a4"></script>
 <script src="./js/roomtools.js?v=f1de8091fbbb"></script>
 <script src="./js/groupmap.js?v=a0ee33c116c3"></script>
-<script src="./js/extras.js?v=27a08cd1ab0d"></script>
+<script src="./js/extras.js?v=137dd407f986"></script>
 <script src="./js/shared.js?v=7e548a762b2d"></script>
 <script src="./js/vendor/supabase.js?v=2e557c6c1caa"></script>
 <script>
