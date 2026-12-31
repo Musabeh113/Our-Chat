@@ -7,7 +7,7 @@
    It rings for those who manage the group (the host of a call by link is its owner), and for anybody else who turned it on in «الأدوات».
    The choice is kept on this phone. calls.js tells it who came (roomSaw) and who went (dropRoomPeer). */
 (function(){
-var W=window,KEY='ourchat.joinbell',gone={},wait=[],waitT=0,last=0;
+var W=window,KEY='ourchat.joinbell',QUIET=10000,gone={},left={},wait=[],waitT=0,last=0;
 
 function grp(){return typeof roomCallGroup==='function'?roomCallGroup():null}
 function mine(){
@@ -46,13 +46,15 @@ W.joinBellCame=function(pid){
   if(!W.inRoomCall||!mine())return;
   if(Date.now()-(W.roomJoinedAt||0)<6000)return;                       // those who were here before me
   var k=keyOf(pid),t=gone[k];delete gone[k];
-  if(t&&Date.now()-t<90000)return;                                     // the line broke and came back: they never left
+  if(t&&Date.now()-t<QUIET)return;                                     // the line broke and came back at once: they never left
   var nm=nameOf(pid);if(!nm)nm='شخص';
   wait.push(nm);if(!waitT)waitT=setTimeout(flush,1200);                 // several who come together ring once
 };
+/* from calls.js: they said that they leave (not a line that broke). When they come back, it rings. */
+W.joinBellLeft=function(pid){left[keyOf(pid)]=1};
 /* from calls.js: a phone is gone, or its line broke */
-W.joinBellGone=function(pid){gone[keyOf(pid)]=Date.now()};
-W.joinBellReset=function(){gone={};wait=[];clearTimeout(waitT);waitT=0};
+W.joinBellGone=function(pid){var k=keyOf(pid);if(left[k]){delete left[k];delete gone[k];return}gone[k]=Date.now()};
+W.joinBellReset=function(){gone={};left={};wait=[];clearTimeout(waitT);waitT=0};
 
 /* «🔔 جرس الدخول» among the tools of a group call */
 function draw(b){

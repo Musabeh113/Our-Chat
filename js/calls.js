@@ -1008,6 +1008,7 @@ function handleRoomAvSignal(d){
     if(roomTops.length)roomFeedAll();
   }else if(d.type==='leave'){
     var nm=roomPeerNames[d.from];
+    if(!d.quiet&&typeof joinBellLeft==='function')joinBellLeft(d.from);
     dropRoomPeer(d.from);roomRules();
     if(nm&&!d.quiet)toast(roomShown(nm)+' خرج من المكالمة','',{icon:'phone',ms:2500});
   }else if(d.type==='people')roomPeople(d);
