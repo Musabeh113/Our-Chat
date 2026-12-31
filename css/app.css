@@ -526,6 +526,11 @@ html.guest-mode #inviteFriendsBtn{display:none}
 .call-log .cl-ic{width:34px;height:34px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .call-log.missed .cl-ic{background:var(--err-soft);color:var(--err)}
 .call-log.missed .cl-txt b{color:var(--err)}
+/* who came into the call and who went: a very small grey line (js/calllog.js) */
+.call-trail{align-self:center;margin:3px 0;padding:1px 10px;color:var(--sub);font-size:calc(11.5px*var(--fs));font-weight:500;line-height:1.5;text-align:center;max-width:88%;opacity:.85}
+.call-trail small{font-size:inherit;opacity:.8;margin-inline-start:4px}
+.call-trail::before{content:"●";color:var(--ok);font-size:.7em;margin-inline-end:5px;vertical-align:middle}
+.call-trail.out::before{color:var(--sub)}
 .cl-txt{display:flex;flex-direction:column;line-height:1.35}
 .cl-txt small{color:var(--sub);font-size:calc(12px*var(--fs))}
 .cl-btn{border:0;border-radius:999px;background:var(--ok);color:var(--ok-ink);font-weight:600;font-size:calc(13.5px*var(--fs));padding:6px 14px;min-height:34px}
