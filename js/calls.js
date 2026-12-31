@@ -103,6 +103,7 @@ async function joinRoomCall(fromUserTap,overAll){
   roomMicMuted=false;roomCamOn=false;roomPcs={};roomPeerNames={};roomPendingIce={};roomRangAt=0;
   roomSigQ={};roomPeerCam={};roomPeerMic={};roomFacing='user';
   window._roomPeerUserKeys={};roomClean();
+  window.roomJoinedAt=Date.now();if(typeof joinBellReset==='function')joinBellReset();
   $('grpJoinCallBtn').classList.add('hidden');
   $('grpLeaveCallBtn').classList.remove('hidden');
   showGrpStage(true);if(overAll)stageOverAll();
@@ -425,6 +426,7 @@ function removeRemoteRoomTile(peerId){
   renderStageInfo();refreshCallPeople();
 }
 function dropRoomPeer(remoteId){
+  if(typeof joinBellGone==='function')joinBellGone(remoteId);
   var old=roomPcs[remoteId];delete roomPcs[remoteId];if(old)try{old.close()}catch(e){}
   delete roomSeen[remoteId];delete roomGot[remoteId];
   delete roomPendingIce[remoteId];delete roomPeerCam[remoteId];delete roomPeerMic[remoteId];delete fxOf[remoteId];
@@ -759,6 +761,7 @@ function roomSaw(d){
   if(came)s=roomSeen[d.from]={since:Date.now()};
   s.at=Date.now();s.fresh=d.v>=2;if(d.name)roomPeerNames[d.from]=d.name;
   if(s.asked>5&&!roomNames[d.from])s.asked=3;
+  if(came&&typeof joinBellCame==='function')joinBellCame(d.from);     // the bell at the door (js/joinbell.js)
   if(!came||!roomStrict())return;
   roomRules();
   /* We have no line, but what I raised or opened is for them too. A moment later, when they have one to somebody who hands it on. */
