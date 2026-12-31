@@ -34,6 +34,7 @@ async function enter(){
     setupTempRoomsListeners();
     startTempGroupsMonitor();
     setTimeout(function(){if(typeof resumeLiveShareFromStore==='function')resumeLiveShareFromStore()},1500);
+    setTimeout(friendMapBoot,2500);
     await handleStartupParams();
     Promise.all([loadNicknames(),loadChatMeta()]).then(function(){
       applyAllNicknameOverlays();refreshMyAvatarUI();refreshAllViews();startGlobalUnreadSub();if(typeof loadStories==='function')loadStories();
@@ -94,6 +95,7 @@ async function startMine(how,q){
   setupTempRoomsListeners();
   startTempGroupsMonitor();
   setTimeout(function(){if(typeof resumeLiveShareFromStore==='function')resumeLiveShareFromStore()},1500);
+  setTimeout(friendMapBoot,2500);
   if(how&&got&&got[0]&&activeIsGroup&&q.had.indexOf(String(activeGrpId))>=0&&!myGroups.some(function(g){return sameId(g.id,activeGrpId)})){closeChat();toast('لم تعد هذه المجموعة عندك.')}
   if(how&&activeChat){
     if(how==='back'){loadMsgs({soft:!$('msgs').querySelector('.no-net')});listenMsgs()}     // what is being read stays in its place
@@ -789,6 +791,12 @@ function renderFriends(){
   }).join('');
 }
 /* The friends who share their live location with me, on one map (js/friendmap.js, fetched when it opens) */
+/* «موقعي على الخريطة» was on on this phone: the place is sent again while the app is open, and every three days it asks (js/friendmap.js) */
+function friendMapBoot(){
+  if(!me||isGuestMode||lsGet('ourchat.fmalways.'+me.user)!=='1')return;
+  if(window.FriendMap){FriendMap.boot();return}
+  loadScript([fileUrl('js/friendmap.js')],function(){if(window.FriendMap)FriendMap.boot()});
+}
 function openFriendMap(){
   if(!me||isGuestMode)return;
   if(window.FriendMap){FriendMap.open();return}
