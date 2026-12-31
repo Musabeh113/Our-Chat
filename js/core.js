@@ -685,8 +685,8 @@ function renderSoundSettings(){
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-31-v182';
-var APP_BUILD_AT='2026-12-31T16:51:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2026-12-31-v183';
+var APP_BUILD_AT='2026-12-31T17:13:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
 var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'54d910ec8cf5','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'d8e5cbd8c70f','js/i18n-en.js':'069221b38d77','js/i18n-am.js':'996d45a03d7d','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'fe8d03e229ce','js/media.js':'58ca930c17b1'};
