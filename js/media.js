@@ -3,12 +3,13 @@
    Photos, videos, voice notes, links and files of their chat, newest first, in five kinds. A tap opens it here.
    It is all found and opened on this phone: what two people send each other is locked, and the server cannot read it.
    It asks the server for the same messages that the chat asks for (js/chat.js), only by kind. Nothing is kept or sent.
-   Left out: what was seen once (view_once), what has gone (disappearing), what was cleared from the chat, and stickers.
+   Stickers have a kind of their own: the ones a person made (a photo) and the ones of the add-ons (msg_type 'ax', js/addons.js).
+   Left out: what was seen once (view_once), what has gone (disappearing), and what was cleared from the chat.
    ========================================================= */
 window.Media=window.Media||(function(){
-  var KINDS=[['image','image','صور'],['video','video','فيديو'],['voice','mic','صوت'],['link','link','روابط'],['file','file','ملفات']];
-  var NONE={image:'لا توجد صور بينكما بعد.',video:'لا توجد فيديوهات بينكما بعد.',voice:'لا توجد رسائل صوتية بينكما بعد.',link:'لا توجد روابط بينكما بعد.',file:'لا توجد ملفات بينكما بعد.'};
-  var FILES=['image','video','voice','file'],PAGE=60,TPAGE=200,STRIP=4,ENOUGH=12;
+  var KINDS=[['image','image','صور'],['video','video','فيديو'],['voice','mic','صوت'],['link','link','روابط'],['file','file','ملفات'],['sticker','emoji','ملصقات']];
+  var NONE={image:'لا توجد صور بينكما بعد.',video:'لا توجد فيديوهات بينكما بعد.',voice:'لا توجد رسائل صوتية بينكما بعد.',link:'لا توجد روابط بينكما بعد.',file:'لا توجد ملفات بينكما بعد.',sticker:'لا توجد ملصقات بينكما بعد.'};
+  var FILES=['image','video','voice','file','ax'],PAGE=60,TPAGE=200,STRIP=4,ENOUGH=12;
   var LINK=/((?:https?:\/\/|www\.)[^\s<>"']+|[a-zA-Z0-9-]+\.(?:github\.io|com|net|org|io|app|me|co|ae)(?:\/[^\s<>"']*)?)/gi;
   var st=null;          // the person whose page is open: their chat, and what was found so far (f: files, t: words with links)
   var kind='image',audio=null,playing='',looker=null;
@@ -19,6 +20,9 @@ window.Media=window.Media||(function(){
     return st;
   }
   function same(s){return st===s}
+  // The kind it is shown under. An add-on message that is not a sticker is not shown.
+  function axStk(x){return x.msg_type==='ax'&&!x._e2eFail&&String(x.text||'').split('␟')[1]==='stk1'}
+  function kindOf(x){return x.msg_type==='ax'?(axStk(x)?'sticker':''):x.msg_type==='image'&&isStickerText(x.text)?'sticker':x.msg_type}
 
   /* ---------- from the server ---------- */
   function linksOf(x){
@@ -57,8 +61,8 @@ window.Media=window.Media||(function(){
       r.data.forEach(function(x){
         if(x.view_once||x.expires_at&&Date.parse(x.expires_at)<=now)return;
         if(files){
-          if(x._mkFail||x.msg_type==='image'&&isStickerText(x.text)||s.byId[x.id])return;
-          if(!x._mk&&!plainUrl(x))return;
+          if(x._mkFail||!kindOf(x)||s.byId[x.id])return;
+          if(x.msg_type!=='ax'&&!x._mk&&!plainUrl(x))return;
           s.byId[x.id]=x;s.files.push(x);
         }else if(!x._e2eFail)linksOf(x).forEach(function(l){s.links.push(l)});
       });
@@ -70,7 +74,7 @@ window.Media=window.Media||(function(){
     if(x._mk)return E2E.mediaUrl(x);
     var u=plainUrl(x);return u?Promise.resolve(u):Promise.reject(new Error('no_url'));
   }
-  function count(s,k){return k==='link'?s.links.length:s.files.filter(function(x){return x.msg_type===k}).length}
+  function count(s,k){return k==='link'?s.links.length:s.files.filter(function(x){return kindOf(x)===k}).length}
   // Pages are fetched until there are enough of this kind to fill the sheet, or there is no more.
   async function fill(){
     var s=st,k=kind,w=k==='link'?'t':'f',tries=0;
@@ -94,7 +98,7 @@ window.Media=window.Media||(function(){
   function drawStrip(s){
     var box=$('fmMedia');if(!box||selectedProfileCode!==s.code)return;
     style();
-    var pics=s.files.filter(function(x){return x.msg_type==='image'}).slice(0,STRIP);
+    var pics=s.files.filter(function(x){return kindOf(x)==='image'}).slice(0,STRIP);
     box.innerHTML='<button type="button" class="fm-media-row" onclick="Media.open()">'
       +'<span class="fmm-ic">'+ic('image')+'</span>'
       +'<span class="fmm-t"><b>الوسائط</b><small>صور، فيديو، صوت، روابط، ملفات</small></span>'
@@ -122,6 +126,7 @@ window.Media=window.Media||(function(){
     $('mdKinds').addEventListener('click',function(e){
       var b=e.target.closest('button');if(!b||b.dataset.kind===kind)return;
       kind=b.dataset.kind;stop();draw();fill();
+      try{b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}catch(e){}
       $('mdList').scrollTop=0;
     });
     modalHooks.mediaModal=function(){stop()};
@@ -137,8 +142,9 @@ window.Media=window.Media||(function(){
   function who(x){return x.from_user===me.user?'<span>أنت</span>':'<span class="noi18n" dir="auto">'+esc(namesByCode[st.code]||shownName(x.from_user))+'</span>'}
   function when(x){return '<span>'+esc(dayLabel(x.created_at))+'</span>'}
   function tileHTML(x){
+    if(x.msg_type==='ax')return '<button type="button" class="md-tile" data-md="'+esc(x.id)+'" onclick="Media.show(this)" aria-label="ملصق">'+Addons.draw(x.text).html+'</button>';
     var vid=x.msg_type==='video',u=vid?'':shownUrl(x),id=esc(x.id);
-    return '<button type="button" class="md-tile'+(vid?' vid':'')+'" data-md="'+id+'" onclick="Media.show(this)" aria-label="'+(vid?'تشغيل الفيديو':'فتح الصورة')+'">'
+    return '<button type="button" class="md-tile'+(vid?' vid':'')+'" data-md="'+id+'" onclick="Media.show(this)" aria-label="'+(vid?'تشغيل الفيديو':kindOf(x)==='sticker'?'ملصق':'فتح الصورة')+'">'
       +(vid?'<span class="md-play">'+ic('play')+'</span><small class="md-day">'+when(x)+'</small>':(u?'<img src="'+esc(u)+'" alt="">':'<img alt="">'))+'</button>';
   }
   function rowHTML(x){
@@ -159,9 +165,9 @@ window.Media=window.Media||(function(){
   function draw(){
     var s=st,list=$('mdList');if(!s||!list)return;
     $('mdKinds').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.kind===kind?'true':'false')});
-    var isL=kind==='link',w=isL?'t':'f',items=isL?s.links:s.files.filter(function(x){return x.msg_type===kind}),html='';
+    var isL=kind==='link',w=isL?'t':'f',items=isL?s.links:s.files.filter(function(x){return kindOf(x)===kind}),html='';
     if(items.length){
-      if(kind==='image'||kind==='video')html='<div class="md-grid">'+items.map(tileHTML).join('')+'</div>';
+      if(kind==='image'||kind==='video'||kind==='sticker')html='<div class="md-grid'+(kind==='sticker'?' stk':'')+'">'+items.map(tileHTML).join('')+'</div>';
       else html='<div class="md-rows">'+items.map(isL?linkHTML:rowHTML).join('')+'</div>';
     }
     if(s[w+'Busy'])html+='<p class="md-wait" role="status">جارٍ التحميل…</p>';
@@ -189,6 +195,7 @@ window.Media=window.Media||(function(){
   function rowOf(el){return st&&el&&st.byId[el.getAttribute('data-md')]}
   function show(el){
     var x=rowOf(el);if(!x||el.dataset.opening)return;
+    if(x.msg_type==='ax'){var im=el.querySelector('img'),b0=document.createElement('button');if(im&&im.getAttribute('src')){b0.setAttribute('data-src',im.src);openLightbox(b0)}return}
     el.dataset.opening='1';el.classList.add('busy');
     urlOf(x).then(function(u){
       delete el.dataset.opening;el.classList.remove('busy');
@@ -258,6 +265,10 @@ window.Media=window.Media||(function(){
       +'.md-play{width:42px;height:42px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center}'
       +'.md-day{font-size:calc(12px*var(--fs));color:var(--sub)}'
       +'.md-tile.busy{opacity:.6}'
+      +'.md-grid.stk .md-tile{background:none}'
+      +'.md-grid.stk .md-tile img{object-fit:contain;width:100%;height:100%}'
+      +'.md-grid.stk .md-tile>span{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%}'
+      +'.md-grid.stk .md-tile .emo{font-size:calc(40px*var(--fs))}'
       +'.md-tile.md-bad::after,.md-tile.md-net::after,.md-th.md-bad::after{content:"";position:absolute;inset:0;background:var(--surface-2)}'
       +'.md-th{position:relative}'
       +'.md-rows{display:flex;flex-direction:column;gap:4px}'
