@@ -138,6 +138,10 @@ var pendingJoinCode=null,memberKnocking=false,bootRetryFn=null,isNewUser=false,d
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 // Only web links (https) and the phone's own temporary files open; anything else (javascript: and the like) is dropped
+/* What a field for a photo asks for. The photo window of Android gives Chrome some photos that it cannot read, now this one and now that one
+   (Chromium 40123366). A field that asks for one thing more opens the camera and the files instead, and what they give can be read. Only there:
+   an iPhone makes its photos into JPEG by itself when a field asks for pictures alone. */
+var PHOTO_KINDS=/Android/i.test(navigator.userAgent)?'image/*,application/x-our-chat':'image/*';
 function safeUrl(u){u=String(u==null?'':u).trim();return /^(https:\/\/|blob:)/i.test(u)?u:''}
 function isTooMany(r){var e=r&&r.error;return !!e&&/too_many/.test(String(e.message||e))}
 function jsq(s){return esc(JSON.stringify(String(s==null?'':s)))}

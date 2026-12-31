@@ -239,7 +239,7 @@
     + '      </div>'
     + '      <div id="shopPhotoArea" class="hidden" style="text-align:center">'
     + '        <div class="field-hint" style="text-align:var(--start)">٢) اختر الصورة البديلة لهذا الصديق (تظهر لك أنت فقط):</div>'
-    + '        <input type="file" id="i-shop-photo" accept="image/*" class="hidden" onchange="onShopPhotoSelected(this)">'
+    + '        <input type="file" id="i-shop-photo" accept="' + PHOTO_KINDS + '" class="hidden" onchange="onShopPhotoSelected(this)">'
     + '        <img id="shopPhotoPreview" class="shop-photo-prev hidden" alt="">'
     + '        <button type="button" class="m-btn tonal full" onclick="document.getElementById(\'i-shop-photo\').click()">📷 اختيار صورة من الجهاز</button>'
     + '      </div>'
@@ -1423,11 +1423,13 @@ function pickShopEmoji(e){
   renderShopEmojiGrid();
 }
 
-function onShopPhotoSelected(input){
+async function onShopPhotoSelected(input){
   var m = $('m-shop-act'); m.textContent = '';
   if(!input.files || !input.files[0]) return;
   var file = input.files[0];
   if(!/^image\//.test(file.type)){ m.textContent = 'يرجى اختيار صورة صالحة.'; input.value = ''; return; }
+  file = await readFileNow(file, true);
+  if(!file){ input.value = ''; unreadableToast(); return; }
   shopSelectedFile = file;
   if(shopPreviewUrl){ try{ URL.revokeObjectURL(shopPreviewUrl); }catch(e){} }
   shopPreviewUrl = URL.createObjectURL(file);

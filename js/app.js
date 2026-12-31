@@ -1279,6 +1279,7 @@ function shareMyCode(mode,to){
   lsSet('did_share_'+me.user,'1');
   if(mode==='wa')openWhatsApp(txt,to);else shareText('Our chat',txt);
 }
+$('avInput').accept=PHOTO_KINDS;
 async function uploadMyAvatar(input){
   if(!input.files||!input.files[0]||!me)return;
   var file=input.files[0];input.value='';
@@ -1286,6 +1287,8 @@ async function uploadMyAvatar(input){
   var m=$('m-av');m.className='msg';m.textContent='';
   var stop=toast('جاري رفع صورتك…','',{icon:'camera',ms:20000});
   try{
+    file=await readFileNow(file,true);
+    if(!file){stop();unreadableToast();return}
     var up=await compressImage(file,512,0.86,false,true);
     if(!up){stop();toast('لا نستطيع فتح هذه الصورة. جرّب صورة أخرى.','err');return}
     var ext=(up.type==='image/jpeg')?'jpg':((file.name.split('.').pop()||'png').toLowerCase());
