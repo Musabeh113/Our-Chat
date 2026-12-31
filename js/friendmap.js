@@ -6,7 +6,12 @@
    they chose it, for 15 minutes or an hour, and they can stop it with one tap. Their positions are locked like their messages,
    and travel on the chat's own live channel (llv_<chat>); nothing of them is kept on the server.
    An app on a phone stops sending when it is closed, so each face says when it was last updated.
+   «موقعي على الخريطة» (always): off until a person turns it on, for the friends they choose (each has the other, neither blocked).
+   While their app is open, the phone locks the place once for each of them, like a message of that chat, and keeps it on the server
+   (loc_put): the server holds locked text and a time, never where. Their friends see the last place, with «قبل…», for a day.
+   «وضع الشبح» takes it from everyone at once. Every three days the app asks if it should go on.
    The map is Leaflet + OpenStreetMap, fetched when the page opens (as in groupmap.js). Without it the list still works.
+   Its look (عادية، داكنة، نيون) is a filter on the map's pictures, kept on this phone.
    ========================================================= */
 window.FriendMap=window.FriendMap||(function(){
   var LEAFLET_CSS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
@@ -14,7 +19,7 @@ window.FriendMap=window.FriendMap||(function(){
   var LOOK_MS=30000;        // the server is asked again this often: a share that began or ended
   var FRESH_MS=30000;       // a share sends every 8 seconds while the app is open. Older than this: the app is closed there, or it lost the net
   var FADE_MS=120000;       // after this the face is pale
-  var st={watch:false,wlook:0,near:{},open:false,map:null,L:null,loading:false,marks:{},shares:{},chans:{},pick:'',fit:'',look:0,tick:0,asking:false,mode:'',myMark:null};
+  var st={al:{on:false,list:[],known:false,timer:0,last:null,busy:false},look2:'',watch:false,wlook:0,near:{},open:false,map:null,L:null,loading:false,marks:{},shares:{},chans:{},pick:'',fit:'',look:0,tick:0,asking:false,mode:'',myMark:null};
   var bound=typeof WeakSet==='function'?new WeakSet():null;     // live channels that already pass their news here
   var page,mapEl,panel;
 
@@ -62,7 +67,16 @@ window.FriendMap=window.FriendMap||(function(){
       '.fm-top p{margin:0;font-size:calc(13px*var(--fs));color:var(--sub);line-height:1.4}',
       '.fm-top>div{flex:1;min-width:0}',
       '.fm-map{flex:1;min-height:160px;position:relative;background:var(--surface-2)}',
-      '.fm-map .leaflet-bottom{bottom:18px}',     /* the panel lies over the lowest strip of the map */
+      '.fm-map .leaflet-bottom{bottom:18px}',
+      '.fm-look-dark,.fm-look-neon{background:#0e1117}',
+      '.fm-look-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(1.25) contrast(.85) saturate(.5)}',
+      '.fm-look-neon .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(4) brightness(1.6) contrast(1.15)}',
+      '.fm-looks{position:absolute;inset-inline-start:10px;top:10px;z-index:450;display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.25)}',
+      '.fm-looks button{min-height:36px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--ink);font:600 calc(13px*var(--fs))/1 inherit;cursor:pointer}',
+      '.fm-looks button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}',
+      '.fm-al label.fm-row input{width:22px;height:22px;margin:0;accent-color:var(--accent);flex:none}',
+      '.fm-al .fm-btns{display:flex;gap:8px;margin-top:6px}.fm-al .fm-btns .m-btn{flex:1}',
+      '.fm-mine .fm-two{display:flex;gap:6px;flex:none}',     /* the panel lies over the lowest strip of the map */
       '.fm-say{margin:0;height:100%;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:var(--sub);font-size:calc(15px*var(--fs));line-height:1.6}',
       '.fm-panel{background:var(--surface);border-top:1px solid var(--line);border-radius:26px 26px 0 0;margin-top:-18px;position:relative;z-index:500;padding:14px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:58%;overflow:auto;box-shadow:0 -6px 18px rgba(0,0,0,.12)}',
       '.fm-faces{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}',
@@ -110,10 +124,15 @@ window.FriendMap=window.FriendMap||(function(){
     page=document.createElement('section');page.id='fmPage';page.setAttribute('role','dialog');page.setAttribute('aria-modal','true');page.setAttribute('aria-labelledby','fmTitle');
     page.innerHTML='<div class="fm-top"><button type="button" class="m-icon-btn" id="fmBack" aria-label="رجوع">'+ic('back')+'</button>'
       +'<div><h1 id="fmTitle">خريطة الأصحاب</h1><p>من يشاركك موقعه الآن</p></div></div>'
-      +'<div class="fm-map" id="fmMap"></div><div class="fm-panel" id="fmPanel" aria-live="polite"></div>';
+      +'<div class="fm-map" id="fmMap"></div><div class="fm-looks" id="fmLooks" role="group" aria-label="ألوان الخريطة">'
+      +[['','عادية'],['dark','داكنة'],['neon','نيون']].map(function(x){return '<button type="button" data-look="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
+      +'<div class="fm-panel" id="fmPanel" aria-live="polite"></div>';
     document.body.appendChild(page);
     mapEl=$('fmMap');panel=$('fmPanel');
     $('fmBack').onclick=function(){close()};
+    mapEl.appendChild($('fmLooks'));     // over the map, in its corner
+    $('fmLooks').querySelectorAll('button').forEach(function(b){b.onclick=function(){setLook(b.dataset.look)}});
+    setLook(lsGet('ourchat.maplook')||'');
     if(window.ResizeObserver)new ResizeObserver(function(){try{if(st.map)st.map.invalidateSize()}catch(e){}}).observe(mapEl);
   }
 
@@ -127,7 +146,7 @@ window.FriendMap=window.FriendMap||(function(){
     if(!st.map)mapSays('جاري فتح الخريطة…');
     lazyLeaflet(function(L){mapSays(L?'':'لم نستطع فتح الخريطة. تأكد من الإنترنت. القائمة تحت تعمل.');initMap(L);draw()});
     draw();
-    look();
+    look();alPrefs();
     st.look=setInterval(look,LOOK_MS);
     st.tick=setInterval(draw,5000);     // «قبل كذا دقيقة» moves on, a share ends
   }
@@ -161,14 +180,14 @@ window.FriendMap=window.FriendMap||(function(){
       st.watch=true;st.near={};look();
       st.wlook=setInterval(look,60000);
     }else{
-      if(!st.watch)return;
+      if(!st.watch||st.al.on)return;     // «موقعي على الخريطة» still runs: the friends near me are still looked at
       st.watch=false;clearInterval(st.wlook);st.wlook=0;st.near={};
       if(!st.open)quiet();
     }
   }
   function near(){
-    var m=myShare(),t=now();
-    if(!st.watch||!m||m.lat==null)return;
+    var m=myPos(),t=now();
+    if(!st.watch||!m)return;
     Object.keys(st.shares).forEach(function(k){
       var s=st.shares[k];if(t-s.at>NEW_MS)return;     // an old place says nothing about now
       var d=dist(m,s);
@@ -179,7 +198,13 @@ window.FriendMap=window.FriendMap||(function(){
       }else if(d>AGAIN_M)delete st.near[k];
     });
   }
-  function mapSays(s){if(mapEl&&!st.map)mapEl.innerHTML=s?'<p class="fm-say">'+esc(s)+'</p>':''}
+  function setLook(l){
+    l=l==='dark'||l==='neon'?l:'';
+    if(l)lsSet('ourchat.maplook',l);else lsDel('ourchat.maplook');
+    mapEl.classList.toggle('fm-look-dark',l==='dark');mapEl.classList.toggle('fm-look-neon',l==='neon');
+    $('fmLooks').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.look===l))});
+  }
+  function mapSays(s){if(!mapEl||st.map)return;var p=mapEl.querySelector('.fm-say');if(!s){if(p)p.remove();return}if(!p){p=document.createElement('p');p.className='fm-say';mapEl.insertBefore(p,mapEl.firstChild)}p.textContent=s}
 
   function lazyLeaflet(cb){
     if(window.L){st.L=window.L;cb(window.L);return}
@@ -194,7 +219,7 @@ window.FriendMap=window.FriendMap||(function(){
   function initMap(L){
     if(!L||st.map||!mapEl)return;
     try{
-      mapEl.innerHTML='';
+      mapSays('');
       st.map=L.map(mapEl,{attributionControl:true,zoomControl:false});
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(st.map);
       st.map.setView([25.2048,55.2708],10);     // Dubai, until somebody is on it
@@ -225,10 +250,24 @@ window.FriendMap=window.FriendMap||(function(){
       var old=st.shares[code],at=Date.parse(row.created_at)||now();
       next[code]=old&&old.id===String(row.id)?old:{code:code,chat:row.chat_id,id:String(row.id),from:row.from_user,lat:o.lat,lng:o.lng,until:o.until,at:at};
     });
+    await kept(next);
     st.shares=next;
-    Object.keys(next).forEach(function(c){listen(next[c].chat)});
-    Object.keys(st.chans).forEach(function(chat){if(!Object.keys(next).some(function(c){return next[c].chat===chat}))drop(chat)});
+    Object.keys(next).forEach(function(c){if(!next[c].always)listen(next[c].chat)});
+    Object.keys(st.chans).forEach(function(chat){if(!Object.keys(next).some(function(c){return next[c].chat===chat&&!next[c].always}))drop(chat)});
     near();draw();
+  }
+  /* The places my friends keep for me (loc_get): a live share of the same friend counts first, it is newer */
+  async function kept(next){
+    var r;try{r=await db.rpc('loc_get')}catch(e){return}
+    if(!r||r.error||!Array.isArray(r.data))return;
+    for(var i=0;i<r.data.length;i++){
+      var row=r.data[i],code=row.owner_code;
+      if(!code||next[code]||friendCodes().indexOf(code)<0||!E2E.isLocked(row.box))continue;
+      var chat=cid(me.code,code),o;
+      try{o=parseLoc(await E2E.openSealed(chat,row.owner_user,'fmloc',row.box))}catch(e){o=null}
+      var at=Date.parse(row.at)||0;
+      if(o&&at)next[code]={code:code,chat:chat,id:'a:'+code,from:row.owner_user,lat:o.lat,lng:o.lng,until:at+86400000,at:at,always:true};
+    }
   }
   function listen(chat){
     if(st.chans[chat]&&st.chans[chat].ch.state!=='closed')return;
@@ -274,6 +313,7 @@ window.FriendMap=window.FriendMap||(function(){
     var s=typeof readLiveStore==='function'?readLiveStore():null;
     return s&&Number(s.until)>now()?{chat:s.chatId,id:s.msgId,until:Number(s.until)}:null;
   }
+  function myPos(){var m=myShare();if(m&&m.lat!=null)return m;return st.al.on&&st.al.last?st.al.last:null}
   function imgTag(code,cls){return '<img'+(cls?' class="'+cls+'"':'')+' src="'+esc(avatarOf(code))+'" alt=""'+fallbackAvatarAttr(nameOf(code),code,false)+'>'}
   function draw(){
     if(!st.open||!panel)return;
@@ -281,6 +321,7 @@ window.FriendMap=window.FriendMap||(function(){
     if(st.pick&&!st.shares[st.pick])st.pick='';
     drawMarks(all);
     if(st.mode==='pick'){drawPicker();return}
+    if(st.mode==='always'){drawAlways();return}
     var h='',p=st.pick&&st.shares[st.pick];
     if(p){
       var pr=formatPresence(p.code),old=t-p.at>FRESH_MS;
@@ -288,8 +329,8 @@ window.FriendMap=window.FriendMap||(function(){
         +'<div><div class="fm-name"'+dirAttr(nameOf(p.code))+'><span class="noi18n">'+esc(nameOf(p.code))+'</span></div>'
         +'<div class="fm-seen'+(pr.online?' on':'')+'">'+esc(pr.text||'')+'</div></div>'
         +'<button type="button" class="m-icon-btn" data-fm="unpick" aria-label="إغلاق">'+ic('close')+'</button></div>'
-        +(myShare()&&myShare().lat!=null?'<div class="fm-when"><span>'+esc('على بعد '+far(dist(myShare(),p)))+'</span></div>':'')
-        +'<div class="fm-when"><span>'+esc((old?'آخر تحديث للموقع ':'حُدّث الموقع ')+ago(p.at))+'</span> · <span>'+esc(left(p.until))+'</span>'+(old?'<br><span>'+esc('ربما أغلق التطبيق عنده، فلا يتحدّث موقعه.')+'</span>':'')+'</div>'
+        +(myPos()?'<div class="fm-when"><span>'+esc('على بعد '+far(dist(myPos(),p)))+'</span></div>':'')
+        +'<div class="fm-when"><span>'+esc((old?'آخر تحديث للموقع ':'حُدّث الموقع ')+ago(p.at))+'</span>'+(p.always?'':' · <span>'+esc(left(p.until))+'</span>')+(old?'<br><span>'+esc('ربما أغلق التطبيق عنده، فلا يتحدّث موقعه.')+'</span>':'')+'</div>'
         +'<div class="fm-acts"><button type="button" class="m-btn" data-fm="chat">'+ic('chat','svg-ic-sm')+'<span>رسالة</span></button>'
         +'<button type="button" class="m-btn tonal" data-fm="call">'+ic('phone','svg-ic-sm')+'<span>اتصال</span></button>'
         +'<a class="m-btn ghost" target="_blank" rel="noopener noreferrer" href="'+esc('https://www.google.com/maps?q='+p.lat+','+p.lng)+'">'+ic('pin','svg-ic-sm')+'<span>الاتجاهات</span></a></div></div>';
@@ -299,7 +340,12 @@ window.FriendMap=window.FriendMap||(function(){
           +'<span class="noi18n"'+dirAttr(nameOf(s.code))+'>'+esc(nameOf(s.code))+'</span><small>'+esc(ago(s.at))+'</small></button>';
       }).join('')+'</div>';
     }else{
-      h+='<div class="fm-empty"><b>لا أحد يشاركك موقعه الآن</b>يظهر صديقك هنا عندما يختار «بثّ حيّ» من زر الموقع في محادثتكما.</div>';
+      h+='<div class="fm-empty"><b>لا أحد يشاركك موقعه الآن</b>يظهر صديقك هنا عندما يختار «بثّ حيّ» من زر الموقع في محادثتكما، أو يضعك في «موقعي على الخريطة».</div>';
+    }
+    if(friendCodes().length){
+      h+=st.al.on
+        ?'<div class="fm-mine"><span>'+esc('يراك على الخريطة: '+ar(st.al.list.length)+' من أصحابك')+'</span><span class="fm-two"><button type="button" class="m-btn tonal sm" data-fm="always">تعديل</button><button type="button" class="m-btn danger sm" data-fm="ghost">وضع الشبح</button></span></div>'
+        :'<div class="fm-mine"><span>'+esc('موقعي على الخريطة: لا أحد يراه')+'</span><button type="button" class="m-btn tonal sm" data-fm="always">اختر من يراه</button></div>';
     }
     var m=myShare();
     if(m){
@@ -307,7 +353,7 @@ window.FriendMap=window.FriendMap||(function(){
       h+='<div class="fm-mine"><span><span class="llv-dot"></span>'+'<span>'+esc('تشارك موقعك مع')+'</span> <span class="noi18n"'+dirAttr(nameOf(to))+'>'+esc(to?nameOf(to):'صديق')+'</span> · <span>'+esc(left(m.until))+'</span></span>'
         +'<button type="button" class="m-btn danger sm" data-fm="stop">إيقاف</button></div>';
     }else if(friendCodes().length){
-      h+='<div class="fm-mine"><span>'+esc('أصحابك لا يرون موقعك إلا إذا شاركته.')+'</span><button type="button" class="m-btn tonal sm" data-fm="share">'+ic('pin','svg-ic-sm')+'<span>شارك موقعي</span></button></div>';
+      h+='<div class="fm-mine"><span>'+esc('بثّ حيّ لصديق واحد، لمدة تختارها.')+'</span><button type="button" class="m-btn tonal sm" data-fm="share">'+ic('pin','svg-ic-sm')+'<span>بثّ حيّ</span></button></div>';
     }
     panel.innerHTML=h;
     wire();
@@ -319,6 +365,14 @@ window.FriendMap=window.FriendMap||(function(){
       +'<button type="button" class="m-btn ghost" data-fm="unpick">رجوع</button></div>';
     wire();
   }
+  function drawAlways(){
+    var codes=friendCodes().slice().sort(function(a,b){return nameOf(a).localeCompare(nameOf(b),'ar')}),on=st.al.on?st.al.list:(lsJson('ourchat.fmlist.'+me.user)||[]);
+    panel.innerHTML='<div class="fm-pick fm-al"><h2>من يرى موقعك على الخريطة؟</h2><p class="field-hint">يرى من تختاره آخر مكان لك. يتحدّث مكانك وأنت تفتح التطبيق فقط، ويختفي بعد يوم إن لم تفتحه. يُقفل لكل صديق مثل رسائلكما.</p>'
+      +codes.map(function(c){return '<label class="fm-row"><input type="checkbox" data-al="'+esc(c)+'"'+(on.indexOf(c)>=0?' checked':'')+'>'+imgTag(c)+'<span class="noi18n"'+dirAttr(nameOf(c))+'>'+esc(nameOf(c))+'</span></label>'}).join('')
+      +'<div class="fm-btns"><button type="button" class="m-btn" data-fm="alsave">احفظ</button><button type="button" class="m-btn ghost" data-fm="unpick">رجوع</button></div></div>';
+    wire();
+  }
+  function lsJson(k){try{var v=JSON.parse(lsGet(k)||'null');return Array.isArray(v)?v:null}catch(e){return null}}
   function wire(){
     panel.querySelectorAll('[data-fm]').forEach(function(b){b.onclick=function(){act(b.dataset.fm,b.dataset.code)}});
   }
@@ -329,6 +383,14 @@ window.FriendMap=window.FriendMap||(function(){
     if(what==='chat'&&p){var c=p.code;close().then(function(){openChat(c)});return}
     if(what==='call'&&p){var c2=p.code;close().then(function(){quickCall(c2,false)});return}
     if(what==='stop'){var m=myShare();if(m)stopMyShare(m.id);setTimeout(draw,300);return}
+    if(what==='always'){st.mode='always';draw();return}
+    if(what==='alsave'){
+      var list=[].map.call(panel.querySelectorAll('input[data-al]:checked'),function(i){return i.dataset.al});
+      if(list.length&&!navigator.geolocation){toast('جهازك لا يدعم تحديد الموقع','err');return}
+      alSave(list).then(function(ok){if(!ok)return;st.mode='';draw();toast(list.length?'يرى موقعك الآن '+ar(st.al.list.length)+' من أصحابك':'لا أحد يرى موقعك الآن','ok')});
+      return;
+    }
+    if(what==='ghost'){alSave([]).then(function(ok){if(ok){draw();toast('وضع الشبح: لا أحد يرى موقعك الآن','ok')}});return}
     if(what==='share'){
       if(!navigator.geolocation){toast('جهازك لا يدعم تحديد الموقع','err');return}
       st.mode='pick';draw();return;
@@ -368,19 +430,91 @@ window.FriendMap=window.FriendMap||(function(){
       }
     });
     Object.keys(st.marks).forEach(function(c){if(!seen[c]){try{st.map.removeLayer(st.marks[c])}catch(e){}delete st.marks[c]}});
-    var m=myShare();
-    if(m&&m.lat!=null){
+    var m=myPos();
+    if(m){
       pts.push([m.lat,m.lng]);
       if(st.myMark)st.myMark.setLatLng([m.lat,m.lng]);
       else st.myMark=L.marker([m.lat,m.lng],{icon:pinIcon(L,'','me','أنت'),keyboard:false}).addTo(st.map);
     }else if(st.myMark){try{st.map.removeLayer(st.myMark)}catch(e){}st.myMark=null}
     /* everybody in sight when the page opens or somebody new comes, not on every step they take: that would pull the map from under the finger */
-    var who=all.map(function(s){return s.code}).sort().join(' ')+(m&&m.lat!=null?' me':'');
+    var who=all.map(function(s){return s.code}).sort().join(' ')+(m?' me':'');
     if(pts.length&&who!==st.fit){
       st.fit=who;
       try{if(pts.length===1)st.map.setView(pts[0],15);else st.map.fitBounds(pts,{padding:[50,50],maxZoom:16})}catch(e){}
     }
   }
 
-  return {open:open,close:close,watch:watch,back:function(){close(true)}};
+  /* ---------- موقعي على الخريطة (always) ---------- */
+  var AL_EVERY=120000,AL_MOVE=40,AL_STILL=600000,REMIND_MS=3*86400000;
+  function alKey(){return 'ourchat.fmalways.'+me.user}
+  /* my list, as the server has it: another phone of mine may have changed it */
+  async function alPrefs(){
+    var r;try{r=await db.rpc('loc_prefs_get')}catch(e){return}
+    if(!r||r.error)return;
+    alSet(Array.isArray(r.data)?r.data:[]);
+    draw();
+  }
+  function alSet(list){
+    st.al.list=list.filter(function(c){return friendCodes().indexOf(c)>=0});st.al.known=true;
+    var was=st.al.on;st.al.on=st.al.list.length>0;
+    if(st.al.on){lsSet(alKey(),'1');lsSet('ourchat.fmlist.'+me.user,JSON.stringify(st.al.list));if(!was)alStart()}
+    else{lsDel(alKey());if(was)alStop()}
+  }
+  async function alSave(list){
+    var r;try{r=await db.rpc('loc_prefs_set',{p_viewers:list})}catch(e){r={error:e}}
+    if(!r||r.error){toast('لم نستطع الحفظ. تأكد من الإنترنت ثم حاول ثانية.','err');return false}
+    var first=!st.al.on&&list.length;
+    alSet(Array.isArray(r.data)?r.data:[]);
+    if(first)lsSet('ourchat.fmremind.'+me.user,String(Date.now()));
+    if(st.al.on)alPush(true);
+    return true;
+  }
+  function alStart(){
+    if(st.al.timer)return;
+    st.al.timer=setInterval(function(){if(document.visibilityState==='visible')alPush(false)},AL_EVERY);
+    document.addEventListener('visibilitychange',alVis);
+    alPush(false);watch(true);
+  }
+  function alStop(){
+    clearInterval(st.al.timer);st.al.timer=0;st.al.last=null;
+    document.removeEventListener('visibilitychange',alVis);
+    if(!myShare())watch(false);
+  }
+  function alVis(){if(document.visibilityState==='visible')alPush(false)}
+  /* where I am now, locked once for each friend who sees me. A friend whose app has no key yet gets nothing: never a place in the open */
+  function alPush(force){
+    if(!st.al.on||st.al.busy||!navigator.geolocation)return;
+    st.al.busy=true;
+    navigator.geolocation.getCurrentPosition(async function(pos){
+      try{
+        var p={lat:rnd5(pos.coords.latitude),lng:rnd5(pos.coords.longitude)},l=st.al.last,t=Date.now();
+        if(!force&&l&&dist(l,p)<AL_MOVE&&t-l.sent<AL_STILL){st.al.busy=false;return}
+        var items=[],txt=JSON.stringify({lat:p.lat,lng:p.lng,ts:t});
+        for(var i=0;i<st.al.list.length;i++){
+          var v=st.al.list[i],b;
+          try{b=await E2E.seal(cid(me.code,v),me.user,'fmloc',txt)}catch(e){b=null}
+          if(b&&E2E.isLocked(b))items.push({v:v,b:b});
+        }
+        if(items.length){var r=await db.rpc('loc_put',{p_items:items});if(r&&!r.error){p.sent=t;st.al.last=p}}
+        else{p.sent=t;st.al.last=p}
+        near();draw();
+      }catch(e){}
+      st.al.busy=false;
+    },function(){st.al.busy=false},{enableHighAccuracy:false,maximumAge:60000,timeout:20000});
+  }
+  /* every three days: «ما زلت تشارك موقعك» */
+  function alRemind(){
+    if(!st.al.on)return;
+    var k='ourchat.fmremind.'+me.user,was=Number(lsGet(k))||0;
+    if(!was){lsSet(k,String(Date.now()));return}
+    if(Date.now()-was<REMIND_MS)return;
+    lsSet(k,String(Date.now()));
+    uiDialog({title:'ما زلت تشارك موقعك',text:'يرى '+ar(st.al.list.length)+' من أصحابك آخر مكان لك على الخريطة. تستطيع الإيقاف الآن أو تغيير من يراه من «خريطة الأصحاب».',icon:'pin',okText:'أبقِها',altText:'أوقف المشاركة',cancelText:false}).then(function(v){
+      if(v==='alt')alSave([]).then(function(ok){if(ok)toast('وضع الشبح: لا أحد يرى موقعك الآن','ok')});
+    });
+  }
+  /* when the app opens, on a phone where it was on (app.js) */
+  function boot(){alPrefs().then(alRemind)}
+
+  return {open:open,close:close,watch:watch,boot:boot,back:function(){close(true)}};
 })();
