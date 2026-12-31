@@ -103,7 +103,7 @@ async function joinRoomCall(fromUserTap,overAll){
   roomMicMuted=false;roomCamOn=false;roomPcs={};roomPeerNames={};roomPendingIce={};roomRangAt=0;
   roomSigQ={};roomPeerCam={};roomPeerMic={};roomFacing='user';
   window._roomPeerUserKeys={};roomClean();
-  window.roomJoinedAt=Date.now();if(typeof joinBellReset==='function')joinBellReset();
+  window.roomJoinedAt=Date.now();if(typeof joinBellReset==='function')joinBellReset();if(typeof callLogReset==='function')callLogReset();
   $('grpJoinCallBtn').classList.add('hidden');
   $('grpLeaveCallBtn').classList.remove('hidden');
   showGrpStage(true);if(overAll)stageOverAll();
@@ -428,6 +428,7 @@ function removeRemoteRoomTile(peerId){
 }
 function dropRoomPeer(remoteId){
   if(typeof joinBellGone==='function')joinBellGone(remoteId);
+  if(typeof callLogGone==='function')callLogGone(remoteId);     // the small line among the messages (js/calllog.js)
   var old=roomPcs[remoteId];delete roomPcs[remoteId];if(old)try{old.close()}catch(e){}
   delete roomSeen[remoteId];delete roomGot[remoteId];
   delete roomPendingIce[remoteId];delete roomPeerCam[remoteId];delete roomPeerMic[remoteId];delete fxOf[remoteId];
@@ -762,7 +763,8 @@ function roomSaw(d){
   if(came)s=roomSeen[d.from]={since:Date.now()};
   s.at=Date.now();s.fresh=d.v>=2;if(d.name)roomPeerNames[d.from]=d.name;
   if(s.asked>5&&!roomNames[d.from])s.asked=3;
-  if(came&&typeof joinBellCame==='function')joinBellCame(d.from);     // the bell at the door (js/joinbell.js)
+  if(came&&typeof joinBellCame==='function')joinBellCame(d.from);
+  if(came&&typeof callLogCame==='function')callLogCame(d.from);     // the bell at the door (js/joinbell.js)
   if(!came||!roomStrict())return;
   roomRules();
   /* We have no line, but what I raised or opened is for them too. A moment later, when they have one to somebody who hands it on. */
@@ -1010,6 +1012,7 @@ function handleRoomAvSignal(d){
   }else if(d.type==='leave'){
     var nm=roomPeerNames[d.from];
     if(!d.quiet&&typeof joinBellLeft==='function')joinBellLeft(d.from);
+    if(!d.quiet&&typeof callLogLeft==='function')callLogLeft(d.from);
     dropRoomPeer(d.from);roomRules();
     if(nm&&!d.quiet)toast(roomShown(nm)+' خرج من المكالمة','',{icon:'phone',ms:2500});
   }else if(d.type==='people')roomPeople(d);

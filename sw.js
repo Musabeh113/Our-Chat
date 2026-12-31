@@ -40,6 +40,7 @@ var FILES = [
   './js/callaudio.js?v=9cf46c042fbb',
   './js/threeway.js?v=1584046a25fd',
   './js/joinbell.js?v=54c1fe7100c9',
+  './js/calllog.js?v=000000000000',
   './js/i18n.js?v=74f0acd38a3a',
   './js/stories.js?v=147fd2137753',
   './js/backup.js?v=bd7737eae6f9',

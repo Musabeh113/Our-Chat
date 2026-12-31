@@ -3674,6 +3674,7 @@ var APP_TR_TPL=[["تُحذف كل رسائل هذه المحادثة حتى ال
 ["الرقم صالح {n} دقائق","The number works for {1} minutes"],
 ["أُضيف {s} للمجموعة ✓","{1} joined the group ✓"],
 ["آخر تحديث للموقع {s}","Location last updated {1t}"],
+["خرج من المكالمة: {s}","Left the call: {1}"],
 ["مبروك! فزت ({s}) 🎉","Congrats! You won ({1}) 🎉"],
 ["شراء وتطبيق (⭐ {n})","Buy and apply (⭐ {1})"],
 ["{s} طلع من المكالمة","{1} left the call"],
