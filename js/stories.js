@@ -161,7 +161,8 @@ async function postStory(file,isPermanent){
   storyPosting=true;
   var hideT=toast('جاري نشر حالتك...','',{ms:30000});
   try{
-    var upFile=await compressImage(file,1080,0.85);
+    var upFile=await compressImage(file,1080,0.85,false,true);
+    if(!upFile){hideT();toast('لا نستطيع فتح هذه الصورة. جرّب صورة أخرى.','err');return}
     var t=String(upFile.type||'').toLowerCase();
     var ext=t==='image/jpeg'?'jpg':t==='image/png'?'png':t==='image/webp'?'webp':t==='image/gif'?'gif':'jpg';
     var path='stories/'+me.code+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
