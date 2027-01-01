@@ -861,7 +861,7 @@ function renderRooms(){
 var ONLINE_WINDOW_MS=75000;
 function recomputeOnline(){
   var now=serverNow(),next={};
-  Object.keys(lastSeenByCode).forEach(function(k){
+  if(!seenHidden())Object.keys(lastSeenByCode).forEach(function(k){
     var t=new Date(lastSeenByCode[k]).getTime();
     if(!isNaN(t)&&Math.abs(now-t)<ONLINE_WINDOW_MS)next[k]=true;
   });
@@ -870,11 +870,15 @@ function recomputeOnline(){
   onlineCodes=next;
   return changed;
 }
+/* Who hides their last seen sees nobody's (supabase: 20270102120000_hide_last_seen.sql). Who hides it has no last_seen at all on the server,
+   so an empty one says nothing: not «offline». */
+function seenHidden(){return !!(me&&me.hide_seen)}
 function formatPresence(code){
   if(isOffline())return {text:'',online:false};     // nobody can tell us now
+  if(seenHidden()&&!(me&&code===me.code))return {text:'',online:false};
   if(onlineCodes[code])return {text:'متصل الآن',online:true};
   var iso=lastSeenByCode[code];
-  if(!iso)return {text:'غير متصل',online:false};
+  if(!iso)return {text:'',online:false};
   var ts=new Date(iso).getTime();
   if(isNaN(ts))return {text:'غير متصل',online:false};
   var diffSec=Math.max(0,Math.floor((serverNow()-ts)/1000));
