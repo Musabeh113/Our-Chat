@@ -760,6 +760,9 @@ function msgHTML(x,cont,isNew){
     body=pollOf(x).ev&&typeof evBodyHTML==='function'?evBodyHTML(x,sender,meta):pollBodyHTML(x,sender,meta);
   }else if(t==='auto'&&typeof autoHTML==='function'){
     body=autoHTML(x,sender,sp,meta);
+  }else if(t==='gwelcome'&&typeof welcomeHTML==='function'){
+    bcls+=' welcome-bub';
+    body=welcomeHTML(x,sender,sp,meta);
   }else if(t==='evrem'&&typeof evremHTML==='function'){
     bcls+=' evrem-bub';
     body=evremHTML(x,sender,sp,meta);

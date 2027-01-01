@@ -74,7 +74,7 @@ function clr(g,u,all){
 
 /* 1. Members window */
 function enhanceMembers(g){
-  if(!g||isCallCode(g.code)){tog($('gpU'),0);tog($('gpRb'),0);return}
+  if(!g||isCallCode(g.code)){tog($('gpU'),0);tog($('gpRb'),0);tog($('gpWb'),0);return}
   ensureStyle();memGid=g.id;
   var m=$('grpMembersModal'),c=grpCan(g,myU()),r=grpRules(g),inC=inCall(g),here=whoHere(g),mems=g.members||[];
   var sub=$('gpU')||m.querySelector('.modal-hdr').insertAdjacentElement('afterend',ce('div','gpU','gpU'));
@@ -87,6 +87,7 @@ function enhanceMembers(g){
   if(!rb){rb=sub.insertAdjacentElement('afterend',ce('button','gpRb'));rb.type='button';rb.onclick=function(){if(memGid!=null)openRules(memGid)}}
   rb.innerHTML=ic('shield')+'<span class="gpI"><b>قواعد المجموعة</b><span class="gpM">'+['join','write','speak','tools'].map(function(k){return sp('',SAY[k][r[k]])}).join('')+'</span></span><span class="gpC" aria-hidden="true">'+ic('arrowDown','svg-ic-sm')+'</span>';
   tog(rb,c.manage&&!isGuestMode);
+  if(typeof welcomeRow==='function')welcomeRow(g,rb,c.manage&&!isGuestMode);     // a welcome for whoever comes in (js/extras.js)
 
   var tb=$('gm-temp-link-box'),sLink=!!(g.code&&!isGuestMode&&(c.manage||r.join==='members'));
   tog(tb,sLink);
