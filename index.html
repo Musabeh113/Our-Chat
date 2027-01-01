@@ -353,6 +353,14 @@ window.addEventListener('beforeinstallprompt',function(e){
           <button type="button" class="m-btn tonal sm hidden" id="wallChangePhoto" onclick="pickWallPhoto()"><span>📷</span><span>غيّر الصورة</span></button>
         </div>
         <input type="file" id="wallFile" accept="image/*" class="hidden" onchange="onWallFile(this)">
+        <div class="shop-sub-h">مؤثرات متحركة</div>
+        <div class="look-hint">حركة خفيفة فوق التطبيق، لك أنت فقط وعلى هذا الهاتف. لا تمنعك من الضغط على أي زر.</div>
+        <div id="fxRow" class="speed-row fx-row"></div>
+        <div class="set-row wraps hidden" id="fxWhereRow">
+          <div><div class="sr-txt">أين تظهر</div><div class="sr-sub">في كل الشاشة تكون أخفّ، لتبقى الرسائل واضحة</div></div>
+          <div class="seg" id="fxWhere" role="group" aria-label="أين تظهر"></div>
+        </div>
+        <div class="look-hint hidden" id="fxNote"></div>
         <div class="shop-sub-h">إطار صورتك</div>
         <div class="look-hint">يظهر الإطار حول صورتك عند كل أصحابك.</div>
         <div id="storeFramesGrid" class="shop-frames-grid"></div>
