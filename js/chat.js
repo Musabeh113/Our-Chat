@@ -38,7 +38,10 @@ function setupComposer(){
   ta.addEventListener('paste',function(e){
     var files=(e.clipboardData&&e.clipboardData.files)||[];
     var imgs=Array.prototype.filter.call(files,function(f){return /^image\//.test(f.type)});
-    if(imgs.length){e.preventDefault();imgs.slice(0,6).forEach(function(f){sendOneFile(f)})}
+    if(!imgs.length)return;
+    e.preventDefault();
+    if(typeof pasteAsk==='function')pasteAsk(imgs.slice(0,6));     // a picture that was pasted is seen before it goes
+    else imgs.slice(0,6).forEach(function(f){sendOneFile(f)});
   });
   var sc=$('msgsScroll'),raf=0;
   [['touchstart',true],['touchend',false],['touchcancel',false]].forEach(function(e){sc.addEventListener(e[0],function(){readerHolds=e[1]},{passive:true})});
@@ -675,9 +678,13 @@ function isEmojiOnly(t){
     return n<=3;
   }catch(e){return false}
 }
-// Links, and the shape of the words around them (*bold* _slanted_ ~struck~ ||hidden|| `fixed`: js/extras.js)
+// Links, and the shape of the words around them (*bold* _slanted_ ~struck~ ||hidden|| `fixed`, and lines that start with # > - 1.: js/extras.js)
 function linkifyText(s){
   s=String(s==null?'':s);
+  if(typeof fmtLines==='function'){var ln=fmtLines(s,linkifyLine);if(ln!=null)return ln}
+  return linkifyLine(s);
+}
+function linkifyLine(s){
   var re=/((?:https?:\/\/|www\.)[^\s<>"']+|[a-zA-Z0-9-]+\.(?:github\.io|com|net|org|io|app|me|co|ae)(?:\/[^\s<>"']*)?)/gi,out='',last=0,m;
   var words=function(t){t=esc(t);return typeof fmtInline==='function'?fmtInline(t):t};
   while((m=re.exec(s))){
@@ -784,7 +791,7 @@ function msgHTML(x,cont,isNew){
   }else{
     var txt=String(x.text||'');
     if(isEmojiOnly(txt)){bcls+=' emoji-only'+(ed?' ed':'');body=sender+'<span class="emo">'+esc(txt)+'</span>'+meta}
-    else body=sender+'<span class="txt">'+linkifyText(txt)+'</span>'+(typeof lpSlot==='function'&&!x._pending&&!x._failed?lpSlot(txt,!!x.expires_at):'')+Addons.foot(x.id)+sp+meta;
+    else body=sender+(typeof phrTag==='function'?phrTag(txt):'')+'<span class="txt">'+linkifyText(txt)+'</span>'+(typeof lpSlot==='function'&&!x._pending&&!x._failed?lpSlot(txt,!!x.expires_at):'')+Addons.foot(x.id)+sp+meta;
   }
   if(x.reply_to){
     var rq='<button type="button" class="reply-quote" onclick="jumpToMsg('+jsq(String(x.reply_to))+')">'+ic('reply','svg-ic-xs')+(x.reply_snip?'<span class="rq-snip noi18n"'+dirAttr(x.reply_snip)+'>'+esc(x.reply_snip)+'</span>':'<span class="rq-snip">رسالة</span>')+'</button>';
