@@ -1336,7 +1336,8 @@ function storeStickersHTML(list){
   }).join('');
   return { chips: chips, list: html };
 }
-window.storeStkPick = function(id){ storeStkGroup = id; renderStoreAddons(); };
+var storeStkShow = false;   // after a pick: the chosen group stays in sight in its row
+window.storeStkPick = function(id){ storeStkGroup = id; storeStkShow = true; renderStoreAddons(); };
 window.renderStoreAddons = function(){
   var put = function(id, html){ var box = $(id); if(box) box.innerHTML = html; };
   put('storeLookList', STORE_LOOK_LINKS.filter(function(l){ return $(l.at); }).map(storeLookCard).join(''));
@@ -1346,6 +1347,9 @@ window.renderStoreAddons = function(){
     var stk = storeStickersHTML(on('stickers'));
     put('storeStkGroups', stk.chips);
     put('storeStickersList', stk.list);
+    var chip = storeStkShow && document.querySelector('#storeStkGroups [aria-pressed="true"]');
+    storeStkShow = false;
+    if(chip && chip.scrollIntoView) try{ chip.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }catch(e){}
     var look = on('look');
     put('storeLookAddons', look.length ? '<div class="shop-sub-h">إضافات</div><div class="shop-perks-list">' + storeNewFirst(look).map(storeAddonCard).join('') + '</div>' : '');
     var tools = on('tools');
