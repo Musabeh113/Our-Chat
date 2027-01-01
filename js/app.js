@@ -926,6 +926,7 @@ function setupPresence(){
     recomputeOnline();
     if(currentTab==='chats')renderChatSidebar();else if(currentTab==='friends')renderFriends();else renderRooms();
     updateActiveChatStatus();
+    if(selectedProfileCode&&$('friendModal').classList.contains('on')&&typeof refreshFriendStatusOnly==='function')refreshFriendStatusOnly(selectedProfileCode);
   },20000);
 }
 var lastHiddenAt=0;
@@ -1266,10 +1267,21 @@ async function setShowGameWins(show){
 async function loadFriendGameWins(code){
   var box=$('fm-wins');if(!box)return;
   box.innerHTML='';box.classList.add('hidden');
+  if(typeof syncProfileHighlights==='function')syncProfileHighlights();
   var rows=await fetchGameWins(code);
   if(!rows||selectedProfileCode!==code)return;
-  var h=gameWinsHTML(rows,false);
-  if(h){box.innerHTML=h;box.classList.remove('hidden')}
+  var list=(rows||[]).filter(function(x){return x&&x.game&&GAME_WIN_INFO[x.game]&&x.wins>0});
+  list.sort(function(a,b){return b.wins-a.wins});
+  if(!list.length){
+    if(typeof syncProfileHighlights==='function')syncProfileHighlights();
+    return;
+  }
+  var total=list.reduce(function(n,x){return n+x.wins},0);
+  var top3=list.slice(0,3);
+  box.innerHTML='<div class="pp-w-ttl">'+ic('trophy','svg-ic-xs')+'<span>الفوز في الألعاب</span><span class="pp-dot">·</span><b>'+esc(arDigits(total))+'</b></div>'
+    +'<div class="pp-w-chips">'+top3.map(function(x){return '<span class="pp-w-chip">'+esc(GAME_WIN_INFO[x.game][1])+' <b>'+esc(arDigits(x.wins))+'</b></span>'}).join('')+'</div>';
+  box.classList.remove('hidden');
+  if(typeof syncProfileHighlights==='function')syncProfileHighlights();
 }
 function openHelp(){renderAppUpdated();showModal('helpModal')}
 function shareMyCode(mode,to){

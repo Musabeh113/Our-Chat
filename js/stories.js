@@ -72,7 +72,10 @@ async function loadStories(){
       storiesSig=sig;
       refreshAllViews();
       storyDecorate($('mp-av-wrap'),me.code,true);
-      if(typeof selectedProfileCode!=='undefined'&&selectedProfileCode)storyDecorate($('fm-av-wrap'),selectedProfileCode);
+      if(typeof selectedProfileCode!=='undefined'&&selectedProfileCode){
+        storyDecorate($('fm-av-wrap'),selectedProfileCode);
+        if(typeof renderProfileStories==='function')renderProfileStories(selectedProfileCode);
+      }
       if(svState&&svState.code===me.code)svRenderFoot();
     }
   })().finally(function(){storiesLoading=null});
@@ -217,12 +220,14 @@ function svEl(){
   });
   return v;
 }
-function openStories(code,fromBar){
+function openStories(code,fromBar,startStoryId){
   if(!me||!code)return;
   var list=activeStories(code);
   if(!list.length){if(code===me.code)pickStoryPhoto();return}
   var idx=0;
-  if(code!==me.code){for(var i=0;i<list.length;i++){if(!storySeen[list[i].id]){idx=i;break}}}
+  if(startStoryId!=null){
+    for(var j=0;j<list.length;j++){if(sameId(list[j].id,startStoryId)){idx=j;break}}
+  }else if(code!==me.code){for(var i=0;i<list.length;i++){if(!storySeen[list[i].id]){idx=i;break}}}
   var v=svEl();
   var wasOpen=!!svState;
   svState={code:code,list:list,idx:idx,elapsed:0,startedAt:0,loaded:false,paused:false,queue:fromBar?storyQueue():null,timer:null};

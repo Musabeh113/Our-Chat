@@ -208,39 +208,130 @@ async function askByCode(c,m,openAfter,known){
     toast('أُضيف '+nm+' عندك 🎉','ok',{action:'دردش',onAction:function(){openChat(c)}});
   },700);
 }
+function isMyPage(code){return !!(me&&!isGuestMode&&code&&code===me.code)}
+function canSeePostsOf(code){
+  if(!me||isGuestMode||!code)return false;
+  if(code===me.code)return true;
+  if(typeof isBlocked==='function'&&isBlocked(code))return false;
+  return myFriends.indexOf(code)>=0;
+}
+function openMyPage(){
+  if(!me||isGuestMode)return;
+  if($('myProfileModal')&&$('myProfileModal').classList.contains('on'))toggleMyProfile(false);
+  openFriendModal(me.code);
+}
+function refreshFriendStatusOnly(code){
+  if(!code||isMyPage(code))return;
+  var st=formatPresence(code),stEl=$('fm-status');
+  if(!stEl)return;
+  stEl.textContent=st.text;
+  stEl.className='f-status pp-status'+(st.online?' online':'');
+}
+function syncProfileHighlights(){
+  var hl=$('ppHighlights'),st=$('ppStories'),wn=$('fm-wins');
+  if(!hl||!st||!wn)return;
+  hl.classList.toggle('hidden',st.classList.contains('hidden')&&wn.classList.contains('hidden'));
+}
+function renderProfileStories(code){
+  var box=$('ppStories');if(!box)return;
+  var allowed=!!(code&&me&&!isGuestMode&&(code===me.code||(myFriends.indexOf(code)>=0&&!(typeof isBlocked==='function'&&isBlocked(code)))));
+  var list=allowed&&typeof activeStories==='function'?activeStories(code):[];
+  var two=list.slice(-2).reverse();
+  if(!two.length){box.innerHTML='';box.classList.add('hidden');syncProfileHighlights();return}
+  box.innerHTML=two.map(function(s){
+    var ago=typeof svAgo==='function'?svAgo(s.created_at):'';
+    var seen=code!==me.code&&typeof storySeen==='object'&&!!storySeen[s.id];
+    var u=safeUrl(s.url||'');
+    return '<button type="button" class="pp-st-card'+(seen?' seen':'')+'" onclick="openStories('+jsq(code)+',false,'+jsq(s.id)+')" aria-label="حالة '+esc(ago)+'">'
+      +(u?'<img src="'+esc(u)+'" alt="" loading="lazy">':'')
+      +'<span>'+esc(ago)+'</span></button>';
+  }).join('');
+  box.classList.remove('hidden');
+  syncProfileHighlights();
+}
+function needPosts(ok,no){
+  if(window.Posts){if(ok)ok();return}
+  loadScript([fileUrl('js/posts.js')],function(){if(window.Posts&&ok)ok()},no||function(){toast('تعذر فتح هذه الصفحة. تأكد من الإنترنت.','err')});
+}
+function refreshProfilePosts(code){
+  var sec=$('ppPostsSec'),box=$('ppPosts');if(!sec||!box)return;
+  if(!canSeePostsOf(code)){sec.classList.add('hidden');box.innerHTML='';return}
+  sec.classList.remove('hidden');
+  if(typeof markPostsSeen==='function'&&me&&code!==me.code)markPostsSeen(code);
+  needPosts(function(){
+    if(selectedProfileCode===code&&$('friendModal').classList.contains('on'))Posts.showPage(code);
+  },function(){
+    if(selectedProfileCode===code&&$('friendModal').classList.contains('on'))
+      box.innerHTML='<div class="pp-empty">تظهر المنشورات عندما يعود الإنترنت.</div>';
+  });
+}
+function openPostComposer(withPhoto){
+  if(!me||isGuestMode)return;
+  needPosts(function(){Posts.openComposer(!!withPhoto)});
+}
 function refreshFriendModalUI(code){
   if(!code)return;
-  var st=formatPresence(code),nm=namesByCode[code]||'صديق';
-  var realNm=realNamesByCode[code]||nm;
-  var ov=nicknamesByCode[code]||{};
+  var mine=isMyPage(code);
+  var nm=mine?(me.name||me.user):(namesByCode[code]||'صديق');
+  var realNm=mine?nm:(realNamesByCode[code]||nm);
+  var ov=mine?{}:(nicknamesByCode[code]||{});
+  var tEl=$('ppTitle');if(tEl)tEl.textContent=mine?'صفحتي':'صفحة صديق';
+  var more=$('ppMoreBtn');if(more)more.classList.toggle('hidden',mine||isGuestMode);
+  var acts=$('ppActs');if(acts)acts.classList.toggle('hidden',mine);
+  var sub=$('ppMySub');if(sub)sub.classList.toggle('hidden',!mine);
+  var bar=$('ppMyBar');if(bar)bar.classList.toggle('hidden',!mine);
   var av=$('fm-av');av.onerror=function(){av.onerror=null;av.src=letterAvatar(nm,code,false)};av.src=getAvatar(code);
   applyFrameToEl($('fm-av-wrap'),code);
   if(typeof storyDecorate==='function')storyDecorate($('fm-av-wrap'),code);
-  $('fm-name').textContent=nm;
+  var nmEl=$('fm-name');nmEl.textContent=nm;var d=wordsDir(nm);if(d)nmEl.setAttribute('dir',d);else nmEl.removeAttribute('dir');
   var rnEl=$('fm-real-name');
-  if(ov.nickname&&ov.nickname.trim()&&ov.nickname.trim()!==realNm){
+  if(!mine&&ov.nickname&&ov.nickname.trim()&&ov.nickname.trim()!==realNm){
     rnEl.textContent='الاسم الأصلي: '+realNm;
     rnEl.classList.remove('hidden');
   }else{
     rnEl.textContent='';
     rnEl.classList.add('hidden');
   }
-  var stEl=$('fm-status');stEl.textContent=st.text;stEl.className='f-status'+(st.online?' online':'');
+  var stEl=$('fm-status');
+  if(mine){stEl.textContent='';stEl.className='f-status pp-status hidden'}
+  else{
+    var st=formatPresence(code);
+    stEl.textContent=st.text;
+    stEl.className='f-status pp-status'+(st.online?' online':'');
+  }
   $('fm-code').textContent='الكود: '+code;
+  renderProfileStories(code);
 }
 function openFriendModal(code){
   selectedProfileCode=code;
+  var sc=$('ppScroll');if(sc)sc.scrollTop=0;
   refreshFriendModalUI(code);
   if(typeof loadFriendGameWins==='function')loadFriendGameWins(code);
   if(typeof renderFriendSafety==='function')renderFriendSafety(code);
+  var md=$('fmMedia');
+  if(isMyPage(code)){if(md){md.innerHTML='';md.classList.add('hidden')}}
+  else{if(md)md.classList.remove('hidden');profileMedia(code)}
   showModal('friendModal');
-  profileMedia(code);
+  refreshProfilePosts(code);
+}
+function openFriendMoreMenu(){
+  var c=selectedProfileCode;if(!c||isMyPage(c)||!me||isGuestMode)return;
+  var chatId=cid(me.code,c),mu=typeof chatMuted==='function'&&chatMuted(chatId),b=typeof isBlocked==='function'&&isBlocked(c);
+  var isFr=myFriends.indexOf(c)>=0,nm=namesByCode[c]||'خيارات';
+  var h='<div class="pp-code-box"><div><span class="pp-code-lbl">الكود</span><bdi class="noi18n pp-code-val" dir="ltr">'+esc(c)+'</bdi></div>'
+    +'<button type="button" class="m-btn tonal sm" onclick="hideModal(\'ppFriendMenu\');copyText('+jsq(c)+',\'تم نسخ الكود ✓\')">'+ic('copy','svg-ic-sm')+'<span>نسخ الكود</span></button></div>'
+    +'<div class="timer-opts">'
+    +'<button type="button" class="timer-opt" onclick="hideModal(\'ppFriendMenu\');openMutePicker('+jsq(chatId)+')"><span class="cm-ic">'+ic('bell','svg-ic-sm')+'</span><span class="to-txt"><b>'+(mu?'مكتوم':'كتم المحادثة')+'</b><small>'+(mu&&typeof muteUntilText==='function'?esc(muteUntilText(chatId)):'لا تصدر نغمة ولا تنبيه')+'</small></span></button>'
+    +'<button type="button" class="timer-opt" onclick="hideModal(\'ppFriendMenu\');setBlock('+jsq(c)+','+(!b)+')"><span class="cm-ic">'+ic('shield','svg-ic-sm')+'</span><span class="to-txt"><b>'+(b?'ألغِ الحظر':'حظر')+'</b><small>'+(b?'يعود قادرًا على مراسلتك ورؤية منشوراتك':'لن يستطيع مراسلتك ولا رؤية حالتك أو منشوراتك')+'</small></span></button>'
+    +(isFr?'<button type="button" class="timer-opt pp-opt-danger" onclick="hideModal(\'ppFriendMenu\');deleteFriendFromProfile()"><span class="cm-ic">'+ic('trash','svg-ic-sm')+'</span><span class="to-txt"><b>حذف من قائمتي</b></span></button>':'')
+    +'</div>';
+  xSheet('ppFriendMenu',nm,h);
 }
 /* What the two sent each other: photos, videos, voice notes, links and files (js/media.js, fetched when the page opens) */
 function profileMedia(code){
   var box=$('fmMedia');if(!box)return;
   box.innerHTML='';
-  if(!me||isGuestMode||!code||!window.E2E)return;
+  if(!me||isGuestMode||!code||isMyPage(code)||!window.E2E)return;
   var go=function(){if(window.Media&&selectedProfileCode===code&&$('friendModal').classList.contains('on'))Media.strip(code)};
   if(window.Media)go();else loadScript([fileUrl('js/media.js')],go);
 }
