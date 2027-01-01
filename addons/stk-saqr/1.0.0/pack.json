@@ -1,0 +1,23 @@
+{
+  "id": "stk-saqr",
+  "v": 1,
+  "name": "ملصقات الصقر",
+  "license": {
+    "type": "original",
+    "holder": "Our-Chat",
+    "proof": "tools/stickers",
+    "until": null
+  },
+  "list": [
+    ["yabki", "😭 أبكي", 1],
+    ["yadhak", "😂 أضحك", 1],
+    ["marhaba", "👋 مرحبًا", 1],
+    ["shukran", "🙏 شكرًا", 1],
+    ["ahibbuk", "❤️ أحبك", 1],
+    ["naasan", "😴 نعسان", 1],
+    ["ghadban", "😠 غاضب", 1],
+    ["tamam", "👌 تمام", 1],
+    ["mabrook", "🎉 مبروك", 1],
+    ["tariq", "💨 في الطريق", 1]
+  ]
+}
