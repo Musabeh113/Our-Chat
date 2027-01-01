@@ -57,9 +57,9 @@
     var u = me.user;
     loading = db.rpc('store_ratings_get').then(function(res){
       loading = null;
-      if(res.error || !signedIn() || me.user !== u) return;
+      if(res.error || !Array.isArray(res.data) || !signedIn() || me.user !== u) return;
       var d = {};
-      (res.data || []).forEach(function(r){ d[r.item] = { n: r.n || 0, avg: r.avg == null ? 0 : Number(r.avg), mine: r.mine || 0 }; });
+      res.data.forEach(function(r){ d[r.item] = { n: r.n || 0, avg: r.avg == null ? 0 : Number(r.avg), mine: r.mine || 0 }; });
       data = d; loadedAt = Date.now();
       repaint();
     }, function(){ loading = null; });
@@ -118,7 +118,7 @@
       r.mine = stars; r.n = n; r.avg = n ? total / n : 0;
       repaint(item);
       db.rpc('store_rate', { p_item: item, p_stars: stars }).then(function(res){
-        var x = !res.error && res.data && res.data[0];
+        var x = !res.error && Array.isArray(res.data) && res.data[0];
         if(!x){
           data[item] = before; repaint(item);
           var e = String((res.error && res.error.message) || '');
