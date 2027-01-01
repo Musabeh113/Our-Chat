@@ -310,8 +310,9 @@ function openFriendModal(code){
   if(typeof renderFriendSafety==='function')renderFriendSafety(code);
   var md=$('fmMedia');
   if(isMyPage(code)){if(md){md.innerHTML='';md.classList.add('hidden')}}
-  else{if(md)md.classList.remove('hidden');profileMedia(code)}
+  else if(md){md.classList.remove('hidden')}
   showModal('friendModal');
+  if(!isMyPage(code))profileMedia(code);
   refreshProfilePosts(code);
 }
 function openFriendMoreMenu(){
@@ -326,6 +327,7 @@ function openFriendMoreMenu(){
     +(isFr?'<button type="button" class="timer-opt pp-opt-danger" onclick="hideModal(\'ppFriendMenu\');deleteFriendFromProfile()"><span class="cm-ic">'+ic('trash','svg-ic-sm')+'</span><span class="to-txt"><b>حذف من قائمتي</b></span></button>':'')
     +'</div>';
   xSheet('ppFriendMenu',nm,h);
+  var ht=$('ppFriendMenuT');if(ht)ht.classList.toggle('noi18n',!!namesByCode[c]);
 }
 /* What the two sent each other: photos, videos, voice notes, links and files (js/media.js, fetched when the page opens) */
 function profileMedia(code){

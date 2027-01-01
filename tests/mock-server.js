@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const mockGroups = require('./mock-groups');
 const mockPhone = require('./mock-phone');
+const mockPosts = require('./mock-posts');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -89,7 +90,13 @@ function makeGuestSession() {
   s.user = Object.assign({}, s.user, { id: GUEST_AUTH_ID, email: '', is_anonymous: true, app_metadata: {} });
   return s;
 }
-const isGuest = (req) => String(req.headers.authorization || '').includes(b64url(JSON.stringify({ sub: GUEST_AUTH_ID })).slice(0, 40));
+const isGuest = (req) => {
+  try {
+    const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const part = tok.split('.')[1];
+    return !!part && JSON.parse(Buffer.from(part, 'base64url').toString('utf8')).sub === GUEST_AUTH_ID;
+  } catch { return false; }
+};
 
 function createInitialState() {
   const nowIso = new Date().toISOString();
@@ -148,6 +155,9 @@ function createInitialState() {
     chat_timers: [],
     e2e_keybox: [],
     phones: mockPhone.empty(),
+    posts: mockPosts.empty(),
+    myStatus: null,
+    gameWinsByCode: {},
     tfa: { on: false, ok: true },      // the second password of the account. ok: it was given here
     hold: {},                          // how many milliseconds an answer waits, by the name of the question: { account_private: 3000 }
     asked: [],                         // the names of the questions, in the order they came
@@ -523,10 +533,13 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const p = url.pathname;
 
-    // Storage upload & public download
+    // Storage upload, remove & public download
     if (p.startsWith('/storage/v1/object/')) {
       const rest = p.slice('/storage/v1/object/'.length);
       if (req.method === 'POST' || req.method === 'PUT') {
+        if (isGuest(req) || (state.posts && state.posts.rejectUpload)) {
+          return sendJson(res, 400, { error: 'upload_rejected', message: 'bad_photo' });
+        }
         const chunks = [];
         req.on('data', (c) => chunks.push(c));
         req.on('end', () => {
@@ -539,13 +552,36 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
         });
         return;
       }
+      if (req.method === 'DELETE') {
+        const delBody = await readBody(req);
+        const prefixes = Array.isArray(delBody && delBody.prefixes) ? delBody.prefixes : [];
+        prefixes.forEach((px) => {
+          const full = `${rest}/${px}`;
+          if (state.storage) state.storage.delete(full);
+          if (state.posts) state.posts.removedMedia.push(full);
+        });
+        return sendJson(res, 200, prefixes.map((name) => ({ name })));
+      }
       if (req.method === 'GET' && rest.startsWith('public/')) {
         const key = rest.slice('public/'.length);
         const item = state.storage && state.storage.get(key);
         if (!item) return sendJson(res, 404, { error: 'not_found' });
+        let outBuf = item.buf;
+        let outType = item.type;
+        const bm = /boundary=(.+)$/i.exec(String(item.type || ''));
+        if (bm && item.buf.indexOf('filename=') >= 0) {
+          const at = item.buf.indexOf('filename=');
+          const from = item.buf.indexOf('\r\n\r\n', at) + 4;
+          const to = item.buf.indexOf('\r\n--' + bm[1], from);
+          const ctm = /Content-Type:\s*(\S+)/i.exec(item.buf.toString('latin1', at, from));
+          if (from >= 4 && to > from) {
+            outBuf = item.buf.subarray(from, to);
+            if (ctm) outType = ctm[1];
+          }
+        }
         setCors(res);
-        res.writeHead(200, { 'Content-Type': item.type });
-        res.end(item.buf);
+        res.writeHead(200, { 'Content-Type': outType });
+        res.end(outBuf);
         return;
       }
     }
@@ -612,8 +648,32 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
     if (p.startsWith('/rest/v1/rpc/')) {
       const name = p.slice('/rest/v1/rpc/'.length);
       const args = body && typeof body === 'object' ? body : {};
-      const ours = groups.call(name, args) || mockPhone(state).call(name, args);
+      const addr = server.address();
+      const mockOrigin = addr && typeof addr === 'object' ? `http://127.0.0.1:${addr.port}` : undefined;
+      const ours = groups.call(name, args)
+        || mockPhone(state).call(name, args)
+        || mockPosts(state, { isGuest: isGuest(req), mockOrigin }).call(name, args);
       if (ours) return sendJson(res, ours.status, ours.body);
+      if (name === 'set_block') {
+        const meCode = state.accounts[0].code;
+        const peer = String(args.p_code || '');
+        if (args.p_on) {
+          if (!state.blocks.some((b) => b.owner_code === meCode && b.blocked_code === peer)) {
+            state.blocks.push({ owner_code: meCode, blocked_code: peer });
+          }
+        } else {
+          state.blocks = state.blocks.filter((b) => !(b.owner_code === meCode && b.blocked_code === peer));
+        }
+        return sendJson(res, 200, { ok: true });
+      }
+      if (name === 'remove_friend') {
+        const meAcc = state.accounts[0];
+        const peer = String(args.p_code || '');
+        meAcc.friends = (meAcc.friends || []).filter((c) => c !== peer);
+        const pAcc = state.accounts.find((a) => a.code === peer);
+        if (pAcc) pAcc.friends = (pAcc.friends || []).filter((c) => c !== meAcc.code);
+        return sendJson(res, 200, { ok: true });
+      }
       if (name === 'login_lookup') {
         const q = String(args.p_user || '').trim().toLowerCase();
         if (q === 'testuser' || q === 'أحمد') {
@@ -640,7 +700,7 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
         }
         return sendJson(res, 200, state.accounts[0].e2e_pub || null);
       }
-      if (name === 'my_status') return sendJson(res, 200, { admin: false, ban: null });
+      if (name === 'my_status') return sendJson(res, 200, state.myStatus || { admin: false, ban: null });
       if (name === 'wallet_get') {
         return sendJson(res, 200, {
           stars: 25,
@@ -656,7 +716,7 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
       }
       if (name === 'sched_list') return sendJson(res, 200, []);
       if (name === 'auto_reply_get') return sendJson(res, 200, { away_on: false, greet_on: false });
-      if (name === 'get_game_wins') return sendJson(res, 200, []);
+      if (name === 'get_game_wins') return sendJson(res, 200, (state.gameWinsByCode && state.gameWinsByCode[args.p_code]) || []);
       return sendJson(res, 200, { ok: true });
     }
 
