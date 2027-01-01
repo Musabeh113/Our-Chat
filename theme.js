@@ -173,6 +173,16 @@
     'details.store-acc summary .acc-plus{font-size:calc(22px*var(--fs));font-weight:700;color:var(--accent);line-height:1;flex:0 0 auto;width:24px;text-align:center}',
     'details.store-acc summary .acc-plus::before{content:"+"}',
     'details.store-acc[open] summary .acc-plus::before{content:"−"}',
+    /* The store: search, tabs, groups of stickers, «جديد» */
+    '#gmStepStore .store-find{display:block;width:100%;margin:0 0 10px;background:var(--surface-2)}',
+    '#gmStepStore.finding .store-tabs,#gmStepStore.finding>[role=tabpanel],#gmStepStore.sharing .store-find,#gmStepStore.sharing .store-tabs,#gmStepStore.sharing #storeToolsBox,#storeToolsBox.is-empty{display:none}',
+    '.store-groups{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}',
+    '.store-groups::-webkit-scrollbar{display:none}',
+    '.store-groups .chip{flex:none;white-space:nowrap;min-height:var(--tap)}',
+    '.store-groups .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}',
+    '#storeToolsBox{margin-top:14px}',
+    '.store-new{display:inline-block;margin-inline-start:4px;padding:1px 8px;border-radius:999px;background:var(--saffron-soft);color:var(--saffron-ink);font-size:calc(12px*var(--fs));font-weight:700;vertical-align:middle;line-height:1.5}',
+    '.store-none{padding:22px 10px;text-align:center;color:var(--sub);font-size:calc(14px*var(--fs))}',
 
     /* Full-App Themes matching the equipped Frame! */
     'html[data-app-theme="emerald"]{--accent:#1b8a3d;--accent-hover:#156f31;--accent-soft:#dff5e6;--accent-softer:#effaf2;--bub-me:#d6f5df;--bub-me-ink:#0b3b1b;--bub-me-sub:#39734c;--chat-bg:#e5f3ea}',
@@ -612,11 +622,13 @@ async function onShapeClick(id){
   if(!ok){ toast('تعذّر تحميل هذا الشكل. تأكد من الإنترنت وحاول مرة أخرى.', 'err'); return; }
   Shapes.set(id);
 }
-function openMyLookSection(){
+/* at: the row to reach in «حسابي › الشكل», from the store. We stop at the title above it */
+function openMyLookSection(at){
   hideModal('starsThemeModal'); hideModal('gamesModal');
   if(typeof toggleMyProfile === 'function') toggleMyProfile(true, 'look');
   setTimeout(function(){
-    var el = $('mp-look-sec');
+    var el = $('mp-look-sec'), row = typeof at === 'string' && $(at);
+    if(row){ el = row.previousElementSibling; while(el && !el.classList.contains('shop-sub-h')) el = el.previousElementSibling; el = el || row; }
     if(el && el.scrollIntoView){ try{ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ el.scrollIntoView(); } }
   }, 150);
 }
@@ -1242,26 +1254,151 @@ function addonWhereHint(m){
   if(ui.attach) return 'تجدها عند زر «ملفات» أو «+» داخل أي محادثة';
   return '';
 }
+/* ===== المتجر: ثلاثة أقسام =====
+   «ملصقات وابتسامات» و«الشكل» و«الأدوات والألعاب». مكان الإضافة يأتي من الفهرس (tools/addons.json):
+     shelf: "stickers" أو "look" أو "tools". بدونه: ما له زر في لوحة الوجوه (ui.emoji) ملصقات، والباقي أدوات
+     group: مجموعتها في الملصقات (STORE_STK_GROUPS). بدونه: «أخرى»
+     added: يوم نزولها، مثل "2027-01-01". تحمل علامة «جديد» شهرًا بعده
+     tags: كلمات إضافية للبحث (اختياري)
+   فتُضاف حزمة جديدة بسطر في الفهرس فقط، بلا تغيير هنا. */
+var STORE_STK_GROUPS = [
+  { id: 'school', name: 'المدرسة' },
+  { id: 'work',   name: 'العمل' },
+  { id: 'events', name: 'المناسبات' },
+  { id: 'chars',  name: 'الشخصيات' },
+  { id: 'make',   name: 'اصنعها بنفسك' },
+  { id: 'other',  name: 'أخرى' }
+];
+var STORE_NEW_DAYS = 30;
+var storeStkGroup = 'all';
+/* ما في «حسابي › الشكل»: المتجر يدلّ عليه ولا يكرّره. at: العنصر الذي نصل إليه هناك */
+var STORE_LOOK_LINKS = [
+  { at: 'looksRow',        icon: '🎨', name: 'ثيم التطبيق',    about: 'ألوان التطبيق عندك أنت فقط. جرّب أي ثيم قبل أن تشتريه.' },
+  { at: 'storeFramesGrid', icon: '🖼️', name: 'إطار صورتك',     about: 'يظهر الإطار حول صورتك عند كل أصحابك.' },
+  { at: 'wallRow',         icon: '🌄', name: 'خلفية المحادثة', about: 'تظهر خلف الرسائل عندك أنت فقط.' },
+  { at: 'fxRow',           icon: '❄️', name: 'مؤثرات متحركة',  about: 'ثلج ونجوم وفقاعات وغيرها، تتحرك فوق التطبيق.' },
+  { at: 'shapesRow',       icon: '🧭', name: 'شكل التطبيق',    about: 'يغيّر مكان الأقسام والأزرار، ويبقى ثيمك كما هو.' }
+];
+function storeShelfOf(m){
+  if(m.shelf === 'stickers' || m.shelf === 'look' || m.shelf === 'tools') return m.shelf;
+  return (m.ui && m.ui.emoji) ? 'stickers' : 'tools';
+}
+/* التبويب الذي تظهر فيه الإضافة (storeSetStoreTab في games.js) */
+window.storeTabFor = function(m){ var s = storeShelfOf(m || {}); return s === 'tools' ? 'games' : s; };
+function storeGroupOf(m){
+  return STORE_STK_GROUPS.some(function(g){ return g.id === m.group; }) ? m.group : 'other';
+}
+function storeIsNew(m){
+  var t = Date.parse(m.added || '');
+  return t > 0 && Date.now() - t < STORE_NEW_DAYS * 86400000;
+}
+function storeAddonCard(m){
+  var isOn = !!Addons.state().on[m.id];
+  var where = (isOn && !hasSettings(m)) ? addonWhereHint(m) : '';
+  return '<div class="shop-perk-card" style="cursor:default;flex-wrap:wrap">'
+    + (m.pics ? '<div class="ax-pics">' + m.pics.map(function(p){ return '<img src="./addons/packs/' + p + '.webp" alt="" width="84" height="84" loading="lazy" decoding="async">'; }).join('') + '</div>' : '')
+    + '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 150px">'
+    + '<span style="font-size:calc(24px*var(--fs));flex:0 0 auto" aria-hidden="true">' + esc(m.icon) + '</span>'
+    + '<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">' + esc(m.name) + (storeIsNew(m) ? ' <span class="store-new">جديد</span>' : '') + '</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">' + esc(m.about) + '</div>'
+    + (where ? '<div style="font-size:calc(12.5px*var(--fs));color:var(--ink);font-weight:600;margin-top:4px">' + esc(where) + '</div>' : '')
+    + '</div>'
+    + '</div>'
+    + (isOn
+        ? '<span style="display:flex;gap:6px;flex:0 0 auto">' + (hasSettings(m) ? '<button type="button" class="m-btn tonal sm" onclick="openAddon(' + jsq(m.id) + ')">افتح</button>' : '') + '<button type="button" class="m-btn ghost sm" onclick="removeAddon(' + jsq(m.id) + ')">أزل</button></span>'
+        : '<button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="addAddon(' + jsq(m.id) + ',this)">أضف (مجاني)</button>')
+    + '</div>';
+}
+function storeLookCard(l){
+  return '<div class="shop-perk-card" style="cursor:default">'
+    + '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">'
+    + '<span style="font-size:calc(24px*var(--fs));flex:0 0 auto" aria-hidden="true">' + l.icon + '</span>'
+    + '<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">' + esc(l.name) + '</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">' + esc(l.about) + '</div></div>'
+    + '</div>'
+    + '<button type="button" class="m-btn tonal sm" style="flex:0 0 auto" onclick="openMyLookSection(' + jsq(l.at) + ')">افتح</button>'
+    + '</div>';
+}
+/* الجديد أولًا، والباقي بترتيب الفهرس */
+function storeNewFirst(list){
+  return list.map(function(m, i){ return { m: m, i: i, n: storeIsNew(m) ? 0 : 1 }; })
+    .sort(function(a, b){ return a.n - b.n || a.i - b.i; }).map(function(x){ return x.m; });
+}
+function storeStickersHTML(list){
+  var groups = STORE_STK_GROUPS.filter(function(g){ return list.some(function(m){ return storeGroupOf(m) === g.id; }); });
+  if(storeStkGroup !== 'all' && !groups.some(function(g){ return g.id === storeStkGroup; })) storeStkGroup = 'all';
+  var chips = groups.length < 2 ? '' : [{ id: 'all', name: 'الكل' }].concat(groups).map(function(g){
+    return '<button type="button" class="chip" aria-pressed="' + (g.id === storeStkGroup) + '" onclick="storeStkPick(' + jsq(g.id) + ')">' + esc(g.name) + '</button>';
+  }).join('');
+  if(!list.length) return { chips: '', list: '<div class="list-note">لا توجد ملصقات في المتجر الآن.</div>' };
+  var html = groups.filter(function(g){ return storeStkGroup === 'all' || g.id === storeStkGroup; }).map(function(g){
+    var mine = storeNewFirst(list.filter(function(m){ return storeGroupOf(m) === g.id; }));
+    return (storeStkGroup === 'all' && groups.length > 1 ? '<div class="shop-sub-h">' + esc(g.name) + '</div>' : '')
+      + '<div class="shop-perks-list">' + mine.map(storeAddonCard).join('') + '</div>';
+  }).join('');
+  return { chips: chips, list: html };
+}
+window.storeStkPick = function(id){ storeStkGroup = id; renderStoreAddons(); };
 window.renderStoreAddons = function(){
-  var put = function(html){ var box = $('storeAddonsList'); if(box) box.innerHTML = html; };
-  Addons.catalog().then(function(list){
-    put(list.filter(function(m){ return !m.gone; }).map(function(m){
-      var isOn = !!Addons.state().on[m.id];
-      var where = (isOn && !hasSettings(m)) ? addonWhereHint(m) : '';
-      return '<div class="shop-perk-card" style="cursor:default;flex-wrap:wrap">'
-        + (m.pics ? '<div class="ax-pics">' + m.pics.map(function(p){ return '<img src="./addons/packs/' + p + '.webp" alt="" width="84" height="84" loading="lazy" decoding="async">'; }).join('') + '</div>' : '')
-        + '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 150px">'
-        + '<span style="font-size:calc(24px*var(--fs));flex:0 0 auto">' + esc(m.icon) + '</span>'
-        + '<div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">' + esc(m.name) + '</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">' + esc(m.about) + '</div>'
-        + (where ? '<div style="font-size:calc(12.5px*var(--fs));color:var(--ink);font-weight:600;margin-top:4px">' + esc(where) + '</div>' : '')
-        + '</div>'
-        + '</div>'
-        + (isOn
-            ? '<span style="display:flex;gap:6px;flex:0 0 auto">' + (hasSettings(m) ? '<button type="button" class="m-btn tonal sm" onclick="openAddon(' + jsq(m.id) + ')">افتح</button>' : '') + '<button type="button" class="m-btn ghost sm" onclick="removeAddon(' + jsq(m.id) + ')">أزل</button></span>'
-            : '<button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="addAddon(' + jsq(m.id) + ',this)">أضف (مجاني)</button>')
-        + '</div>';
-    }).join(''));
-  }, function(){ put('<div class="list-note">تعذّر فتح الإضافة. تأكد من الإنترنت وحاول مرة أخرى.</div>'); });
+  var put = function(id, html){ var box = $(id); if(box) box.innerHTML = html; };
+  put('storeLookList', STORE_LOOK_LINKS.filter(function(l){ return $(l.at); }).map(storeLookCard).join(''));
+  Addons.catalog().then(function(all){
+    var list = all.filter(function(m){ return !m.gone; });
+    var on = function(shelf){ return list.filter(function(m){ return storeShelfOf(m) === shelf; }); };
+    var stk = storeStickersHTML(on('stickers'));
+    put('storeStkGroups', stk.chips);
+    put('storeStickersList', stk.list);
+    var look = on('look');
+    put('storeLookAddons', look.length ? '<div class="shop-sub-h">إضافات</div><div class="shop-perks-list">' + storeNewFirst(look).map(storeAddonCard).join('') + '</div>' : '');
+    var tools = on('tools');
+    put('storeAddonsList', storeNewFirst(tools).map(storeAddonCard).join(''));
+    if($('storeToolsBox')) $('storeToolsBox').classList.toggle('is-empty', !tools.length);
+    if($('storeFind') && $('storeFind').value.trim()) storeFind();
+  }, function(){
+    var no = '<div class="list-note">تعذّر فتح الإضافة. تأكد من الإنترنت وحاول مرة أخرى.</div>';
+    put('storeStkGroups', ''); put('storeStickersList', no); put('storeAddonsList', no); put('storeLookAddons', '');
+    if($('storeToolsBox')) $('storeToolsBox').classList.remove('is-empty');
+  });
+};
+/* البحث: في كل المتجر، بالعربية وبلغة التطبيق. الهمزات والتاء المربوطة والتشكيل لا تفرّق */
+function storeNorm(t){
+  return String(t || '').toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ').trim();
+}
+function storeHits(q, words){
+  return words.some(function(w){
+    if(!w) return false;
+    return storeNorm(w).indexOf(q) >= 0 || (typeof appWords === 'function' && storeNorm(appWords(w)).indexOf(q) >= 0);
+  });
+}
+window.storeFind = function(){
+  var box = $('storeFound'), step = $('gmStepStore'), q = storeNorm($('storeFind') ? $('storeFind').value : '');
+  if(!box) return;
+  if(!q){
+    box.classList.add('hidden'); box.innerHTML = '';
+    if(step) step.classList.remove('finding');
+    if(typeof storeSetStoreTab === 'function') storeSetStoreTab(typeof storeTabNow === 'string' ? storeTabNow : 'games');
+    return;
+  }
+  if(step) step.classList.add('finding');
+  box.classList.remove('hidden');
+  var looks = STORE_LOOK_LINKS.filter(function(l){ return $(l.at) && storeHits(q, [l.name, l.about, 'الشكل']); });
+  var games = (typeof STORE_GAMES_LIST !== 'undefined' ? STORE_GAMES_LIST : []).filter(function(g){ return storeHits(q, [g.title, g.subtitle, 'ألعاب']); });
+  var draw = function(addons){
+    var grp = function(m){ var g = STORE_STK_GROUPS.filter(function(x){ return x.id === storeGroupOf(m); })[0]; return storeShelfOf(m) === 'stickers' && g ? g.name : ''; };
+    var found = addons.filter(function(m){ return storeHits(q, [m.name, m.about, grp(m)].concat(m.tags || [])); });
+    var html = storeNewFirst(found).map(storeAddonCard).join('')
+      + looks.map(storeLookCard).join('')
+      + (games.length && typeof gmGameCardInner === 'function' ? games.map(function(g){
+          return '<button type="button" class="store-app-card" onclick="selectGameOption(' + jsq(g.id) + ')">' + gmGameCardInner(g) + '<span class="m-btn sm" style="flex:0 0 auto">العب</span></button>';
+        }).join('') : '');
+    box.innerHTML = html ? '<div class="shop-perks-list store-found">' + html + '</div>'
+      : '<div class="empty-state store-none"><div>لا شيء بهذا الاسم. جرّب كلمة أخرى.</div></div>';
+  };
+  draw([]);
+  Addons.catalog().then(function(all){
+    if(storeNorm($('storeFind').value) !== q) return;
+    draw(all.filter(function(m){ return !m.gone; }));
+  }, function(){});
 };
 function hasSettings(m){ return (m.hooks || []).indexOf('profile') >= 0; }   // قسم في «حسابي»
 /* gone: أُزيلت من البرنامج كله (tools/remove-addon.js) */
