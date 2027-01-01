@@ -207,7 +207,7 @@
     var ins;
     try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'checklist'}).select().single()}catch(e){ins={error:e}}
     if(!pendingPayloads[tmpId])return;
-    if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
+    if(ins.error||!ins.data){sendFailed(tmpId,ins);return}
     resolvePending(tmpId,E2E.adopt(ins.data,payload));
   }
   async function sendChecklist(){
