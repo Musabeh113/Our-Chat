@@ -313,7 +313,7 @@ module.exports = function mockPosts(state, ctx = {}) {
           target_ban_until: null,
           excerpt: r.excerpt,
           excerpt_src: r.excerpt_src,
-          claimed: null,
+          claimed: r.claimed || null,
           post_id: r.post_id,
           comment_id: r.comment_id,
           msg_exists: exists,

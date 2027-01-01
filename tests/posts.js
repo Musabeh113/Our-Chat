@@ -7,6 +7,8 @@
    delete, report & Admin post/comment handling, XSS, guest/blocked/non-friend/offline/empty,
    every rejection word, Back button single-layer close, and signOutNow cleanup. */
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const { startMockServers, CHAT_ID, TEST_PASSWORD } = require('./mock-server');
 const { launchMobilePage } = require('./cdp');
 
@@ -462,6 +464,211 @@ async function main() {
       await E('document.querySelector("#adminSheet a.adm-pic").click(); 1');
       await page.waitFor('document.getElementById("lightbox").classList.contains("on")', 'admin pic opens lightbox');
       await E('closeLightbox(); hideModal("adminSheet"); 1');
+    });
+
+    /* What the review of this page found: one check for each fix, so that it does not come back */
+    await step('admin opens only our photos of posts, and only in reports on posts and comments', async () => {
+      const SURL = await E('SURL');
+      const pic = (p) => SURL + '/storage/v1/object/public/chat-media/' + p;
+      const at = new Date().toISOString();
+      const row = { status: 'new', action: null, reason: 'spam', note: null, reporter: 'frienduser', target: 'testuser', excerpt_src: 'server', at };
+      S.posts.reports.push(
+        // a report on messages: a photo address in it stays words, and so does what the reporter's phone sent
+        Object.assign({ id: 50, post_id: null, comment_id: null, excerpt: '[2027-01-01 10:00] سارة: مرحبا\n' + pic('posts/FAM-PEER01_1_ABCDEFGHIJKLMNOP.jpg'), claimed: pic('posts/FAM-PEER01_2_ABCDEFGHIJKLMNOP.jpg') }, row),
+        // a report on a post: of all these lines, only the last one is the photo of the post
+        Object.assign({ id: 51, post_id: 25, comment_id: null, excerpt: [
+          '[2027-01-01 10:00] سارة: https://example.com/pic.jpg',
+          'https://example.com/pic.jpg',
+          'انظر ' + pic('posts/FAM-PEER01_3_ABCDEFGHIJKLMNOP.jpg'),
+          pic('stories/s1.jpg'),
+          pic('posts/../x.jpg'),
+          pic('posts/FAM-PEER01_4_ABCDEFGHIJKLMNOP.jpg'),
+        ].join('\n') }, row)
+      );
+      S.myStatus = { admin: true, ban: null, open: 4 };
+      await E('Admin.show(); 1');
+      await page.waitFor('!!document.querySelector(\'#adminSheet .adm-card[data-id="51"]\')', 'the two new reports');
+      assert.strictEqual(await E('document.querySelectorAll(\'#adminSheet .adm-card[data-id="50"] a\').length'), 0, 'nothing opens in a report on messages');
+      assert.strictEqual(await E(`document.querySelector('#adminSheet .adm-card[data-id="50"]').textContent.includes(${JSON.stringify(pic('posts/FAM-PEER01_2_ABCDEFGHIJKLMNOP.jpg'))})`), true, 'what the phone sent is there, as words');
+      assert.deepStrictEqual(await E('[].map.call(document.querySelectorAll(\'#adminSheet .adm-card[data-id="51"] a\'), function(a){return a.getAttribute("href")})'), [pic('posts/FAM-PEER01_4_ABCDEFGHIJKLMNOP.jpg')], 'only the photo of the post opens');
+      await E('hideModal("adminSheet"); 1');
+      S.posts.reports = S.posts.reports.filter((r) => r.id !== 50 && r.id !== 51);
+      S.myStatus = null;
+    });
+
+    await step('the picture of the friend stays in its card, and frames in the comments are whole', async () => {
+      await E('closeFriendModal(); framesByCode["FAM-PEER01"] = "gold"; openFriendModal("FAM-PEER01"); 1');
+      await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="25"]\')', 'friend page');
+      const av = await E(`(function(){ var a=document.getElementById('fm-av-wrap').getBoundingClientRect(), c=document.querySelector('#ppScroll .pp-card').getBoundingClientRect();
+        return { w: Math.round(a.width), inside: a.left >= c.left && a.right <= c.right && a.top >= c.top && a.bottom <= c.bottom }; })()`);
+      assert.deepStrictEqual(av, { w: 58, inside: true }, 'the picture of the friend, in its card');
+      await E('Posts.openComments(25); 1');
+      await page.waitFor('!!document.querySelector(\'#ppCmList .pp-cm[data-cid="2"]\')', 'comments of post 25');
+      const w = await E(`(function(){ var w=document.querySelector('#ppCmList .pp-cm[data-cid="2"] .pp-cm-av-wrap'); return [w.classList.contains('av-framed'), getComputedStyle(w).overflow]; })()`);
+      assert.deepStrictEqual(w, [true, 'visible'], 'the frame of a picture in the comments is not cut');
+    });
+
+    await step('boxes to write in, an Arabic name in the English app, and the time of a story', async () => {
+      assert.deepStrictEqual(await E('[document.getElementById("ppCommentText").hasAttribute("dir"), getComputedStyle(document.getElementById("ppCommentText")).direction]'), [false, 'rtl'], 'comment box, Arabic app');
+      await E('hideModal("ppCommentsModal"); document.documentElement.dir="ltr"; document.documentElement.dataset.fs="xl"; refreshFriendModalUI("FAM-PEER01"); renderProfileStories("FAM-PEER01"); 1');
+      await sleep(100);
+      assert.strictEqual(await E('getComputedStyle(document.getElementById("fm-name")).textAlign'), 'left', 'an Arabic name in the English app starts on the left');
+      assert.strictEqual(await E('getComputedStyle(document.getElementById("ppCommentText")).direction'), 'ltr', 'comment box, English app');
+      /* The time on a story, with the biggest letters, in the words of English and Amharic for how long ago (tools/i18n): all of it shows, inside its card */
+      const agoWords = [];
+      for (const lang of ['en', 'am']) {
+        for (const line of fs.readFileSync(path.join(__dirname, '..', 'tools', 'i18n', lang + '.tsv'), 'utf8').split('\n')) {
+          const [ar, words] = line.split('\t');
+          if (words && /^قبل (\d+ )?(دقيقة|دقيقتين|دقائق|ساعة|ساعتين|ساعات|يوم|يومين|أيام|يومًا)$/.test(ar)) agoWords.push(words.replace(/\d+/, '23'));
+        }
+      }
+      assert.ok(agoWords.length >= 10, 'words for how long ago');
+      const cutWords = await E(`(function(){ var s=document.querySelector('#ppStories .pp-st-card span'), c=s.parentNode.getBoundingClientRect(), keep=s.textContent;
+        var cut=${JSON.stringify(agoWords)}.filter(function(w){ s.textContent=w; var r=s.getBoundingClientRect(); return s.scrollHeight > s.clientHeight + 1 || r.top < c.top || r.bottom > c.bottom; });
+        s.textContent=keep; return cut; })()`);
+      assert.deepStrictEqual(cutWords, [], 'the time of a story is whole, with the biggest letters');
+      await E('document.documentElement.dir="rtl"; delete document.documentElement.dataset.fs; renderProfileStories("FAM-PEER01"); 1');
+      await E('openPostComposer(false); 1');
+      await page.waitFor('document.getElementById("ppComposeModal").classList.contains("on")', 'composer');
+      assert.strictEqual(await E('document.getElementById("ppComposeText").hasAttribute("dir")'), false, 'post box');
+      await E('hideModal("ppComposeModal"); 1');
+    });
+
+    await step('the report sheet: its button is in view at 360x640', async () => {
+      await E('openFriendModal("FAM-PEER01"); 1');
+      await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="25"]\')', 'friend page');
+      await E('document.querySelector(\'.pp-post[data-pid="25"] .pp-post-more\').click(); 1');
+      await page.waitFor('document.getElementById("ppPostMenu").classList.contains("on")', 'post menu');
+      await E('document.querySelector("#ppPostMenu .timer-opts button").click(); 1');
+      await page.waitFor('document.getElementById("ppRepSheet").classList.contains("on")', 'report sheet');
+      await sleep(350);
+      assert.strictEqual(await E('document.getElementById("ppRepNote").hasAttribute("dir")'), false, 'report box');
+      const go = await E(`(function(){ var b=document.getElementById('ppRepGo').getBoundingClientRect(), scrolled=[].some.call(document.querySelectorAll('#ppRepSheet, #ppRepSheet *'), function(e){return e.scrollTop>0});
+        return { bottom: b.bottom <= innerHeight, top: b.top >= 0, scrolled: scrolled }; })()`);
+      assert.deepStrictEqual(go, { bottom: true, top: true, scrolled: false }, 'send is in view');
+      await E('hideModal("ppRepSheet"); 1');
+    });
+
+    await step('a comment that is gone: deleting or reporting it takes the comment away, and the post stays', async () => {
+      await E('Posts.openComments(25); 1');
+      await page.waitFor('!!document.querySelector(\'#ppCmList .pp-cm[data-cid="2"]\')', 'comments');
+      await E(`document.getElementById('ppCommentText').value='تعليقي'; document.getElementById('ppCommentText').dispatchEvent(new Event('input')); document.getElementById('ppCommentSend').click(); 1`);
+      await page.waitFor('document.querySelectorAll("#ppCmList .pp-cm").length === 3', 'my comment');
+      const mine = await E('document.querySelector("#ppCmList .pp-cm:last-child").dataset.cid');
+      S.posts.nextError = { rpc: 'post_comment_delete', message: 'not_found' };
+      await clearToasts();
+      await E(`document.querySelector('#ppCmList .pp-cm[data-cid="${mine}"] .pp-cm-act.danger').click(); 1`);
+      await page.waitFor('document.getElementById("dialogModal").classList.contains("on")', 'delete my comment?');
+      await E('dlgAnswer(true); 1');
+      await page.waitFor(`!document.querySelector('#ppCmList .pp-cm[data-cid="${mine}"]')`, 'the comment goes');
+      assert.strictEqual(await toastHas('هذا التعليق لم يعد موجوداً'), true, 'says the comment is gone');
+      assert.strictEqual(await toastHas('هذا المنشور لم يعد موجوداً'), false, 'not that the post is gone');
+      assert.deepStrictEqual(await E('[!!document.querySelector(\'#ppPosts .pp-post[data-pid="25"]\'), document.getElementById("ppCommentsModal").classList.contains("on")]'), [true, true], 'the post and its comments stay');
+      S.posts.nextError = { rpc: 'post_report', message: 'not_found' };
+      await clearToasts();
+      await E('document.querySelector(\'#ppCmList .pp-cm[data-cid="2"] .pp-cm-act:not(.danger)\').click(); 1');
+      await page.waitFor('document.getElementById("ppRepSheet").classList.contains("on")', 'report the comment');
+      await E('document.getElementById("ppRepGo").click(); 1');
+      await page.waitFor('!document.getElementById("ppRepSheet").classList.contains("on") && !document.querySelector(\'#ppCmList .pp-cm[data-cid="2"]\')', 'sheet closed, comment gone');
+      assert.strictEqual(await toastHas('هذا التعليق لم يعد موجوداً'), true, 'says the comment is gone');
+      assert.strictEqual(await E('!!document.querySelector(\'#ppPosts .pp-post[data-pid="25"]\')'), true, 'the post stays');
+      await E('hideModal("ppCommentsModal"); closeFriendModal(); 1');
+    });
+
+    await step('without internet «منشور جديد» stays, and posts and comments come by themselves when it is back', async () => {
+      const fresh = S.posts.nextId++;
+      S.posts.items.push({ id: fresh, owner: 'frienduser', body: 'منشور بعد انقطاع', media_path: null, created_at: new Date().toISOString() });
+      await E(`postLatestByCode["FAM-PEER01"] = { id: ${fresh}, atMs: serverNow() }; 1`);
+      assert.strictEqual(await E('hasUnseenPost("FAM-PEER01")'), true, 'a new post');
+      mock.setOffline(true);
+      await page.setOffline(true);
+      await E('openFriendModal("FAM-PEER01"); 1');
+      await page.waitFor('document.getElementById("ppPosts").textContent.includes("تظهر المنشورات عندما يعود الإنترنت")', 'offline words');
+      await sleep(150);
+      assert.strictEqual(await E('hasUnseenPost("FAM-PEER01")'), true, '«منشور جديد» stays: nothing was seen');
+      mock.setOffline(false);
+      await page.setOffline(false);
+      await page.waitFor(`!!document.querySelector('#ppPosts .pp-post[data-pid="${fresh}"]')`, 'the posts come when the internet is back');
+      assert.strictEqual(await E('hasUnseenPost("FAM-PEER01")'), false, 'seen now');
+      mock.setOffline(true);
+      await page.setOffline(true);
+      await E('Posts.openComments(25); 1');
+      await page.waitFor('document.getElementById("ppCmList").textContent.includes("تظهر التعليقات عندما يعود الإنترنت")', 'offline words for comments');
+      mock.setOffline(false);
+      await page.setOffline(false);
+      await page.waitFor('!!document.querySelector("#ppCmList .pp-cm")', 'the comments come when the internet is back');
+      await E('hideModal("ppCommentsModal"); 1');
+    });
+
+    await step('a page opened over another asks the server once; dates after a week; the title of a page', async () => {
+      await E('openFriendModal("FAM-OLD001"); 1');
+      await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="100"]\')', 'page of Khalid');
+      const asked = S.asked.filter((x) => x === 'post_list').length;
+      await E('openFriendModal("FAM-PEER01"); 1');
+      await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="25"]\')', 'page of Sara over it');
+      await sleep(400);
+      assert.strictEqual(S.asked.filter((x) => x === 'post_list').length - asked, 1, 'one post_list');
+
+      const when = (id) => JSON.stringify(S.posts.items.find((p) => p.id === id).created_at);
+      assert.strictEqual(await E('document.querySelector(\'.pp-post[data-pid="25"] .pp-time\').textContent'), await E(`svAgo(${when(25)})`), 'a recent post: how long ago');
+      await E('openFriendModal("FAM-OLD001"); 1');
+      await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="100"]\')', 'page of Khalid again');
+      assert.strictEqual(await E('document.querySelector(\'.pp-post[data-pid="100"] .pp-time\').textContent'), await E(`dayLabel(${when(100)})`), 'nine days ago: the day');
+      assert.strictEqual(await E('document.getElementById("ppTitle").textContent'), 'صفحة صديق');
+      await E('openFriendModal("FAM-STR001"); 1');
+      await sleep(100);
+      assert.strictEqual(await E('document.getElementById("ppTitle").textContent'), 'الملف الشخصي', 'not a friend');
+      await E('closeFriendModal(); 1');
+    });
+
+    await step('a chat that opens while the page is open is not under it', async () => {
+      await E('openFriendModal("FAM-PEER01"); 1');
+      await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="25"]\')', 'friend page');
+      await E('Posts.openComments(25); 1');
+      await page.waitFor('document.getElementById("ppCommentsModal").classList.contains("on")', 'page and comments');
+      await E('openChat("FAM-PEER01"); 1');
+      await page.waitFor('!!activeChat && !document.getElementById("friendModal").classList.contains("on") && !document.getElementById("ppCommentsModal").classList.contains("on")', 'the chat, with nothing over it');
+      await E('closeChat(); 1');
+      await sleep(150);
+    });
+
+    await step('حسابي opens at its top; «حسابك موقوف» comes over the sheet to write a post', async () => {
+      await E('toggleMyProfile(true); 1');
+      await page.waitFor('document.getElementById("myProfileModal").classList.contains("on") && !!document.querySelector("#looksRow .look-card")', 'حسابي');
+      await sleep(400);
+      const top = await E(`(function(){ var b=document.getElementById('mpMyPageBtn').getBoundingClientRect(), scrolled=[].some.call(document.querySelectorAll('#myProfileModal, #myProfileModal *'), function(e){return e.scrollTop>0});
+        return { inView: b.top >= 0 && b.bottom <= innerHeight, scrolled: scrolled }; })()`);
+      assert.deepStrictEqual(top, { inView: true, scrolled: false }, 'حسابي at its top');
+
+      await E('document.getElementById("mpMyPageBtn").click(); 1');
+      await page.waitFor('document.getElementById("friendModal").classList.contains("on")', 'صفحتي');
+      await E('openPostComposer(false); 1');
+      await page.waitFor('document.getElementById("ppComposeModal").classList.contains("on")', 'composer');
+      await E('document.getElementById("ppComposeText").value="نص"; document.getElementById("ppComposeText").dispatchEvent(new Event("input")); 1');
+      S.myStatus = { admin: false, ban: { until: null } };
+      S.posts.nextError = { rpc: 'post_new', message: 'account_suspended' };
+      await E('document.getElementById("ppPublishBtn").click(); 1');
+      await page.waitFor('!!document.getElementById("banSheet") && document.getElementById("banSheet").classList.contains("on")', 'ban sheet');
+      await sleep(350);
+      assert.strictEqual(await E(`(function(){ var c=document.querySelector('#banSheet .modal-card').getBoundingClientRect(), e=document.elementFromPoint(c.left+c.width/2, c.top+c.height/2); return !!(e && e.closest('#banSheet')); })()`), true, 'the ban sheet is on top');
+      await E('hideModal("banSheet"); hideModal("ppComposeModal"); closeFriendModal(); 1');
+      S.myStatus = null;
+    });
+
+    await step('deleting every post on the screen brings the older ones, and does not say «لم تنشر شيئاً بعد»', async () => {
+      const base = Date.now();
+      for (let i = 0; i < 20; i++) S.posts.items.push({ id: 300 + i, owner: 'testuser', body: 'منشوري ' + i, media_path: null, created_at: new Date(base + i * 1000).toISOString() });
+      await E('openMyPage(); 1');
+      await page.waitFor('document.querySelectorAll("#ppPosts .pp-post").length === 20 && !!document.querySelector("#ppPosts .pp-more-btn")', 'twenty of mine, and older');
+      for (let i = 0; i < 20; i++) {
+        await E(`Posts.deletePost(${300 + i}); 1`);
+        await page.waitFor('document.getElementById("dialogModal").classList.contains("on")', 'delete ' + i + '?');
+        await E('dlgAnswer(true); 1');
+        await page.waitFor(`!document.querySelector('#ppPosts .pp-post[data-pid="${300 + i}"]') && !document.getElementById("dialogModal").classList.contains("on")`, 'deleted ' + i);
+      }
+      await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="101"]\')', 'the older post comes');
+      assert.strictEqual(await E('document.getElementById("ppPosts").textContent.includes("لم تنشر شيئاً بعد")'), false, 'not «nothing yet»');
+      await E('closeFriendModal(); 1');
     });
 
     await step('all rejection words, offline, non-friend, guest, Back layers, and signOutNow cleanup', async () => {
