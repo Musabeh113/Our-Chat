@@ -1,0 +1,18 @@
+{
+  "id": "stk-work",
+  "v": 1,
+  "name": "ملصقات العمل",
+  "license": {"type": "original", "holder": "Our-Chat", "proof": "tools/stickers", "until": null},
+  "list": [
+    ["sabah", "☀️ صباح النشاط", 1],
+    ["ijtima", "🎧 في اجتماع", 1],
+    ["injaz", "✅ تم الإنجاز", 1],
+    ["amal", "⚙️ أعمل عليه", 1],
+    ["muwafiq", "👍 موافق", 1],
+    ["lahza", "⏳ لحظة من فضلك", 1],
+    ["rai", "🏆 عمل رائع", 1],
+    ["fariq", "🙌 فريق واحد", 1],
+    ["milaf", "📨 أرسلت الملف", 1],
+    ["istiraha", "☕ استراحة قصيرة", 1]
+  ]
+}

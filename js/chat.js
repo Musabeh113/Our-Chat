@@ -1878,6 +1878,20 @@ function stkAgain(img){
   var s=img.dataset.a||img.src;if(!/\.a\.webp$/.test(s))return;img.dataset.a=s;
   fetch(s).then(function(r){return r.blob()}).then(function(b){var u=URL.createObjectURL(b);img.onload=function(){URL.revokeObjectURL(u)};img.src=u}).catch(function(){});
 }
+// Which pack a sticker of a message is from: its add-on has the same name, but for «ملصقات المجلس» (stickers)
+function stkPack(img){var m=/\/addons\/packs\/([a-z0-9-]{2,24})\/(\d{1,4})\/([a-z0-9-]{1,32})(\.a)?\.webp$/.exec(img.dataset.a||img.src||'');return m&&{id:m[1],v:m[2],name:m[3]}}
+/* The sound of a sticker, only when someone taps it, and not when «صوت الملصقات» is off. It is notes in sounds.json beside the pictures,
+   that the app plays itself (tone in js/core.js): it comes from the site, so it is checked, and kept short and quiet. A pack without it is silent */
+var stkSounds={};
+function stkSound(p){
+  if(!p||!stkSoundOn())return;
+  var k=p.id+'/'+p.v;
+  if(!stkSounds[k])stkSounds[k]=fetch('./addons/packs/'+k+'/sounds.json').then(function(r){return r.ok?r.json():{}}).then(function(j){return j&&j.list||{}}).catch(function(){delete stkSounds[k];return {}});
+  stkSounds[k].then(function(l){var n=l[p.name];if(Array.isArray(n))n.slice(0,12).forEach(function(x){
+    var f=+x[0],at=+x[1],d=+x[2],v=+x[3],to=+x[5];
+    if(f>=40&&f<=8000&&at>=0&&at<=2&&d>0&&d<=1.5&&v>0)tone(f,at,d,Math.min(v,.15),/^(triangle|square)$/.test(x[4])?x[4]:'sine',to>=40&&to<=8000?to:0);
+  })});
+}
 // The picture in a message, as a file
 async function picOf(row){
   var r=await fetch(row._mk?await E2E.mediaUrl(row):safeUrl(row.attachment_url));if(!r.ok)throw new Error('http_'+r.status);
@@ -1886,7 +1900,7 @@ async function picOf(row){
 // A tap on a sticker offers its add-on to someone who does not have it. One that a person made can then be kept.
 async function tapSticker(el){
   var b=el.closest('.stk-open'),row=b&&msgRows[b.closest('.mwrap').dataset.id];
-  if(!b){if(Addons.state().on.stickers)stkAgain(el);else offerAddon('stickers');return}
+  if(!b){var p=stkPack(el),id=!p||p.id==='majlis'?'stickers':p.id;stkSound(p);if(Addons.state().on[id])stkAgain(el);else offerAddon(id);return}
   if(!b.dataset.src){openLightbox(b);return}     // it has not come yet: asked for once more
   await offerAddon('mystickers',true);
   if(row&&Addons.state().on.mystickers)Addons.open('mystickers','tap',row);

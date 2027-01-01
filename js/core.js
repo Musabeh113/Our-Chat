@@ -678,6 +678,7 @@ var SND_SETS={
 };
 function soundOn(){return lsGet('ui_sound')!=='0'}
 function sendSoundOn(){return lsGet('ui_sound_send')!=='0'}
+function stkSoundOn(){return lsGet('ui_stk_snd')!=='0'}     // a sticker that has a sound, when it is tapped
 function soundSet(){var s=lsGet('ui_snd_set');return SND_SETS[s]?s:'tap'}
 var _sndAt=0;     // many messages at once (several pictures, a burst from a group) make one sound, not many
 function sndGap(){var n=Date.now();if(n-_sndAt<250)return false;_sndAt=n;return true}
@@ -718,6 +719,7 @@ function applyFontScale(v,silent){
 }
 function setSoundPref(on){lsSet('ui_sound',on?'1':'0');if(on){_sndAt=0;playMsgSound()}}
 function setSendSoundPref(on){lsSet('ui_sound_send',on?'1':'0');if(on)SND_SETS[soundSet()].sent()}
+function setStkSoundPref(on){lsSet('ui_stk_snd',on?'1':'0')}
 function setSoundSet(id){
   if(!SND_SETS[id])return;
   lsSet('ui_snd_set',id);renderSoundSettings();
@@ -727,6 +729,7 @@ function renderSoundSettings(){
   var a=$('soundToggle'),b=$('sendSoundToggle'),seg=$('sndSeg'),cur=soundSet();
   if(a)a.checked=soundOn();
   if(b)b.checked=sendSoundOn();
+  var c=$('stkSoundToggle');if(c)c.checked=stkSoundOn();
   if(seg){
     if(!seg.firstChild)seg.innerHTML=Object.keys(SND_SETS).map(function(k){return '<button type="button" data-snd="'+k+'" onclick="setSoundSet(\''+k+'\')">'+esc(SND_SETS[k].name)+'</button>'}).join('');
     seg.querySelectorAll('button').forEach(function(x){var on=x.getAttribute('data-snd')===cur;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});

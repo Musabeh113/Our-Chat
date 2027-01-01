@@ -433,6 +433,10 @@ window.addEventListener('beforeinstallprompt',function(e){
           <div><div class="sr-txt">صوت الإرسال</div><div class="sr-sub">نغمة قصيرة عندما ترسل رسالة</div></div>
           <label class="switch" aria-label="صوت الإرسال"><input type="checkbox" id="sendSoundToggle" onchange="setSendSoundPref(this.checked)"><span></span></label>
         </div>
+        <div class="set-row">
+          <div><div class="sr-txt">صوت الملصقات</div><div class="sr-sub">نغمة قصيرة عندما تلمس ملصقًا له صوت</div></div>
+          <label class="switch" aria-label="صوت الملصقات"><input type="checkbox" id="stkSoundToggle" onchange="setStkSoundPref(this.checked)"><span></span></label>
+        </div>
         <div class="set-row wraps">
           <div><div class="sr-txt">نوع النغمة</div><div class="sr-sub">اضغط على نغمة لتسمعها. المحادثة المكتومة بلا صوت</div></div>
           <div class="seg" id="sndSeg" role="group" aria-label="نوع النغمة"></div>
