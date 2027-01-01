@@ -113,7 +113,7 @@ var ScreenTime=(function(){
       +'.st-pin{z-index:700}';
     document.head.appendChild(s);
   }
-  function star(){return '<div class="star-mark" aria-hidden="true"><i></i><i></i><b><span></span><span></span><span></span></b></div>'}
+  function star(){return '<div class="star-mark" aria-hidden="true"><i></i><i></i></div>'}
   /* مدة بكلمات عادية، في عنصر وحده حتى تُترجم كما هي */
   function mn(m){return arDigits(m)+' '+(m>=3&&m<=10?'دقائق':'دقيقة')}
   function dur(sec){
@@ -168,8 +168,8 @@ var ScreenTime=(function(){
     }
   }
   function hideLock(){
-    if(!shown)return;shown='';
-    if(lockEl)lockEl.classList.add('hidden');
+    shown='';
+    if(lockEl&&!lockEl.classList.contains('hidden'))lockEl.classList.add('hidden');
     document.documentElement.classList.remove('st-locked');
   }
   function more(){
@@ -197,8 +197,8 @@ var ScreenTime=(function(){
         +'<h2 class="st-h" id="stLockH">كم تعطي من الوقت؟</h2>'
         +'<p class="st-p">'+(w==='bed'?'لوقت النوم الليلة فقط.':'لهذا اليوم فقط، ثم يعود الحد كما هو.')+'</p>'
         +'<div class="st-acts">'
-        +'<button type="button" class="m-btn lg full" data-g="15"><span>١٥ دقيقة</span></button>'
-        +'<button type="button" class="m-btn tonal lg full" data-g="60"><span>ساعة</span></button>'
+        +'<button type="button" class="m-btn lg full" data-g="15"><span>'+mn(15)+'</span></button>'
+        +'<button type="button" class="m-btn tonal lg full" data-g="60"><span>ساعة واحدة</span></button>'
         +'<button type="button" class="m-btn tonal lg full" data-g="rest"><span>لبقية اليوم</span></button>'
         +'<button type="button" class="m-btn ghost lg full" data-g=""><span>إلغاء</span></button>'
         +'</div></div>';
