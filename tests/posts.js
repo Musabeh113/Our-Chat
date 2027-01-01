@@ -149,7 +149,7 @@ async function main() {
     await step('منشور جديد works independently in majlis and barq shapes without opening chat', async () => {
       await E(`new Promise(function(ok){ if(window.Shapes)return ok(); loadScript([fileUrl('js/shapes.js')],ok,ok); })`);
       for (const sh of ['majlis', 'barq']) {
-        await E(`document.documentElement.setAttribute('data-shape','${sh}'); if(window.Shapes&&Shapes.use)Shapes.use('${sh}'); renderFriends(); 1`);
+        await E(`Shapes.set('${sh}'); renderFriends(); 1`);
         await page.waitFor('!!document.querySelector("#friendsList .pp-new-pill")', 'pill in ' + sh);
         // Click pill directly: must open friendModal and NOT open chat!
         await E(`(function(){ var pill=document.querySelector('#friendsList .pp-new-pill'); pill.click(); return 1; })()`);
@@ -161,7 +161,7 @@ async function main() {
           await E(`closeFriendModal(); lsDel(postSeenKey()); renderFriends(); 1`);
         }
       }
-      await E(`if(window.Shapes&&Shapes.use)Shapes.use('original'); document.documentElement.removeAttribute('data-shape'); 1`);
+      await E(`Shapes.set('original'); 1`);
       // After opening peer's page on barq, pill must disappear!
       assert.strictEqual(await E('!hasUnseenPost("FAM-PEER01")'), true, 'pill cleared after opening page');
       await E('renderFriends(); 1');
