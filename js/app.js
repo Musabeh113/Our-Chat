@@ -1240,7 +1240,15 @@ function toggleMyProfile(show,tab){
 }
 /* ===== إنجازات الألعاب (عدد الفوز على الأصحاب) ===== */
 var myGameWinsCache=null;
-var GAME_WIN_INFO={xo:['❌','إكس أو'],uno:['🃏','أونو'],snakes:['🐍','السلم والثعبان'],chess:['♟️','الشطرنج'],blockblast:['🧱','بلوك بلاست'],memory:['🧠','الذاكرة'],numtrack:['🔢','تتبّع الأرقام']};
+var GAME_WIN_INFO={xo:['❌','إكس أو'],uno:['🃏','أونو'],snakes:['🐍','السلم والثعبان'],chess:['♟️','الشطرنج'],blockblast:['🧱','بلوك بلاست'],memory:['🧠','الذاكرة'],numtrack:['🔢','تتبّع الأرقام'],sudoku:['🧩','سودوكو']};
+/* A game calls this when a round ends (games.js): {game, result: win | loss | draw | record, vs: friend | bot | solo,
+   opponent: the friend's code, level: easy | medium | hard, score}. Posting it on your page is in js/gameposts.js,
+   asked for the first time that it is needed */
+function needGamePosts(ok){if(window.GamePosts){ok();return}loadScript([fileUrl('js/gameposts.js')],function(){if(window.GamePosts)ok()},function(){})}
+function gameResultDone(r){
+  if(!r||r.result==='draw'||!me||isGuestMode)return;
+  needGamePosts(function(){GamePosts.onResult(r)});
+}
 async function fetchGameWins(code){
   if(!code||isGuestMode||typeof db==='undefined'||!db)return null;
   try{var r=await db.rpc('get_game_wins',{p_code:code});if(r.error)return null;return r.data||[]}catch(e){return null}
@@ -1262,6 +1270,7 @@ async function loadMyGameWins(){
   if(!box||!sec)return;
   if(!me||isGuestMode){sec.classList.add('hidden');return}
   sec.classList.remove('hidden');
+  needGamePosts(function(){GamePosts.openSettings()});
   if(myGameWinsCache){box.innerHTML=gameWinsHTML(myGameWinsCache,true)}
   var rows=await fetchGameWins(me.code);
   if(!rows){if(!myGameWinsCache)sec.classList.add('hidden');return}

@@ -2342,6 +2342,18 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
 .pp-post-more{margin-inline-start:auto;width:36px;height:36px;--hit:-4px;--hitx:-4px}
 .pp-post-txt{font-size:calc(14.5px*var(--fs));line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .pp-post-txt.clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
+/* A game result on a page (js/gameposts.js): a win in saffron, a loss quieter */
+.pp-game{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--saffron-soft);color:var(--saffron-ink)}
+.pp-game.loss{background:var(--surface-2);color:var(--ink)}
+.pp-game-ic{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:calc(24px*var(--fs));line-height:1}
+.pp-game-txt{min-width:0}
+.pp-game-t{font-weight:700;font-size:calc(16px*var(--fs));line-height:1.35;overflow-wrap:anywhere}
+.pp-game-s{font-size:calc(13px*var(--fs));display:flex;flex-wrap:wrap;gap:0 6px;align-items:center}
+.pp-game.loss .pp-game-s{color:var(--sub)}
+/* four choices: two by two, across the whole row */
+.set-row.wraps>.seg.gp-seg{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;border-radius:22px}
+.gp-end{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:8px}
+.gp-aud{background:none;border:0;padding:4px 12px;font:inherit;font-weight:600;font-size:calc(13px*var(--fs));color:var(--sub);min-height:var(--tap);cursor:pointer}
 .pp-expand{align-self:flex-start;padding:2px 0;font-size:calc(13.5px*var(--fs));font-weight:700;color:var(--accent);background:none;border:0;cursor:pointer;--hit:-10px;--hitx:-6px}
 .pp-img-btn{
   display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;

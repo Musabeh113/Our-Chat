@@ -133,10 +133,10 @@ begin
     elsif p_result = 'loss' and not coalesce(p_final, true) then raise exception 'not_yet';
     end if;
   end if;
-  -- A record of Block Blast is the best score that the server kept in the last half hour
+  -- A record of Block Blast: the server kept a score at least as high, today or yesterday (submit_bb_score)
   if p_result = 'record' and p_game = 'blockblast'
-     and not exists (select 1 from public.bb_best b where b.owner_code = v_code and b.score = p_score
-                                                       and b.at > now() - interval '30 minutes') then
+     and not exists (select 1 from public.bb_best b where b.owner_code = v_code and b.score >= p_score
+                                                       and b.day >= current_date - 1) then
     raise exception 'bad_result';
   end if;
 

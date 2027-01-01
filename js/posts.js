@@ -422,6 +422,28 @@ window.Posts=window.Posts||(function(){
     if(p.audience==='me')return ic('lock','svg-ic-xs')+'<span>لي فقط</span>';
     return ic('person','svg-ic-xs')+'<span>لأصحاب مختارين</span>';
   }
+  /* A game result (js/gameposts.js): «فزت على سارة», the game, how many rounds. The server gives the name only when it may be shown */
+  var GP_LVL={easy:'سهل',medium:'متوسط',hard:'صعب'};
+  function gameHTML(g){
+    var info=(typeof GAME_WIN_INFO!=='undefined'&&GAME_WIN_INFO[g.g])||['🎮','لعبة'];
+    var n=Math.max(1,Math.round(Number(g.n)||1)),sc=g.sc==null?null:Number(g.sc);
+    var who=g.vs==='bot'?'<span>الروبوت</span>':(g.on?'<b class="noi18n" dir="auto">'+esc(g.on)+'</b>':'<span>صديق</span>');
+    var t=g.r==='record'?'<span>رقم قياسي جديد</span>'
+      :g.r==='loss'?'<span>خسرت أمام</span> '+who
+      :g.vs==='solo'?'<span>أنهيت اللعبة</span>'
+      :'<span>فزت على</span> '+who;
+    var sub=['<span>'+esc(info[1])+'</span>'];
+    if(GP_LVL[g.lvl])sub.push('<span>'+GP_LVL[g.lvl]+'</span>');
+    if(sc!=null&&isFinite(sc)){
+      if(g.g==='blockblast')sub.push('<span>'+esc(arDigits(sc))+' نقطة</span>');
+      else if(g.g==='sudoku'||g.g==='numtrack')sub.push('<span dir="ltr">'+esc(fmtDur(sc))+'</span>');
+    }
+    if(n>1)sub.push('<span>'+(n===2?'مرتين':esc(arDigits(n))+(n>10?' مرة':' مرات'))+'</span>');
+    return '<div class="pp-game'+(g.r==='loss'?' loss':'')+'">'
+      +'<span class="pp-game-ic" aria-hidden="true">'+info[0]+'</span>'
+      +'<div class="pp-game-txt"><div class="pp-game-t">'+t+'</div>'
+      +'<div class="pp-game-s">'+sub.join('<span class="pp-dot">·</span>')+'</div></div></div>';
+  }
   function albumHTML(p){
     var m=p.media||[],n=m.length;
     return '<div class="pp-alb n'+Math.min(n,4)+'">'+m.slice(0,4).map(function(x,i){
@@ -615,7 +637,8 @@ window.Posts=window.Posts||(function(){
       +'<span class="pp-time">'+esc(ago(p.at))+'</span>'
       +'<button type="button" class="m-icon-btn plain pp-post-more" onclick="Posts.openPostMenu('+id+')" aria-label="خيارات المنشور">'+ic('more','svg-ic-sm')+'</button>'
       +'</div>';
-    if(p.body){
+    if(p.game&&p.game.g)h+=gameHTML(p.game);
+    else if(p.body){
       h+='<div class="pp-body-wrap">'
         +'<div class="pp-post-txt clamped"><span class="noi18n" dir="auto">'+linkifyText(p.body)+'</span></div>'
         +'<button type="button" class="txt-btn pp-expand hidden" onclick="Posts.expandPost(this)">المزيد</button>'
