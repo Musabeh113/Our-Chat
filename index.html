@@ -47,7 +47,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" id="fontMain" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" media="print" onload="if(!document.documentElement.classList.contains('rocket'))this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=d55859ecd7e8">
+<link rel="stylesheet" href="./css/app.css?v=5cfcab7bc4c9">
 </head>
 <body>
 <script>
@@ -260,23 +260,45 @@ window.addEventListener('beforeinstallprompt',function(e){
 </div>
 
 <!-- ================= Modals ================= -->
-<div id="friendModal" class="modal-backdrop" onclick="if(event.target===this)closeFriendModal()">
-  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-labelledby="fm-name">
-    <div class="modal-hdr"><span></span><button type="button" class="m-icon-btn x-btn" onclick="closeFriendModal()" aria-label="إغلاق"><i data-ic="close"></i></button></div>
-    <div id="fm-av-wrap" class="fm-av-wrap"><img id="fm-av" class="prof-big-av" alt=""></div>
-    <h2 id="fm-name" style="margin:4px 0;font-size:calc(22px*var(--fs))"></h2>
-    <div id="fm-real-name" class="fm-real-name hidden"></div>
-    <div id="fm-status" class="f-status" style="margin-bottom:4px"></div>
-    <div id="fm-code" style="font-size:calc(13px*var(--fs));color:var(--sub)"></div>
-    <div id="fm-wins" class="game-wins hidden"></div>
-    <div class="prof-actions-grid">
-      <button type="button" class="m-btn tonal" onclick="chatFromProfile()"><i data-ic="chat"></i><span>رسالة</span></button>
-      <button type="button" class="m-btn success" onclick="callFromProfile(false)"><i data-ic="phone"></i><span>اتصال صوت</span></button>
-      <button type="button" class="m-btn" onclick="callFromProfile(true)"><i data-ic="video"></i><span>اتصال فيديو</span></button>
+<div id="friendModal" class="modal-backdrop pp-backdrop" onclick="if(event.target===this)closeFriendModal()">
+  <div class="modal-card pp-sheet" role="dialog" aria-modal="true" aria-labelledby="fm-name">
+    <header class="pp-hdr">
+      <button type="button" class="m-icon-btn plain" onclick="closeFriendModal()" aria-label="رجوع"><i data-ic="back"></i></button>
+      <h3 id="ppTitle" class="pp-hdr-title">صفحة صديق</h3>
+      <button type="button" id="ppMoreBtn" class="m-icon-btn plain" onclick="openFriendMoreMenu()" aria-label="خيارات"><i data-ic="more"></i></button>
+    </header>
+    <div id="ppScroll" class="pp-body">
+      <section class="pp-card">
+        <div class="pp-top">
+          <div id="fm-av-wrap" class="fm-av-wrap pp-av-wrap"><img id="fm-av" class="prof-big-av pp-av" alt=""></div>
+          <div class="pp-who">
+            <h2 id="fm-name" class="pp-name"></h2>
+            <div id="fm-real-name" class="fm-real-name pp-real-name hidden"></div>
+            <div id="fm-status" class="f-status pp-status"></div>
+            <div id="ppMySub" class="pp-my-sub hidden">يراها أصحابك فقط</div>
+          </div>
+        </div>
+        <div id="ppActs" class="pp-acts">
+          <button type="button" class="m-btn pp-act-btn" onclick="chatFromProfile()"><i data-ic="chat" data-c="svg-ic-xs"></i><span>رسالة</span></button>
+          <button type="button" class="m-btn tonal pp-act-btn" onclick="callFromProfile(false)"><i data-ic="phone" data-c="svg-ic-xs"></i><span>صوت</span></button>
+          <button type="button" class="m-btn tonal pp-act-btn" onclick="callFromProfile(true)"><i data-ic="video" data-c="svg-ic-xs"></i><span>فيديو</span></button>
+        </div>
+        <div id="fm-code" class="hidden"></div>
+        <div id="fmSafety" class="hidden"></div>
+      </section>
+      <div id="ppHighlights" class="pp-highlights hidden">
+        <div id="ppStories" class="pp-stories hidden"></div>
+        <div id="fm-wins" class="pp-wins hidden"></div>
+      </div>
+      <div id="fmMedia" class="pp-media-slot"></div>
+      <section id="ppPostsSec" class="pp-posts-sec hidden" aria-label="المنشورات">
+        <div id="ppPosts" class="pp-posts"></div>
+      </section>
     </div>
-    <div id="fmMedia"></div>
-    <div id="fmSafety" class="fm-safety"></div>
-    <button type="button" class="m-btn ghost full" style="color:var(--err);margin-top:14px" onclick="deleteFriendFromProfile()"><i data-ic="trash" data-c="svg-ic-sm"></i><span>حذف من قائمتي</span></button>
+    <div id="ppMyBar" class="pp-my-bar hidden">
+      <button type="button" class="pp-compose-pill" onclick="openPostComposer(false)"><span>اكتب منشوراً…</span></button>
+      <button type="button" class="m-icon-btn" onclick="openPostComposer(true)" aria-label="نشر صورة"><i data-ic="camera"></i></button>
+    </div>
   </div>
 </div>
 
@@ -291,7 +313,10 @@ window.addEventListener('beforeinstallprompt',function(e){
       <input type="file" id="avInput" accept="image/*" class="hidden" onchange="uploadMyAvatar(this)">
       <div class="prof-name" id="mp-name"></div>
       <div class="msg" id="m-av"></div>
-      <button type="button" class="m-btn tonal sm" id="mpStoryBtn" onclick="myStoryAction()" style="margin-top:8px"><i data-ic="camera" data-c="svg-ic-sm"></i><span>أضف صورة لحالتك</span></button>
+      <div class="pp-mp-btns">
+        <button type="button" class="m-btn tonal sm" id="mpMyPageBtn" onclick="openMyPage()"><i data-ic="person" data-c="svg-ic-sm"></i><span>صفحتي</span></button>
+        <button type="button" class="m-btn tonal sm" id="mpStoryBtn" onclick="myStoryAction()"><i data-ic="camera" data-c="svg-ic-sm"></i><span>أضف صورة لحالتك</span></button>
+      </div>
     </div>
 
     <div class="mp-tabs" role="tablist" aria-label="أقسام حسابي">
@@ -975,6 +1000,7 @@ window.addEventListener('beforeinstallprompt',function(e){
         <button type="button" class="action-tile green fm-tile" onclick="openFriendMap()"><span class="at-ic"><i data-ic="pin"></i></span><span><span class="at-title">خريطة الأصحاب</span><span class="at-sub">من يشاركك موقعه الآن</span></span></button>
         <input id="srchFriends" class="search-box" type="search" placeholder="ابحث بالاسم" oninput="renderFriends()" aria-label="بحث في جهات الاتصال">
         <div class="sec-title" id="friendsCountLbl">أصحابك</div>
+        <div id="ppFriendsCompose" class="pp-fr-compose hidden"></div>
         <div id="friendsList" class="friends-list"></div>
       </div>
     </section>
@@ -1015,16 +1041,16 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=9e8837f94d1c"></script>
-<script src="./js/app.js?v=848563120056"></script>
+<script src="./js/core.js?v=fdf4c60998d9"></script>
+<script src="./js/app.js?v=340d5de209bb"></script>
 <script src="./js/addons.js?v=7b356d9bdbb6"></script>
-<script src="./js/chat.js?v=867d67998163"></script>
+<script src="./js/chat.js?v=21873497a033"></script>
 <script src="./js/unsent.js?v=60b38f22b64d"></script>
 <script src="./js/offline.js?v=2c83f47fc98f"></script>
 <script src="./js/kept.js?v=f7a0d94aba55"></script>
 <script src="./js/reads.js?v=640de54fb6d7"></script>
 <script src="./js/timer.js?v=2d59d07b5eb0"></script>
-<script src="./js/family.js?v=3b1b7546f723"></script>
+<script src="./js/family.js?v=0457c7fdb0e7"></script>
 <script src="./js/groups.js?v=11a5370f448c"></script>
 <script src="./js/group-rules.js?v=3a0a1c140d2f"></script>
 <script src="./js/group-make.js?v=14c258d4bca8"></script>
@@ -1037,12 +1063,12 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/joinbell.js?v=54c1fe7100c9"></script>
 <script src="./js/calllog.js?v=1b26a4dcbcf6"></script>
 <script src="./js/i18n.js?v=74f0acd38a3a"></script>
-<script src="./js/stories.js?v=147fd2137753"></script>
+<script src="./js/stories.js?v=af50d2dc9546"></script>
 <script src="./js/backup.js?v=bd7737eae6f9"></script>
 <script src="./js/speed.js?v=fc8698974767"></script>
 <script src="./js/wallpaper.js?v=f9ff0ada993c"></script>
 <script src="./js/qrart.js?v=9dd9ce9a7484"></script>
-<script src="./js/block.js?v=e23aac7b3113"></script>
+<script src="./js/block.js?v=84ada532a13f"></script>
 <script src="./js/e2e.js?v=911c03410735"></script>
 <script src="./js/security.js?v=316bc64bb98f"></script>
 <script src="./js/poll.js?v=341a066853ca"></script>

@@ -272,7 +272,10 @@ async function setBlock(code,on){
   }
   renderBlockedList();
   if(typeof renderChatSidebarSoon==='function')renderChatSidebarSoon();
-  if(typeof selectedProfileCode!=='undefined'&&selectedProfileCode===code)renderFriendSafety(code);
+  if(typeof selectedProfileCode!=='undefined'&&selectedProfileCode===code){
+    renderFriendSafety(code);
+    if($('friendModal').classList.contains('on')){renderProfileStories(code);refreshProfilePosts(code)}     // they go, or come back
+  }
   toast(on?'🚫 حظرت '+nm:'شلت الحظر عن '+nm,'ok');
   return true;
 }

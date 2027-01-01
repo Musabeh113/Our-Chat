@@ -132,6 +132,7 @@ function resetChatHeaderToNormal(){
 }
 async function openChat(code){
   if(isGuestMode||!me||!code)return;
+  leaveFriendPage();
   var newId=cid(me.code,code);
   if(activeChat===newId&&!$('activeChatBox').classList.contains('hidden')){switchTab('chats');return}
   await cleanupLeftCallRoomIfAny();
@@ -176,6 +177,7 @@ function chatTitle(s,ours){
 }
 function openGroup(id){
   if(!me&&!isGuestMode)return;
+  leaveFriendPage();
   var g=myGroups.find(function(x){return sameId(x.id,id)});
   var chatId='group_'+id;
   if(activeChat===chatId&&!$('activeChatBox').classList.contains('hidden')){if(!isGuestMode)switchTab('chats');return}
@@ -1901,10 +1903,12 @@ function sendBlockNote(r,tmpId){
 
 /* ---------- Images & files ---------- */
 // keepClear (photos in a chat): a PNG or WebP with see-through parts, like a cut-out, stays see-through, and a moving one is not touched.
-async function compressImage(file,maxSide,quality,keepClear){
+// anew (a story, the picture of an account): drawn again every time, however small the file is, so what goes up is the picture and nothing else. Null when it cannot be
+// opened. Only a GIF stays as it is, because it would stop moving.
+async function compressImage(file,maxSide,quality,keepClear,anew){
   maxSide=maxSide||1600;quality=quality||0.82;
-  if(!file||!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type))return file;
-  if(file.size<300*1024&&maxSide>=1600)return file;
+  if(!file||(anew?await isGif(file):!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(file.type)))return file;
+  if(file.size<300*1024&&maxSide>=1600&&!anew)return file;
   var mayClear=keepClear&&/^image\/(png|webp)$/i.test(file.type);
   if(mayClear&&await picMoves(file))return file;
   try{
@@ -1918,11 +1922,12 @@ async function compressImage(file,maxSide,quality,keepClear){
     ctx.drawImage(img,0,0,cw,ch);
     URL.revokeObjectURL(url);
     var blob=await new Promise(function(res){cv.toBlob(res,clear?'image/webp':'image/jpeg',quality)});     // iPhone gives a PNG for WebP: still see-through
-    if(!blob||blob.size>=file.size)return file;
+    if(!blob||blob.size>=file.size&&!anew)return anew?null:file;
     var ext=clear?(blob.type==='image/webp'?'.webp':'.png'):'.jpg';
     return new File([blob],(file.name||'photo').replace(/\.[^.]+$/,'')+ext,{type:blob.type||'image/jpeg'});
-  }catch(e){return file}
+  }catch(e){return anew?null:file}
 }
+async function isGif(file){try{return /^GIF8/.test(await file.slice(0,6).text())}catch(e){return false}}
 function picHasClear(img){
   try{
     var c=document.createElement('canvas');c.width=c.height=48;var x=c.getContext('2d');x.drawImage(img,0,0,48,48);
@@ -1953,9 +1958,11 @@ function sendFile(input){
 function unreadableToast(){toast('تعذّرت قراءة هذا الملف من جهازك. احفظه في الجهاز أولًا، ثم أرسله من جديد.','err')}
 /* A copy of the file in memory, so the picture shown and every try to send it read the same bytes.
    null: the phone gave a file that cannot be read, or an empty one (a photo still in the cloud, or one it no longer lets the page open).
-   One too big to send is left as it is: it is turned down before it is read. */
-async function readFileNow(file){
-  if(!file||file._read||file.size>60*1024*1024)return file;
+   One too big to send is left as it is: it is turned down before it is read.
+   pic: a photo from a field for photos. It is read before anything else is asked about it: Chrome on Android can refuse one whose size was asked
+   for first (Chromium 40123366). */
+async function readFileNow(file,pic){
+  if(!file||file._read||!pic&&file.size>60*1024*1024)return file;
   try{
     var b=await (file.arrayBuffer?file.arrayBuffer():new Response(file).arrayBuffer());
     if(!b||!b.byteLength)return null;

@@ -72,7 +72,10 @@ async function loadStories(){
       storiesSig=sig;
       refreshAllViews();
       storyDecorate($('mp-av-wrap'),me.code,true);
-      if(typeof selectedProfileCode!=='undefined'&&selectedProfileCode)storyDecorate($('fm-av-wrap'),selectedProfileCode);
+      if(typeof selectedProfileCode!=='undefined'&&selectedProfileCode){
+        storyDecorate($('fm-av-wrap'),selectedProfileCode);
+        if(typeof renderProfileStories==='function')renderProfileStories(selectedProfileCode);
+      }
       if(svState&&svState.code===me.code)svRenderFoot();
     }
   })().finally(function(){storiesLoading=null});
@@ -157,11 +160,14 @@ var storyPosting=false;
 async function postStory(file,isPermanent){
   if(!me||!file||storyPosting)return;
   if(!/^image\//.test(file.type||'')&&!/\.(png|jpe?g|gif|webp|heic|heif)$/i.test(file.name||'')){toast('يجب أن تكون الحالة صورة.','err');return}
-  if(file.size>25*1024*1024){toast('الصورة كبيرة جداً.','err');return}
   storyPosting=true;
   var hideT=toast('جاري نشر حالتك...','',{ms:30000});
   try{
-    var upFile=await compressImage(file,1080,0.85);
+    file=await readFileNow(file,true);
+    if(!file){hideT();unreadableToast();return}
+    if(file.size>25*1024*1024){hideT();toast('الصورة كبيرة جداً.','err');return}
+    var upFile=await compressImage(file,1080,0.85,false,true);
+    if(!upFile){hideT();toast('لا نستطيع فتح هذه الصورة. جرّب صورة أخرى.','err');return}
     var t=String(upFile.type||'').toLowerCase();
     var ext=t==='image/jpeg'?'jpg':t==='image/png'?'png':t==='image/webp'?'webp':t==='image/gif'?'gif':'jpg';
     var path='stories/'+me.code+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
@@ -214,12 +220,14 @@ function svEl(){
   });
   return v;
 }
-function openStories(code,fromBar){
+function openStories(code,fromBar,startStoryId){
   if(!me||!code)return;
   var list=activeStories(code);
   if(!list.length){if(code===me.code)pickStoryPhoto();return}
   var idx=0;
-  if(code!==me.code){for(var i=0;i<list.length;i++){if(!storySeen[list[i].id]){idx=i;break}}}
+  if(startStoryId!=null){
+    for(var j=0;j<list.length;j++){if(sameId(list[j].id,startStoryId)){idx=j;break}}
+  }else if(code!==me.code){for(var i=0;i<list.length;i++){if(!storySeen[list[i].id]){idx=i;break}}}
   var v=svEl();
   var wasOpen=!!svState;
   svState={code:code,list:list,idx:idx,elapsed:0,startedAt:0,loaded:false,paused:false,queue:fromBar?storyQueue():null,timer:null};
@@ -253,6 +261,7 @@ function svShow(){
     storySeen[it.id]=true;
     try{db.rpc('mark_story_seen',{p_id:it.id}).then(function(){},function(){})}catch(e){}
     renderChatSidebar();
+    if(selectedProfileCode===s.code){storyDecorate($('fm-av-wrap'),s.code);renderProfileStories(s.code)}
   }
 }
 function svRenderFoot(){

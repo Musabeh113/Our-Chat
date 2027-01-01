@@ -417,7 +417,8 @@ function renderMyLookSection(){
         + lookPreviewHTML(lk.id) + '<span class="lk-name">' + esc(lk.label) + '</span>' + tag + '</button>';
     }).join('');
     var onCard = row.querySelector('.look-card.on');
-    if(onCard && onCard.scrollIntoView){ try{ onCard.scrollIntoView({ block: 'nearest', inline: 'center' }); }catch(e){} }
+    /* Only the row moves. scrollIntoView moved the whole sheet too, past the picture, the name and the buttons at its top */
+    if(onCard){ var rb = row.getBoundingClientRect(), cb = onCard.getBoundingClientRect(); row.scrollLeft += cb.left + cb.width / 2 - rb.left - rb.width / 2; }
   }
   if(typeof renderStoreShop === 'function') renderStoreShop();
   if(typeof renderWallSection === 'function') renderWallSection();
@@ -1423,11 +1424,13 @@ function pickShopEmoji(e){
   renderShopEmojiGrid();
 }
 
-function onShopPhotoSelected(input){
+async function onShopPhotoSelected(input){
   var m = $('m-shop-act'); m.textContent = '';
   if(!input.files || !input.files[0]) return;
   var file = input.files[0];
   if(!/^image\//.test(file.type)){ m.textContent = 'يرجى اختيار صورة صالحة.'; input.value = ''; return; }
+  file = await readFileNow(file, true);
+  if(!file){ input.value = ''; unreadableToast(); return; }
   shopSelectedFile = file;
   if(shopPreviewUrl){ try{ URL.revokeObjectURL(shopPreviewUrl); }catch(e){} }
   shopPreviewUrl = URL.createObjectURL(file);
@@ -1467,7 +1470,7 @@ async function confirmShopFriendAction(btn){
     setBusy(btn, true, 'جارٍ الرفع…');
     try{
       var r2 = await uploadCustomAvatarFileForFriend(code, shopSelectedFile);
-      if(r2.error){ m.textContent = 'تعذر رفع الصورة، تأكد من الاتصال بالإنترنت.'; return; }
+      if(r2.error){ m.textContent = r2.error.message === 'not-image' ? 'لا نستطيع فتح هذه الصورة. جرّب صورة أخرى.' : 'تعذر رفع الصورة، تأكد من الاتصال بالإنترنت.'; return; }
       spendUserStars(perk.price, 'perk_' + perk.id);
       recordStorePurchaseCount();
       shopSelectedFile = null;

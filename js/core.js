@@ -105,7 +105,12 @@ edit:'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 
   mail:'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8l8 5 8-5v10zm-8-7L4 6h16l-8 5z',
   sparkle:'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z',
   lock:'M7 10V7a5 5 0 0 1 10 0v3h.5a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-6A2.5 2.5 0 0 1 6.5 10zm2 0h6V7a3 3 0 0 0-6 0zm3 3.2a1.7 1.7 0 0 0-.9 3.15V18h1.8v-1.65a1.7 1.7 0 0 0-.9-3.15z',
-  key:'M15.5 2.5a6 6 0 0 0-5.7 7.9L3 17.2V21h3.8v-2.2H9v-2.2h2.2l2.4-2.4a6 6 0 1 0 1.9-11.7zm1.6 2.9a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8z'
+  key:'M15.5 2.5a6 6 0 0 0-5.7 7.9L3 17.2V21h3.8v-2.2H9v-2.2h2.2l2.4-2.4a6 6 0 1 0 1.9-11.7zm1.6 2.9a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8z',
+  person:'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  flag:'M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z',
+  heart:'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+  heartLine:'M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z',
+  trophy:'M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z'
 };
 /* an arrow back points to where the page came from: the right in Arabic, the left in English and Amharic (css: .ic-back) */
 function ic(n,cls){return '<svg class="'+(cls||'svg-ic')+(n==='back'?' ic-back':'')+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(ICONS[n]||'')+'"/></svg>'}
@@ -138,6 +143,14 @@ var pendingJoinCode=null,memberKnocking=false,bootRetryFn=null,isNewUser=false,d
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 // Only web links (https) and the phone's own temporary files open; anything else (javascript: and the like) is dropped
+/* The photo window of Android gives Chrome some photos that it cannot read, now this one and now that one (Chromium 40123366). It opens only for a
+   field that asks for pictures and videos alone, so such a field asks for one thing more when it is pressed: the camera and the files open instead,
+   and what they give can be read. Not for the field that opens the camera by itself (capture), and only on Android: an iPhone makes its photos into
+   JPEG by itself when a field asks for pictures alone. */
+if(/Android/i.test(navigator.userAgent))document.addEventListener('click',function(e){
+  var f=e.target;
+  if(f&&f.type==='file'&&!f.hasAttribute('capture')&&/^((image|video)\/[^,]+(,|$))+$/.test(f.accept))f.accept+=',application/x-our-chat';
+},true);
 function safeUrl(u){u=String(u==null?'':u).trim();return /^(https:\/\/|blob:)/i.test(u)?u:''}
 function isTooMany(r){var e=r&&r.error;return !!e&&/too_many/.test(String(e.message||e))}
 function jsq(s){return esc(JSON.stringify(String(s==null?'':s)))}
@@ -685,11 +698,11 @@ function renderSoundSettings(){
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2026-12-31-v184';
-var APP_BUILD_AT='2026-12-31T17:23:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2027-01-01-v187';
+var APP_BUILD_AT='2027-01-01T10:07:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'198b9298114a','games.js':'54d910ec8cf5','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'d8e5cbd8c70f','js/i18n-en.js':'91030c71fd02','js/i18n-am.js':'e62c486c7357','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'fe8d03e229ce','js/media.js':'58ca930c17b1'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'491391d1c292','games.js':'54d910ec8cf5','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'d8e5cbd8c70f','js/i18n-en.js':'a70e203aa92d','js/i18n-am.js':'30eb3f41d0ca','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'fe8d03e229ce','js/media.js':'58ca930c17b1','js/posts.js':'b77a2f2f6888'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
