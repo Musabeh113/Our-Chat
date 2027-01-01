@@ -1080,6 +1080,7 @@ function onGlobalMsgInsert(m){
       if(!me)return;
       if(typeof isClearedRow==='function'&&isClearedRow(m.chat_id,m))return;
       setChatMeta(m.chat_id,m);
+      if(m.from_user!==me.user&&typeof phrHear==='function')phrHear(m);     // a reply to a phrase (js/extras.js)
       if(m.from_user===me.user||Reads.before(m)){renderChatSidebarSoon();return}
       if(activeChat===m.chat_id&&document.visibilityState==='visible'){markChatAsRead(m.chat_id);renderChatSidebarSoon();return}
       setUnread(m.chat_id,(unreadByChat[m.chat_id]&&m.msg_type!=='clear'?unreadAt[m.chat_id]||[]:[]).concat(Date.parse(m.created_at)));

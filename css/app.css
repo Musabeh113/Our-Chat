@@ -2211,6 +2211,8 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
 .x-li-t small{display:block;color:var(--sub);font-size:calc(12.5px*var(--fs));margin-bottom:2px}
 .x-row{display:flex;gap:8px;align-items:center;margin-top:8px}
 .x-row input{flex:1;margin:0}
+.x-body .phr-in{width:100%;padding:11px 13px;margin:6px 0 0;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:calc(15px*var(--fs));box-sizing:border-box}
+.x-li-t .phr-out{margin-top:6px}
 .auto-tag{font-size:calc(12px*var(--fs));opacity:.75;margin-bottom:2px}
 .ev-when{font-weight:600;margin:4px 0 2px}
 .ev-place{display:inline-block;margin:2px 0;color:inherit;text-decoration:underline}
