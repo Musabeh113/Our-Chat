@@ -500,9 +500,11 @@ function fxNow(){
   if(p === 'auto') p = FX_FOR_LOOK[lsGet('ourchat_look_cur') || ''] || 'off';
   return p;
 }
+function fxCalmPhone(){ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); }
+/* الصاروخ يوقفها دائمًا. إعداد تقليل الحركة في الهاتف يوقف «مع الثيم» فقط: من اختار مؤثرًا بنفسه يراه */
 function fxStopped(){
   if(isRocketMode()) return 'rocket';
-  if(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) return 'calm';
+  if(getFxPref() === 'auto' && fxCalmPhone()) return 'calm';
   return '';
 }
 var _ambP = null;
@@ -541,7 +543,8 @@ function renderFxSection(){
   if(n){
     var html = '';
     if(cur !== 'off' && stop === 'rocket') html = '<span>المؤثرات متوقفة لأن وضع الصاروخ يعمل. اختر «عادي» في سرعة التطبيق لتراها.</span>';
-    else if(cur !== 'off' && stop === 'calm') html = '<span>هاتفك يطلب حركة أقل، فأوقفنا المؤثرات.</span>';
+    else if(stop === 'calm') html = '<span>هاتفك مضبوط على تقليل الحركة، فلا يعمل «مع الثيم». اختر مؤثرًا بنفسك وسيعمل.</span>';
+    else if(cur !== 'off' && cur !== 'auto' && fxCalmPhone()) html = '<span>هاتفك مضبوط على تقليل الحركة، لكن المؤثر يعمل لأنك اخترته بنفسك.</span>';
     else if(cur === 'auto' && now === 'off') html = '<span>ثيمك الحالي بلا مؤثر خاص. اختر مؤثرًا من هنا، أو ثيمًا مثل «شتاء» أو «مجرّة».</span>';
     else if(cur === 'auto') html = '<span>مع ثيمك الحالي يظهر:</span> <b>' + esc(fxLabel(now)) + '</b>';
     n.innerHTML = html;
