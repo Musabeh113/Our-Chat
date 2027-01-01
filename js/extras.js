@@ -445,7 +445,87 @@ function autoSettingsSetup(){
   ax.insertAdjacentHTML('beforebegin','<section class="prof-sec" id="xAutoSec"><div class="sec-h">🤖 الرد الآلي والردود السريعة</div>'
     +'<div class="look-hint" id="xAutoSub">رسالة غياب وترحيب، وجمل جاهزة</div>'
     +'<button type="button" class="m-btn tonal full" onclick="openAutoReply()">🤖 <span>الرد الآلي</span></button>'
-    +'<button type="button" class="m-btn ghost full" style="margin-top:8px" onclick="openQuickReplies(false)">⚡ <span>الردود السريعة</span></button></section>');
+    +'<button type="button" class="m-btn ghost full" style="margin-top:8px" onclick="openQuickReplies(false)">⚡ <span>الردود السريعة</span></button>'
+    +'<button type="button" class="m-btn ghost full" style="margin-top:8px" onclick="openPhrases()">💬 <span>ردود على عبارات</span></button></section>');
+}
+
+/* =========================================================
+   5b. A reply to a phrase: «السلام عليكم» gets «وعليكم السلام» by itself.
+   The words of a chat are locked, and the server cannot read them, so this phone reads and answers, while the app is open or
+   behind another app. The list is kept on this phone. What it sends starts with an unseen mark (PHR_MARK): the app shows «رد آلي»
+   over it, and never answers a message that has it, so two phones that answer each other stop after one reply.
+   No more than PHR_HOUR replies in a chat in an hour, the same phrase once in PHR_SAME, and nothing to a message older than 10 minutes.
+   ========================================================= */
+var PHR_MARK='\u2063',PHR_HOUR=3,PHR_SAME=2*3600000,phrSent={};
+var PHR_START=[['السلام عليكم','وعليكم السلام ورحمة الله وبركاته'],['سلام عليكم','وعليكم السلام'],['صباح الخير','صباح النور'],['مساء الخير','مساء النور'],['جمعة مباركة','علينا وعليك، جمعة طيبة'],['عيد مبارك','وعليك، كل عام وأنت بخير']];
+function phrKey(){return 'ourchat_phr_'+(me?me.user:'')}
+function phrGet(){
+  var o=null;try{o=JSON.parse(lsGet(phrKey())||'null')}catch(e){}
+  if(!o||!Array.isArray(o.list))o={on:false,groups:false,list:PHR_START.map(function(p){return {a:p[0],b:p[1]}})};
+  return o;
+}
+function phrSave(o){lsSet(phrKey(),JSON.stringify({on:!!o.on,groups:!!o.groups,list:o.list.slice(0,40)}))}
+/* the same words however they are written: no short vowels, one alef, no marks around them */
+function phrNorm(s){
+  return String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+}
+function phrMatch(list,text){
+  var t=phrNorm(text);if(!t)return null;
+  for(var i=0;i<list.length;i++){
+    var a=phrNorm(list[i].a);
+    if(a&&(t===a||t.indexOf(a+' ')===0))return list[i];     // the phrase, or the phrase and more after it
+  }
+  return null;
+}
+function phrHear(m){
+  if(!me||isGuestMode||!m||m.from_user===me.user||m._e2eFail)return;
+  var t=m.msg_type||'text';if(t!=='text'&&t!=='story_reply')return;
+  var txt=String(m.text||'');if(!txt||txt.charAt(0)===PHR_MARK)return;
+  var chat=m.chat_id,grp=chat.indexOf('group_')===0;
+  if(isSavedChat(chat)||m.view_once)return;
+  var o=phrGet();if(!o.on||grp&&!o.groups)return;
+  if(grp){var g=chatGroup(chat);if(!g||isCallCode(g.code))return}
+  else if(typeof isBlockedUser==='function'&&isBlockedUser(m.from_user))return;
+  var at=Date.parse(m.created_at);if(!(at>serverNow()-600000))return;
+  var r=phrMatch(o.list,txt);if(!r||!String(r.b||'').trim())return;
+  var now=Date.now(),log=(phrSent[chat]||[]).filter(function(x){return now-x.at<PHR_SAME});phrSent[chat]=log;
+  if(log.filter(function(x){return now-x.at<3600000}).length>=PHR_HOUR||log.some(function(x){return x.a===r.a}))return;
+  log.push({a:r.a,at:now});
+  // another phone of this account may answer too, or they answer by hand: wait a moment, and send only if nothing of theirs came after it
+  setTimeout(function(){
+    var last=chatMeta[chat];
+    if(!me||last&&last.from_user===me.user&&Date.parse(last.created_at)>=at)return;
+    sendTextMessage(PHR_MARK+String(r.b).trim(),chat,null,null,false);
+  },1200+Math.random()*2500);
+}
+/* the words of a message, with «رد آلي» over it when it was a reply to a phrase */
+function phrTag(txt){return String(txt||'').charAt(0)===PHR_MARK?'<div class="auto-tag">🤖 <span>رد آلي</span></div>':''}
+function openPhrases(){
+  if(!me||isGuestMode)return;
+  var o=phrGet();
+  var h='<div class="set-row"><div><div class="sr-txt">الرد على عبارات</div><div class="sr-sub">يرد وحده حين يكتب أحد عبارة من القائمة</div></div>'
+      +'<label class="switch" aria-label="الرد على عبارات"><input type="checkbox" id="phrOn"'+(o.on?' checked':'')+' onchange="phrSet()"><span></span></label></div>'
+    +'<div class="set-row"><div><div class="sr-txt">في المجموعات أيضًا</div><div class="sr-sub">يرد على من يكتبها في المجموعة</div></div>'
+      +'<label class="switch" aria-label="في المجموعات أيضًا"><input type="checkbox" id="phrGrp"'+(o.groups?' checked':'')+' onchange="phrSet()"><span></span></label></div>'
+    +'<input id="phrA" class="phr-in" maxlength="60" placeholder="إذا كتب…" aria-label="إذا كتب">'
+    +'<div class="x-row"><input id="phrB" class="phr-in" maxlength="300" placeholder="أرد بـ…" aria-label="أرد بـ"><button type="button" class="m-btn" onclick="phrAdd()">أضف</button></div>'
+    +'<div class="x-list" id="phrList">'+o.list.map(function(p,i){
+      return '<div class="x-li"><div class="x-li-t"><small>إذا كتب</small><span class="noi18n" dir="auto">'+esc(p.a)+'</span><small class="phr-out">أرد</small><span class="noi18n" dir="auto">'+esc(p.b)+'</span></div>'
+        +'<button type="button" class="m-icon-btn" onclick="phrDel('+i+')" aria-label="احذف">'+ic('close')+'</button></div>'}).join('')+'</div>'
+    +'<p class="x-hint">يرد هذا الهاتف ما دام التطبيق مفتوحًا أو في الخلفية، لأن الرسائل مشفرة ولا يقرؤها الخادم. القائمة محفوظة في هذا الهاتف. يظهر على الرد «رد آلي»، ولا يرد على رد آلي، ولا أكثر من ثلاث مرات في المحادثة في الساعة.</p>';
+  xSheet('phrSheet','💬 ردود على عبارات',h);
+}
+function phrSet(){var o=phrGet();o.on=$('phrOn').checked;o.groups=$('phrGrp').checked;phrSave(o);if(o.on)toast('الرد على العبارات يعمل ✓','ok')}
+function phrAdd(){
+  var a=$('phrA').value.replace(/\s+/g,' ').trim(),b=$('phrB').value.replace(/\s+/g,' ').trim();
+  if(!a||!b){toast('اكتب العبارة والرد','err');return}
+  if(!phrNorm(a)){toast('اكتب كلمات في العبارة','err');return}
+  var o=phrGet();o.list=o.list.filter(function(p){return phrNorm(p.a)!==phrNorm(a)});o.list.unshift({a:a,b:b});phrSave(o);openPhrases();
+}
+function phrDel(i){
+  var o=phrGet(),p=o.list.splice(i,1)[0];phrSave(o);openPhrases();
+  toast('حُذفت العبارة','',{action:'تراجع',onAction:function(){var b=phrGet();b.list.splice(Math.min(i,b.list.length),0,p);phrSave(b);if($('phrSheet').classList.contains('on'))openPhrases()}});
 }
 
 /* =========================================================

@@ -739,11 +739,11 @@ function renderSoundSettings(){
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2027-01-02-v196';
-var APP_BUILD_AT='2027-01-02T01:07:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2027-01-02-v198';
+var APP_BUILD_AT='2027-01-02T01:21:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'2aa28658fe0e','games.js':'d823436ca31b','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'7442d929d91a','js/i18n-en.js':'9699d8ef6375','js/i18n-am.js':'47bd0f466ce9','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'fe8d03e229ce','js/media.js':'58ca930c17b1','js/posts.js':'e99fe7e54f06','js/ambient.js':'b699534d274e','js/screentime.js':'0'};
+var APP_FILES={'secretary.js':'0','theme.js':'0','games.js':'0','js/shapes.js':'0','js/chess-engine.js':'0','js/vendor/qrcode.js':'0','addons/catalog.json':'0','js/i18n-en.js':'0','js/i18n-am.js':'0','js/find.js':'0','js/phone.js':'0','js/friendmap.js':'0','js/media.js':'0','js/posts.js':'0','js/ambient.js':'0','js/screentime.js':'0'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
 /* وقت البرنامج اليومي (js/screentime.js): لا يُحمَّل إلا لمن شغّله أو فتح إعداده */
 var _stP=null;

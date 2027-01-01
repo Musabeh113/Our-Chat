@@ -276,7 +276,33 @@ async function endOtherDevices(btn){
 }
 
 /* ---------- قسم «الأمان» في «حسابي» ---------- */
+/* ---------- آخر ظهور ----------
+   من يخفيه لا يراه أحد، ولا يرى هو آخر ظهور غيره. الخادم لا يعطي الآخرين وقته أصلًا (seen_hide_set). */
+function renderSeen(){
+  var lock=$('lockSec');if(!lock)return;
+  var s=$('seenSec'),guest=!me||isGuestMode;
+  if(!s){
+    lock.insertAdjacentHTML('beforebegin','<section class="prof-sec" id="seenSec"><div class="sec-h">👁 آخر ظهور</div>'
+      +'<div class="set-row"><div><div class="sr-txt">أخفِ آخر ظهوري</div><div class="sr-sub">لا يرى أحد متى كنت هنا، ولا أنك متصل الآن. وأنت أيضًا لا ترى ذلك عند غيرك.</div></div>'
+      +'<label class="switch" aria-label="أخفِ آخر ظهوري"><input type="checkbox" id="seenHide" onchange="setSeenHide(this.checked)"><span></span></label></div></section>');
+    s=$('seenSec');
+  }
+  s.classList.toggle('hidden',guest);
+  var t=$('seenHide');if(t)t.checked=!!(me&&me.hide_seen);
+}
+async function setSeenHide(on){
+  var t=$('seenHide');
+  if(!me||isGuestMode||needsNet()){if(t)t.checked=!!(me&&me.hide_seen);return}
+  if(t)t.disabled=true;
+  var r;try{r=await db.rpc('seen_hide_set',{p_hide:!!on})}catch(e){r={error:e}}
+  if(t)t.disabled=false;
+  if(r.error||!me){if(t)t.checked=!!(me&&me.hide_seen);toast('لم أستطع الحفظ، حاول مرة أخرى','err');return}
+  me.hide_seen=!!r.data;
+  recomputeOnline();refreshAllViews();updateActiveChatStatus();
+  toast(me.hide_seen?'آخر ظهورك مخفي الآن ✓':'آخر ظهورك ظاهر الآن ✓','ok');
+}
 async function renderSecurity(){
+  renderSeen();
   var sec=$('lockSec');if(!sec)return;
   var guest=!me||isGuestMode;
   sec.classList.toggle('hidden',guest);
