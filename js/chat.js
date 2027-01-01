@@ -38,7 +38,10 @@ function setupComposer(){
   ta.addEventListener('paste',function(e){
     var files=(e.clipboardData&&e.clipboardData.files)||[];
     var imgs=Array.prototype.filter.call(files,function(f){return /^image\//.test(f.type)});
-    if(imgs.length){e.preventDefault();imgs.slice(0,6).forEach(function(f){sendOneFile(f)})}
+    if(!imgs.length)return;
+    e.preventDefault();
+    if(typeof pasteAsk==='function')pasteAsk(imgs.slice(0,6));     // a picture that was pasted is seen before it goes
+    else imgs.slice(0,6).forEach(function(f){sendOneFile(f)});
   });
   var sc=$('msgsScroll'),raf=0;
   [['touchstart',true],['touchend',false],['touchcancel',false]].forEach(function(e){sc.addEventListener(e[0],function(){readerHolds=e[1]},{passive:true})});
@@ -648,7 +651,7 @@ function appendMsg(x,isNew){
 }
 // Beside a message that has not gone: what it is waiting for, or a button to send it again.
 // It goes by itself once there is internet: nothing went wrong, and there is nothing to do.
-function waitsForNet(id){var p=pendingPayloads[id];return !!p&&!!p.auto&&!p.tap&&!p.waitKey&&isOffline()}
+function waitsForNet(id){var p=pendingPayloads[id];return !!p&&!!p.auto&&!p.tap&&!p.waitKey&&(isOffline()||!!p.lost)}
 function unsentNote(x){
   if(waitsForNet(x.id))return '<span class="fail-note wait">ستُرسل عندما يعود الإنترنت</span>';
   if(!x._wait)return '<button type="button" class="fail-note" onclick="retrySend('+jsq(x.id)+')">لم يتم إرسال، اضغط هنا وأعد الإرسال</button>';
@@ -675,9 +678,13 @@ function isEmojiOnly(t){
     return n<=3;
   }catch(e){return false}
 }
-// Links, and the shape of the words around them (*bold* _slanted_ ~struck~ ||hidden|| `fixed`: js/extras.js)
+// Links, and the shape of the words around them (*bold* _slanted_ ~struck~ ||hidden|| `fixed`, and lines that start with # > - 1.: js/extras.js)
 function linkifyText(s){
   s=String(s==null?'':s);
+  if(typeof fmtLines==='function'){var ln=fmtLines(s,linkifyLine);if(ln!=null)return ln}
+  return linkifyLine(s);
+}
+function linkifyLine(s){
   var re=/((?:https?:\/\/|www\.)[^\s<>"']+|[a-zA-Z0-9-]+\.(?:github\.io|com|net|org|io|app|me|co|ae)(?:\/[^\s<>"']*)?)/gi,out='',last=0,m;
   var words=function(t){t=esc(t);return typeof fmtInline==='function'?fmtInline(t):t};
   while((m=re.exec(s))){
@@ -1092,7 +1099,7 @@ async function markDel(id){try{await db.from('messages').update({delivered:true}
 function newTmpId(){return 'tmp_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)}
 function resolvePending(tmpId,row){
   var p=pendingPayloads[tmpId];delete pendingPayloads[tmpId];
-  if(p)Unsent.went(tmpId,p,row);
+  if(p){Unsent.went(tmpId,p,row);againStep=0}
   if(p&&p.localUrl)setTimeout(function(){try{URL.revokeObjectURL(p.localUrl)}catch(e){}},30000);
   if(row.chat_id)setChatMeta(row.chat_id,row);
   renderChatSidebarSoon();
@@ -1110,7 +1117,7 @@ function resolvePending(tmpId,row){
 function markFailed(tmpId,quiet){
   var p=pendingPayloads[tmpId];
   if(p&&p.adopted){delete pendingPayloads[tmpId];return}     // it did arrive: we saw it come in, only the answer was lost
-  if(p){p.failed=true;Unsent.keepFile(tmpId);renderChatSidebarSoon()}
+  if(p){p.failed=true;Unsent.keepFile(tmpId);renderChatSidebarSoon();if(p.auto&&!p.tap)tryAgainSoon()}
   var row=(p&&p.row)||msgRows[tmpId];
   if(row){
     row._pending=false;row._failed=true;
@@ -1118,6 +1125,32 @@ function markFailed(tmpId,quiet){
     if(el){el.outerHTML=msgHTML(row,el.classList.contains('cont'),false);if(near)scrollToBottom(false)}   // the note makes it taller
   }
   if(!quiet)toast(isOffline()?'لا يوجد إنترنت. سنرسل رسالتك عندما يعود.':'لم يتم إرسال الرسالة. اضغط عليها لكي تعيد الإرسال.','err');
+}
+// It did not go in. If the server answered (not a friend any more, too long), it waits for a tap. If the line broke while the phone
+// still says it has internet, nothing went wrong on our side: it waits like a message written without internet, and is tried again
+// by itself (tryAgainSoon). Sent again, it finds out first whether it arrived after all (retrySend), so it never goes twice.
+function sendFailed(tmpId,r){
+  var p=pendingPayloads[tmpId],c=r&&r.error&&r.error.code,lost=!c||/^(PGRST(00|30)|5|08|40)/.test(String(c));
+  if(!p||p.adopted||p.no||!lost||isBig(p)){markFailed(tmpId);sendBlockNote(r,tmpId);return}
+  var first=!p.again&&!Object.keys(pendingPayloads).some(function(k){return k!==tmpId&&pendingPayloads[k].lost});
+  p.auto=true;p.lost=true;markFailed(tmpId,true);
+  if(first)toast('لا يوجد إنترنت. سنرسل رسالتك عندما يعود.','err');
+}
+// A photo, a file or a voice note is sent whole each time: on a weak line it is not tried again and again, only when the internet
+// comes back (online), when the app opens, or by a tap.
+function isBig(p){return p.kind==='file'||p.kind==='voice'}
+// While some wait to go by themselves: tried again now and then, sooner at first, while the app is open. The phone does not always
+// say when the internet is back, and a weak line comes and goes without a word.
+var againT=null,againStep=0;
+function tryAgainSoon(){
+  if(againT)return;
+  againT=setTimeout(function(){
+    againT=null;
+    var left=Object.keys(pendingPayloads).some(function(k){var p=pendingPayloads[k];return p.failed&&p.auto&&!p.tap&&!p.adopted&&!isBig(p)});
+    if(!left||!me){againStep=0;return}
+    if(document.visibilityState==='visible'&&!isOffline())resend(function(p){return p.auto&&!p.tap&&!p.waitKey&&!isBig(p)});
+    againStep=Math.min(againStep+1,3);tryAgainSoon();
+  },[15000,30000,60000,120000][againStep]);
 }
 // Not now: there is no internet, or something written before it in this chat still waits for the key and it stands behind it,
 // so they arrive in order. Either way it goes by itself later, even if the person has left the chat by then.
@@ -1679,7 +1712,7 @@ async function sendLocationMessage(lat,lng,chatId){
   var ins;
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'location'}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
-  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
+  if(ins.error||!ins.data){sendFailed(tmpId,ins);return}
   resolvePending(tmpId,E2E.adopt(ins.data,payload));
 }
 
@@ -1719,7 +1752,7 @@ async function sendTextMessage(v,chatId,storyUrl,replyInfo,once){   // once: sen
   Unsent.onWay(tmpId,sealed);
   try{ins=await db.from('messages').insert(insRow).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return false;
-  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return false}
+  if(ins.error||!ins.data){sendFailed(tmpId,ins);return false}
   resolvePending(tmpId,E2E.adopt(ins.data,plain));
   return true;
 }
@@ -1741,7 +1774,7 @@ async function sendTyped(plain,chatId,replyInfo){
   Unsent.onWay(tmpId,sealed);
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'ax'}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return false;
-  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return false}
+  if(ins.error||!ins.data){sendFailed(tmpId,ins);return false}
   resolvePending(tmpId,E2E.adopt(ins.data,full));
   return true;
 }
@@ -2027,7 +2060,7 @@ async function sendOneFile(file,chatId,replyInfo,once,stk){     // true: it arri
   var ins;
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:mType,attachment_url:url,view_once:!!vo}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
-  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
+  if(ins.error||!ins.data){sendFailed(tmpId,ins);return}
   var done=E2E.adopt(ins.data,plain);if(lock)E2E.adoptMedia(done,lock.mk,upFile,lock.blob);
   resolvePending(tmpId,done);
   return true;
@@ -2123,7 +2156,7 @@ async function uploadVoice(blob,durSec,chatId,mime,fx){
   var ins;
   try{ins=await db.from('messages').insert({chat_id:chatId,from_user:me.user,text:sealed,delivered:false,msg_type:'voice',attachment_url:url}).select().single()}catch(e){ins={error:e}}
   if(!pendingPayloads[tmpId])return;
-  if(ins.error||!ins.data){markFailed(tmpId);sendBlockNote(ins,tmpId);return}
+  if(ins.error||!ins.data){sendFailed(tmpId,ins);return}
   var done=E2E.adopt(ins.data,durTxt);if(lock)E2E.adoptMedia(done,lock.mk,vblob,lock.blob);
   resolvePending(tmpId,done);
 }
