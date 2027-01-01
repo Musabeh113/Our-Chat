@@ -379,12 +379,50 @@ function toast(msg,type,opts){
     b.onclick=function(e){e.stopPropagation();remove();try{if(opts.onAction)opts.onAction()}catch(x){}};
     t.appendChild(b);
   }
-  t.onclick=function(){try{if(opts.onClick)opts.onClick()}catch(x){}remove()};
+  t.onclick=function(){if(swiped){swiped=false;return}try{if(opts.onClick)opts.onClick()}catch(x){}remove()};
+  /* A finger moves it aside, to the right or to the left, and past a third of its width (or with a quick flick) it goes that way.
+     Less than that and it comes back. While the finger is on it, it does not go away by itself. An up or down move is left to the page. */
+  var pid=null,sx=0,sy=0,dx=0,t0=0,drag=false,swiped=false,left=0,life=opts.ms||(opts.action?6500:3400),endAt=Date.now()+life;
+  t.style.touchAction='pan-y';
+  function again(){if(done)return;clearTimeout(tm);endAt=Date.now()+Math.max(1500,left);tm=setTimeout(remove,endAt-Date.now())}
+  function fling(dir){
+    if(done)return;done=true;clearTimeout(tm);
+    t.style.transition='transform .2s ease-out,opacity .2s';t.style.transform='translateX('+dir*(t.offsetWidth+40)+'px)';t.style.opacity='0';
+    setTimeout(function(){   // the ones under it move up into its place, not in one jump
+      t.style.transition='height .16s,padding .16s,margin .16s';t.style.height=t.offsetHeight+'px';t.style.overflow='hidden';
+      t.offsetHeight;t.style.height='0';t.style.paddingTop=t.style.paddingBottom='0';t.style.marginBottom='-8px';
+      setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},180);
+    },200);
+  }
+  t.addEventListener('pointerdown',function(e){
+    if(done||pid!==null||e.button>0||(e.target.closest&&e.target.closest('.toast-act')))return;
+    pid=e.pointerId;sx=e.clientX;sy=e.clientY;dx=0;t0=Date.now();drag=false;swiped=false;left=endAt-Date.now();clearTimeout(tm);
+  });
+  t.addEventListener('pointermove',function(e){
+    if(e.pointerId!==pid)return;
+    var x=e.clientX-sx,y=e.clientY-sy;
+    if(!drag){
+      if(Math.abs(x)<8&&Math.abs(y)<8)return;
+      if(Math.abs(y)>=Math.abs(x)){pid=null;again();return}
+      drag=true;swiped=true;try{t.setPointerCapture(pid)}catch(_){}
+      t.style.transition='none';t.style.animation='none';
+    }
+    dx=x;t.style.transform='translateX('+dx+'px)';t.style.opacity=String(Math.max(.25,1-Math.abs(dx)/(t.offsetWidth||300)));
+  });
+  function lift(e){
+    if(e.pointerId!==pid)return;pid=null;
+    if(!drag){again();return}
+    var w0=t.offsetWidth||300,v=Math.abs(dx)/Math.max(1,Date.now()-t0);
+    if(Math.abs(dx)>w0/3||(Math.abs(dx)>40&&v>.5))fling(dx>0?1:-1);
+    else{t.style.transition='transform .18s ease-out,opacity .18s';t.style.transform='';t.style.opacity='';again()}
+    if(e.type==='pointercancel')swiped=false;
+  }
+  t.addEventListener('pointerup',lift);t.addEventListener('pointercancel',lift);
   var win=!!document.querySelector('.modal-backdrop.on');
   w.classList.toggle('on-win',win);w.classList.toggle('in-chat',!win&&$('app').classList.contains('in-chat'));
   w.appendChild(t);
   while(w.children.length>3)w.removeChild(w.firstChild);
-  tm=setTimeout(remove,opts.ms||(opts.action?6500:3400));
+  tm=setTimeout(remove,life);
   return remove;
 }
 
