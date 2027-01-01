@@ -6,14 +6,15 @@
    One canvas that nothing can touch (pointer-events:none): at the top of the screen under a fade, or over
    the whole screen, thinner. It takes its colours from the look and from what is under it.
    Light on the phone: 30 frames a second at most, fewer pieces on a slow phone, nothing at all in the
-   rocket mode or for phones that ask for less motion. It sleeps while the app is hidden, and while a call,
+   rocket mode, and on phones set to less motion only if it was not picked by hand. It sleeps while the app is hidden, and while a call,
    a picture or a sheet covers the screen (but not the sheet where it is chosen: there it comes over it,
    so that people see what they pick).
    ========================================================= */
 var Ambient=(function(){
   var cv=null,cx=null,raf=0,kind='',where='top',fx=null,W=0,H=0,R=1,last=0,since=9,few=false,C=null,asleep=false,probe=null;
   var COVERS='.call-overlay,.lightbox,.vo-viewer,.grp-call-stage.wb-full';
-  function blocked(){return document.documentElement.classList.contains('rocket')||matchMedia('(prefers-reduced-motion:reduce)').matches}
+  // the rocket mode stops it. A phone set to less motion is decided in theme.js (fxStopped): an effect picked by hand still plays
+  function blocked(){return document.documentElement.classList.contains('rocket')}
   function lite(){return !!window.__slowPhone||(navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=4}
   function rnd(a,b){return a+Math.random()*(b-a)}
   function pick(l){return l[Math.floor(Math.random()*l.length)]}
