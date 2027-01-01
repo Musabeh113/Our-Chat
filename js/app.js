@@ -500,6 +500,7 @@ function previewOf(m,isGroup,html){
   else if(t==='poll'){s=L('📊 تصويت: ');w=pollQuestion(m)}
   else if(t==='evrem'){s=L('⏰ تذكير: ');w=String(m.text||'').split('\n')[0].replace(/^⏰\s*/,'').trim()}     // the lines under the title are for the app (evremHTML)
   else if(t==='auto'){s=L('🤖 ');w=txt}
+  else if(t==='gwelcome'){s=L('👋 ');w=txt}
   else if(t==='ax')w=appWords(Addons.label(txt));     // the name of a sticker, in the language of this phone
   else if(t==='location'){var lc=false;try{var lo=JSON.parse(txt);lc=lo&&lo.live}catch(e){}s=L(lc?'📍 موقع حيّ':'📍 موقع')}
   else w=typeof fmtPlain==='function'?fmtPlain(txt):txt;

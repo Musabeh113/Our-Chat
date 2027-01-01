@@ -3867,3 +3867,13 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 😍 أحبك	😍 Love you
 🥰 شكرًا	🥰 Thank you
 😹 أضحك	😹 I'm laughing
+ترحيب المجموعة	Group welcome
+رسالة الترحيب	Welcome message
+تظهر في المجموعة لكل من يدخل	Shown in the group to everyone who joins
+لم أستطع فتح رسالة الترحيب الآن، حاول بعد قليل	I couldn't open the welcome message now, try again shortly
+رحّب بمن يدخل	Welcome whoever joins
+رسالة في المجموعة باسم من دخل، مرة في اليوم لكل شخص	A message in the group with their name, once a day per person
+أهلًا {الاسم}! سعداء بك معنا.	Hello {name}! Glad to have you with us.
+اكتب {الاسم} حيث تريد أن يظهر اسم من دخل. الرسالة تظهر للجميع، ولا تنبّه هواتفهم.	Write {name} where the new person's name should appear. Everyone sees the message, and it doesn't alert their phones.
+رسالة الترحيب تعمل ✓	Welcome message is on ✓
+رسالة الترحيب متوقفة ✓	Welcome message is off ✓
