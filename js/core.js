@@ -739,12 +739,17 @@ function renderSoundSettings(){
 /* =========================================================
    Boot
    ========================================================= */
-var APP_BUILD_VER='2027-01-02-v198';
-var APP_BUILD_AT='2027-01-02T01:21:00+04:00'; /* set by tools/bump.sh with every update */
+var APP_BUILD_VER='2027-01-02-v200';
+var APP_BUILD_AT='2027-01-02T01:41:00+04:00'; /* set by tools/bump.sh with every update */
 /* Files the app asks for later, each with the mark of its content (written by tools/bump.sh, see tools/marks.js).
    A new file of this kind only needs its name here. */
-var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'2aa28658fe0e','games.js':'d823436ca31b','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'7442d929d91a','js/i18n-en.js':'24cbd258f076','js/i18n-am.js':'8188a77c8ab2','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'fe8d03e229ce','js/media.js':'58ca930c17b1','js/posts.js':'e99fe7e54f06','js/ambient.js':'b699534d274e'};
+var APP_FILES={'secretary.js':'bef2ee75aa52','theme.js':'2aa28658fe0e','games.js':'d823436ca31b','js/shapes.js':'7adb51454ab1','js/chess-engine.js':'c9a3d419cb3d','js/vendor/qrcode.js':'18ae399f8118','addons/catalog.json':'7442d929d91a','js/i18n-en.js':'3335a1ff5ca9','js/i18n-am.js':'cad648907c9c','js/find.js':'8a89e1c23589','js/phone.js':'5e78ed2c705e','js/friendmap.js':'fe8d03e229ce','js/media.js':'58ca930c17b1','js/posts.js':'e99fe7e54f06','js/ambient.js':'b699534d274e','js/screentime.js':'0cc03c0ef82f'};
 function fileUrl(f){return './'+f+'?v='+(APP_FILES[f]||APP_BUILD_VER)}
+/* وقت البرنامج اليومي (js/screentime.js): لا يُحمَّل إلا لمن شغّله أو فتح إعداده */
+var _stP=null;
+function loadScreenTime(){return _stP||(_stP=new Promise(function(res){loadScript([fileUrl('js/screentime.js')],function(){res(!!window.ScreenTime)},function(){_stP=null;res(false)})}))}
+function openScreenTime(){loadScreenTime().then(function(ok){if(ok)ScreenTime.open();else toast('تعذر فتح إعداد الوقت. تأكد من الإنترنت وحاول مرة أخرى.','err')})}
+document.addEventListener('DOMContentLoaded',function(){if(lsGet('ourchat_screentime'))loadScreenTime()});
 /* A file that only some phones need (a language): the service worker keeps it, so it is here without internet too */
 function keepFile(f){
   try{navigator.serviceWorker.ready.then(function(r){if(r.active)r.active.postMessage({type:'KEEP',url:new URL(fileUrl(f),location.href).href})},function(){})}catch(e){}

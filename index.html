@@ -47,7 +47,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <link rel="stylesheet" id="fontMain" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" media="print" onload="if(!document.documentElement.classList.contains('rocket'))this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap"></noscript>
 <title>Our chat</title>
-<link rel="stylesheet" href="./css/app.css?v=beacdea63566">
+<link rel="stylesheet" href="./css/app.css?v=edce53eea99b">
 </head>
 <body>
 <script>
@@ -451,6 +451,13 @@ window.addEventListener('beforeinstallprompt',function(e){
         <div class="msg" id="m-push"></div>
         <button type="button" class="m-btn tonal full" id="installBtn" onclick="doInstall()"><i data-ic="download" data-c="svg-ic-sm"></i><span>تحميل وتثبيت التطبيق</span></button>
         <button type="button" class="m-btn outlined full" onclick="forceClearAppCachesAndReload()"><i data-ic="flip" data-c="svg-ic-sm"></i><span>تحديث التطبيق الآن (جلب آخر نسخة)</span></button>
+      </section>
+
+      <section class="prof-sec">
+        <div class="set-row">
+          <div><div class="sr-txt">⏳ وقت البرنامج اليومي</div><div class="sr-sub" id="stSub">حد يومي، ووقت للنوم، وقفل للأهل</div></div>
+          <button type="button" class="m-btn tonal sm" onclick="openScreenTime()"><span>اضبطه</span></button>
+        </div>
       </section>
 
       <div id="axProfile"></div>
@@ -1053,10 +1060,10 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=3e410bcba6bd"></script>
-<script src="./js/app.js?v=38dd93fe9d43"></script>
+<script src="./js/core.js?v=9ca90c0f7eb1"></script>
+<script src="./js/app.js?v=45f5c1556314"></script>
 <script src="./js/addons.js?v=7b356d9bdbb6"></script>
-<script src="./js/chat.js?v=6cf7e0fc6586"></script>
+<script src="./js/chat.js?v=e19056f772b8"></script>
 <script src="./js/unsent.js?v=c0f387ab402f"></script>
 <script src="./js/offline.js?v=2c83f47fc98f"></script>
 <script src="./js/kept.js?v=f7a0d94aba55"></script>
@@ -1067,7 +1074,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/group-rules.js?v=3a0a1c140d2f"></script>
 <script src="./js/group-make.js?v=14c258d4bca8"></script>
 <script src="./js/group-door.js?v=398652660a75"></script>
-<script src="./js/group-people.js?v=72ebbb212c07"></script>
+<script src="./js/group-people.js?v=20060ce046e3"></script>
 <script src="./js/group-quiet.js?v=c5ccbeb177c2"></script>
 <script src="./js/calls.js?v=d4d7ae2c47c3"></script>
 <script src="./js/callaudio.js?v=9cf46c042fbb"></script>
@@ -1089,7 +1096,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 <script src="./js/board.js?v=4d29ccea90a4"></script>
 <script src="./js/roomtools.js?v=f1de8091fbbb"></script>
 <script src="./js/groupmap.js?v=a0ee33c116c3"></script>
-<script src="./js/extras.js?v=141f8b7c02dc"></script>
+<script src="./js/extras.js?v=69f7a5ed3e56"></script>
 <script src="./js/shared.js?v=7e548a762b2d"></script>
 <script src="./js/vendor/supabase.js?v=2e557c6c1caa"></script>
 <script>

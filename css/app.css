@@ -2214,6 +2214,11 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
 .x-body .phr-in{width:100%;padding:11px 13px;margin:6px 0 0;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:calc(15px*var(--fs));box-sizing:border-box}
 .x-li-t .phr-out{margin-top:6px}
 .auto-tag{font-size:calc(12px*var(--fs));opacity:.75;margin-bottom:2px}
+#gpWb{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin:-4px 0 12px;padding:9px 14px;border:0;border-radius:16px;background:var(--surface-2);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+#gpWb.hidden{display:none}
+#gpWb>.svg-ic{color:var(--accent);flex:none}
+#gpWb b{font-size:calc(15px*var(--fs));font-weight:700}
+#gpWb .gpM{font-size:calc(13px*var(--fs));color:var(--sub)}
 .ev-when{font-weight:600;margin:4px 0 2px}
 .ev-place{display:inline-block;margin:2px 0;color:inherit;text-decoration:underline}
 .ev-note{opacity:.85;margin:4px 0;white-space:pre-wrap}

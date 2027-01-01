@@ -599,6 +599,46 @@ function evremHTML(x,sender,sp,meta){
     +(at&&!isNaN(Date.parse(at))?'<small>'+esc(xWhen(at))+'</small>':'')
     +(mid?'<button type="button" class="poll-link" onclick="jumpToMsg('+jsq(mid)+')">عرض الموعد</button>':'')+'</div>'+sp+meta;
 }
+/* A welcome that the server says in a group when somebody comes in (supabase: 20270102130000_group_welcome.sql) */
+function welcomeHTML(x,sender,sp,meta){
+  return sender+'<div class="auto-tag">👋 <span>ترحيب المجموعة</span></div><span class="txt">'+linkifyText(String(x.text||''))+'</span>'+sp+meta;
+}
+/* The button under «قواعد المجموعة», for the managers */
+function welcomeRow(g,after,show){
+  var b=$('gpWb');
+  if(!b&&after){
+    b=document.createElement('button');b.id='gpWb';b.type='button';
+    b.innerHTML=ic('chat')+'<span class="gpI"><b>رسالة الترحيب</b><span class="gpM">تظهر في المجموعة لكل من يدخل</span></span>';
+    after.insertAdjacentElement('afterend',b);
+  }
+  if(!b)return;
+  b.onclick=function(){openWelcome(g.id)};
+  b.classList.toggle('hidden',!show);
+}
+var welGid=null;
+async function openWelcome(gid){
+  if(!me||isGuestMode||needsNet())return;
+  var r;try{r=await db.rpc('group_welcome_get',{p_gid:String(gid)})}catch(e){r={error:e}}
+  if(r.error||!r.data){toast('لم أستطع فتح رسالة الترحيب الآن، حاول بعد قليل','err');return}
+  welGid=gid;
+  var h='<div class="set-row"><div><div class="sr-txt">رحّب بمن يدخل</div><div class="sr-sub">رسالة في المجموعة باسم من دخل، مرة في اليوم لكل شخص</div></div>'
+      +'<label class="switch" aria-label="رحّب بمن يدخل"><input type="checkbox" id="welOn"'+(r.data.on?' checked':'')+'><span></span></label></div>'
+    +'<textarea id="welTx" aria-label="رسالة الترحيب" rows="3" maxlength="300" placeholder="أهلًا {الاسم}! سعداء بك معنا."></textarea>'
+    +'<p class="x-hint">اكتب {الاسم} حيث تريد أن يظهر اسم من دخل. الرسالة تظهر للجميع، ولا تنبّه هواتفهم.</p>'
+    +'<button type="button" class="m-btn lg full" id="welGo" onclick="saveWelcome()">حفظ</button>';
+  xSheet('welSheet','رسالة الترحيب',h);
+  $('welTx').value=r.data.text||'';
+}
+async function saveWelcome(){
+  var on=$('welOn').checked,t=$('welTx').value.trim();
+  if(on&&!t)t=xTr('أهلًا {الاسم}! سعداء بك معنا.');
+  if(needsNet()||welGid==null)return;
+  var btn=$('welGo');btn.disabled=true;var r;
+  try{r=await db.rpc('group_welcome_set',{p_gid:String(welGid),p_on:on,p_text:t})}catch(e){r={error:e}}
+  btn.disabled=false;
+  if(r.error){toast('لم أستطع الحفظ، حاول مرة أخرى','err');return}
+  hideModal('welSheet');toast(on?'رسالة الترحيب تعمل ✓':'رسالة الترحيب متوقفة ✓','ok');
+}
 function autoHTML(x,sender,sp,meta){
   return sender+'<div class="auto-tag">🤖 <span>رد آلي</span></div><span class="txt">'+linkifyText(String(x.text||''))+'</span>'+sp+meta;
 }
