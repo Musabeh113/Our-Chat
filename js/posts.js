@@ -18,6 +18,7 @@ window.Posts=window.Posts||(function(){
       if(typeof statusCheck==='function')statusCheck(true);
       return;
     }
+    if(/too_many_media/.test(m)){toast('الحد الأقصى ٢٠ صورة وفيديو واحد.','err');return}
     if(/too_many/.test(m)){
       if(kind==='post')toast('نشرت كثيراً اليوم. حاول غداً.','err');
       else if(kind==='comment')toast('علّقت كثيراً. حاول بعد قليل.','err');
@@ -31,7 +32,6 @@ window.Posts=window.Posts||(function(){
       return;
     }
     if(/quota/.test(m)){toast('وصلت إلى مساحتك، وهي ١٥٠ ميجابايت. احذف منشوراً قديماً ثم حاول.','err');return}
-    if(/too_many_media/.test(m)){toast('الحد الأقصى ٢٠ صورة وفيديو واحد.','err');return}
     if(/bad_audience/.test(m)){toast('بعض من اخترتهم ليسوا أصحاباً لك الآن. اختر من جديد.','err');return}
     if(/too_big/.test(m)){toast('أحد الملفات كبير جداً.','err');return}
     if(/too_long/.test(m)){toast('أطول من المسموح: النص ٢٠٠٠ حرف، والفيديو ٣٠ ثانية.','err');return}
@@ -554,6 +554,7 @@ window.Posts=window.Posts||(function(){
         :'<img data-mpath="'+esc(x.path)+'"'+small+' alt="'+esc(x.alt||'')+'">')+'</figure>';
     }).join('');
     showModal('ppViewer');
+    document.body.classList.add('pp-vw-on'); // what opens from the viewer comes over it
     syncViewer();
     requestAnimationFrame(function(){
       var sl=tr.children[vw.i];if(sl)sl.scrollIntoView({block:'nearest',inline:'start'});
@@ -565,6 +566,7 @@ window.Posts=window.Posts||(function(){
     if(x&&x.alt)xSheet('ppAltView','الوصف','<p class="pp-alt-read noi18n" dir="auto">'+esc(x.alt)+'</p>');
   }
   function closeViewerMedia(){
+    document.body.classList.remove('pp-vw-on');
     var tr=$('ppVwTrack');if(!tr)return;
     tr.querySelectorAll('video').forEach(function(v){try{v.pause();v.removeAttribute('src');v.load()}catch(e){}});
     tr.innerHTML='';vw=null;
