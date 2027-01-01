@@ -61,9 +61,48 @@ function fmtInline(h){
   return h;
 }
 function splShow(e,el){if(e){e.stopPropagation();e.preventDefault()}el.classList.add('open');el.removeAttribute('role');el.removeAttribute('tabindex')}
+/* Lines that start with a mark: «# » a heading («## » a smaller one), «> » words quoted, «- » or «• » a point, «1. » a numbered point.
+   Only marks and words go in, each escaped first, so a message can never carry its own HTML.
+   An app older than this shows the marks as they were typed, and the message still reads well. */
+var FMT_LINE=/^(##? |> |[-•] |[0-9٠-٩]{1,2}[.)] )/;
+function fmtLines(s,one){
+  if(s.indexOf('```')>=0||!/(^|\n)(##? |> |[-•] |[0-9٠-٩]{1,2}[.)] )/.test(s))return null;
+  var out='',prevBlock=false;
+  s.split('\n').forEach(function(l,i){
+    var m=FMT_LINE.exec(l),h;
+    if(i&&!m&&!prevBlock)out+='\n';     // a block starts its own line, so it takes no line break of its own
+    prevBlock=!!m;
+    if(!m){out+=one(l);return}
+    var mk=m[1],rest=l.slice(mk.length);
+    if(mk[0]==='#')h='<span class="fmt-h'+(mk.length>2?' fmt-h2':'')+'">'+one(rest)+'</span>';
+    else if(mk[0]==='>')h='<span class="fmt-q">'+one(rest)+'</span>';
+    else if(mk[0]==='-'||mk[0]==='•')h='<span class="fmt-li"><span class="fmt-n" aria-hidden="true">•</span>'+one(rest)+'</span>';
+    else h='<span class="fmt-li"><span class="fmt-n">'+esc(mk.trim())+'</span>'+one(rest)+'</span>';
+    out+=h;
+  });
+  return out;
+}
+/* the buttons for lines: the lines of what is chosen, or the line of the cursor, take the mark. Pressed again, it goes. */
+function fmtLine(kind){
+  var ta=$('i-msg');if(!ta)return;
+  var v=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
+  if(b>a&&v[b-1]==='\n')b--;
+  var st=v.lastIndexOf('\n',a-1)+1,en=v.indexOf('\n',b);if(en<0)en=v.length;
+  var mk={h:'# ',q:'> ',li:'- '}[kind],has=function(l){return kind==='ol'?/^[0-9٠-٩]{1,2}[.)] /.test(l):l.indexOf(mk)===0&&!(kind==='h'&&l.indexOf('## ')===0)};
+  var lines=v.slice(st,en).split('\n'),all=lines.every(function(l){return !l.trim()||has(l)}),n=0;
+  var out=lines.map(function(l){
+    if(!l.trim())return l;
+    var bare=l.replace(FMT_LINE,'');
+    if(all)return bare;
+    n++;return (kind==='ol'?arDigits(n)+'. ':mk)+bare;
+  }).join('\n');
+  ta.value=v.slice(0,st)+out+v.slice(en);
+  try{ta.focus({preventScroll:true});ta.setSelectionRange(st,st+out.length)}catch(e){}
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+}
 /* the words alone, for a list or a reply: no stars and no lines around them */
 function fmtPlain(s){
-  return String(s||'').replace(/\|\|([^\n]*?)\|\|/g,'▒▒▒').replace(/(^|[^\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g,'$1$2')
+  return String(s||'').replace(/^(##?|>) /gm,'').replace(/\|\|([^\n]*?)\|\|/g,'▒▒▒').replace(/(^|[^\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g,'$1$2')
     .replace(/(^|[^\w_])_(?=\S)([^_\n]*?\S)_(?![\w_])/g,'$1$2').replace(/(^|[^\w~])~(?=\S)([^~\n]*?\S)~(?![\w~])/g,'$1$2').replace(/`/g,'');
 }
 
@@ -71,7 +110,7 @@ function fmtPlain(s){
 var fmtBarOn=false;
 function fmtBarCheck(){
   var ta=$('i-msg'),bar=$('fmtBar');if(!ta||!bar)return;
-  var on=document.activeElement===ta&&ta.selectionStart!==ta.selectionEnd&&!!activeChat;
+  var on=document.activeElement===ta&&!!activeChat&&(ta.selectionStart!==ta.selectionEnd||FMT_LINE.test(ta.value.slice(ta.value.lastIndexOf('\n',ta.selectionStart-1)+1)));
   if(on===fmtBarOn)return;fmtBarOn=on;bar.classList.toggle('hidden',!on);
 }
 function fmtWrap(mark){
@@ -90,7 +129,11 @@ function fmtBarSetup(){
     +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtWrap(\'_\')" aria-label="مائل"><i>I</i></button>'
     +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtWrap(\'~\')" aria-label="مشطوب"><s>S</s></button>'
     +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtWrap(\'||\')"><span>كلام مخفي</span></button>'
-    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtWrap(\'`\')" aria-label="خط ثابت"><code>{ }</code></button></div>'
+    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtWrap(\'`\')" aria-label="خط ثابت"><code>{ }</code></button>'
+    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtLine(\'h\')"><span>عنوان</span></button>'
+    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtLine(\'q\')"><span>اقتباس</span></button>'
+    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtLine(\'li\')" aria-label="قائمة نقاط">•&#8201;—</button>'
+    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtLine(\'ol\')" aria-label="قائمة مرقمة">1.</button></div>'
     +'<div id="xSug" class="x-sug hidden" role="listbox"></div>');
   document.addEventListener('selectionchange',fmtBarCheck);
   var ta=$('i-msg');
@@ -99,6 +142,30 @@ function fmtBarSetup(){
   ta.addEventListener('input',sugCheck);
   ta.addEventListener('click',sugCheck);
   ta.addEventListener('keydown',sugKey,true);
+}
+
+/* A picture pasted into the box: seen first, then sent or left. A screenshot pasted by mistake does not go. */
+var pasteUrls=[],pasteFiles=null;
+function pasteDrop(){pasteUrls.forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});pasteUrls=[];pasteFiles=null}
+async function pasteAsk(files){
+  var chat=activeChat;if(!chat||!files||!files.length)return;
+  files=await Promise.all(files.map(function(f){return readFileNow(f)}));
+  if(files.indexOf(null)>=0)unreadableToast();
+  files=files.filter(Boolean);if(!files.length||chat!==activeChat)return;
+  pasteDrop();pasteFiles={chat:chat,list:files};
+  pasteUrls=files.map(function(f){return URL.createObjectURL(f)});
+  var one=files.length===1;
+  var m=xSheet('xPaste',one?'إرسال هذه الصورة؟':'إرسال هذه الصور؟',
+    '<div class="x-paste'+(one?' one':'')+'">'+pasteUrls.map(function(u){return '<img src="'+esc(u)+'" alt="">'}).join('')+'</div>'
+    +'<div class="x-paste-acts"><button type="button" class="m-btn tonal" onclick="hideModal(\'xPaste\')">إلغاء</button>'
+    +'<button type="button" class="m-btn" id="xPasteGo" onclick="pasteSend()">أرسل</button></div>');
+  if(!m.dataset.wired){m.dataset.wired=1;new MutationObserver(function(){if(!m.classList.contains('on'))setTimeout(function(){if(!m.classList.contains('on'))pasteDrop()},400)}).observe(m,{attributes:true,attributeFilter:['class']})}
+  setTimeout(function(){var b=$('xPasteGo');if(b)try{b.focus({preventScroll:true})}catch(e){}},60);
+}
+async function pasteSend(){
+  var p=pasteFiles;pasteFiles=null;hideModal('xPaste');
+  if(!p||p.chat!==activeChat)return;
+  for(var i=0;i<p.list.length;i++)await sendOneFile(p.list[i],p.chat);
 }
 
 /* =========================================================
