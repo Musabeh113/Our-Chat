@@ -784,7 +784,7 @@ function msgHTML(x,cont,isNew){
   }else{
     var txt=String(x.text||'');
     if(isEmojiOnly(txt)){bcls+=' emoji-only'+(ed?' ed':'');body=sender+'<span class="emo">'+esc(txt)+'</span>'+meta}
-    else body=sender+'<span class="txt">'+linkifyText(txt)+'</span>'+(typeof lpSlot==='function'&&!x._pending&&!x._failed?lpSlot(txt,!!x.expires_at):'')+Addons.foot(x.id)+sp+meta;
+    else body=sender+(typeof phrTag==='function'?phrTag(txt):'')+'<span class="txt">'+linkifyText(txt)+'</span>'+(typeof lpSlot==='function'&&!x._pending&&!x._failed?lpSlot(txt,!!x.expires_at):'')+Addons.foot(x.id)+sp+meta;
   }
   if(x.reply_to){
     var rq='<button type="button" class="reply-quote" onclick="jumpToMsg('+jsq(String(x.reply_to))+')">'+ic('reply','svg-ic-xs')+(x.reply_snip?'<span class="rq-snip noi18n"'+dirAttr(x.reply_snip)+'>'+esc(x.reply_snip)+'</span>':'<span class="rq-snip">رسالة</span>')+'</button>';
