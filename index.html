@@ -403,6 +403,18 @@ window.addEventListener('beforeinstallprompt',function(e){
           <div><div class="sr-txt">اعرض إنجازاتي لأصحابي</div><div class="sr-sub">إذا أردت التواضع، أطفئها ولن يراها أحد غيرك</div></div>
           <label class="switch" aria-label="اعرض إنجازاتي لأصحابي"><input type="checkbox" id="winsToggle" checked onchange="setShowGameWins(this.checked)"><span></span></label>
         </div>
+        <div class="set-row wraps">
+          <div><div class="sr-txt">انشر نتائجي في صفحتي وحدها</div><div class="sr-sub">ثلاثة منشورات في اليوم على الأكثر. وإن لم تخترها، تنشر نتيجتك بزر حين تنتهي الجولة</div></div>
+          <div class="seg gp-seg" id="gpAutoSeg" role="group" aria-label="انشر نتائجي في صفحتي وحدها"></div>
+        </div>
+        <div class="set-row wraps">
+          <div><div class="sr-txt">من يرى نتائجي في صفحتي</div></div>
+          <div class="seg" id="gpAudSeg" role="group" aria-label="من يرى نتائجي في صفحتي"></div>
+        </div>
+        <div class="set-row">
+          <div><div class="sr-txt">اسمي في نتائج أصحابي</div><div class="sr-sub">مثل «فزت على…». إذا أطفأتها يُكتب «صديق» بدلًا من اسمك</div></div>
+          <label class="switch" aria-label="اسمي في نتائج أصحابي"><input type="checkbox" id="gpMention" checked onchange="var c=this.checked;needGamePosts(function(){GamePosts.setMention(c)})"><span></span></label>
+        </div>
       </section>
 
     </div>
