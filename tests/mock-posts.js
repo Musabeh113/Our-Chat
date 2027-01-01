@@ -2,7 +2,14 @@
 /* Stand-in server module for Phase 1 friend posts, likes, comments, post reports, and admin review
    matching supabase/migrations/20261231210000_friend_posts.sql. */
 
+const fs = require('fs');
+const path = require('path');
+
 const REASONS = new Set(['spam', 'abuse', 'sexual', 'danger', 'scam', 'other']);
+/* The address post_report writes for a photo: the real server's, the same SURL that the app has (js/core.js) */
+const SURL = /^var SURL='([^']+)';/m.exec(fs.readFileSync(path.join(__dirname, '..', 'js', 'core.js'), 'utf8'))[1];
+/* to_char(at at time zone 'Asia/Dubai', 'YYYY-MM-DD HH24:MI'). Dubai is UTC+4 all year */
+const dubai = (iso) => new Date(Date.parse(iso) + 4 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 const MEDIA_RE = /^posts\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif)$/;
 
 function empty() {
@@ -18,7 +25,6 @@ function empty() {
     suspended: false,
     rejectUpload: false,
     nextError: null, // string OR { rpc: name, message: string }
-    publicOrigin: 'https://ssernjzfqktyeatnwvwa.supabase.co',
   };
 }
 
@@ -34,7 +40,6 @@ module.exports = function mockPosts(state, ctx = {}) {
   const P = state.posts;
   const me = state.accounts[0];
   const isGuest = !!ctx.isGuest;
-  const publicOrigin = ctx.mockOrigin || P.publicOrigin;
 
   const accByUser = (u) => state.accounts.find((a) => a.user === u) || null;
   const accByCode = (c) => state.accounts.find((a) => a.code === c) || null;
@@ -257,15 +262,11 @@ module.exports = function mockPosts(state, ctx = {}) {
         target = comment.user;
       }
       if (target === me.user) return fail('not_allowed');
-      const postOwner = accByUser(found.post.owner);
-      const picUrl = found.post.media_path ? `${publicOrigin}/storage/v1/object/public/chat-media/${found.post.media_path}` : '';
-      let excerpt = '';
-      if (comment) {
-        const cmOwner = accByUser(comment.user);
-        excerpt = `تعليق ${cmOwner ? cmOwner.name : comment.user}: ${comment.body}\nعلى منشور ${postOwner ? postOwner.name : found.post.owner}: ${found.post.body || ''}${picUrl ? '\n' + picUrl : ''}`;
-      } else {
-        excerpt = `منشور ${postOwner ? postOwner.name : found.post.owner}: ${found.post.body || ''}${picUrl ? '\n' + picUrl : ''}`;
-      }
+      /* The same words as post_report in 20261231210000_friend_posts.sql: the post, its photo on a line of its own, then the comment */
+      const nameOf = (u) => { const a = accByUser(u); return a ? a.name : u; };
+      let excerpt = `[${dubai(found.post.created_at)}] ${nameOf(found.post.owner)}: ${found.post.body || ''}`;
+      if (found.post.media_path) excerpt += `\n${SURL}/storage/v1/object/public/chat-media/${found.post.media_path}`;
+      if (comment) excerpt += `\n[${dubai(comment.created_at)}] ${nameOf(comment.user)}: ${comment.body}`;
       const id = P.nextReportId++;
       P.reports.push({
         id,
@@ -277,7 +278,7 @@ module.exports = function mockPosts(state, ctx = {}) {
         target,
         post_id: Number(p_post),
         comment_id: p_comment != null ? Number(p_comment) : null,
-        excerpt: excerpt.trim(),
+        excerpt: excerpt.slice(0, 3000),
         excerpt_src: 'server',
         at: new Date().toISOString(),
       });

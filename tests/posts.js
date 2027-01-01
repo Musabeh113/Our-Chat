@@ -162,7 +162,8 @@ async function main() {
         }
       }
       await E(`Shapes.set('original'); 1`);
-      // After opening peer's page on barq, pill must disappear!
+      // After opening peer's page on barq, pill must disappear! Only once the posts are on the screen
+      await page.waitFor('!!document.querySelector("#ppPosts .pp-post")', 'posts on the page');
       assert.strictEqual(await E('!hasUnseenPost("FAM-PEER01")'), true, 'pill cleared after opening page');
       await E('renderFriends(); 1');
       assert.strictEqual(await E('document.querySelectorAll("#friendsList .pp-new-pill").length'), 0, 'no pill left after viewing');
@@ -429,7 +430,9 @@ async function main() {
       assert.strictEqual(await E('document.getElementById("ppCommentsModal").classList.contains("on")'), false, 'comments sheet closed');
       assert.strictEqual(await E('document.getElementById("friendModal").classList.contains("on")'), true, 'friend page stays open');
 
-      // Report post (flag icon verified)
+      // Report post (flag icon verified). It has a photo, so the report carries its address
+      const p25 = S.posts.items.find((p) => p.id === 25);
+      p25.media_path = 'posts/FAM-PEER01_1_ABCDEFGHIJKLMNOP.jpg';
       await E('document.querySelector(\'.pp-post[data-pid="25"] .pp-post-more\').click(); 1');
       await page.waitFor('document.getElementById("ppPostMenu").classList.contains("on")', 'post menu open');
       assert.ok(await E('document.querySelector("#ppPostMenu .timer-opts svg path").getAttribute("d") === ICONS.flag'), 'report uses flag icon');
@@ -439,10 +442,14 @@ async function main() {
       await E('document.getElementById("ppRepGo").click(); 1');
       await page.waitFor('!document.getElementById("ppRepSheet").classList.contains("on")', 'post report sent');
 
-      // Attach a photo path to post 25 so Admin excerpt contains a clickable chat-media photo URL
-      const p25 = S.posts.items.find((p) => p.id === 25);
-      p25.media_path = 'posts/FAM-PEER01_1_ABCDEFGHIJKLMNOP.jpg';
-      S.posts.reports[1].excerpt += `\n${mock.mockOrigin}/storage/v1/object/public/chat-media/${p25.media_path}`;
+      // What the stand-in wrote, in the words of post_report: the post, its photo on a line of its own, the comment
+      const SURL = await E('SURL');
+      const stamp = /^\[\d{4}-\d\d-\d\d \d\d:\d\d\] /;
+      const [cmRep, postRep] = S.posts.reports.map((r) => r.excerpt.split('\n'));
+      assert.strictEqual(cmRep.length, 2, 'comment report: the post and the comment');
+      assert.ok(stamp.test(cmRep[0]) && cmRep[0].endsWith('سارة: منشور رقم 25 من سارة'), 'comment report, post line: ' + cmRep[0]);
+      assert.ok(stamp.test(cmRep[1]) && cmRep[1].includes('غريب: تعليق غريب'), 'comment report, comment line: ' + cmRep[1]);
+      assert.deepStrictEqual(postRep.slice(1), [`${SURL}/storage/v1/object/public/chat-media/${p25.media_path}`], 'post report: the photo, on a line of its own');
       S.myStatus = { admin: true, ban: null, open: 2 };
       await E('statusCheck(true); 1');
       await page.waitFor('!!window.Admin', 'admin.js loaded');

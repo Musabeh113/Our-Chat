@@ -648,11 +648,9 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
     if (p.startsWith('/rest/v1/rpc/')) {
       const name = p.slice('/rest/v1/rpc/'.length);
       const args = body && typeof body === 'object' ? body : {};
-      const addr = server.address();
-      const mockOrigin = addr && typeof addr === 'object' ? `http://127.0.0.1:${addr.port}` : undefined;
       const ours = groups.call(name, args)
         || mockPhone(state).call(name, args)
-        || mockPosts(state, { isGuest: isGuest(req), mockOrigin }).call(name, args);
+        || mockPosts(state, { isGuest: isGuest(req) }).call(name, args);
       if (ours) return sendJson(res, ours.status, ours.body);
       if (name === 'set_block') {
         const meCode = state.accounts[0].code;
