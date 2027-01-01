@@ -7,6 +7,7 @@
   "icon": "🕌",
   "name": "تنبيه الصلاة",
   "about": "أوقات الأذان والإقامة لمدن الإمارات، وعدّاد للوقت المتبقي على المغرب",
+  "shelf": "tools",
   "hooks": ["login", "profile"],
   "say": {
    "added": "🕌 أُضيف تنبيه الصلاة. تجده في «حسابي»",
@@ -26,6 +27,8 @@
   "icon": "☕",
   "name": "ملصقات المجلس",
   "about": "ملصقات متحركة، أبطالها الدلّة والفنجان والتمرة",
+  "shelf": "stickers",
+  "group": "chars",
   "pics": ["majlis/1/hala", "majlis/1/gahwa", "majlis/1/dahk", "majlis/1/tariq"],
   "ui": {"emoji": [{"icon": "☕", "label": "ملصقات"}]},
   "permissions": ["send"],
@@ -47,6 +50,8 @@
   "icon": "✨",
   "name": "ملصقاتي",
   "about": "اصنع ملصقات من صورك وأزل خلفيتها، واحفظ ما يعجبك من ملصقات أصحابك",
+  "shelf": "stickers",
+  "group": "make",
   "ui": {
    "emoji": [{"icon": "✨", "label": "ملصقاتي"}],
    "msg:menu": [{"icon": "sparkle", "label": "اصنع منها ملصقًا", "for": ["image"]}, {"icon": "sparkle", "label": "أضف إلى ملصقاتي", "for": ["sticker"]}],
@@ -72,6 +77,7 @@
   "icon": "🎭",
   "name": "مغيّر الصوت",
   "about": "غيّر صوتك في الرسائل الصوتية والمكالمات: سنجاب، عملاق، روبوت، راديو قديم وغيرها",
+  "shelf": "tools",
   "ui": {"rec": [{"icon": "🎭", "label": "غيّر صوتك"}], "call": [{"icon": "🎭", "label": "غيّر صوتك"}]},
   "say": {
    "added": "أُضيف مغيّر الصوت. اضغط 🎭 وأنت تسجّل رسالة صوتية، أو في مكالمة",
@@ -91,6 +97,7 @@
   "icon": "🖼️",
   "name": "محرر الصور",
   "about": "حسّن صورك، وأضف إليها فلاتر وكلامًا، وأزل خلفيتها",
+  "shelf": "tools",
   "pics": ["photo/1/frame", "photo/1/sticker", "photo/1/space", "photo/1/neon"],
   "ui": {
    "attach": [{"icon": "sparkle", "label": "عدّل صورة وأرسلها"}],
@@ -116,6 +123,9 @@
   "icon": "📚",
   "name": "ملصقات المدرسة",
   "about": "ملصقات متحركة للصف والمذاكرة، أبطالها القلم والكتاب، ولكل ملصق صوت قصير",
+  "shelf": "stickers",
+  "group": "school",
+  "added": "2027-01-01",
   "pics": [
    "stk-school/1/ahsant",
    "stk-school/1/fikra",
@@ -154,6 +164,9 @@
   "icon": "💼",
   "name": "ملصقات العمل",
   "about": "ملصقات متحركة للعمل والاجتماعات، أبطالها الحاسوب والكوب، ولكل ملصق صوت قصير",
+  "shelf": "stickers",
+  "group": "work",
+  "added": "2027-01-01",
   "pics": [
    "stk-work/1/sabah",
    "stk-work/1/ijtima",
@@ -192,6 +205,9 @@
   "icon": "🎁",
   "name": "ملصقات المناسبات",
   "about": "ملصقات متحركة للأعياد والأفراح، أبطالها الهدية والبالون، ولكل ملصق صوت قصير",
+  "shelf": "stickers",
+  "group": "events",
+  "added": "2027-01-01",
   "pics": [
    "stk-events/1/eid",
    "stk-events/1/mashallah",
@@ -230,6 +246,9 @@
   "icon": "🦅",
   "name": "ملصقات الصقر",
   "about": "صقر صغير برأس كبير وعينين كبيرتين، يبكي ويضحك ويسلّم، ولكل ملصق حركة وصوت قصير",
+  "shelf": "stickers",
+  "group": "chars",
+  "added": "2027-01-01",
   "pics": [
    "stk-saqr/1/yabki",
    "stk-saqr/1/marhaba",
@@ -268,6 +287,9 @@
   "icon": "🍵",
   "name": "ملصقات الكرك",
   "about": "كوب كرك لطيف بعيون قلوب وبخار على شكل قلوب، ولكل ملصق حركة وصوت قصير",
+  "shelf": "stickers",
+  "group": "chars",
+  "added": "2027-01-01",
   "pics": [
    "stk-karak/1/hubb",
    "stk-karak/1/sabah",
@@ -306,6 +328,9 @@
   "icon": "🥔",
   "name": "ملصقات البطاطا",
   "about": "حبة بطاطا مرسومة بيد ترتجف، قبيحة ولطيفة، وينفجر عقلها بالشرارات، ولكل ملصق حركة وصوت قصير",
+  "shelf": "stickers",
+  "group": "chars",
+  "added": "2027-01-01",
   "pics": [
    "stk-batata/1/infijar",
    "stk-batata/1/kaslan",
@@ -344,6 +369,9 @@
   "icon": "🐪",
   "name": "ملصقات الجمل",
   "about": "جمل صغير تقفز عيناه ويسقط فكه من الدهشة، ولكل ملصق حركة وصوت قصير",
+  "shelf": "stickers",
+  "group": "chars",
+  "added": "2027-01-01",
   "pics": [
    "stk-jamal/1/sadma",
    "stk-jamal/1/atabi",
@@ -382,6 +410,9 @@
   "icon": "🐱",
   "name": "ملصقات قطة الصلصال",
   "about": "قطة مدوّرة كأنها من الصلصال، طرية وتهتز كالهلام، ولكل ملصق حركة وصوت قصير",
+  "shelf": "stickers",
+  "group": "chars",
+  "added": "2027-01-01",
   "pics": [
    "stk-qitta/1/saeeda",
    "stk-qitta/1/hubb",
