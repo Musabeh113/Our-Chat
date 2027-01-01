@@ -88,6 +88,7 @@ async function startMine(how,q){
   startSubs(me.user);
   startGlobalUnreadSub();
   if(typeof loadStories==='function')loadStories();
+  if(typeof pollFriendPosts==='function')pollFriendPosts();
   if(typeof loadBlocks==='function')loadBlocks();if(typeof E2E!=='undefined')E2E.init();
   if(typeof statusCheck==='function')statusCheck();     // an admin, or a stopped account (extras.js)
   setupPresence();
@@ -545,7 +546,7 @@ function switchTab(tab){
   $('app').classList.toggle('in-chat',tab==='chats'&&!!activeChat);
   hideEmoji();
   if(tab==='rooms')renderRooms();
-  else if(tab==='friends')renderFriends();
+  else if(tab==='friends'){renderFriends();if(typeof pollFriendPosts==='function')pollFriendPosts()}
   else{
     renderChatSidebar();
     if(!activeChat){
@@ -764,6 +765,17 @@ function renderFriends(){
   if($('callLinkSub'))$('callLinkSub').textContent=hasActiveCall?'المكالمة جارية، اضغط للرجوع إليها':'التواصل الفوري مع أي شخص في العالم';
   $('friendsCountLbl').textContent=myFriends.length?('أصحابك ('+arDigits(myFriends.length)+')'):'أصحابك';
   $('srchFriends').classList.toggle('hidden',myFriends.length<5);
+  var pc=$('ppFriendsCompose');
+  if(pc){
+    if(myFriends.length>=1&&!isGuestMode){
+      var myNm=me.name||me.user||'أنت';
+      pc.innerHTML='<button type="button" class="pp-fr-av'+frameClass(me.code)+'" onclick="openMyPage()" aria-label="صفحتي"><img src="'+esc(getAvatar(me.code))+'" alt=""'+fallbackAvatarAttr(myNm,me.code,false)+'>'+frameOverlayHTML(me.code)+'</button>'
+        +'<button type="button" class="pp-compose-pill" onclick="openPostComposer(false)"><span>اكتب منشوراً…</span></button>';
+      pc.classList.remove('hidden');
+    }else{
+      pc.innerHTML='';pc.classList.add('hidden');
+    }
+  }
   if(!myFriends.length){
     fEl.innerHTML='<div class="list-note">لم تضف أحدًا بعد. أرسل كودك في الأعلى أو اضغط (إضافة شخص).</div>';
     return;
@@ -780,9 +792,12 @@ function renderFriends(){
   if(!list.length){fEl.innerHTML='<div class="list-note">لم نعثر على أحد بهذا الاسم.</div>';return}
   fEl.innerHTML=list.map(function(it){
     var st=formatPresence(it.code),c=jsq(it.code),pinned=isPinned('friends',it.code);
+    var np=typeof hasUnseenPost==='function'&&hasUnseenPost(it.code);
     return '<div class="friend-row" role="button" tabindex="0" onclick="'+(shapeHas('home')?'openChat':'openFriendModal')+'('+c+')">'
       +'<div class="av-wrap'+frameClass(it.code)+storyRing(it.code)+'"'+storyTap(it.code)+'><img src="'+esc(getAvatar(it.code))+'" alt=""'+fallbackAvatarAttr(it.name,it.code,false)+'>'+frameOverlayHTML(it.code)+(st.online?'<span class="av-dot"></span>':'')+'</div>'
-      +'<div class="f-info"><div class="f-name"'+dirAttr(it.name)+'>'+(pinned?'📌 ':'')+esc(it.name)+'</div><div class="f-status'+(st.online?' online':'')+'">'+esc(st.text)+'</div></div>'
+      +'<div class="f-info"><div class="f-name"'+dirAttr(it.name)+'>'+(pinned?'📌 ':'')+esc(it.name)+'</div><div class="f-status'+(st.online?' online':'')+'">'+esc(st.text)+'</div>'
+      +(np?'<button type="button" class="pp-new-pill" onclick="event.stopPropagation();openFriendModal('+c+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \')event.stopPropagation()">منشور جديد</button>':'')
+      +'</div>'
       +'<div class="fr-acts">'
       +'<button type="button" class="m-icon-btn'+(pinned?' pinned':'')+'" onclick="event.stopPropagation();togglePin(\'friends\','+c+')" aria-label="تثبيت" title="'+(pinned?'إلغاء التثبيت':'تثبيت للأعلى')+'">'+ic('pinTop')+'</button>'
       +'<button type="button" class="m-icon-btn" onclick="event.stopPropagation();openChat('+c+')" aria-label="رسالة لـ'+esc(it.name)+'" title="رسالة">'+ic('chat')+'</button>'
@@ -972,6 +987,7 @@ async function resyncAfterGap(){
   try{await loadGroups();await loadChatMeta()}catch(e){}
   refreshAllViews();askDoor();
   if(typeof loadStories==='function')loadStories();
+  if(typeof pollFriendPosts==='function')pollFriendPosts();
 }
 
 /* ---------- Realtime subscriptions ---------- */
@@ -1514,7 +1530,8 @@ async function doDeleteAccount(btn){
 }
 async function signOutNow(deleted,localOnly){
   if(!deleted)pingPresence();
-  toggleMyProfile(false);hideModal('sharedModal');
+  toggleMyProfile(false);hideModal('sharedModal');hideModal('friendModal');
+  if(typeof resetPostsState==='function')resetPostsState();
   if(inRoomCall)leaveRoomCall(true);
   if(inCall)endCall();
   if(activeChat)closeChat();

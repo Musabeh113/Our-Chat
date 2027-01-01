@@ -593,3 +593,61 @@ function codeAgain(){
   if(codeLooked)return;codeLooked=true;
   try{var w=JSON.parse(sessionStorage.getItem('ourchat_code')||'null');if(w&&!w.shut&&w.u===me.user&&Date.now()-w.t<600000)openMyPhone()}catch(e){}
 }
+
+/* =========================================================
+   New friend posts badge (kept outside js/posts.js so the app
+   does not download js/posts.js on boot).
+   ========================================================= */
+var postLatestByCode={},postPollAt=0,postPollOwner='',postPollBusy=false;
+var POST_POLL_GAP=300000,POST_WEEK_MS=7*86400000;
+function postSeenKey(){return 'ourchat_pseen_'+(me?me.user:'')}
+function loadPostSeen(){
+  if(!me)return {};
+  try{var o=JSON.parse(lsGet(postSeenKey())||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}
+}
+function markPostsSeen(code,maxId){
+  if(!me||isGuestMode||!code||code===me.code)return;
+  var seen=loadPostSeen(),prev=Number(seen[code]||0);
+  var next=Math.max(prev,Number((postLatestByCode[code]&&postLatestByCode[code].id)||0),Number(maxId||0));
+  if(next>prev){
+    seen[code]=next;
+    lsSet(postSeenKey(),JSON.stringify(seen));
+    if(currentTab==='friends'&&typeof renderFriends==='function')renderFriends();
+  }
+}
+function hasUnseenPost(code){
+  if(!me||isGuestMode||!code||code===me.code||myFriends.indexOf(code)<0)return false;
+  if(typeof isBlocked==='function'&&isBlocked(code))return false;
+  var it=postLatestByCode[code];
+  if(!it||!isFinite(it.atMs))return false;
+  if(serverNow()-it.atMs>POST_WEEK_MS)return false;
+  return it.id>Number(loadPostSeen()[code]||0);
+}
+async function pollFriendPosts(){
+  if(!me||isGuestMode||!db||typeof isOffline==='function'&&isOffline())return;
+  if(postPollOwner!==me.user){postLatestByCode={};postPollAt=0;postPollOwner=me.user}
+  if(!myFriends.length||postPollBusy)return;
+  if(postPollAt&&Date.now()-postPollAt<POST_POLL_GAP)return;
+  var who=me.user;
+  postPollBusy=true;postPollAt=Date.now();
+  try{
+    var r=await db.rpc('post_list',{p_code:null,p_before:null,p_limit:50});
+    if(!me||me.user!==who)return;
+    if(r.error||!Array.isArray(r.data)){postPollAt=0;return}
+    var next={};
+    r.data.forEach(function(p){
+      if(!p||!p.code||p.code===me.code||p.mine)return;
+      var id=Number(p.id),atMs=Date.parse(p.at);
+      if(!isFinite(id)||!isFinite(atMs))return;
+      if(!next[p.code]||id>next[p.code].id)next[p.code]={id:id,atMs:atMs};
+    });
+    postLatestByCode=next;
+    if(currentTab==='friends'&&typeof renderFriends==='function')renderFriends();
+  }catch(e){postPollAt=0}
+  finally{postPollBusy=false}
+}
+function resetPostsState(){
+  postLatestByCode={};postPollAt=0;postPollOwner='';postPollBusy=false;
+  if(window.Posts&&typeof Posts.reset==='function')Posts.reset();
+  if($('ppFriendsCompose')){$('ppFriendsCompose').innerHTML='';$('ppFriendsCompose').classList.add('hidden')}
+}
