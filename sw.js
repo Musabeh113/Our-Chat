@@ -1,5 +1,5 @@
 /* Our chat Service Worker — the files stored on the phone + Push Notifications */
-var CACHE_NAME = 'ourchat-shell-2027-01-01-v195';
+var CACHE_NAME = 'ourchat-shell-2027-01-01-v198';
 /* The app writes here what the alerts need: the language, the muted chats, and the last ring */
 var PREFS_CACHE = 'ourchat-prefs';
 /* The app's own files. This one stays from one version to the next: a file that did not change is not downloaded again */
@@ -16,14 +16,14 @@ var GONE = [];
 var FACE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/(custom-)?avatars\/[^?#]+$/;
 var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
-var APP_VER = '2027-01-01-v190';
+var APP_VER = '2027-01-01-v193';
 var FILES = [
-  './index.html?v=36adaab31def',
+  './index.html?v=65e2b751e5f9',
   './css/app.css?v=13eb883b4c97',
-  './js/core.js?v=7716deb2ec50',
+  './js/core.js?v=7288f49efae2',
   './js/app.js?v=146d37b76ad5',
   './js/addons.js?v=7b356d9bdbb6',
-  './js/chat.js?v=21873497a033',
+  './js/chat.js?v=3e5d5b86c33c',
   './js/unsent.js?v=60b38f22b64d',
   './js/offline.js?v=2c83f47fc98f',
   './js/kept.js?v=f7a0d94aba55',
@@ -60,12 +60,12 @@ var FILES = [
   './js/shared.js?v=7e548a762b2d',
   './js/vendor/supabase.js?v=2e557c6c1caa',
   './secretary.js?v=bef2ee75aa52',
-  './theme.js?v=774b3d0281fe',
-  './games.js?v=54d910ec8cf5',
+  './theme.js?v=2aa28658fe0e',
+  './games.js?v=d823436ca31b',
   './js/shapes.js?v=7adb51454ab1',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118',
-  './addons/catalog.json?v=d8e5cbd8c70f',
+  './addons/catalog.json?v=7442d929d91a',
   './js/find.js?v=8a89e1c23589',
   './js/phone.js?v=5e78ed2c705e',
   './js/friendmap.js?v=fe8d03e229ce',
@@ -75,8 +75,8 @@ var FILES = [
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=5b0bab4469f4',
-  './js/i18n-am.js?v=cddd4ba54aff'
+  './js/i18n-en.js?v=5263e7b29c98',
+  './js/i18n-am.js?v=76e1cf96a2fd'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 

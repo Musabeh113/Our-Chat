@@ -1,0 +1,23 @@
+{
+  "id": "stk-jamal",
+  "v": 1,
+  "name": "ملصقات الجمل",
+  "license": {
+    "type": "original",
+    "holder": "Our-Chat",
+    "proof": "tools/stickers",
+    "until": null
+  },
+  "list": [
+    ["sadma", "😱 مصدوم", 1],
+    ["maadha", "⁉️ ماذا؟!", 1],
+    ["yadhak", "🤣 أضحك كثيرًا", 1],
+    ["har", "🥵 حر شديد", 1],
+    ["malal", "🙄 مللت", 1],
+    ["sukut", "😶 بلا تعليق", 1],
+    ["atabi", "🍿 أتابع", 1],
+    ["mutaakhir", "🏃 متأخر", 1],
+    ["rayiq", "😎 رائع", 1],
+    ["yahla", "😍 معجب جدًا", 1]
+  ]
+}

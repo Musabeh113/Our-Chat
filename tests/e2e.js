@@ -175,7 +175,7 @@ async function runLanguage(spec) {
       await page.waitFor('!uiLayers.includes("modal:gamesModal") && !dropTimer && !onTheWayBack', 'the store is closed');
       await page.evalJS('shareGameFromChat(); 1');
       await page.waitFor(`${on} && document.querySelectorAll("#storeGamesList .store-app-card").length > 0`, 'the store is open');
-      assert(await page.evalJS('document.getElementById("storeGamesSection").getClientRects().length > 0 && !document.getElementById("storeAddonsTab").getClientRects().length'), 'the games are shown, not the add-ons');
+      assert(await page.evalJS('document.getElementById("storeGamesSection").getClientRects().length > 0 && !document.getElementById("storeStickersTab").getClientRects().length'), 'the games are shown, not the add-ons');
       await page.evalJS('hideModal("gamesModal"); 1');
       await page.waitFor(`!${on} && !dropTimer && !onTheWayBack`, 'closed again');
     }, logs);

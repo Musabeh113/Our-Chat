@@ -1,0 +1,23 @@
+{
+  "id": "stk-karak",
+  "v": 1,
+  "name": "ملصقات الكرك",
+  "license": {
+    "type": "original",
+    "holder": "Our-Chat",
+    "proof": "tools/stickers",
+    "until": null
+  },
+  "list": [
+    ["hubb", "😍 أحبك", 1],
+    ["sabah", "☀️ صباح الخير", 1],
+    ["shukran", "🥰 شكرًا", 1],
+    ["nashrab", "🥂 نشرب كرك؟", 1],
+    ["hudn", "🤗 حضن دافئ", 1],
+    ["faragh", "🥱 أحتاج كرك", 1],
+    ["zaalan", "🥺 أرجوك", 1],
+    ["ghamza", "😉 غمزة", 1],
+    ["layl", "🌙 تصبح على خير", 1],
+    ["mabrook", "🎉 مبروك", 1]
+  ]
+}

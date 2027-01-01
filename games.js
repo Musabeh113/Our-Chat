@@ -393,7 +393,8 @@
     + '}',
     '#gmStepStore .seg{display:flex;width:100%}',
     '#gmStepStore .seg button{flex:1;padding:8px 6px;min-width:0;min-height:44px;font-size:calc(13.5px*var(--fs));line-height:1.25}',
-    '#gmStepStore .seg button>span:last-child{white-space:nowrap}',
+    '#gmStepStore .seg button{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}',
+    '#gmStepStore .seg button>span:last-child{white-space:normal}',
     '#gmReadyBox .rp-me{flex-direction:column;align-items:stretch;gap:8px}',
     '#gmReadyBox .rp-me.on{flex-direction:row;align-items:center}',
     '#gmReadyBox .rp-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}',
@@ -410,27 +411,31 @@
     + '  <div id="gamesModalCard" class="modal-card" role="dialog" aria-modal="true" aria-label="المتجر">'
     + '    <div class="modal-hdr"><h3 id="gmModalTitle">المتجر</h3><button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'gamesModal\')" aria-label="إغلاق"><i data-ic="close"></i></button></div>'
     + '    <div id="gmStepStore">'
-    + '      <div class="seg" role="tablist" style="margin-bottom:10px">'
-    + '        <button type="button" class="on" id="stTabGames" role="tab" aria-selected="true" onclick="storeSetStoreTab(\'games\')"><span aria-hidden="true">🎮</span> <span>ألعاب</span></button>'
-    + '        <button type="button" id="stTabAddons" role="tab" aria-selected="false" onclick="storeSetStoreTab(\'addons\')"><span aria-hidden="true">🧩</span> <span>إضافات</span></button>'
+    + '      <input id="storeFind" class="search-box store-find" type="search" placeholder="ابحث في المتجر" aria-label="ابحث في المتجر" autocomplete="off" oninput="storeFind()">'
+    + '      <div class="seg store-tabs" role="tablist" style="margin-bottom:10px">'
+    + '        <button type="button" id="stTabStickers" role="tab" aria-selected="false" aria-controls="storeStickersTab" onclick="storeSetStoreTab(\'stickers\')"><i data-ic="emoji" data-c="svg-ic-sm"></i> <span>ملصقات وابتسامات</span></button>'
+    + '        <button type="button" id="stTabLook" role="tab" aria-selected="false" aria-controls="storeLookTab" onclick="storeSetStoreTab(\'look\')"><i data-ic="sparkle" data-c="svg-ic-sm"></i> <span>الشكل</span></button>'
+    + '        <button type="button" class="on" id="stTabGames" role="tab" aria-selected="true" aria-controls="storeGamesSection" onclick="storeSetStoreTab(\'games\')"><i data-ic="games" data-c="svg-ic-sm"></i> <span>الأدوات والألعاب</span></button>'
     + '      </div>'
-    + '      <div id="storeGamesSection">'
+    + '      <div id="storeFound" class="hidden"></div>'
+    + '      <div id="storeStickersTab" class="hidden" role="tabpanel" aria-labelledby="stTabStickers">'
+    + '        <div id="storeStkGroups" class="store-groups" role="group" aria-label="المجموعات"></div>'
+    + '        <div id="storeStickersList" class="store-ax-list"></div>'
+    + '      </div>'
+    + '      <div id="storeLookTab" class="hidden" role="tabpanel" aria-labelledby="stTabLook">'
+    + '        <div class="field-hint">تختارها وتغيّرها من «حسابي › الشكل». اضغط «افتح» ونأخذك إليها.</div>'
+    + '        <div id="storeLookList" class="shop-perks-list"></div>'
+    + '        <div id="storeLookAddons" class="store-ax-list"></div>'
+    + '      </div>'
+    + '      <div id="storeGamesSection" role="tabpanel" aria-labelledby="stTabGames">'
     + '        <button type="button" class="m-btn tonal full mc-open" style="margin-bottom:8px" onclick="openMyChallenges()">🏆 تحدياتي وترتيبك بين أصحابك</button>'
     + '        <div class="field-hint" id="storeGamesHint">اضغط على أي لعبة لبدء اللعب مباشرة:</div>'
     + '        <div id="storeGamesList" class="store-list"></div>'
-    + '      </div>'
-    + '      <div id="storeAddonsTab" class="hidden">'
-    + '        <div class="shop-perks-list">'
-    + '          <div class="shop-perk-card" style="cursor:default">'
-    + '            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">'
-    + '              <span style="font-size:calc(24px*var(--fs));flex:0 0 auto" aria-hidden="true">🎨</span>'
-    + '              <div style="min-width:0"><div style="font-weight:700;font-size:calc(15.5px*var(--fs))">الثيمات والإطارات</div><div style="font-size:calc(13px*var(--fs));color:var(--sub);margin-top:2px">غيّر ألوان التطبيق وإطار صورتك من «حسابي»</div></div>'
-    + '            </div>'
-    + '            <button type="button" class="m-btn sm" style="flex:0 0 auto" onclick="openMyLookSection()">افتح</button>'
-    + '          </div>'
+    + '        <div id="storeToolsBox">'
+    + '          <div class="shop-sub-h">أدوات</div>'
+    + '          <div class="field-hint">إضافات اختيارية لك وحدك، ويمكنك إزالتها متى شئت:</div>'
+    + '          <div id="storeAddonsList" class="shop-perks-list store-ax-list"></div>'
     + '        </div>'
-    + '        <div class="field-hint">إضافات اختيارية لك وحدك، ويمكنك إزالتها متى شئت:</div>'
-    + '        <div id="storeAddonsList" class="shop-perks-list"></div>'
     + '      </div>'
     + '    </div>'
     + '    <div id="gmStepModes" class="hidden">'
@@ -829,6 +834,7 @@ function gmGameCardInner(item){
 function renderStoreGamesList(){
   var box = $('storeGamesList');
   if(!box) return;
+  if($('gmStepStore')) $('gmStepStore').classList.toggle('sharing', !!gmShareToFriend);   // picking a game for a friend: only the games
   var hint = $('storeGamesHint');
 
   // SHARE MODE: pick one of your added, friend-playable games to invite the current friend now.
@@ -895,16 +901,23 @@ function openGamesModal(section){
   showModal('gamesModal');
 }
 
+/* Three parts: stickers and faces, the look, tools and games. What is in the first two comes from theme.js (renderStoreAddons).
+   'addons' is the old name of the stickers part. Any tab closes a search that was open. */
+var storeTabNow = 'games';
 function storeSetStoreTab(tab){
-  var isAddons = tab === 'addons';
-  var gSec = $('storeGamesSection'), aSec = $('storeAddonsTab');
-  if(gSec) gSec.classList.toggle('hidden', isAddons);
-  if(aSec) aSec.classList.toggle('hidden', !isAddons);
-  var gBtn = $('stTabGames'), aBtn = $('stTabAddons');
-  if(gBtn){ gBtn.classList.toggle('on', !isAddons); gBtn.setAttribute('aria-selected', String(!isAddons)); }
-  if(aBtn){ aBtn.classList.toggle('on', isAddons); aBtn.setAttribute('aria-selected', String(isAddons)); }
-  if(!isAddons) renderStoreGamesList();
-  else if(typeof renderStoreAddons === 'function') renderStoreAddons();
+  if(tab === 'addons') tab = 'stickers';
+  if(tab !== 'stickers' && tab !== 'look') tab = 'games';
+  storeTabNow = tab;
+  var find = $('storeFind'); if(find) find.value = '';
+  if($('storeFound')) $('storeFound').classList.add('hidden');
+  if($('gmStepStore')) $('gmStepStore').classList.remove('finding');
+  [['stickers', 'storeStickersTab', 'stTabStickers'], ['look', 'storeLookTab', 'stTabLook'], ['games', 'storeGamesSection', 'stTabGames']].forEach(function(p){
+    var on = p[0] === tab, sec = $(p[1]), btn = $(p[2]);
+    if(sec) sec.classList.toggle('hidden', !on);
+    if(btn){ btn.classList.toggle('on', on); btn.setAttribute('aria-selected', String(on)); }
+  });
+  if(tab === 'games') renderStoreGamesList();
+  if(typeof renderStoreAddons === 'function') renderStoreAddons();
 }
 
 function gmStepTitle(step){

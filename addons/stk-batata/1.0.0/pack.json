@@ -1,0 +1,23 @@
+{
+  "id": "stk-batata",
+  "v": 1,
+  "name": "ملصقات البطاطا",
+  "license": {
+    "type": "original",
+    "holder": "Our-Chat",
+    "proof": "tools/stickers",
+    "until": null
+  },
+  "list": [
+    ["infijar", "🤯 انفجر عقلي", 1],
+    ["limadha", "🤔 لماذا؟", 1],
+    ["kaslan", "🛋️ كسلان", 1],
+    ["juaan", "😋 جوعان", 1],
+    ["marhaba", "👋 مرحبًا", 1],
+    ["ahibbuk", "❤️ أحبك", 1],
+    ["daykh", "😵 دائخ", 1],
+    ["naasan", "😴 نائم", 1],
+    ["yarqus", "💃 أرقص", 1],
+    ["yadhak", "😂 أضحك", 1]
+  ]
+}

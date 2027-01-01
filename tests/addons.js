@@ -58,7 +58,10 @@ async function signIn(page, appUrl) {
   await page.waitFor('!!localStorage.getItem("ourchat_note")', 'offline note saved', 15000);
 }
 
-async function openAddonsStore(page) {
+/* The store has three parts (games.js, theme.js): an add-on is in the one that storeTabFor names */
+const TAB_BTN = { stickers: '#stTabStickers', look: '#stTabLook', games: '#stTabGames' };
+const TAB_SEC = { stickers: '#storeStickersTab', look: '#storeLookTab', games: '#storeGamesSection' };
+async function openAddonsStore(page, addon) {
   await page.evalJS('if (typeof hideEmoji === "function") hideEmoji(); 1');
   const inChat = await page.evalJS(
     'document.getElementById("app").classList.contains("in-chat") && !document.getElementById("activeChatBox").classList.contains("hidden")'
@@ -69,10 +72,11 @@ async function openAddonsStore(page) {
   }
   await page.click('#tab-games');
   await page.waitFor('document.getElementById("gamesModal")?.classList.contains("on")', 'store modal open');
-  await page.click('#stTabAddons');
+  const tab = await page.evalJS(`storeTabFor(${JSON.stringify(addon)})`);
+  await page.click(TAB_BTN[tab]);
   await page.waitFor(
-    '!!document.querySelector("#storeAddonsTab:not(.hidden)") && document.querySelectorAll("#storeAddonsList .shop-perk-card").length > 0',
-    'addons store tab rendered'
+    `!!document.querySelector("${TAB_SEC[tab]}:not(.hidden)") && document.querySelectorAll("${TAB_SEC[tab]} .store-ax-list .shop-perk-card").length > 0`,
+    `store tab ${tab} rendered`
   );
 }
 
@@ -105,12 +109,12 @@ async function closeFriendChat(page) {
 }
 
 async function installFromStore(page, addon) {
-  await openAddonsStore(page);
+  await openAddonsStore(page, addon);
   const idQ = JSON.stringify(addon.id);
-  const addSel = `#storeAddonsList button[onclick*='addAddon("${addon.id}"']`;
+  const addSel = `#gamesModal .store-ax-list button[onclick*='addAddon("${addon.id}"']`;
   await page.click(addSel);
   await page.waitFor(
-    `!!document.querySelector('#storeAddonsList button[onclick*=\\'removeAddon("${addon.id}"\\']') && !!Addons.state().on[${idQ}]`,
+    `!!document.querySelector('#gamesModal .store-ax-list button[onclick*=\\'removeAddon("${addon.id}"\\']') && !!Addons.state().on[${idQ}]`,
     `addon ${addon.id} installed in store`
   );
   const cached = await page.evalJS(`(async () => {
@@ -128,13 +132,13 @@ async function installFromStore(page, addon) {
 }
 
 async function removeFromStore(page, addon) {
-  await openAddonsStore(page);
+  await openAddonsStore(page, addon);
   const idQ = JSON.stringify(addon.id);
-  await page.click(`#storeAddonsList button[onclick*='removeAddon("${addon.id}"']`);
+  await page.click(`#gamesModal .store-ax-list button[onclick*='removeAddon("${addon.id}"']`);
   await page.waitFor('!!document.querySelector("#dialogModal.on")', `confirm dialog for removing ${addon.id}`);
   await page.click('#dlgOk');
   await page.waitFor(
-    `!document.querySelector("#dialogModal.on") && !!document.querySelector('#storeAddonsList button[onclick*=\\'addAddon("${addon.id}"\\']') && !Addons.state().on[${idQ}]`,
+    `!document.querySelector("#dialogModal.on") && !!document.querySelector('#gamesModal .store-ax-list button[onclick*=\\'addAddon("${addon.id}"\\']') && !Addons.state().on[${idQ}]`,
     `addon ${addon.id} removed in store`
   );
   await closeStore(page);
@@ -179,8 +183,8 @@ async function inspectCleanup(page, addon) {
   const storeState = await page.evalJS(`({
     on: !!Addons.state().on[${idQ}],
     live: Addons.live().includes(${idQ}),
-    hasRemove: !!document.querySelector('#storeAddonsList button[onclick*=\\'removeAddon("${addon.id}"\\']'),
-    hasOpen: !!document.querySelector('#storeAddonsList button[onclick*=\\'openAddon("${addon.id}"\\']')
+    hasRemove: !!document.querySelector('#gamesModal .store-ax-list button[onclick*=\\'removeAddon("${addon.id}"\\']'),
+    hasOpen: !!document.querySelector('#gamesModal .store-ax-list button[onclick*=\\'openAddon("${addon.id}"\\']')
   })`);
   assert.strictEqual(storeState.on, false, `${addon.id}: still marked on in Addons.state()`);
   assert.strictEqual(storeState.live, false, `${addon.id}: still in Addons.live()`);

@@ -1,0 +1,19 @@
+{
+  "id": "stk-school",
+  "v": 1,
+  "name": "ملصقات المدرسة",
+  "license": {"type": "original", "holder": "Our-Chat", "proof": "tools/stickers", "until": null},
+  "list": [
+    ["ahsant", "⭐ أحسنت", 1],
+    ["mumtaz", "🏅 ممتاز", 1],
+    ["fikra", "💡 عندي فكرة", 1],
+    ["sual", "✋ عندي سؤال", 1],
+    ["adhakir", "📚 أذاكر", 1],
+    ["wajib", "✅ أنهيت الواجب", 1],
+    ["hawil", "💪 حاول مرة أخرى", 1],
+    ["shukran-m", "🍎 شكرًا معلمي", 1],
+    ["shukran-f", "💐 شكرًا معلمتي", 1],
+    ["tawfiq", "🍀 بالتوفيق", 1],
+    ["istiraha", "⚽ وقت الاستراحة", 1]
+  ]
+}

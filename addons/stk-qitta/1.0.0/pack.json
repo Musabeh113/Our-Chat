@@ -1,0 +1,23 @@
+{
+  "id": "stk-qitta",
+  "v": 1,
+  "name": "ملصقات قطة الصلصال",
+  "license": {
+    "type": "original",
+    "holder": "Our-Chat",
+    "proof": "tools/stickers",
+    "until": null
+  },
+  "list": [
+    ["saeeda", "😊 سعيدة", 1],
+    ["naima", "😴 نائمة", 1],
+    ["hubb", "❤️ أحبك", 1],
+    ["marhaba", "👋 مرحبًا", 1],
+    ["juaana", "🐟 جائعة", 1],
+    ["shukran", "🙏 شكرًا", 1],
+    ["tadhak", "😹 أضحك", 1],
+    ["zaalana", "😾 غاضبة", 1],
+    ["hudn", "🤗 حضن", 1],
+    ["mabrook", "🎉 مبروك", 1]
+  ]
+}
