@@ -38,7 +38,10 @@ function setupComposer(){
   ta.addEventListener('paste',function(e){
     var files=(e.clipboardData&&e.clipboardData.files)||[];
     var imgs=Array.prototype.filter.call(files,function(f){return /^image\//.test(f.type)});
-    if(imgs.length){e.preventDefault();imgs.slice(0,6).forEach(function(f){sendOneFile(f)})}
+    if(!imgs.length)return;
+    e.preventDefault();
+    if(typeof pasteAsk==='function')pasteAsk(imgs.slice(0,6));     // a picture that was pasted is seen before it goes
+    else imgs.slice(0,6).forEach(function(f){sendOneFile(f)});
   });
   var sc=$('msgsScroll'),raf=0;
   [['touchstart',true],['touchend',false],['touchcancel',false]].forEach(function(e){sc.addEventListener(e[0],function(){readerHolds=e[1]},{passive:true})});
@@ -675,9 +678,13 @@ function isEmojiOnly(t){
     return n<=3;
   }catch(e){return false}
 }
-// Links, and the shape of the words around them (*bold* _slanted_ ~struck~ ||hidden|| `fixed`: js/extras.js)
+// Links, and the shape of the words around them (*bold* _slanted_ ~struck~ ||hidden|| `fixed`, and lines that start with # > - 1.: js/extras.js)
 function linkifyText(s){
   s=String(s==null?'':s);
+  if(typeof fmtLines==='function'){var ln=fmtLines(s,linkifyLine);if(ln!=null)return ln}
+  return linkifyLine(s);
+}
+function linkifyLine(s){
   var re=/((?:https?:\/\/|www\.)[^\s<>"']+|[a-zA-Z0-9-]+\.(?:github\.io|com|net|org|io|app|me|co|ae)(?:\/[^\s<>"']*)?)/gi,out='',last=0,m;
   var words=function(t){t=esc(t);return typeof fmtInline==='function'?fmtInline(t):t};
   while((m=re.exec(s))){
