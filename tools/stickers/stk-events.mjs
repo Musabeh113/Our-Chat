@@ -34,17 +34,6 @@ const takharruj=t=>{const q=(t+.5)%1,h=4*q*(1-q);
     +book({x:118,y:262,k:.8,face:{eyes:'happy',mouth:'big'},armL:'M-58,-100 Q-84,-116 -88,-146',handL:[-88,-148],armR:'M62,-100 Q96,-118 112,-150',handR:[112,-152],front:at(-96,-152,{},scroll)})
     +word('مبروك التخرج',160,316,262,GOLD)};
 
-const FLAG='M0,0 C30,-8 60,8 90,0 C120,-8 150,8 180,0 L180,96 C150,104 120,88 90,96 C60,104 30,88 0,96 Z';
-const wave=(t)=>{const sh=(x,y)=>y+6*Math.sin(TAU*(t+x/180));const pts=(y)=>[...Array(10)].map((_,i)=>{const x=i*20;return `${x},${sh(x,y).toFixed(1)}`}).join(' L');
-  const band=(y0,y1,c)=>path(`M${pts(y0)} L${[...Array(10)].map((_,i)=>{const x=180-i*20;return `${x},${sh(x,y1).toFixed(1)}`}).join(' L')} Z`,c,{s:null});
-  const all=`M${pts(0)} L${[...Array(10)].map((_,i)=>{const x=180-i*20;return `${x},${sh(x,96).toFixed(1)}`}).join(' L')} Z`;
-  return band(0,32,K.uaeGreen)+band(32,64,C.white)+band(64,96,K.black)+band(0,96,'none')+path(`M0,${sh(0,0).toFixed(1)} L48,${sh(48,0).toFixed(1)} L48,${sh(48,96).toFixed(1)} L0,${sh(0,96).toFixed(1)} Z`,K.uaeRed,{s:null})+path(all,'none',{w:5})};
-const ittihad=t=>{
-  return at(104,40,{},line('M0,0 L0,196',C.ink,13)+line('M0,0 L0,196',K.metalD,5)+circle(0,-4,8,C.gold,{w:4}),at(4,6,{k:.9},wave(t)))
-    +burst(262,150,(t*1.5)%1,K.uaeGreen,10,34)+burst(40,70,(t*1.5+.5)%1,K.uaeRed,10,30)
-    +gift({x:168,y:262,k:.7,face:{eyes:'happy',mouth:'open'},armL:'M-56,-64 Q-80,-84 -92,-92',handL:[-92,-94],armR:'M56,-64 Q80,-58 82,-38',handR:[82,-36]})
-    +word('عيد الاتحاد',160,316,226,W1)};
-
 const firework=(x,y,q,c,n=12,r=62)=>q<=0||q>=1?'':(q<.25?line(F`M${x},${y+120*(1-q/.25)} L${x},${y+100*(1-q/.25)+16}`,c,5):[...Array(n)].map((_,i)=>{const a=i*TAU/n,p=(q-.25)/.75,d=r*Math.sqrt(p),o=1-p*p;return line(F`M${(x+d*.55*Math.cos(a)).toFixed(1)},${(y+d*.55*Math.sin(a)).toFixed(1)} L${(x+d*Math.cos(a)).toFixed(1)},${(y+d*Math.sin(a)).toFixed(1)}`,c,6.5,F` opacity="${o.toFixed(2)}"`)}).join(''));
 const sana=t=>{
   return firework(86,82,t%1,K.pink)+firework(236,62,(t+.35)%1,K.orange,14,70)+firework(170,130,(t+.7)%1,K.mug,10,48)
@@ -91,7 +80,7 @@ const mashallah=t=>{const ring=[...Array(10)].map((_,i)=>{const a=i*TAU/10+t*TAU
 
 export default {
   eid:{draw:eid,still:.25,n:14,ms:120}, kulaam:{draw:kulaam,still:.1,n:14,ms:120}, alf:{draw:alf,still:.6,n:12,ms:115},
-  takharruj:{draw:takharruj,still:.5,n:14,ms:90}, ittihad:{draw:ittihad,still:.2,n:14,ms:100}, sana:{draw:sana,still:.5,n:16,ms:100}, salama:{draw:salama,still:.2,n:14,ms:120},
+  takharruj:{draw:takharruj,still:.5,n:14,ms:90}, sana:{draw:sana,still:.5,n:16,ms:100}, salama:{draw:salama,still:.2,n:14,ms:120},
   mawlud:{draw:mawlud,still:.1,n:12,ms:90}, dawa:{draw:dawa,still:.7,n:14,ms:110},
   barak:{draw:barak,still:.25,n:14,ms:120}, jazak:{draw:jazak,still:.25,n:14,ms:110}, mashallah:{draw:mashallah,still:.1,n:15,ms:110}
 };
