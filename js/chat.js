@@ -132,6 +132,7 @@ function resetChatHeaderToNormal(){
 }
 async function openChat(code){
   if(isGuestMode||!me||!code)return;
+  leaveFriendPage();
   var newId=cid(me.code,code);
   if(activeChat===newId&&!$('activeChatBox').classList.contains('hidden')){switchTab('chats');return}
   await cleanupLeftCallRoomIfAny();
@@ -176,6 +177,7 @@ function chatTitle(s,ours){
 }
 function openGroup(id){
   if(!me&&!isGuestMode)return;
+  leaveFriendPage();
   var g=myGroups.find(function(x){return sameId(x.id,id)});
   var chatId='group_'+id;
   if(activeChat===chatId&&!$('activeChatBox').classList.contains('hidden')){if(!isGuestMode)switchTab('chats');return}

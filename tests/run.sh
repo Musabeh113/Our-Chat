@@ -11,4 +11,5 @@ node tests/clear.js
 node tests/find.js
 node tests/media.js
 node tests/phone.js
+node tests/posts.js
 exec node tests/e2e.js "$@"
