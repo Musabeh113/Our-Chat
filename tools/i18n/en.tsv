@@ -3873,3 +3873,38 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 وجوه الهاتف	Phone emoji
 تعذّر تحميل رسومات الوجوه. تأكد من الإنترنت وحاول مرة أخرى.	Couldn't load the emoji drawings. Check your internet and try again.
 رسومات دردشتنا مكان وجوه الهاتف، أو وجوه هاتفك كما هي.	Our chat's drawings in place of the phone's emoji, or your phone's emoji as they are.
+ترحيب المجموعة	Group welcome
+رسالة الترحيب	Welcome message
+تظهر في المجموعة لكل من يدخل	Shown in the group to everyone who joins
+لم أستطع فتح رسالة الترحيب الآن، حاول بعد قليل	I couldn't open the welcome message now, try again shortly
+رحّب بمن يدخل	Welcome whoever joins
+رسالة في المجموعة باسم من دخل، مرة في اليوم لكل شخص	A message in the group with their name, once a day per person
+أهلًا {الاسم}! سعداء بك معنا.	Hello {name}! Glad to have you with us.
+اكتب {الاسم} حيث تريد أن يظهر اسم من دخل. الرسالة تظهر للجميع، ولا تنبّه هواتفهم.	Write {name} where the new person's name should appear. Everyone sees the message, and it doesn't alert their phones.
+رسالة الترحيب تعمل ✓	Welcome message is on ✓
+رسالة الترحيب متوقفة ✓	Welcome message is off ✓
+أخفِ آخر ظهوري	Hide my last seen
+لا يرى أحد متى كنت هنا، ولا أنك متصل الآن. وأنت أيضًا لا ترى ذلك عند غيرك.	Nobody sees when you were here, or that you are online now. And you won't see it for others either.
+آخر ظهورك مخفي الآن ✓	Your last seen is hidden now ✓
+آخر ظهورك ظاهر الآن ✓	Your last seen is shown now ✓
+ردود على عبارات	Replies to phrases
+الرد على عبارات	Reply to phrases
+يرد وحده حين يكتب أحد عبارة من القائمة	Replies by itself when someone writes a phrase from the list
+في المجموعات أيضًا	In groups too
+يرد على من يكتبها في المجموعة	Replies to whoever writes it in a group
+إذا كتب	If they write
+أرد	I reply
+إذا كتب…	If they write…
+أرد بـ…	I reply with…
+أرد بـ	I reply with
+يرد هذا الهاتف ما دام التطبيق مفتوحًا أو في الخلفية، لأن الرسائل مشفرة ولا يقرؤها الخادم. القائمة محفوظة في هذا الهاتف. يظهر على الرد «رد آلي»، ولا يرد على رد آلي، ولا أكثر من ثلاث مرات في المحادثة في الساعة.	This phone replies while the app is open or in the background, because messages are encrypted and the server cannot read them. The list is kept on this phone. The reply shows “Auto-reply”, never answers an auto-reply, and goes no more than three times an hour in one chat.
+الرد على العبارات يعمل ✓	Phrase replies are on ✓
+اكتب العبارة والرد	Write the phrase and the reply
+اكتب كلمات في العبارة	Write words in the phrase
+حُذفت العبارة	Phrase deleted
+عنوان	Heading
+اقتباس	Quote
+قائمة نقاط	Bulleted list
+قائمة مرقمة	Numbered list
+إرسال هذه الصورة؟	Send this picture?
+إرسال هذه الصور؟	Send these pictures?

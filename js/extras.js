@@ -61,9 +61,48 @@ function fmtInline(h){
   return h;
 }
 function splShow(e,el){if(e){e.stopPropagation();e.preventDefault()}el.classList.add('open');el.removeAttribute('role');el.removeAttribute('tabindex')}
+/* Lines that start with a mark: «# » a heading («## » a smaller one), «> » words quoted, «- » or «• » a point, «1. » a numbered point.
+   Only marks and words go in, each escaped first, so a message can never carry its own HTML.
+   An app older than this shows the marks as they were typed, and the message still reads well. */
+var FMT_LINE=/^(##? |> |[-•] |[0-9٠-٩]{1,2}[.)] )/;
+function fmtLines(s,one){
+  if(s.indexOf('```')>=0||!/(^|\n)(##? |> |[-•] |[0-9٠-٩]{1,2}[.)] )/.test(s))return null;
+  var out='',prevBlock=false;
+  s.split('\n').forEach(function(l,i){
+    var m=FMT_LINE.exec(l),h;
+    if(i&&!m&&!prevBlock)out+='\n';     // a block starts its own line, so it takes no line break of its own
+    prevBlock=!!m;
+    if(!m){out+=one(l);return}
+    var mk=m[1],rest=l.slice(mk.length);
+    if(mk[0]==='#')h='<span class="fmt-h'+(mk.length>2?' fmt-h2':'')+'">'+one(rest)+'</span>';
+    else if(mk[0]==='>')h='<span class="fmt-q">'+one(rest)+'</span>';
+    else if(mk[0]==='-'||mk[0]==='•')h='<span class="fmt-li"><span class="fmt-n" aria-hidden="true">•</span>'+one(rest)+'</span>';
+    else h='<span class="fmt-li"><span class="fmt-n">'+esc(mk.trim())+'</span>'+one(rest)+'</span>';
+    out+=h;
+  });
+  return out;
+}
+/* the buttons for lines: the lines of what is chosen, or the line of the cursor, take the mark. Pressed again, it goes. */
+function fmtLine(kind){
+  var ta=$('i-msg');if(!ta)return;
+  var v=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
+  if(b>a&&v[b-1]==='\n')b--;
+  var st=v.lastIndexOf('\n',a-1)+1,en=v.indexOf('\n',b);if(en<0)en=v.length;
+  var mk={h:'# ',q:'> ',li:'- '}[kind],has=function(l){return kind==='ol'?/^[0-9٠-٩]{1,2}[.)] /.test(l):l.indexOf(mk)===0&&!(kind==='h'&&l.indexOf('## ')===0)};
+  var lines=v.slice(st,en).split('\n'),all=lines.every(function(l){return !l.trim()||has(l)}),n=0;
+  var out=lines.map(function(l){
+    if(!l.trim())return l;
+    var bare=l.replace(FMT_LINE,'');
+    if(all)return bare;
+    n++;return (kind==='ol'?arDigits(n)+'. ':mk)+bare;
+  }).join('\n');
+  ta.value=v.slice(0,st)+out+v.slice(en);
+  try{ta.focus({preventScroll:true});ta.setSelectionRange(st,st+out.length)}catch(e){}
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+}
 /* the words alone, for a list or a reply: no stars and no lines around them */
 function fmtPlain(s){
-  return String(s||'').replace(/\|\|([^\n]*?)\|\|/g,'▒▒▒').replace(/(^|[^\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g,'$1$2')
+  return String(s||'').replace(/^(##?|>) /gm,'').replace(/\|\|([^\n]*?)\|\|/g,'▒▒▒').replace(/(^|[^\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g,'$1$2')
     .replace(/(^|[^\w_])_(?=\S)([^_\n]*?\S)_(?![\w_])/g,'$1$2').replace(/(^|[^\w~])~(?=\S)([^~\n]*?\S)~(?![\w~])/g,'$1$2').replace(/`/g,'');
 }
 
@@ -71,7 +110,7 @@ function fmtPlain(s){
 var fmtBarOn=false;
 function fmtBarCheck(){
   var ta=$('i-msg'),bar=$('fmtBar');if(!ta||!bar)return;
-  var on=document.activeElement===ta&&ta.selectionStart!==ta.selectionEnd&&!!activeChat;
+  var on=document.activeElement===ta&&!!activeChat&&(ta.selectionStart!==ta.selectionEnd||FMT_LINE.test(ta.value.slice(ta.value.lastIndexOf('\n',ta.selectionStart-1)+1)));
   if(on===fmtBarOn)return;fmtBarOn=on;bar.classList.toggle('hidden',!on);
 }
 function fmtWrap(mark){
@@ -90,7 +129,11 @@ function fmtBarSetup(){
     +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtWrap(\'_\')" aria-label="مائل"><i>I</i></button>'
     +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtWrap(\'~\')" aria-label="مشطوب"><s>S</s></button>'
     +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtWrap(\'||\')"><span>كلام مخفي</span></button>'
-    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtWrap(\'`\')" aria-label="خط ثابت"><code>{ }</code></button></div>'
+    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtWrap(\'`\')" aria-label="خط ثابت"><code>{ }</code></button>'
+    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtLine(\'h\')"><span>عنوان</span></button>'
+    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtLine(\'q\')"><span>اقتباس</span></button>'
+    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtLine(\'li\')" aria-label="قائمة نقاط">•&#8201;—</button>'
+    +'<button type="button" onmousedown="event.preventDefault()" onclick="fmtLine(\'ol\')" aria-label="قائمة مرقمة">1.</button></div>'
     +'<div id="xSug" class="x-sug hidden" role="listbox"></div>');
   document.addEventListener('selectionchange',fmtBarCheck);
   var ta=$('i-msg');
@@ -99,6 +142,30 @@ function fmtBarSetup(){
   ta.addEventListener('input',sugCheck);
   ta.addEventListener('click',sugCheck);
   ta.addEventListener('keydown',sugKey,true);
+}
+
+/* A picture pasted into the box: seen first, then sent or left. A screenshot pasted by mistake does not go. */
+var pasteUrls=[],pasteFiles=null;
+function pasteDrop(){pasteUrls.forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});pasteUrls=[];pasteFiles=null}
+async function pasteAsk(files){
+  var chat=activeChat;if(!chat||!files||!files.length)return;
+  files=await Promise.all(files.map(function(f){return readFileNow(f)}));
+  if(files.indexOf(null)>=0)unreadableToast();
+  files=files.filter(Boolean);if(!files.length||chat!==activeChat)return;
+  pasteDrop();pasteFiles={chat:chat,list:files};
+  pasteUrls=files.map(function(f){return URL.createObjectURL(f)});
+  var one=files.length===1;
+  var m=xSheet('xPaste',one?'إرسال هذه الصورة؟':'إرسال هذه الصور؟',
+    '<div class="x-paste'+(one?' one':'')+'">'+pasteUrls.map(function(u){return '<img src="'+esc(u)+'" alt="">'}).join('')+'</div>'
+    +'<div class="x-paste-acts"><button type="button" class="m-btn tonal" onclick="hideModal(\'xPaste\')">إلغاء</button>'
+    +'<button type="button" class="m-btn" id="xPasteGo" onclick="pasteSend()">أرسل</button></div>');
+  if(!m.dataset.wired){m.dataset.wired=1;new MutationObserver(function(){if(!m.classList.contains('on'))setTimeout(function(){if(!m.classList.contains('on'))pasteDrop()},400)}).observe(m,{attributes:true,attributeFilter:['class']})}
+  setTimeout(function(){var b=$('xPasteGo');if(b)try{b.focus({preventScroll:true})}catch(e){}},60);
+}
+async function pasteSend(){
+  var p=pasteFiles;pasteFiles=null;hideModal('xPaste');
+  if(!p||p.chat!==activeChat)return;
+  for(var i=0;i<p.list.length;i++)await sendOneFile(p.list[i],p.chat);
 }
 
 /* =========================================================
@@ -378,7 +445,87 @@ function autoSettingsSetup(){
   ax.insertAdjacentHTML('beforebegin','<section class="prof-sec" id="xAutoSec"><div class="sec-h">🤖 الرد الآلي والردود السريعة</div>'
     +'<div class="look-hint" id="xAutoSub">رسالة غياب وترحيب، وجمل جاهزة</div>'
     +'<button type="button" class="m-btn tonal full" onclick="openAutoReply()">🤖 <span>الرد الآلي</span></button>'
-    +'<button type="button" class="m-btn ghost full" style="margin-top:8px" onclick="openQuickReplies(false)">⚡ <span>الردود السريعة</span></button></section>');
+    +'<button type="button" class="m-btn ghost full" style="margin-top:8px" onclick="openQuickReplies(false)">⚡ <span>الردود السريعة</span></button>'
+    +'<button type="button" class="m-btn ghost full" style="margin-top:8px" onclick="openPhrases()">💬 <span>ردود على عبارات</span></button></section>');
+}
+
+/* =========================================================
+   5b. A reply to a phrase: «السلام عليكم» gets «وعليكم السلام» by itself.
+   The words of a chat are locked, and the server cannot read them, so this phone reads and answers, while the app is open or
+   behind another app. The list is kept on this phone. What it sends starts with an unseen mark (PHR_MARK): the app shows «رد آلي»
+   over it, and never answers a message that has it, so two phones that answer each other stop after one reply.
+   No more than PHR_HOUR replies in a chat in an hour, the same phrase once in PHR_SAME, and nothing to a message older than 10 minutes.
+   ========================================================= */
+var PHR_MARK='\u2063',PHR_HOUR=3,PHR_SAME=2*3600000,phrSent={};
+var PHR_START=[['السلام عليكم','وعليكم السلام ورحمة الله وبركاته'],['سلام عليكم','وعليكم السلام'],['صباح الخير','صباح النور'],['مساء الخير','مساء النور'],['جمعة مباركة','علينا وعليك، جمعة طيبة'],['عيد مبارك','وعليك، كل عام وأنت بخير']];
+function phrKey(){return 'ourchat_phr_'+(me?me.user:'')}
+function phrGet(){
+  var o=null;try{o=JSON.parse(lsGet(phrKey())||'null')}catch(e){}
+  if(!o||!Array.isArray(o.list))o={on:false,groups:false,list:PHR_START.map(function(p){return {a:p[0],b:p[1]}})};
+  return o;
+}
+function phrSave(o){lsSet(phrKey(),JSON.stringify({on:!!o.on,groups:!!o.groups,list:o.list.slice(0,40)}))}
+/* the same words however they are written: no short vowels, one alef, no marks around them */
+function phrNorm(s){
+  return String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+}
+function phrMatch(list,text){
+  var t=phrNorm(text);if(!t)return null;
+  for(var i=0;i<list.length;i++){
+    var a=phrNorm(list[i].a);
+    if(a&&(t===a||t.indexOf(a+' ')===0))return list[i];     // the phrase, or the phrase and more after it
+  }
+  return null;
+}
+function phrHear(m){
+  if(!me||isGuestMode||!m||m.from_user===me.user||m._e2eFail)return;
+  var t=m.msg_type||'text';if(t!=='text'&&t!=='story_reply')return;
+  var txt=String(m.text||'');if(!txt||txt.charAt(0)===PHR_MARK)return;
+  var chat=m.chat_id,grp=chat.indexOf('group_')===0;
+  if(isSavedChat(chat)||m.view_once)return;
+  var o=phrGet();if(!o.on||grp&&!o.groups)return;
+  if(grp){var g=chatGroup(chat);if(!g||isCallCode(g.code))return}
+  else if(typeof isBlockedUser==='function'&&isBlockedUser(m.from_user))return;
+  var at=Date.parse(m.created_at);if(!(at>serverNow()-600000))return;
+  var r=phrMatch(o.list,txt);if(!r||!String(r.b||'').trim())return;
+  var now=Date.now(),log=(phrSent[chat]||[]).filter(function(x){return now-x.at<PHR_SAME});phrSent[chat]=log;
+  if(log.filter(function(x){return now-x.at<3600000}).length>=PHR_HOUR||log.some(function(x){return x.a===r.a}))return;
+  log.push({a:r.a,at:now});
+  // another phone of this account may answer too, or they answer by hand: wait a moment, and send only if nothing of theirs came after it
+  setTimeout(function(){
+    var last=chatMeta[chat];
+    if(!me||last&&last.from_user===me.user&&Date.parse(last.created_at)>=at)return;
+    sendTextMessage(PHR_MARK+String(r.b).trim(),chat,null,null,false);
+  },1200+Math.random()*2500);
+}
+/* the words of a message, with «رد آلي» over it when it was a reply to a phrase */
+function phrTag(txt){return String(txt||'').charAt(0)===PHR_MARK?'<div class="auto-tag">🤖 <span>رد آلي</span></div>':''}
+function openPhrases(){
+  if(!me||isGuestMode)return;
+  var o=phrGet();
+  var h='<div class="set-row"><div><div class="sr-txt">الرد على عبارات</div><div class="sr-sub">يرد وحده حين يكتب أحد عبارة من القائمة</div></div>'
+      +'<label class="switch" aria-label="الرد على عبارات"><input type="checkbox" id="phrOn"'+(o.on?' checked':'')+' onchange="phrSet()"><span></span></label></div>'
+    +'<div class="set-row"><div><div class="sr-txt">في المجموعات أيضًا</div><div class="sr-sub">يرد على من يكتبها في المجموعة</div></div>'
+      +'<label class="switch" aria-label="في المجموعات أيضًا"><input type="checkbox" id="phrGrp"'+(o.groups?' checked':'')+' onchange="phrSet()"><span></span></label></div>'
+    +'<input id="phrA" class="phr-in" maxlength="60" placeholder="إذا كتب…" aria-label="إذا كتب">'
+    +'<div class="x-row"><input id="phrB" class="phr-in" maxlength="300" placeholder="أرد بـ…" aria-label="أرد بـ"><button type="button" class="m-btn" onclick="phrAdd()">أضف</button></div>'
+    +'<div class="x-list" id="phrList">'+o.list.map(function(p,i){
+      return '<div class="x-li"><div class="x-li-t"><small>إذا كتب</small><span class="noi18n" dir="auto">'+esc(p.a)+'</span><small class="phr-out">أرد</small><span class="noi18n" dir="auto">'+esc(p.b)+'</span></div>'
+        +'<button type="button" class="m-icon-btn" onclick="phrDel('+i+')" aria-label="احذف">'+ic('close')+'</button></div>'}).join('')+'</div>'
+    +'<p class="x-hint">يرد هذا الهاتف ما دام التطبيق مفتوحًا أو في الخلفية، لأن الرسائل مشفرة ولا يقرؤها الخادم. القائمة محفوظة في هذا الهاتف. يظهر على الرد «رد آلي»، ولا يرد على رد آلي، ولا أكثر من ثلاث مرات في المحادثة في الساعة.</p>';
+  xSheet('phrSheet','💬 ردود على عبارات',h);
+}
+function phrSet(){var o=phrGet();o.on=$('phrOn').checked;o.groups=$('phrGrp').checked;phrSave(o);if(o.on)toast('الرد على العبارات يعمل ✓','ok')}
+function phrAdd(){
+  var a=$('phrA').value.replace(/\s+/g,' ').trim(),b=$('phrB').value.replace(/\s+/g,' ').trim();
+  if(!a||!b){toast('اكتب العبارة والرد','err');return}
+  if(!phrNorm(a)){toast('اكتب كلمات في العبارة','err');return}
+  var o=phrGet();o.list=o.list.filter(function(p){return phrNorm(p.a)!==phrNorm(a)});o.list.unshift({a:a,b:b});phrSave(o);openPhrases();
+}
+function phrDel(i){
+  var o=phrGet(),p=o.list.splice(i,1)[0];phrSave(o);openPhrases();
+  toast('حُذفت العبارة','',{action:'تراجع',onAction:function(){var b=phrGet();b.list.splice(Math.min(i,b.list.length),0,p);phrSave(b);if($('phrSheet').classList.contains('on'))openPhrases()}});
 }
 
 /* =========================================================
@@ -451,6 +598,46 @@ function evremHTML(x,sender,sp,meta){
     +'<div class="noi18n"'+dirAttr(title)+'>'+esc(title)+'</div>'
     +(at&&!isNaN(Date.parse(at))?'<small>'+esc(xWhen(at))+'</small>':'')
     +(mid?'<button type="button" class="poll-link" onclick="jumpToMsg('+jsq(mid)+')">عرض الموعد</button>':'')+'</div>'+sp+meta;
+}
+/* A welcome that the server says in a group when somebody comes in (supabase: 20270102130000_group_welcome.sql) */
+function welcomeHTML(x,sender,sp,meta){
+  return sender+'<div class="auto-tag">👋 <span>ترحيب المجموعة</span></div><span class="txt">'+linkifyText(String(x.text||''))+'</span>'+sp+meta;
+}
+/* The button under «قواعد المجموعة», for the managers */
+function welcomeRow(g,after,show){
+  var b=$('gpWb');
+  if(!b&&after){
+    b=document.createElement('button');b.id='gpWb';b.type='button';
+    b.innerHTML=ic('chat')+'<span class="gpI"><b>رسالة الترحيب</b><span class="gpM">تظهر في المجموعة لكل من يدخل</span></span>';
+    after.insertAdjacentElement('afterend',b);
+  }
+  if(!b)return;
+  b.onclick=function(){openWelcome(g.id)};
+  b.classList.toggle('hidden',!show);
+}
+var welGid=null;
+async function openWelcome(gid){
+  if(!me||isGuestMode||needsNet())return;
+  var r;try{r=await db.rpc('group_welcome_get',{p_gid:String(gid)})}catch(e){r={error:e}}
+  if(r.error||!r.data){toast('لم أستطع فتح رسالة الترحيب الآن، حاول بعد قليل','err');return}
+  welGid=gid;
+  var h='<div class="set-row"><div><div class="sr-txt">رحّب بمن يدخل</div><div class="sr-sub">رسالة في المجموعة باسم من دخل، مرة في اليوم لكل شخص</div></div>'
+      +'<label class="switch" aria-label="رحّب بمن يدخل"><input type="checkbox" id="welOn"'+(r.data.on?' checked':'')+'><span></span></label></div>'
+    +'<textarea id="welTx" aria-label="رسالة الترحيب" rows="3" maxlength="300" placeholder="أهلًا {الاسم}! سعداء بك معنا."></textarea>'
+    +'<p class="x-hint">اكتب {الاسم} حيث تريد أن يظهر اسم من دخل. الرسالة تظهر للجميع، ولا تنبّه هواتفهم.</p>'
+    +'<button type="button" class="m-btn lg full" id="welGo" onclick="saveWelcome()">حفظ</button>';
+  xSheet('welSheet','رسالة الترحيب',h);
+  $('welTx').value=r.data.text||'';
+}
+async function saveWelcome(){
+  var on=$('welOn').checked,t=$('welTx').value.trim();
+  if(on&&!t)t=xTr('أهلًا {الاسم}! سعداء بك معنا.');
+  if(needsNet()||welGid==null)return;
+  var btn=$('welGo');btn.disabled=true;var r;
+  try{r=await db.rpc('group_welcome_set',{p_gid:String(welGid),p_on:on,p_text:t})}catch(e){r={error:e}}
+  btn.disabled=false;
+  if(r.error){toast('لم أستطع الحفظ، حاول مرة أخرى','err');return}
+  hideModal('welSheet');toast(on?'رسالة الترحيب تعمل ✓':'رسالة الترحيب متوقفة ✓','ok');
 }
 function autoHTML(x,sender,sp,meta){
   return sender+'<div class="auto-tag">🤖 <span>رد آلي</span></div><span class="txt">'+linkifyText(String(x.text||''))+'</span>'+sp+meta;
