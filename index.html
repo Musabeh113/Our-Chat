@@ -433,6 +433,10 @@ window.addEventListener('beforeinstallprompt',function(e){
           <div><div class="sr-txt">صوت الإرسال</div><div class="sr-sub">نغمة قصيرة عندما ترسل رسالة</div></div>
           <label class="switch" aria-label="صوت الإرسال"><input type="checkbox" id="sendSoundToggle" onchange="setSendSoundPref(this.checked)"><span></span></label>
         </div>
+        <div class="set-row">
+          <div><div class="sr-txt">صوت الملصقات</div><div class="sr-sub">نغمة قصيرة عندما تلمس ملصقًا له صوت</div></div>
+          <label class="switch" aria-label="صوت الملصقات"><input type="checkbox" id="stkSoundToggle" onchange="setStkSoundPref(this.checked)"><span></span></label>
+        </div>
         <div class="set-row wraps">
           <div><div class="sr-txt">نوع النغمة</div><div class="sr-sub">اضغط على نغمة لتسمعها. المحادثة المكتومة بلا صوت</div></div>
           <div class="seg" id="sndSeg" role="group" aria-label="نوع النغمة"></div>
@@ -1049,10 +1053,10 @@ window.addEventListener('beforeinstallprompt',function(e){
     <div class="vo-hint" id="voHint">اضغط مطوّلاً لعرض الرسالة</div>
   </div>
 </div>
-<script src="./js/core.js?v=7716deb2ec50"></script>
+<script src="./js/core.js?v=cd23de56cf8e"></script>
 <script src="./js/app.js?v=146d37b76ad5"></script>
 <script src="./js/addons.js?v=7b356d9bdbb6"></script>
-<script src="./js/chat.js?v=21873497a033"></script>
+<script src="./js/chat.js?v=3e5d5b86c33c"></script>
 <script src="./js/unsent.js?v=60b38f22b64d"></script>
 <script src="./js/offline.js?v=2c83f47fc98f"></script>
 <script src="./js/kept.js?v=f7a0d94aba55"></script>
