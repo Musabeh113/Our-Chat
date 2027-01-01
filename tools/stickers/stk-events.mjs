@@ -1,4 +1,4 @@
-/* The pack «ملصقات المناسبات»: the gift and the balloon, for an Eid, a birthday, a graduation, a new baby and other happy days.
+/* The pack «ملصقات المناسبات»: the gift and the balloon, for an Eid, a graduation, a new baby, other happy days, and kind words.
    Its names and words are in addons/stk-events/<version>/pack.json, render.mjs turns the drawings into pictures, and sounds.json beside
    them holds their sounds. */
 import {C,TAU,F,line,circle,oval,path,at,star,spark,heart,word,face} from './draw.mjs';
@@ -19,17 +19,6 @@ const eid=t=>{const sw=10*S(t);
 const kulaam=t=>{const b=(x,y,c,d,l,p,f)=>balloon({x:x+6*S(t,1,p),y:y+6*S(t,1,p+.25),k:.82,r:5*S(t,1,p),fill:c,dark:d,light:l,face:f,string:F`M0,0 C-10,24 ${12+4*S(t,1,p)},44 ${-4*S(t,1,p)},${220-y}`});
   return b(84,142,K.pink,'#d9476c','#ffc0cf',.3,null)+b(236,134,K.mug,K.mugD,K.mugL,.6,null)+b(160,120,K.balloon,K.balloonD,K.balloonL,0,{eyes:'happy',mouth:'open'})
     +tw(40,50,11,t,.2)+tw(286,54,12,t,.7)+two('كل عام','وأنتم بخير',150,218)};
-
-const TIER1='M-70,-56 L70,-56 L70,-4 Q70,0 66,0 L-66,0 Q-70,0 -70,-4 Z',TIER2='M-48,-100 L48,-100 L48,-56 L-48,-56 Z';
-const icing=(y,w)=>path(F`M${-w-2},${y} L${w+2},${y} L${w+2},${y+10} Q${w-8},${y+24} ${w-18},${y+10} Q${w/2},${y+20} ${w/4},${y+10} Q0,${y+24} ${-w/4},${y+10} Q${-w/2},${y+22} ${-w+18},${y+10} Q${-w+6},${y+22} ${-w-2},${y+10} Z`,'#fff4f7',{w:4.4});
-const flame=(x,y,t,p)=>{const k=1+.15*S(t,3,p),r=6*S(t,2,p);return at(x,y,{r,k},path('M0,-22 C8,-12 10,-4 7,2 A8,8 0 0 1 -7,2 C-10,-4 -6,-12 0,-22 Z',K.orange,{w:3.4})+path('M0,-12 C4,-6 5,-2 3,1 A3.5,3.5 0 0 1 -3,1 C-5,-2 -3,-6 0,-12 Z',C.moon,{s:null}))};
-const cake=(t,o={})=>at(o.x,o.y,{k:o.k||1},path(TIER1,K.pink),clipTo(TIER1,path('M40,-60 L80,-60 L80,4 L40,4 Z','#d9476c',{s:null}),[-40,0,40].map(x=>circle(x,-18,5,C.moon,{w:3})).join('')),path(TIER1,'none'),icing(-58,70),
-  path(TIER2,'#fff4f7'),clipTo(TIER2,path('M28,-104 L60,-104 L60,-52 L28,-52 Z',K.page,{s:null,a:' opacity=".8"'})),path(TIER2,'none'),icing(-102,48),
-  [-26,0,26].map((x,i)=>F`<rect x="${x-5}" y="-136" width="10" height="34" rx="3" fill="${['#8fd4f5','#ffe27a','#a678f0'][i]}" stroke="${C.ink}" stroke-width="4"/>`+flame(x,-140,t,i*.3)).join(''),
-  face(Object.assign({y:-30,k:.8,gap:26},o.face)));
-const milad=t=>{const b=A(S(t));
-  return balloon({x:262+5*S(t),y:112,k:.62,r:6*S(t),fill:K.mug,dark:K.mugD,light:K.mugL,face:null,string:'M0,0 C-10,24 12,44 0,110'})+balloon({x:52+5*S(t,1,.5),y:104,k:.58,r:-6*S(t),face:null,string:'M0,0 C10,24 -12,44 0,120'})
-    +cake(t,{x:160,y:192-4*b,k:.9,face:{eyes:'happy',mouth:'open'}})+two('عيد ميلاد','سعيد',200,128,W1,GOLD)};
 
 const alf=t=>{const q=Math.min(1,t/.2),pop=t<.2?q:1,open=t<.2?0:Math.min(1,(t-.2)/.15);
   return confetti(t,[[34,.15,K.ribbon,0],[70,.55,C.moon,2],[110,.35,K.book,1],[150,.8,K.pink,0],[196,.05,K.green,2],[240,.45,C.moon,0],[282,.7,K.mug,1]])
@@ -82,12 +71,27 @@ const ENV='M-70,-96 L70,-96 L70,-4 L-70,-4 Z';
 const dawa=t=>{const q=Math.min(1,t/.4),up=60*(t<.4?q:1)+4*S(t,2)*(t>.4),open=Math.min(1,t/.15);
   const card=at(0,-60-up,{},F`<rect x="-52" y="-40" width="104" height="72" rx="8" fill="${K.page}" stroke="${C.ink}" stroke-width="4.6"/>`,heart(0,-8,1.05,K.ribbon,4.4),line('M-34,24 L34,24',K.pageD,4));
   const flap=open<.5?path(F`M-70,-96 L0,${(-44+100*open).toFixed(1)} L70,-96 Z`,'#ffd9a8'):path(F`M-70,-96 L0,${(-96-80*(open-.5)).toFixed(1)} L70,-96 Z`,'#ffd9a8');
-  return tw(48,60,11,t,.2)+tw(272,48,12,t,.7)+at(160,194,{k:.86},open>=.5?flap:'',path(ENV,'#ffd9a8'),card,path('M-70,-96 L0,-40 L70,-96 L70,-4 L-70,-4 Z','#ffe9c9'),path('M-70,-4 L-10,-50 M70,-4 L10,-50','none',{w:4}),open<.5?flap:'',
+  return tw(48,60,11,t,.2)+tw(272,48,12,t,.7)+at(160,176,{k:.8},open>=.5?flap:'',path(ENV,'#ffd9a8'),card,path('M-70,-96 L0,-40 L70,-96 L70,-4 L-70,-4 Z','#ffe9c9'),path('M-70,-4 L-10,-50 M70,-4 L10,-50','none',{w:4}),open<.5?flap:'',
       face({y:-30,k:.8,gap:24,eyes:'happy',mouth:'open'}))
     +two('شكرًا','على الدعوة',96,206)};
 
+const fall=(t,list)=>list.map(([x,p,r])=>{const q=(t+p)%1;return spark(x+6*S(q,1,p),20+q*190,r*(.6+.4*Math.sin(Math.PI*q)),C.moon,{w:3.2,a:F` opacity="${Math.min(1,Math.sin(Math.PI*q)*1.6).toFixed(2)}"`})}).join('');
+const barak=t=>{const b=S(t);
+  return glow(160,130,110,C.moon,.18+.08*b)+fall(t,[[48,0,12],[96,.45,9],[230,.2,11],[278,.7,13],[160,.85,8]])
+    +gift({x:160,y:232+3*b,k:.9,face:{eyes:'closed',mouth:'smile',blush:1.3},armL:'M-56,-64 Q-44,-30 -16,-28',handL:[-14,-28],armR:'M56,-64 Q44,-30 16,-28',handR:[14,-28],front:at(0,-34,{k:.95+.08*A(b)},heart(0,0,1,K.pink))})
+    +word('بارك الله فيك',160,316,268,GOLD)};
+const jazak=t=>{const bow=-7*A(S(t));
+  const hs=[[70,0],[250,.35],[200,.7]].map(([x,p])=>{const q=(t+p)%1;return heart(x+8*S(q),150-q*120,.5+.25*Math.sin(Math.PI*q),p?K.ribbon:K.pink,4.5)}).join('');
+  return hs+gift({x:150,y:176,k:.76,r:bow,face:{eyes:'happy',mouth:'open'},armL:'M-56,-64 Q-84,-60 -88,-36',handL:[-88,-34],armR:'M56,-64 Q90,-70 104,-92',handR:[104,-94],front:at(112,-110,{k:1.1,r:12},heart(0,0,1,K.ribbon))})
+    +two('جزاك الله','خيرًا',196,90,W1,GOLD)};
+const mashallah=t=>{const ring=[...Array(10)].map((_,i)=>{const a=i*TAU/10+t*TAU/5;return spark(160+118*Math.cos(a),128+96*Math.sin(a),7+5*A(S(t,2,i/10)),i%2?C.moon:K.pink,{w:3})}).join('');
+  return glow(160,128,100,C.moon,.22+.1*S(t,2))+ring
+    +gift({x:160,y:232,k:.9,face:{eyes:'wide',look:[0,-.6],mouth:'o',blush:1.3},armL:'M-56,-64 Q-74,-80 -52,-92',handL:[-46,-92],armR:'M56,-64 Q74,-80 52,-92',handR:[46,-92]})
+    +word('ما شاء الله',160,316,236,GOLD)};
+
 export default {
-  eid:{draw:eid,still:.25,n:14,ms:120}, kulaam:{draw:kulaam,still:.1,n:14,ms:120}, milad:{draw:milad,still:.2,n:12,ms:110}, alf:{draw:alf,still:.6,n:12,ms:115},
+  eid:{draw:eid,still:.25,n:14,ms:120}, kulaam:{draw:kulaam,still:.1,n:14,ms:120}, alf:{draw:alf,still:.6,n:12,ms:115},
   takharruj:{draw:takharruj,still:.5,n:14,ms:90}, ittihad:{draw:ittihad,still:.2,n:14,ms:100}, sana:{draw:sana,still:.5,n:16,ms:100}, salama:{draw:salama,still:.2,n:14,ms:120},
-  mawlud:{draw:mawlud,still:.1,n:12,ms:90}, dawa:{draw:dawa,still:.7,n:14,ms:110}
+  mawlud:{draw:mawlud,still:.1,n:12,ms:90}, dawa:{draw:dawa,still:.7,n:14,ms:110},
+  barak:{draw:barak,still:.25,n:14,ms:120}, jazak:{draw:jazak,still:.25,n:14,ms:110}, mashallah:{draw:mashallah,still:.1,n:15,ms:110}
 };
