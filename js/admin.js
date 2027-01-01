@@ -47,10 +47,31 @@ var Admin=(function(){
     if(r&&!r.error&&r.data&&r.data.admin){open=r.data.open||0;button()}
   }
 
+  function delKind(r){
+    if(r&&r.comment_id!=null)return {btn:'احذف التعليق',done:'حُذف التعليق',qT:'حذف التعليق؟',qB:'يُحذف التعليق الذي في البلاغ عند الجميع، ولا يمكن إرجاعه.'};
+    if(r&&r.post_id!=null)return {btn:'احذف المنشور',done:'حُذف المنشور',qT:'حذف المنشور؟',qB:'يُحذف المنشور الذي في البلاغ عند الجميع، ولا يمكن إرجاعه.'};
+    return {btn:'احذف الرسالة',done:'حُذفت الرسالة',qT:'حذف الرسالة؟',qB:'تُحذف الرسالة التي في البلاغ من المحادثة عند الجميع، ولا يمكن إرجاعها.'};
+  }
+  function excerptHTML(s){
+    s=String(s||'');
+    var re=/(https?:\/\/[^\s<>"']+)/gi,out='',last=0,m;
+    while((m=re.exec(s))){
+      var clean=m[0].replace(/[.,!?؛،)\]]+$/,''),trail=m[0].slice(clean.length);
+      var isPic=/\/storage\/v1\/object\/public\/chat-media\//i.test(clean)||/\.(jpe?g|png|webp|gif)(\?|$)/i.test(clean);
+      out+=esc(s.slice(last,m.index));
+      if(isPic)out+='<a class="adm-pic" href="'+esc(clean)+'" data-src="'+esc(clean)+'" target="_blank" rel="noopener noreferrer" onclick="if(typeof openLightbox===\'function\'){event.preventDefault();openLightbox(this)}">'+esc(clean)+'</a>';
+      else out+=esc(clean);
+      out+=esc(trail);
+      last=re.lastIndex;
+    }
+    return out+esc(s.slice(last));
+  }
+
   function card(r){
-    var isNew=r.status==='new',h='';
+    var isNew=r.status==='new',h='',dk=delKind(r);
+    var doneLbl=r.action==='deleted'?dk.done:(DONE[r.action]||'تمت المراجعة');
     h+='<div class="adm-card'+(isNew?' new':'')+'" data-id="'+r.id+'">';
-    h+='<div class="adm-top"><b>'+esc(tr(REASON[r.reason]||REASON.other))+'</b><span class="adm-chip">'+esc(tr(isNew?'جديد':(DONE[r.action]||'تمت المراجعة')))+'</span></div>';
+    h+='<div class="adm-top"><b>'+esc(tr(REASON[r.reason]||REASON.other))+'</b><span class="adm-chip">'+esc(tr(isNew?'جديد':doneLbl))+'</span></div>';
     h+='<div class="adm-when">'+esc(when(r.at))+'</div>';
     h+='<div class="adm-who"><span>المُبلِّغ:</span> <b class="noi18n">'+esc(r.reporter_name||r.reporter||'')+'</b> <span class="noi18n adm-code">'+esc(r.reporter_code||'')+'</span></div>';
     h+='<div class="adm-who"><span>المُبلَّغ عنه:</span> <b class="noi18n">'+esc(r.target_name||r.target||'')+'</b> <span class="noi18n adm-code">'+esc(r.target_code||'')+'</span>'
@@ -61,17 +82,17 @@ var Admin=(function(){
     var fromSrv=r.excerpt_src==='server';
     if(r.excerpt){
       if(r.excerpt_src)h+='<div class="x-hint">'+esc(tr(fromSrv?'الرسائل كما في الخادم:':'هذه الرسائل أرسلها هاتف المُبلِّغ، ولم يتحقق منها الخادم:'))+'</div>';
-      h+='<div class="adm-ex noi18n" dir="auto">'+esc(r.excerpt)+'</div>';
+      h+='<div class="adm-ex noi18n" dir="auto">'+excerptHTML(r.excerpt)+'</div>';
     }
     if(r.claimed){
       h+='<div class="x-hint">⚠️ '+esc(tr('نص الرسائل المقفلة كما أرسله هاتف المُبلِّغ. الخادم لا يقرأ الرسائل المقفلة، فقد لا يطابق الأصل:'))+'</div>';
-      h+='<div class="adm-ex noi18n" dir="auto">'+esc(r.claimed)+'</div>';
+      h+='<div class="adm-ex noi18n" dir="auto">'+excerptHTML(r.claimed)+'</div>';
     }
     if(!r.excerpt&&!r.claimed)h+='<div class="x-hint">لا توجد رسائل مع هذا البلاغ.</div>';
     h+='<div class="adm-acts">';
     h+=isNew?'<button type="button" class="m-btn tonal sm" data-a="done">✓ <span>تمت المراجعة</span></button>'
             :'<button type="button" class="m-btn ghost sm" data-a="reopen">↩ <span>أعِده جديدًا</span></button>';
-    if(r.msg_exists)h+='<button type="button" class="m-btn ghost sm" data-a="del">🗑 <span>احذف الرسالة</span></button>';
+    if(r.msg_exists)h+='<button type="button" class="m-btn ghost sm" data-a="del">🗑 <span>'+esc(tr(dk.btn))+'</span></button>';
     if(r.target&&!r.target_banned)h+='<button type="button" class="m-btn danger sm" data-a="ban">⛔ <span>أوقف الحساب</span></button>';
     if(r.target_banned)h+='<button type="button" class="m-btn ghost sm" data-a="unban">🔓 <span>ارفع الإيقاف</span></button>';
     h+='<button type="button" class="m-btn ghost sm" data-a="drop">✖ <span>حذف البلاغ</span></button>';
@@ -113,11 +134,13 @@ var Admin=(function(){
     var b=e.target.closest('button[data-a]');if(!b||busy)return;
     var c=b.closest('.adm-card'),id=c&&Number(c.dataset.id),a=b.dataset.a;if(!id)return;
     if(a==='ban'){c.querySelector('.adm-ban-pick').classList.toggle('hidden');return}
+    var row=rows.find(function(x){return Number(x.id)===id})||null;
     var call=null,ok=true;
     if(a==='done')call=['admin_report_done',{p_id:id,p_open:false}];
     else if(a==='reopen')call=['admin_report_done',{p_id:id,p_open:true}];
     else if(a==='del'){
-      ok=await uiConfirm('حذف الرسالة؟','تُحذف الرسالة التي في البلاغ من المحادثة عند الجميع، ولا يمكن إرجاعها.','احذف',true);
+      var dk=delKind(row);
+      ok=await uiConfirm(dk.qT,dk.qB,'احذف',true);
       call=['admin_delete_reported',{p_id:id}];
     }
     else if(a==='unban')call=['admin_unban',{p_id:id}];

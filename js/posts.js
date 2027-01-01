@@ -538,7 +538,41 @@ window.Posts=window.Posts||(function(){
     hideModal('ppCommentsModal');
     openFriendModal(code);
   }
-  function openReport(){}
+  function openReport(postId,commentId){
+    if(!me||isGuestMode)return;
+    postId=Number(postId);
+    commentId=commentId!=null?Number(commentId):null;
+    var reasons=(typeof REPORT_WHY==='object'&&Array.isArray(REPORT_WHY)&&REPORT_WHY.length)
+      ?REPORT_WHY
+      :[['spam','رسائل مزعجة أو إعلانات'],['abuse','إساءة أو تنمّر'],['sexual','محتوى جنسي أو غير لائق'],['danger','تهديد أو خطر على أحد'],['scam','احتيال أو طلب مال'],['other','سبب آخر']];
+    repCtx={post:postId,comment:commentId};
+    var what=commentId
+      ?'سنرسل إلى فريق Our-Chat هذا التعليق مع المنشور الذي كُتب تحته ليراجعوهما. من أبلغت عنه لا يعرف أنك أبلغت.'
+      :'سنرسل إلى فريق Our-Chat هذا المنشور ليراجعوه. من أبلغت عنه لا يعرف أنك أبلغت.';
+    var h='<div class="x-radios">'+reasons.map(function(r,i){
+        return '<label class="x-radio"><input type="radio" name="ppRepWhy" value="'+esc(r[0])+'"'+(i===0?' checked':'')+'> <span>'+esc(r[1])+'</span></label>';
+      }).join('')+'</div>'
+      +'<textarea id="ppRepNote" rows="2" maxlength="500" dir="auto" placeholder="ماذا حدث؟ (اختياري)" aria-label="تفاصيل البلاغ"></textarea>'
+      +'<p class="x-hint">'+esc(what)+'</p>'
+      +'<button type="button" class="m-btn danger lg full" id="ppRepGo" onclick="Posts.sendReport()">أرسل البلاغ</button>';
+    xSheet('ppRepSheet','إبلاغ',h);
+    var hdr=$('ppRepSheetT');
+    if(hdr)hdr.innerHTML=ic('flag','svg-ic-sm')+' <span>إبلاغ</span>';
+  }
+  async function sendReport(){
+    if(repSending||!repCtx||!me||isGuestMode||needsNet())return;
+    var why=(document.querySelector('input[name="ppRepWhy"]:checked')||{}).value||'other';
+    var note=String(($('ppRepNote')||{}).value||'').trim();
+    var btn=$('ppRepGo'),ctx=repCtx;
+    repSending=true;if(btn)setBusy(btn,true,'جارٍ الإرسال…');
+    var r;
+    try{r=await db.rpc('post_report',{p_post:ctx.post,p_comment:ctx.comment,p_reason:why,p_note:note||null})}
+    catch(e){r={error:e}}
+    repSending=false;if(btn)setBusy(btn,false);
+    if(r.error){handleErr(r.error,'report',ctx.post);return}
+    hideModal('ppRepSheet');repCtx=null;
+    toast('وصل البلاغ، شكرًا لك ✓','ok');
+  }
   function reset(){
     loadSeq++;cmSeq++;activeCode='';postsList=[];postsById={};lastId=null;hasMore=false;moreBusy=false;likeBusy={};publishing=false;
     cmPostId=null;cmRows=[];cmLastId=null;cmHasMore=false;cmMoreBusy=false;cmSending=false;repCtx=null;repSending=false;
@@ -551,6 +585,6 @@ window.Posts=window.Posts||(function(){
     toggleLike:toggleLike,openPostMenu:openPostMenu,deletePost:deletePost,
     openComments:openComments,loadMoreComments:loadMoreComments,sendComment:sendComment,
     deleteComment:deleteComment,openCommenter:openCommenter,
-    openReport:openReport,reset:reset,onPhotoPicked:onPhotoPicked
+    openReport:openReport,sendReport:sendReport,reset:reset,onPhotoPicked:onPhotoPicked
   };
 })();
