@@ -1364,10 +1364,12 @@ function storeNorm(t){
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
     .replace(/\s+/g, ' ').trim();
 }
+/* من أول الكلمة، فلا تجد «عمل» كلمة «عملاق». «ال» و«و» و«ب» قبلها لا تمنع */
 function storeHits(q, words){
+  var re = new RegExp('(^|[^\\p{L}\\p{N}])(ال|وال|بال|و|ب)?' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u');
   return words.some(function(w){
     if(!w) return false;
-    return storeNorm(w).indexOf(q) >= 0 || (typeof appWords === 'function' && storeNorm(appWords(w)).indexOf(q) >= 0);
+    return re.test(storeNorm(w)) || (typeof appWords === 'function' && re.test(storeNorm(appWords(w))));
   });
 }
 window.storeFind = function(){
