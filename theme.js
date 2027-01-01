@@ -391,6 +391,7 @@ function applyMyLook(){
   setThemeColorMeta(info && info.bar ? info.bar : '');
   if(window.Shapes) Shapes.onLook();
   lsSet('ourchat_look_cur', (info && info.id !== 'default') ? info.id : (v.indexOf('legacy:') === 0 ? v : ''));
+  applyFx();
 }
 function lookPreviewHTML(id){
   return '<span class="look-prev lp-' + id + '"><span class="lp-screen"></span><span class="lp-bar"><i></i><b></b></span>'
@@ -422,6 +423,7 @@ function renderMyLookSection(){
   }
   if(typeof renderStoreShop === 'function') renderStoreShop();
   if(typeof renderWallSection === 'function') renderWallSection();
+  renderFxSection();
   if(typeof renderSpeedSection === 'function') renderSpeedSection();
 }
 async function onLookClick(id){
@@ -453,6 +455,109 @@ async function onLookClick(id){
   lsSet(_lookKey(), id);
   applyMyLook();
   renderMyLookSection();
+}
+/* =========================================================
+   مؤثرات متحركة: ثلج ونيازك ونجوم وأمواج وغيرها فوق التطبيق، لهذا الهاتف فقط.
+   العمل نفسه في js/ambient.js، ولا يُحمَّل إلا لمن اختار مؤثرًا. لا شيء في وضع الصاروخ
+   أو للهواتف التي تطلب حركة أقل.
+   ========================================================= */
+var FX_KEY = 'ourchat_fx', FX_WHERE_KEY = 'ourchat_fx_where';
+var FX_IC = {
+  off: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 17.5l11-11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  auto: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  snow: '<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5L12 6.5l2.5-2M9.5 19.5l2.5-2 2.5 2"/></g>',
+  meteors: '<path d="M4 4l11 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".45"/><circle cx="16.5" cy="16.5" r="3.5" fill="currentColor"/><path d="M4 11l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".35"/>',
+  stars: '<path d="M10 2.5c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" fill="currentColor"/><path d="M18 14c.3 2.2 1.3 3.2 3.5 3.5-2.2.3-3.2 1.3-3.5 3.5-.3-2.2-1.3-3.2-3.5-3.5 2.2-.3 3.2-1.3 3.5-3.5z" fill="currentColor" opacity=".6"/>',
+  waves: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9c2.5-2.5 4.5-2.5 7 0s4.5 2.5 7 0 4.5-2.5 6 0"/><path d="M2 15c2.5-2.5 4.5-2.5 7 0s4.5 2.5 7 0 4.5-2.5 6 0" opacity=".55"/></g>',
+  bubbles: '<g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="14" r="5"/><circle cx="17" cy="7" r="3"/><circle cx="18" cy="17" r="2"/></g><circle cx="7.3" cy="12.3" r="1.3" fill="currentColor"/>',
+  petals: '<g fill="currentColor"><ellipse cx="12" cy="6.5" rx="3" ry="4.2"/><ellipse cx="12" cy="6.5" rx="3" ry="4.2" transform="rotate(72 12 12)"/><ellipse cx="12" cy="6.5" rx="3" ry="4.2" transform="rotate(144 12 12)"/><ellipse cx="12" cy="6.5" rx="3" ry="4.2" transform="rotate(216 12 12)"/><ellipse cx="12" cy="6.5" rx="3" ry="4.2" transform="rotate(288 12 12)"/></g><circle cx="12" cy="12" r="2.2" fill="var(--surface)"/>',
+  fireflies: '<g fill="currentColor"><circle cx="8" cy="9" r="2.2"/><circle cx="16.5" cy="14.5" r="2.2"/><circle cx="10" cy="18" r="1.4"/></g><g fill="currentColor" opacity=".22"><circle cx="8" cy="9" r="5"/><circle cx="16.5" cy="14.5" r="5"/></g>',
+  confetti: '<g fill="currentColor"><rect x="4" y="5" width="5" height="3" rx="1" transform="rotate(-25 6.5 6.5)"/><rect x="14" y="3.5" width="5" height="3" rx="1" transform="rotate(30 16.5 5)" opacity=".6"/><rect x="9" y="12" width="5" height="3" rx="1" transform="rotate(15 11.5 13.5)" opacity=".8"/><rect x="15.5" y="16" width="5" height="3" rx="1" transform="rotate(-40 18 17.5)"/><rect x="3.5" y="17" width="5" height="3" rx="1" transform="rotate(50 6 18.5)" opacity=".6"/></g>',
+  aurora: '<g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M3 17c3-7 6-11 9-11s5 4 9 4" stroke-width="3" opacity=".35"/><path d="M3 20c3-5 6-8 9-8s5 3 9 3" stroke-width="2"/></g>'
+};
+var APP_FX = [
+  { id: 'off',       label: 'بلا مؤثر' },
+  { id: 'auto',      label: 'مع الثيم' },
+  { id: 'snow',      label: 'ثلج' },
+  { id: 'meteors',   label: 'نيازك' },
+  { id: 'stars',     label: 'نجوم تلمع' },
+  { id: 'waves',     label: 'أمواج' },
+  { id: 'bubbles',   label: 'فقاعات' },
+  { id: 'petals',    label: 'بتلات زهر' },
+  { id: 'fireflies', label: 'يراعات' },
+  { id: 'confetti',  label: 'قصاصات ملوّنة' },
+  { id: 'aurora',    label: 'شفق' }
+];
+/* «مع الثيم»: ما يناسب كل ثيم. الثيم الذي ليس هنا بلا مؤثر */
+var FX_FOR_LOOK = { winter: 'snow', night: 'stars', galaxy: 'stars', desert: 'stars', blackgold: 'stars', neon: 'meteors', gamer: 'meteors', flash: 'meteors',
+  ocean: 'bubbles', sky: 'waves', sunset: 'waves', sakura: 'petals', garden: 'fireflies', meadow: 'fireflies', lanterns: 'fireflies', candy: 'confetti' };
+function fxLabel(id){ var f = APP_FX.find(function(x){ return x.id === id; }); return f ? f.label : ''; }
+function getFxPref(){ var v = lsGet(FX_KEY); return APP_FX.some(function(x){ return x.id === v; }) ? v : 'off'; }
+function getFxWhere(){ return lsGet(FX_WHERE_KEY) === 'full' ? 'full' : 'top'; }
+/* المؤثر الذي يعمل الآن بحسب الاختيار والثيم */
+function fxNow(){
+  var p = getFxPref();
+  if(p === 'auto') p = FX_FOR_LOOK[lsGet('ourchat_look_cur') || ''] || 'off';
+  return p;
+}
+function fxStopped(){
+  if(isRocketMode()) return 'rocket';
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) return 'calm';
+  return '';
+}
+var _ambP = null;
+function loadAmbient(){
+  if(window.Ambient) return Promise.resolve(true);
+  if(!_ambP) _ambP = new Promise(function(res){
+    loadScript([fileUrl('js/ambient.js')], function(){ res(!!window.Ambient); }, function(){ _ambP = null; res(false); });
+  });
+  return _ambP;
+}
+function applyFx(){
+  var k = (typeof me !== 'undefined' && me && !isGuestMode) ? fxNow() : 'off';
+  if(k === 'off' || fxStopped()){ if(window.Ambient) Ambient.stop(); return Promise.resolve(true); }
+  return loadAmbient().then(function(ok){
+    if(ok && fxNow() === k && !fxStopped()) Ambient.start(k, getFxWhere());
+    return ok;
+  });
+}
+function fxIcon(id){ return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' + (FX_IC[id] || '') + '</svg>'; }
+function renderFxSection(){
+  var row = $('fxRow'); if(!row) return;
+  var cur = getFxPref(), where = getFxWhere(), stop = fxStopped(), now = fxNow();
+  row.innerHTML = APP_FX.map(function(f){
+    var on = cur === f.id;
+    return '<button type="button" class="speed-card fx-card' + (on ? ' on' : '') + '" onclick="setFxPref(' + jsq(f.id) + ')" aria-pressed="' + on + '">'
+      + '<span class="fx-ic">' + fxIcon(f.id) + '</span><span class="sp-name">' + esc(f.label) + '</span></button>';
+  }).join('');
+  var seg = $('fxWhere');
+  if(seg){
+    seg.innerHTML = [['top', 'في الأعلى'], ['full', 'كل الشاشة']].map(function(o){
+      return '<button type="button" class="' + (where === o[0] ? 'on' : '') + '" onclick="setFxWhere(' + jsq(o[0]) + ')" aria-pressed="' + (where === o[0]) + '">' + esc(o[1]) + '</button>';
+    }).join('');
+  }
+  $('fxWhereRow').classList.toggle('hidden', cur === 'off');
+  var n = $('fxNote');
+  if(n){
+    var html = '';
+    if(cur !== 'off' && stop === 'rocket') html = '<span>المؤثرات متوقفة لأن وضع الصاروخ يعمل. اختر «عادي» في سرعة التطبيق لتراها.</span>';
+    else if(cur !== 'off' && stop === 'calm') html = '<span>هاتفك يطلب حركة أقل، فأوقفنا المؤثرات.</span>';
+    else if(cur === 'auto' && now === 'off') html = '<span>ثيمك الحالي بلا مؤثر خاص. اختر مؤثرًا من هنا، أو ثيمًا مثل «شتاء» أو «مجرّة».</span>';
+    else if(cur === 'auto') html = '<span>مع ثيمك الحالي يظهر:</span> <b>' + esc(fxLabel(now)) + '</b>';
+    n.innerHTML = html;
+    n.classList.toggle('hidden', !html);
+  }
+}
+function setFxPref(id){
+  if(!APP_FX.some(function(x){ return x.id === id; })) return;
+  if(id === 'off') lsDel(FX_KEY); else lsSet(FX_KEY, id);
+  renderFxSection();
+  applyFx().then(function(ok){ if(!ok) toast('تعذّر تحميل المؤثر. تأكد من الإنترنت وحاول مرة أخرى.', 'err'); });
+}
+function setFxWhere(w){
+  if(w === 'full') lsSet(FX_WHERE_KEY, 'full'); else lsDel(FX_WHERE_KEY);
+  renderFxSection();
+  applyFx();
 }
 /* =========================================================
    شكل التطبيق: أين تجلس الأقسام والأزرار. الألوان وحدها في «ثيم التطبيق».

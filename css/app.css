@@ -1570,6 +1570,18 @@ html.has-wall .msgs-scroll,html.has-wall .tg-empty{background:linear-gradient(va
 .speed-card .sp-name{font-weight:700;font-size:calc(13.5px*var(--fs))}
 .speed-card .sp-sub{font-size:calc(12px*var(--fs));color:var(--sub)}
 .speed-card.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+/* Animated effects (js/ambient.js): a layer that nothing can touch, at the top under a fade, or over the whole screen and lighter.
+   Under the sheets (100) and calls; over the sheet where it is chosen (.over), so that people see what they pick */
+.fx-row{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.fx-card{min-height:var(--tap);justify-content:center;padding:8px 4px}
+.fx-card .fx-ic{display:flex;color:var(--accent)}
+.fx-card .sp-name{text-align:center;line-height:1.3}
+.fx-layer{position:fixed;top:0;inset-inline:0;width:100%;height:calc(env(safe-area-inset-top,0px) + 150px);pointer-events:none;z-index:90;
+  -webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.fx-layer.full{height:100%;-webkit-mask-image:none;mask-image:none;opacity:.75}
+.fx-layer.over{z-index:110}
+.fx-layer.sleep,html.rocket .fx-layer{display:none}
+@media(prefers-reduced-motion:reduce){.fx-layer{display:none}}
 /* الصاروخ: بدون حركات ولا تغبيش. الحركات تخلص فوراً عشان كل شي يبان في مكانه الأخير */
 html.rocket *,html.rocket *::before,html.rocket *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;scroll-behavior:auto!important}
 /* علامات التحميل والتسجيل تبقى تتحرك في الصاروخ عشان تعرف إن الشي شغال */

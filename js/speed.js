@@ -16,6 +16,7 @@ function setSpeedPref(v){
   if(v!=='rocket'&&v!=='normal')v='auto';
   if(v==='auto')lsDel(SPEED_KEY);else lsSet(SPEED_KEY,v);
   applySpeed();renderSpeedSection();
+  if(typeof applyFx==='function'){applyFx();renderFxSection()}
   toast(isRocketMode()?'🚀 شغّلنا الصاروخ: بدون حركات، أسرع ما يكون':'✨ رجعنا كل الحركات والتأثيرات','ok');
 }
 var SPEED_OPTS=[

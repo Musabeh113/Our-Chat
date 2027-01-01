@@ -1542,7 +1542,7 @@ async function signOutNow(deleted,localOnly){
   if(typeof E2E!=='undefined')E2E.reset();
   Addons.logout();showStrip();
   if(window.Shapes)Shapes.stop();lsDel('ourchat_shape_cur');document.documentElement.removeAttribute('data-shape');
-  if(typeof clearWallpaper==='function')clearWallpaper();lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer');lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
+  if(typeof clearWallpaper==='function')clearWallpaper();if(window.Ambient)Ambient.stop();lsDel('ourchat_fx');lsDel('ourchat_fx_where');lsDel('ourchat_prayer');lsDel('ourchat_addon_prayer');lsDel('ourchat_look_cur');document.documentElement.removeAttribute('data-look');document.documentElement.removeAttribute('data-app-theme');
   await Offline.signOut(localOnly?'local':'');
   subs.forEach(function(c){db.removeChannel(c)});subs=[];
   Object.keys(tempRoomChannels).forEach(function(k){db.removeChannel(tempRoomChannels[k])});tempRoomChannels={};
