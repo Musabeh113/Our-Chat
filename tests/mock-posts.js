@@ -1,16 +1,20 @@
 'use strict';
-/* Stand-in server module for Phase 1 friend posts, likes, comments, post reports, and admin review
-   matching supabase/migrations/20261231210000_friend_posts.sql. */
+/* Stand-in server module for Phase 1 friend posts and albums, likes, comments, post reports, and admin review
+   matching supabase/migrations/20261231210000_friend_posts.sql and 20270101170000_albums.sql. */
 
 const fs = require('fs');
 const path = require('path');
 
 const REASONS = new Set(['spam', 'abuse', 'sexual', 'danger', 'scam', 'other']);
+const AUDIENCES = new Set(['friends', 'chosen', 'me']);
 /* The address post_report writes for a photo: the real server's, the same SURL that the app has (js/core.js) */
 const SURL = /^var SURL='([^']+)';/m.exec(fs.readFileSync(path.join(__dirname, '..', 'js', 'core.js'), 'utf8'))[1];
 /* to_char(at at time zone 'Asia/Dubai', 'YYYY-MM-DD HH24:MI'). Dubai is UTC+4 all year */
 const dubai = (iso) => new Date(Date.parse(iso) + 4 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 const MEDIA_RE = /^posts\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif)$/;
+const ALBUM_NAME_RE = /^[A-Za-z0-9_-]{8,64}\.(webp|jpg|jpeg|png|mp4|webm|mov)$/;
+const ALBUM_IMG_RE = /\.(webp|jpg|jpeg|png)$/;
+const SHA_RE = /^[0-9a-f]{64}$/;
 
 function empty() {
   return {
@@ -19,7 +23,12 @@ function empty() {
     comments: [], // { id, post_id, user, body, created_at }
     reports: [], // { id, status, action, reason, note, reporter, target, post_id, comment_id, excerpt, excerpt_src, at }
     removedMedia: [],
+    mediaAssets: [], // { id, owner, path, thumb_path, kind, bytes, thumb_bytes, width, height, duration_s, sha256, at }
+    postMedia: [], // { post_id, asset_id, pos, kind, alt_text }
+    postAudience: [], // { post_id, user }
+    postsMediaTrash: [], // paths from posts-media queued for cleanup
     nextId: 1,
+    nextAssetId: 1,
     nextCommentId: 1,
     nextReportId: 1,
     suspended: false,
@@ -36,10 +45,18 @@ function trimBody(v) {
   return String(v == null ? '' : v).replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
 }
 
+function postsMediaNameOk(name, code) {
+  return code != null
+    && typeof name === 'string'
+    && name.startsWith(code + '/')
+    && ALBUM_NAME_RE.test(name.slice(code.length + 1));
+}
+
 module.exports = function mockPosts(state, ctx = {}) {
   const P = state.posts;
   const me = state.accounts[0];
   const isGuest = !!ctx.isGuest;
+  const getStorageObject = typeof ctx.getStorageObject === 'function' ? ctx.getStorageObject : () => null;
 
   const accByUser = (u) => state.accounts.find((a) => a.user === u) || null;
   const accByCode = (c) => state.accounts.find((a) => a.code === c) || null;
@@ -72,16 +89,37 @@ module.exports = function mockPosts(state, ctx = {}) {
     });
   };
 
+  const mediaCountOf = (p) => {
+    if (p.media_count != null) return Number(p.media_count);
+    return P.postMedia.filter((pm) => Number(pm.post_id) === Number(p.id)).length;
+  };
+
   const postForMe = (postId) => {
     const p = P.items.find((x) => Number(x.id) === Number(postId));
     if (!p) return null;
     const o = accByUser(p.owner);
     if (!o || !storyVisible(o.code)) return null;
+    const aud = p.audience || 'friends';
+    const canSee = p.owner === me.user
+      || aud === 'friends'
+      || (aud === 'chosen' && P.postAudience.some((a) => Number(a.post_id) === Number(p.id) && a.user === me.user));
+    if (!canSee) return null;
     return { post: p, owner: o };
   };
 
   const isSuspended = () => !!(P.suspended || (state.myStatus && state.myStatus.ban));
   const isAdmin = () => !!(state.myStatus && state.myStatus.admin);
+
+  const mediaForMe = (name) => {
+    if (isGuest || !me || typeof name !== 'string') return false;
+    if (postsMediaNameOk(name, me.code)) return true;
+    return P.postMedia.some((pm) => {
+      const m = P.mediaAssets.find((a) => Number(a.id) === Number(pm.asset_id));
+      if (!m || (m.path !== name && m.thumb_path !== name)) return false;
+      if (postForMe(pm.post_id)) return true;
+      return isAdmin() && P.reports.some((r) => Number(r.post_id) === Number(pm.post_id));
+    });
+  };
 
   const countCommentsVisible = (postId) => P.comments.filter((c) => {
     if (Number(c.post_id) !== Number(postId)) return false;
@@ -89,6 +127,90 @@ module.exports = function mockPosts(state, ctx = {}) {
     if (au && isBlockedPair(me.code, au.code)) return false;
     return true;
   }).length;
+
+  const mediaOut = (postId) => P.postMedia
+    .filter((pm) => Number(pm.post_id) === Number(postId))
+    .sort((a, b) => Number(a.pos) - Number(b.pos))
+    .map((pm) => {
+      const m = P.mediaAssets.find((a) => Number(a.id) === Number(pm.asset_id));
+      if (!m) return null;
+      return {
+        kind: pm.kind,
+        path: m.path,
+        thumb: m.thumb_path || null,
+        w: m.width != null ? Number(m.width) : null,
+        h: m.height != null ? Number(m.height) : null,
+        dur: m.duration_s != null ? Number(m.duration_s) : null,
+        alt: pm.alt_text || null,
+      };
+    })
+    .filter(Boolean);
+
+  const postsOut = (ids) => {
+    const idSet = new Set(ids.map(Number));
+    return P.items
+      .filter((p) => idSet.has(Number(p.id)))
+      .sort((a, b) => Number(b.id) - Number(a.id))
+      .map((p) => {
+        const o = accByUser(p.owner);
+        const mine = p.owner === me.user;
+        const aud = p.audience || 'friends';
+        const chosen = mine && aud === 'chosen'
+          ? P.postAudience
+            .filter((a) => Number(a.post_id) === Number(p.id))
+            .map((a) => {
+              const u = accByUser(a.user);
+              return u ? u.code : null;
+            })
+            .filter(Boolean)
+            .sort()
+          : null;
+        return {
+          id: Number(p.id),
+          at: p.created_at,
+          code: o ? o.code : null,
+          mine,
+          body: p.body,
+          audience: mine ? aud : null,
+          chosen,
+          media_path: p.media_path || null,
+          media: mediaOut(p.id),
+          likes: P.likes.filter((l) => Number(l.post_id) === Number(p.id)).length,
+          liked: P.likes.some((l) => Number(l.post_id) === Number(p.id) && l.user === me.user),
+          comments: countCommentsVisible(p.id),
+        };
+      });
+  };
+
+  const validateChosen = (p_chosen) => {
+    const list = Array.isArray(p_chosen) ? p_chosen : [];
+    if (list.some((c) => c == null)) return null;
+    const distinct = [...new Set(list)];
+    const users = [...new Set(
+      state.accounts
+        .filter((a) => distinct.includes(a.code) && a.code !== me.code && storyVisible(a.code))
+        .map((a) => a.user)
+    )];
+    if (!users.length || users.length > 300 || users.length !== distinct.length) return null;
+    return users;
+  };
+
+  const cascadePostMedia = (postId) => {
+    const pid = Number(postId);
+    P.postAudience = P.postAudience.filter((a) => Number(a.post_id) !== pid);
+    const removedPm = P.postMedia.filter((pm) => Number(pm.post_id) === pid);
+    P.postMedia = P.postMedia.filter((pm) => Number(pm.post_id) !== pid);
+    const assetIds = [...new Set(removedPm.map((pm) => Number(pm.asset_id)))];
+    for (const aid of assetIds) {
+      if (P.postMedia.some((pm) => Number(pm.asset_id) === aid)) continue;
+      const idx = P.mediaAssets.findIndex((m) => Number(m.id) === aid);
+      if (idx >= 0) {
+        const [m] = P.mediaAssets.splice(idx, 1);
+        if (m.path && !P.postsMediaTrash.includes(m.path)) P.postsMediaTrash.push(m.path);
+        if (m.thumb_path && !P.postsMediaTrash.includes(m.thumb_path)) P.postsMediaTrash.push(m.thumb_path);
+      }
+    }
+  };
 
   const consumeForcedError = (name) => {
     if (!P.nextError) return null;
@@ -106,6 +228,196 @@ module.exports = function mockPosts(state, ctx = {}) {
   };
 
   const rpc = {
+    media_register: ({ p_path, p_thumb = null, p_kind, p_bytes, p_w = null, p_h = null, p_dur = null, p_sha }) => {
+      if (isGuest || !me) return fail('not_signed_in', 401);
+      if (isSuspended()) return fail('account_suspended');
+      const kind = String(p_kind || '');
+      const sha = String(p_sha || '');
+      const isImgPath = typeof p_path === 'string' && ALBUM_IMG_RE.test(p_path);
+      const wBad = p_w != null && (!Number.isFinite(Number(p_w)) || Number(p_w) < 1 || Number(p_w) > 10000);
+      const hBad = p_h != null && (!Number.isFinite(Number(p_h)) || Number(p_h) < 1 || Number(p_h) > 10000);
+      const dBad = p_dur != null && (!Number.isFinite(Number(p_dur)) || Number(p_dur) < 0);
+      if ((kind !== 'image' && kind !== 'video')
+        || !SHA_RE.test(sha)
+        || !postsMediaNameOk(p_path, me.code)
+        || (kind === 'image') !== isImgPath
+        || (p_thumb != null && (!postsMediaNameOk(p_thumb, me.code) || p_thumb === p_path || !ALBUM_IMG_RE.test(p_thumb)))
+        || (kind === 'video' && (p_thumb == null || p_dur == null))
+        || wBad || hBad || dBad) {
+        return fail('bad_media');
+      }
+      const existing = P.mediaAssets.find((m) => m.owner === me.user && (m.sha256 === sha || m.path === p_path));
+      if (existing) return { status: 200, body: existing.id };
+
+      const obj = getStorageObject('posts-media', p_path);
+      const vSize = obj ? obj.buf.length : null;
+      const vType = obj ? String(obj.type || '') : '';
+      if (vSize == null || vSize !== Number(p_bytes) || !vType.startsWith(kind + '/')) {
+        return fail('bad_media');
+      }
+      let vTsize = 0;
+      if (p_thumb != null) {
+        const tobj = getStorageObject('posts-media', p_thumb);
+        if (!tobj || tobj.buf.length > 400000 || !String(tobj.type || '').startsWith('image/')) {
+          return fail('bad_media');
+        }
+        vTsize = tobj.buf.length;
+      }
+      if (kind === 'video' && Number(p_dur) > 30) return fail('too_long');
+      if (vSize > (kind === 'image' ? 6291456 : 26214400)) return fail('too_big');
+      const dayAgo = Date.now() - 86400e3;
+      const recent = P.mediaAssets.filter((m) => m.owner === me.user && Date.parse(m.at) > dayAgo).length;
+      if (recent >= 200) return fail('too_many');
+      const used = P.mediaAssets
+        .filter((m) => m.owner === me.user)
+        .reduce((sum, m) => sum + Number(m.bytes || 0) + Number(m.thumb_bytes || 0), 0);
+      if (used + vSize + vTsize > 157286400) return fail('quota');
+
+      const id = P.nextAssetId++;
+      P.mediaAssets.push({
+        id,
+        owner: me.user,
+        path: p_path,
+        thumb_path: p_thumb,
+        kind,
+        bytes: vSize,
+        thumb_bytes: vTsize,
+        width: p_w != null ? Number(p_w) : null,
+        height: p_h != null ? Number(p_h) : null,
+        duration_s: kind === 'video' ? Number(p_dur) : null,
+        sha256: sha,
+        at: new Date().toISOString(),
+      });
+      return { status: 200, body: id };
+    },
+
+    media_used: () => {
+      if (isGuest || !me) return fail('not_signed_in', 401);
+      const used = P.mediaAssets
+        .filter((m) => m.owner === me.user)
+        .reduce((sum, m) => sum + Number(m.bytes || 0) + Number(m.thumb_bytes || 0), 0);
+      return { status: 200, body: used };
+    },
+
+    post_publish: ({ p_body = null, p_assets = null, p_alts = null, p_audience = 'friends', p_chosen = null }) => {
+      if (isGuest || !me) return fail('not_signed_in', 401);
+      if (isSuspended()) return fail('account_suspended');
+      const body = trimBody(p_body) || null;
+      const aud = p_audience == null ? 'friends' : String(p_audience);
+      const assets = Array.isArray(p_assets) ? p_assets : [];
+      const n = assets.length;
+      if (!body && n === 0) return fail('empty');
+      if (body && body.length > 2000) return fail('too_long');
+      if (assets.some((a) => a == null) || new Set(assets.map(Number)).size !== n) return fail('bad_media');
+      const resolved = assets.map((aid) => P.mediaAssets.find((m) => Number(m.id) === Number(aid) && m.owner === me.user));
+      if (resolved.some((m) => !m)) return fail('bad_media');
+      const imgCount = resolved.filter((m) => m.kind === 'image').length;
+      const vidCount = resolved.filter((m) => m.kind === 'video').length;
+      if (imgCount > 20 || vidCount > 1) return fail('too_many_media');
+      const alts = Array.isArray(p_alts) ? p_alts : [];
+      if (alts.length > n || alts.some((t) => trimBody(t).length > 300)) return fail('too_long');
+      if (!AUDIENCES.has(aud)) return fail('bad_audience');
+      let chosenUsers = [];
+      if (aud === 'chosen') {
+        chosenUsers = validateChosen(p_chosen);
+        if (!chosenUsers) return fail('bad_audience');
+      }
+      const dayAgo = Date.now() - 86400e3;
+      const recent = P.items.filter((x) => x.owner === me.user && Date.parse(x.created_at) > dayAgo).length;
+      if (recent >= 30) return fail('too_many');
+
+      const id = P.nextId++;
+      P.items.push({
+        id,
+        owner: me.user,
+        body,
+        audience: aud,
+        media_count: n,
+        media_path: null,
+        created_at: new Date().toISOString(),
+      });
+      resolved.forEach((m, i) => {
+        P.postMedia.push({
+          post_id: id,
+          asset_id: m.id,
+          pos: i,
+          kind: m.kind,
+          alt_text: trimBody(alts[i]) || null,
+        });
+      });
+      if (aud === 'chosen') {
+        chosenUsers.forEach((u) => P.postAudience.push({ post_id: id, user: u }));
+      }
+      return { status: 200, body: id };
+    },
+
+    post_edit: ({ p_id, p_body, p_alts = null, p_audience = null, p_chosen = null }) => {
+      if (isGuest || !me) return fail('not_signed_in', 401);
+      if (isSuspended()) return fail('account_suspended');
+      const post = P.items.find((x) => Number(x.id) === Number(p_id) && x.owner === me.user);
+      if (!post) return fail('not_found');
+      const body = trimBody(p_body) || null;
+      const mc = mediaCountOf(post);
+      if (body && body.length > 2000) return fail('too_long');
+      if (!body && !post.media_path && mc === 0) return fail('empty');
+      if (p_alts != null) {
+        const alts = Array.isArray(p_alts) ? p_alts : [];
+        if (alts.length > mc || alts.some((t) => trimBody(t).length > 300)) return fail('too_long');
+      }
+      let chosenUsers = null;
+      if (p_audience != null) {
+        const aud = String(p_audience);
+        if (!AUDIENCES.has(aud)) return fail('bad_audience');
+        if (aud === 'chosen') {
+          chosenUsers = validateChosen(p_chosen);
+          if (!chosenUsers) return fail('bad_audience');
+        }
+      }
+      post.body = body;
+      if (p_audience != null) post.audience = String(p_audience);
+      if (p_alts != null && Array.isArray(p_alts)) {
+        P.postMedia
+          .filter((pm) => Number(pm.post_id) === Number(post.id))
+          .forEach((pm) => {
+            pm.alt_text = trimBody(p_alts[pm.pos]) || null;
+          });
+      }
+      if (p_audience != null) {
+        const pid = Number(post.id);
+        P.postAudience = P.postAudience.filter((a) => Number(a.post_id) !== pid);
+        if (String(p_audience) === 'chosen') {
+          chosenUsers.forEach((u) => P.postAudience.push({ post_id: pid, user: u }));
+        }
+      }
+      return { status: 200, body: null };
+    },
+
+    post_list2: ({ p_code = null, p_before = null, p_limit = 20 }) => {
+      if (isGuest || !me) return fail('not_signed_in', 401);
+      const max = Math.max(1, Math.min(50, Number(p_limit) || 20));
+      const codes = p_code != null ? [p_code] : [...(me.friends || []), me.code];
+      const ids = P.items
+        .map((p) => ({ p, o: accByUser(p.owner) }))
+        .filter(({ p, o }) => {
+          if (!o || !codes.includes(o.code) || !storyVisible(o.code)) return false;
+          if (p_before != null && Number(p.id) >= Number(p_before)) return false;
+          const aud = p.audience || 'friends';
+          return p.owner === me.user
+            || aud === 'friends'
+            || (aud === 'chosen' && P.postAudience.some((a) => Number(a.post_id) === Number(p.id) && a.user === me.user));
+        })
+        .sort((a, b) => Number(b.p.id) - Number(a.p.id))
+        .slice(0, max)
+        .map(({ p }) => p.id);
+      return { status: 200, body: postsOut(ids) };
+    },
+
+    post_get: ({ p_id }) => {
+      if (isGuest || !me) return fail('not_signed_in', 401);
+      if (!postForMe(p_id)) return fail('not_found');
+      return { status: 200, body: postsOut([p_id]) };
+    },
+
     post_new: ({ p_body, p_media }) => {
       if (isGuest || !me) return fail('not_signed_in', 401);
       if (isSuspended()) return fail('account_suspended');
@@ -125,6 +437,8 @@ module.exports = function mockPosts(state, ctx = {}) {
         id,
         owner: me.user,
         body,
+        audience: 'friends',
+        media_count: 0,
         media_path: media,
         created_at: new Date().toISOString(),
       });
@@ -137,6 +451,7 @@ module.exports = function mockPosts(state, ctx = {}) {
       if (idx < 0) return fail('not_found');
       const [removed] = P.items.splice(idx, 1);
       if (removed.media_path) P.removedMedia.push(removed.media_path);
+      cascadePostMedia(p_id);
       P.likes = P.likes.filter((l) => Number(l.post_id) !== Number(p_id));
       P.comments = P.comments.filter((c) => Number(c.post_id) !== Number(p_id));
       return { status: 200, body: null };
@@ -151,6 +466,7 @@ module.exports = function mockPosts(state, ctx = {}) {
           if (!o || !storyVisible(o.code)) return false;
           if (p_code && o.code !== p_code) return false;
           if (p_before != null && Number(p.id) >= Number(p_before)) return false;
+          if (mediaCountOf(p) > 0 || (p.audience || 'friends') !== 'friends') return false;
           return true;
         })
         .sort((a, b) => Number(b.p.id) - Number(a.p.id))
@@ -262,10 +578,12 @@ module.exports = function mockPosts(state, ctx = {}) {
         target = comment.user;
       }
       if (target === me.user) return fail('not_allowed');
-      /* The same words as post_report in 20261231210000_friend_posts.sql: the post, its photo on a line of its own, then the comment */
+      /* The same words as post_report in 20270101170000_albums.sql: the post, its photo or album count, then the comment */
       const nameOf = (u) => { const a = accByUser(u); return a ? a.name : u; };
       let excerpt = `[${dubai(found.post.created_at)}] ${nameOf(found.post.owner)}: ${found.post.body || ''}`;
       if (found.post.media_path) excerpt += `\n${SURL}/storage/v1/object/public/chat-media/${found.post.media_path}`;
+      const mc = mediaCountOf(found.post);
+      if (mc > 0) excerpt += `\n[${mc} صورة أو فيديو]`;
       if (comment) excerpt += `\n[${dubai(comment.created_at)}] ${nameOf(comment.user)}: ${comment.body}`;
       const id = P.nextReportId++;
       P.reports.push({
@@ -283,6 +601,19 @@ module.exports = function mockPosts(state, ctx = {}) {
         at: new Date().toISOString(),
       });
       return { status: 200, body: id };
+    },
+
+    admin_post_media: ({ p_report }) => {
+      if (!isAdmin()) return fail('not_allowed', 403);
+      const r = P.reports.find((x) => Number(x.id) === Number(p_report));
+      if (!r || r.post_id == null) return fail('not_found');
+      const items = mediaOut(r.post_id).map((m) => ({
+        kind: m.kind,
+        path: m.path,
+        thumb: m.thumb,
+        alt: m.alt,
+      }));
+      return { status: 200, body: items };
     },
 
     admin_reports: ({ p_limit = 100 }) => {
@@ -334,6 +665,7 @@ module.exports = function mockPosts(state, ctx = {}) {
           const [rem] = P.items.splice(idx, 1);
           if (rem.media_path) P.removedMedia.push(rem.media_path);
         }
+        cascadePostMedia(r.post_id);
         P.likes = P.likes.filter((l) => Number(l.post_id) !== Number(r.post_id));
         P.comments = P.comments.filter((c) => Number(c.post_id) !== Number(r.post_id));
       }
@@ -350,7 +682,10 @@ module.exports = function mockPosts(state, ctx = {}) {
       if (forced) return forced;
       return rpc[name](args || {});
     },
+    mediaForMe,
+    postsMediaNameOk,
   };
 };
 
 module.exports.empty = empty;
+module.exports.postsMediaNameOk = postsMediaNameOk;

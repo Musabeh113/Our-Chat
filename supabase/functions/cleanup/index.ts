@@ -4,6 +4,8 @@
 // together with their photos, videos, voice notes and files, stories once
 // their selected lifetime has ended, and the files that the database put in
 // media_trash (a view-once photo once it has been opened). The database hides timed stories at expiry.
+// It also takes out of posts-media the files of posts that are gone (posts_media_trash), and the files
+// that reached no post within a day (posts_media_sweep).
 // It only ever touches things that have already expired, and it does nothing
 // if it already ran in the last few minutes, so it is safe to leave open.
 //
@@ -118,6 +120,31 @@ async function trashedFiles(): Promise<number> {
   return total;
 }
 
+// posts-media: files that reached no post within a day are put in posts_media_trash, then all of it goes
+async function postsMedia(): Promise<number> {
+  const sw = await admin.rpc("posts_media_sweep");
+  if (sw.error) throw sw.error;
+  let total = 0;
+  for (let round = 0; round < ROUNDS; round++) {
+    const { data, error } = await admin.from("posts_media_trash")
+      .select("path").order("at", { ascending: true }).limit(BATCH);
+    if (error) throw error;
+    const rows = data || [];
+    if (!rows.length) break;
+    const all = rows.map((r) => String(r.path || ""));
+    const paths = all.filter((p) => /^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.[a-z0-9]+$/.test(p));
+    for (let i = 0; i < paths.length; i += 100) {
+      const rm = await admin.storage.from("posts-media").remove(paths.slice(i, i + 100));
+      if (rm.error) throw rm.error;
+    }
+    const del = await admin.from("posts_media_trash").delete().in("path", all);
+    if (del.error) throw del.error;
+    total += paths.length;
+    if (rows.length < BATCH) break;
+  }
+  return total;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "bad_request" });
   try {
@@ -125,7 +152,8 @@ Deno.serve(async (req) => {
     const messages = await expiredMessages();
     const stories = await expiredStories();
     const trashed = await trashedFiles();
-    return json({ ok: true, messages, stories, trashed });
+    const postFiles = await postsMedia();
+    return json({ ok: true, messages, stories, trashed, postFiles });
   } catch (e) {
     console.error("cleanup error", e);
     return json({ ok: false, error: "server" });

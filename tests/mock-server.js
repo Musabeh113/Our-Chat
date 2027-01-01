@@ -533,12 +533,84 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const p = url.pathname;
 
-    // Storage upload, remove & public download
+    const unwrapStorageItem = (item) => {
+      if (!item) return null;
+      let outBuf = item.buf;
+      let outType = item.type || 'application/octet-stream';
+      const bm = /boundary=([^;\s]+)/i.exec(String(item.type || ''));
+      if (bm) {
+        const boundary = bm[1].replace(/^"|"$/g, '');
+        const at = item.buf.indexOf('filename=');
+        if (at >= 0) {
+          const from = item.buf.indexOf('\r\n\r\n', at) + 4;
+          const to = item.buf.indexOf('\r\n--' + boundary, from);
+          const ctm = /Content-Type:\s*([^\r\n;]+)/i.exec(item.buf.toString('latin1', at, from));
+          if (from >= 4 && to >= from) {
+            outBuf = item.buf.subarray(from, to);
+            if (ctm) outType = ctm[1].trim();
+          }
+        }
+      }
+      return { buf: outBuf, type: outType };
+    };
+    const getStorageObject = (bucket, name) => unwrapStorageItem(state.storage && state.storage.get(`${bucket}/${name}`));
+    const postsMod = mockPosts(state, { isGuest: isGuest(req), getStorageObject });
+
+    // Storage upload, remove, signed URLs & public download
     if (p.startsWith('/storage/v1/object/')) {
       const rest = p.slice('/storage/v1/object/'.length);
+      // Signed URL creation (must run before generic POST upload handler)
+      if (req.method === 'POST' && rest.startsWith('sign/')) {
+        const signRest = rest.slice('sign/'.length);
+        const slash = signRest.indexOf('/');
+        const signBody = await readBody(req);
+        const canRead = (bucket, objPath) => {
+          if (!objPath || !(state.storage && state.storage.has(`${bucket}/${objPath}`))) return false;
+          if (bucket === 'posts-media') return postsMod.mediaForMe(objPath);
+          return true;
+        };
+        if (slash < 0) {
+          const bucket = decodeURIComponent(signRest);
+          const paths = Array.isArray(signBody && signBody.paths) ? signBody.paths : [];
+          const out = paths.map((objPath) => {
+            const clean = String(objPath || '').replace(/^\/+/, '');
+            if (canRead(bucket, clean)) {
+              return { error: null, path: objPath, signedURL: `/object/sign/${bucket}/${clean}?token=mock-sign` };
+            }
+            return { error: 'Object not found', path: objPath, signedURL: null };
+          });
+          return sendJson(res, 200, out);
+        }
+        const bucket = decodeURIComponent(signRest.slice(0, slash));
+        const clean = decodeURIComponent(signRest.slice(slash + 1)).replace(/^\/+/, '');
+        if (!canRead(bucket, clean)) return sendJson(res, 404, { error: 'not_found' });
+        return sendJson(res, 200, { signedURL: `/object/sign/${bucket}/${clean}?token=mock-sign` });
+      }
+      // Signed URL download (raw unwrapped bytes)
+      if (req.method === 'GET' && rest.startsWith('sign/')) {
+        if (!url.searchParams.get('token')) return sendJson(res, 403, { error: 'invalid_token' });
+        const key = decodeURIComponent(rest.slice('sign/'.length));
+        const out = unwrapStorageItem(state.storage && state.storage.get(key));
+        if (!out) return sendJson(res, 404, { error: 'not_found' });
+        setCors(res);
+        res.writeHead(200, {
+          'Content-Type': out.type,
+          'Content-Length': out.buf.length,
+          'Accept-Ranges': 'bytes',
+        });
+        res.end(out.buf);
+        return;
+      }
       if (req.method === 'POST' || req.method === 'PUT') {
         if (isGuest(req) || (state.posts && state.posts.rejectUpload)) {
           return sendJson(res, 400, { error: 'upload_rejected', message: 'bad_photo' });
+        }
+        if (rest.startsWith('posts-media/')) {
+          const objPath = decodeURIComponent(rest.slice('posts-media/'.length));
+          const myCode = state.accounts[0] && state.accounts[0].code;
+          if (!postsMod.postsMediaNameOk(objPath, myCode)) {
+            return sendJson(res, 400, { error: 'bad_media', message: 'bad_media' });
+          }
         }
         const chunks = [];
         req.on('data', (c) => chunks.push(c));
@@ -564,24 +636,11 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
       }
       if (req.method === 'GET' && rest.startsWith('public/')) {
         const key = rest.slice('public/'.length);
-        const item = state.storage && state.storage.get(key);
-        if (!item) return sendJson(res, 404, { error: 'not_found' });
-        let outBuf = item.buf;
-        let outType = item.type;
-        const bm = /boundary=(.+)$/i.exec(String(item.type || ''));
-        if (bm && item.buf.indexOf('filename=') >= 0) {
-          const at = item.buf.indexOf('filename=');
-          const from = item.buf.indexOf('\r\n\r\n', at) + 4;
-          const to = item.buf.indexOf('\r\n--' + bm[1], from);
-          const ctm = /Content-Type:\s*(\S+)/i.exec(item.buf.toString('latin1', at, from));
-          if (from >= 4 && to > from) {
-            outBuf = item.buf.subarray(from, to);
-            if (ctm) outType = ctm[1];
-          }
-        }
+        const out = unwrapStorageItem(state.storage && state.storage.get(key));
+        if (!out) return sendJson(res, 404, { error: 'not_found' });
         setCors(res);
-        res.writeHead(200, { 'Content-Type': outType });
-        res.end(outBuf);
+        res.writeHead(200, { 'Content-Type': out.type });
+        res.end(out.buf);
         return;
       }
     }
@@ -650,7 +709,7 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
       const args = body && typeof body === 'object' ? body : {};
       const ours = groups.call(name, args)
         || mockPhone(state).call(name, args)
-        || mockPosts(state, { isGuest: isGuest(req) }).call(name, args);
+        || postsMod.call(name, args);
       if (ours) return sendJson(res, ours.status, ours.body);
       if (name === 'set_block') {
         const meCode = state.accounts[0].code;

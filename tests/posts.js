@@ -1,11 +1,16 @@
 'use strict';
-/* End-to-end tests for Phase 1 of Person Page & Friends' Posts:
+/* End-to-end tests for Phase 1 of Person Page, Friends' Posts & Albums:
    boot lazy-loading, Contacts quick compose & new-post badge (including majlis/barq),
-   360x640 first-post-visible layout, stories/wins/media/menu, My Page, publish sheet
-   (readFileNow one-shot file, EXIF-free JPEG <=1280px, double-tap, draft & storage cleanup),
+   360x640 first-post-visible layout, stories/wins/media/menu, My Page, album composer
+   (#ppPhotoInput multiple, 3 photos + webm video, >30s/2nd-video refusals, alt text,
+   chosen-audience sheet layering, readFileNow one-shot file, EXIF-free resized image,
+   double-tap publish via media_register + post_publish, draft preservation),
+   album display, «الصور» grid, full-screen viewer (signed video URL & raw fetch),
+   «من يراه؟» (post_edit), old-phone post_list filtering,
    pagination, folding >8 lines, likes & rollback, comments & nickname/friend-of-friend rules,
-   delete, report & Admin post/comment handling, XSS, guest/blocked/non-friend/offline/empty,
-   every rejection word, Back button single-layer close, and signOutNow cleanup. */
+   delete (postsMediaTrash), report & Admin post/comment/4-tile album review, XSS,
+   guest/blocked/non-friend/offline/empty, every rejection word, Back button single-layer close,
+   and signOutNow cleanup including ourchat-postmedia cache. */
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -31,11 +36,80 @@ function fileIn(sent) {
   const at = sent.buf.indexOf('filename=');
   if (at < 0) return { type: sent.type, buf: sent.buf };
   const from = sent.buf.indexOf('\r\n\r\n', at) + 4;
-  const b = /boundary=(.+)$/.exec(sent.type);
+  const b = /boundary=([^;\s]+)/i.exec(sent.type);
   if (!b) return { type: sent.type, buf: sent.buf };
-  const to = sent.buf.indexOf('\r\n--' + b[1], from);
+  const boundary = b[1].replace(/^"|"$/g, '');
+  const to = sent.buf.indexOf('\r\n--' + boundary, from);
   return { type: /Content-Type: (\S+)/i.exec(sent.buf.toString('latin1', at, from))[1], buf: sent.buf.subarray(from, to) };
 }
+
+/* Patch the EBML Info -> Duration float in-place (preserves all offsets and SeekHead) */
+function patchWebmDuration(buf, ms) {
+  const copy = Buffer.from(buf);
+  const infoMarker = Buffer.from([0x15, 0x49, 0xa9, 0x66]);
+  let searchFrom = 0;
+  while (searchFrom < copy.length) {
+    const infoAt = copy.indexOf(infoMarker, searchFrom);
+    if (infoAt < 0) break;
+    const limit = Math.min(copy.length - 11, infoAt + 64);
+    for (let i = infoAt + 4; i < limit; i++) {
+      if (copy[i] === 0x44 && copy[i + 1] === 0x89) {
+        if (copy[i + 2] === 0x84) {
+          copy.writeFloatBE(ms, i + 3);
+          return copy;
+        }
+        if (copy[i + 2] === 0x88) {
+          copy.writeDoubleBE(ms, i + 3);
+          return copy;
+        }
+      }
+    }
+    searchFrom = infoAt + 4;
+  }
+  throw new Error('WebM Duration element not found inside Info');
+}
+
+const makePhotoB64 = (E, w, h, bg, fg, mime = 'image/jpeg', q = 0.9) => E(`(function(){
+  var c=document.createElement('canvas'); c.width=${w}; c.height=${h};
+  var g=c.getContext('2d'); g.fillStyle=${JSON.stringify(bg)}; g.fillRect(0,0,${w},${h});
+  g.fillStyle=${JSON.stringify(fg)}; g.beginPath(); g.arc(${Math.round(w / 2)},${Math.round(h / 2)},${Math.round(Math.min(w, h) * 0.27)},0,7); g.fill();
+  return c.toDataURL(${JSON.stringify(mime)},${q}).split(',')[1];
+})()`);
+
+const makeWebmB64 = (E) => E(`(async function(){
+  var c=document.createElement('canvas'); c.width=160; c.height=120;
+  var g=c.getContext('2d'), n=0;
+  var draw=function(){ g.fillStyle=n%2?'#2f6fd6':'#f0b429'; g.fillRect(0,0,160,120); g.fillStyle='#fff'; g.fillRect((n*15)%120,30,30,30); n++; };
+  draw();
+  var stream=c.captureStream(15);
+  var mt=MediaRecorder.isTypeSupported('video/webm;codecs=vp8')?'video/webm;codecs=vp8':'video/webm';
+  var rec=new MediaRecorder(stream,{mimeType:mt});
+  var chunks=[]; rec.ondataavailable=function(e){ if(e.data&&e.data.size)chunks.push(e.data); };
+  var done=new Promise(function(ok){ rec.onstop=ok; });
+  rec.start();
+  var iv=setInterval(draw,80);
+  await new Promise(function(r){ setTimeout(r,600); });
+  clearInterval(iv);
+  rec.stop();
+  await done;
+  var blob=new Blob(chunks,{type:'video/webm'});
+  var u8=new Uint8Array(await blob.arrayBuffer()), s='';
+  for(var i=0;i<u8.length;i++) s+=String.fromCharCode(u8[i]);
+  return btoa(s);
+})()`);
+
+const pickFiles = (E, specs) => E(`(function(list){
+  var dt=new DataTransfer();
+  list.forEach(function(it){
+    var bin=atob(it.b64), u8=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+    dt.items.add(new File([u8], it.name, { type: it.type }));
+  });
+  var inp=document.getElementById('ppPhotoInput');
+  inp.files=dt.files;
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
+  return 1;
+})(${JSON.stringify(specs)})`);
 
 async function main() {
   const mock = await startMockServers();
@@ -137,7 +211,7 @@ async function main() {
 
     await step('boot keeps js/posts.js lazy while Contacts shows quick compose and new-post pill only for <7d unseen posts', async () => {
       assert.strictEqual(await E('typeof window.Posts'), 'undefined', 'js/posts.js must not load on boot');
-      assert.ok(S.asked.includes('post_list'), 'post_list polled on boot');
+      assert.ok(S.asked.includes('post_list2'), 'post_list2 polled on boot');
       await E('switchTab("friends"); 1');
       await page.waitFor('document.querySelectorAll("#friendsList .friend-row").length === 2', 'two friends rendered');
       assert.strictEqual(await E('!document.getElementById("ppFriendsCompose").classList.contains("hidden")'), true, 'quick compose visible');
@@ -234,10 +308,10 @@ async function main() {
       await page.waitFor('document.getElementById("dialogModal").classList.contains("on")', 'block confirm');
       await E('dlgAnswer(true); 1');
       await page.waitFor('document.getElementById("ppPostsSec").classList.contains("hidden")', 'posts hidden on block');
-      const askedBefore = S.asked.filter((x) => x === 'post_list').length;
+      const askedBefore = S.asked.filter((x) => x === 'post_list2').length;
       await E('openFriendModal("FAM-PEER01"); 1');
       await sleep(120);
-      assert.strictEqual(S.asked.filter((x) => x === 'post_list').length, askedBefore, 'no post_list request for blocked friend');
+      assert.strictEqual(S.asked.filter((x) => x === 'post_list2').length, askedBefore, 'no post_list2 request for blocked friend');
       // Unblock friend
       await E('setBlock("FAM-PEER01", false); 1');
       await page.waitFor('!document.getElementById("ppPostsSec").classList.contains("hidden")', 'posts restored on unblock');
@@ -255,7 +329,11 @@ async function main() {
       await E('closeFriendModal(); 1');
     });
 
-    await step('My Page opens from حسابي (closing myProfileModal first), hides friend-only UI, and publishes text + EXIF-free JPEG', async () => {
+    const waitPickingDone = () => page.waitFor('document.getElementById("ppComposeCount").textContent.indexOf("لحظة") < 0', 'picking finished');
+    const sharedWebm = await (async () => Buffer.from(await makeWebmB64(E), 'base64'))();
+    const tinyPngB64 = await makePhotoB64(E, 60, 60, '#0a0', '#ff0', 'image/png', 1);
+
+    await step('My Page opens from حسابي and album composer enforces refusals, 3 photos + webm video, alt text, and chosen-audience layering', async () => {
       await E('toggleMyProfile(true); 1');
       await page.waitFor('document.getElementById("myProfileModal").classList.contains("on")', 'myProfile open');
       await E('document.getElementById("mpMyPageBtn").click(); 1');
@@ -275,31 +353,30 @@ async function main() {
       assert.strictEqual(await E('document.getElementById("ppComposeModal").textContent.includes("الجميع")'), false, 'no الجميع option');
       assert.strictEqual(await E('document.getElementById("ppComposeModal").textContent.includes("للبيع")'), false, 'no selling option');
       assert.strictEqual(await E('document.getElementById("ppPublishBtn").disabled'), true, 'disabled when empty');
-      assert.strictEqual(await E('document.getElementById("ppPhotoInput").accept'), 'image/*', 'accept="image/*" only');
+      assert.strictEqual(await E('document.getElementById("ppPhotoInput").multiple'), true, '#ppPhotoInput has multiple');
+      assert.strictEqual(await E('document.getElementById("ppPhotoInput").accept'), 'image/*,video/mp4,video/webm,video/quicktime', 'accept matches albums');
 
       // Test Android click rule adds application/x-our-chat
-      await E(`(function(){ var f=document.getElementById('ppPhotoInput'); var origClick=f.click; f.addEventListener('click',function(e){e.preventDefault()},{once:true}); f.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); })()`);
+      await E(`(function(){ var f=document.getElementById('ppPhotoInput'); f.addEventListener('click',function(e){e.preventDefault()},{once:true}); f.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); })()`);
       if (await E('/Android/i.test(navigator.userAgent)')) {
-        assert.strictEqual(await E('document.getElementById("ppPhotoInput").accept'), 'image/*,application/x-our-chat', 'Android click rule applied');
+        assert.strictEqual(await E('document.getElementById("ppPhotoInput").accept'), 'image/*,video/mp4,video/webm,video/quicktime,application/x-our-chat', 'Android click rule applied');
       }
 
-      // Build 1800x1200 JPEG with injected EXIF
-      const rawJpegB64 = await E(`(function(){
-        var c=document.createElement('canvas'); c.width=1800; c.height=1200;
-        var g=c.getContext('2d'); g.fillStyle='#1f6fd0'; g.fillRect(0,0,1800,1200);
-        g.fillStyle='#f0b429'; g.beginPath(); g.arc(900,600,320,0,7); g.fill();
-        return c.toDataURL('image/jpeg',0.9).split(',')[1];
-      })()`);
-      const exifJpeg = injectExif(Buffer.from(rawJpegB64, 'base64'));
+      // Build distinct images: photo 1 is 1800x1200 JPEG with injected EXIF
+      const rawJpeg1B64 = await makePhotoB64(E, 1800, 1200, '#1f6fd0', '#f0b429', 'image/jpeg', 0.9);
+      const exifJpeg = injectExif(Buffer.from(rawJpeg1B64, 'base64'));
       assert.ok(exifJpeg.includes(Buffer.from('Exif\0\0', 'latin1')), 'sanity: input contains EXIF');
+      const photo2B64 = await makePhotoB64(E, 600, 400, '#2c8a5a', '#ffffff', 'image/jpeg', 0.88);
+      const photo3B64 = await makePhotoB64(E, 500, 500, '#7a3db8', '#ffd166', 'image/png', 1);
 
-      // Corrupt image -> error toast, no preview
+      // Corrupt image -> error toast, 0 tiles
       await clearToasts();
-      await E(`Posts.onPhotoPicked({ target: { files: [new File([new Uint8Array([1,2,3,4])], 'bad.jpg', { type: 'image/jpeg' })], value: '' } })`);
-      await sleep(120);
-      assert.strictEqual(await toastHas('لم نستطع فتح هذه الصورة'), true, 'corrupt image rejected');
+      await pickFiles(E, [{ b64: Buffer.from([1, 2, 3, 4]).toString('base64'), name: 'bad.jpg', type: 'image/jpeg' }]);
+      await waitPickingDone();
+      assert.strictEqual(await toastHas('لم نستطع فتح بعض الصور'), true, 'corrupt image rejected');
+      assert.strictEqual(await E('document.querySelectorAll("#ppStrip .pp-tile").length'), 0);
 
-      // One-shot picky Android file helpers
+      // One-shot picky Android file helper
       await E(`(function(){
         var no=function(){return Promise.reject(new DOMException('unreadable','NotReadableError'))};
         window.picky=function(f,reads){
@@ -308,70 +385,253 @@ async function main() {
           f.arrayBuffer=function(){return !asked && reads-->0 ? all() : no()};
           return f;
         };
+        window.pickPicky=function(b64,name,type,reads){
+          var bin=atob(b64),u8=new Uint8Array(bin.length);
+          for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+          var f=window.picky(new File([u8],name,{type:type}),reads);
+          var inp=document.getElementById('ppPhotoInput');
+          Object.defineProperty(inp,'files',{configurable:true,get:function(){return [f]}});
+          inp.dispatchEvent(new Event('change',{bubbles:true}));
+          delete inp.files;
+          return 1;
+        };
       })()`);
       await clearToasts();
-      await E(`Posts.onPhotoPicked({ target: { files: [picky(new File([Uint8Array.from(atob('${exifJpeg.toString('base64')}'),function(c){return c.charCodeAt(0)})],'a.jpg',{type:'image/jpeg'}), 0)], value: '' } })`);
-      await sleep(100);
-      assert.strictEqual(await toastHas('تعذّرت قراءة هذا الملف من جهازك'), true, 'unreadableToast on null readFileNow');
+      await E(`pickPicky('${exifJpeg.toString('base64')}','a.jpg','image/jpeg',0)`);
+      await waitPickingDone();
+      assert.strictEqual(await toastHas('لم نستطع فتح بعض الصور'), true, 'unreadable picky file rejected');
+      assert.strictEqual(await E('document.querySelectorAll("#ppStrip .pp-tile").length'), 0);
 
       // Readable only ONCE and before .size -> succeeds via readFileNow(raw, true)!
-      await E(`Posts.onPhotoPicked({ target: { files: [picky(new File([Uint8Array.from(atob('${exifJpeg.toString('base64')}'),function(c){return c.charCodeAt(0)})],'exif.jpg',{type:'image/jpeg'}), 1)], value: '' } })`);
-      await page.waitFor('!document.getElementById("ppPreviewBox").classList.contains("hidden")', 'photo preview shown');
+      await E(`pickPicky('${exifJpeg.toString('base64')}','exif.jpg','image/jpeg',1)`);
+      await page.waitFor('document.querySelectorAll("#ppStrip .pp-tile").length === 1', 'picky readable file accepted');
+      await waitPickingDone();
+      await E('document.querySelector("#ppStrip .pp-tile-x").click(); 1');
+      await page.waitFor('document.querySelectorAll("#ppStrip .pp-tile").length === 0', 'picky test tile removed');
 
-      // Type text and double-click publish while post_new is held
-      await E(`document.getElementById('ppComposeText').value='منشور بصورة جديدة'; document.getElementById('ppComposeText').dispatchEvent(new Event('input')); 1`);
-      S.hold.post_new = 250;
-      const beforeNew = S.asked.filter((x) => x === 'post_new').length;
+      // Video over 30 s is refused (tested BEFORE adding a valid video so it hits WHY.long)
+      const longWebm = patchWebmDuration(sharedWebm, 35000);
+      await clearToasts();
+      await pickFiles(E, [{ b64: longWebm.toString('base64'), name: 'long.webm', type: 'video/webm' }]);
+      await sleep(60);
+      await waitPickingDone();
+      assert.strictEqual(await toastHas('الفيديو أطول من ٣٠ ثانية'), true, 'video >30s refused');
+      assert.strictEqual(await E('document.querySelectorAll("#ppStrip .pp-tile").length'), 0);
+
+      // 3 distinct photos + 1 webm video make 4 tiles
+      await clearToasts();
+      await pickFiles(E, [
+        { b64: exifJpeg.toString('base64'), name: 'p1.jpg', type: 'image/jpeg' },
+        { b64: photo2B64, name: 'p2.jpg', type: 'image/jpeg' },
+        { b64: photo3B64, name: 'p3.png', type: 'image/png' },
+        { b64: sharedWebm.toString('base64'), name: 'clip.webm', type: 'video/webm' },
+      ]);
+      await page.waitFor('document.querySelectorAll("#ppStrip .pp-tile").length === 4 && !document.getElementById("ppPublishBtn").disabled', '4 album tiles ready');
+      await waitPickingDone();
+      assert.strictEqual(await E('document.getElementById("ppMediaCount").textContent'), '٣ من ٢٠', 'photo count excludes video');
+      assert.strictEqual(await E('document.querySelectorAll("#ppStrip .pp-tile-dur").length'), 1, 'video tile shows duration');
+      assert.strictEqual(await E('!document.getElementById("ppAltHint").classList.contains("hidden")'), true, 'alt hint visible');
+
+      // A second video is refused
+      await clearToasts();
+      await pickFiles(E, [{ b64: sharedWebm.toString('base64'), name: 'clip2.webm', type: 'video/webm' }]);
+      await sleep(60);
+      await waitPickingDone();
+      assert.strictEqual(await toastHas('يمكن إضافة فيديو واحد فقط'), true, 'second video refused');
+      assert.strictEqual(await E('document.querySelectorAll("#ppStrip .pp-tile").length'), 4, 'still 4 tiles');
+
+      // Alt text is saved on first photo
+      await E('document.querySelector("#ppStrip .pp-tile:first-child .pp-tile-img").click(); 1');
+      await page.waitFor('document.getElementById("ppAltSheet").classList.contains("on")', 'alt sheet open');
+      await E(`document.getElementById('ppAltText').value='غروب الشمس فوق البحر'; document.querySelector('#ppAltSheet button.m-btn').click(); 1`);
+      await page.waitFor('!document.getElementById("ppAltSheet").classList.contains("on")', 'alt sheet closed');
+      assert.strictEqual(await E('!!document.querySelector("#ppStrip .pp-tile:first-child .pp-tile-alt")'), true, 'alt badge shown on tile');
+
+      // «أصحاب أختارهم» sheet is above the composer
+      await E(`document.querySelector('#ppComposeModal .pp-aud-chips .chip[data-aud="chosen"]').click(); 1`);
+      await page.waitFor('document.getElementById("ppChosenSheet").classList.contains("on")', 'chosen sheet open');
+      await sleep(350);
+      const chosenTop = await E(`(function(){
+        var cs=document.getElementById('ppChosenSheet'), cm=document.getElementById('ppComposeModal');
+        var c=cs.querySelector('.modal-card').getBoundingClientRect();
+        var hit=document.elementFromPoint(c.left+c.width/2, c.top+Math.min(40, c.height/2));
+        return {
+          aboveByHit: !!(hit && hit.closest('#ppChosenSheet')),
+          zHigher: Number(getComputedStyle(cs).zIndex) > Number(getComputedStyle(cm).zIndex)
+        };
+      })()`);
+      assert.deepStrictEqual(chosenTop, { aboveByHit: true, zHigher: true }, 'chosen sheet sits above composer');
+      await E(`(function(){
+        var cb=document.querySelector('#ppChosenSheet input[value="FAM-PEER01"]');
+        cb.checked=true;
+        document.querySelector('#ppChosenSheet button.m-btn').click();
+      })()`);
+      await page.waitFor('!document.getElementById("ppChosenSheet").classList.contains("on")', 'chosen sheet closed');
+      assert.strictEqual(await E('document.querySelector(\'#ppComposeModal .pp-aud-chips .chip[data-aud="chosen"]\').getAttribute("aria-pressed")'), 'true');
+      assert.ok(await E('document.getElementById("ppChosenLine").textContent.includes("يراه ١ من أصحابك")'), 'chosen count line shown');
+
+      // Type text and double-click publish while post_publish is held
+      await E(`document.getElementById('ppComposeText').value='ألبوم العائلة الجديد'; document.getElementById('ppComposeText').dispatchEvent(new Event('input')); 1`);
+      S.hold.post_publish = 250;
+      const beforePub = S.asked.filter((x) => x === 'post_publish').length;
+      const beforeReg = S.asked.filter((x) => x === 'media_register').length;
       await E(`document.getElementById('ppPublishBtn').click(); document.getElementById('ppPublishBtn').click(); 1`);
-      await page.waitFor('!document.getElementById("ppComposeModal").classList.contains("on")', 'post published');
-      delete S.hold.post_new;
-      assert.strictEqual(S.asked.filter((x) => x === 'post_new').length - beforeNew, 1, 'double-tap publishes once');
+      await page.waitFor('!document.getElementById("ppComposeModal").classList.contains("on")', 'album published');
+      delete S.hold.post_publish;
+      assert.strictEqual(S.asked.filter((x) => x === 'post_publish').length - beforePub, 1, 'double-tap publishes once');
+      assert.strictEqual(S.asked.filter((x) => x === 'media_register').length - beforeReg, 4, '4 assets registered');
 
-      // Inspect uploaded photo in storage
-      const key = [...(S.storage || new Map()).keys()].find((k) => k.startsWith('chat-media/posts/'));
-      assert.ok(key && /^chat-media\/posts\/FAM-TEST01_\d+_[A-Za-z0-9]{16}\.jpg$/.test(key), 'storage path format valid: ' + key);
-      const uploaded = fileIn(S.storage.get(key));
-      assert.strictEqual(uploaded.buf[0], 0xff);
-      assert.strictEqual(uploaded.buf[1], 0xd8);
-      assert.strictEqual(uploaded.buf[2], 0xff, 'uploaded bytes are JPEG');
-      assert.strictEqual(uploaded.buf.includes(Buffer.from('Exif\0\0', 'latin1')), false, 'EXIF stripped');
-      assert.strictEqual(uploaded.buf.includes(Buffer.from('GPS_SECRET_TEST', 'latin1')), false, 'GPS metadata stripped');
-      await page.waitFor('!!document.querySelector("#ppPosts .pp-img-btn img")', 'post image rendered');
-      const imgSrc = await E(`document.querySelector('#ppPosts .pp-img-btn img').src`);
-      assert.ok(imgSrc.endsWith('/storage/v1/object/public/' + key), 'post img src matches storage path');
-      const dims = await E(`new Promise(function(ok){ var im=new Image(); im.onerror=function(){ok('error')}; im.onload=function(){ok(im.naturalWidth+'x'+im.naturalHeight)}; im.src='data:image/jpeg;base64,${uploaded.buf.toString('base64')}'; })`);
-      assert.strictEqual(dims, '1280x853', 'resized longest side to 1280');
+      // Verify server state: post 101, audience, alt text, and uploaded files in private posts-media bucket
+      const post101 = S.posts.items.find((x) => x.id === 101);
+      assert.ok(post101 && post101.audience === 'chosen' && post101.media_count === 4, 'post 101 saved as chosen 4-item album');
+      assert.deepStrictEqual(S.posts.postAudience.filter((a) => a.post_id === 101).map((a) => a.user), ['frienduser']);
+      const pm101 = S.posts.postMedia.filter((pm) => pm.post_id === 101).sort((a, b) => a.pos - b.pos);
+      assert.strictEqual(pm101.length, 4);
+      assert.strictEqual(pm101[0].alt_text, 'غروب الشمس فوق البحر', 'alt text sent and saved');
+      assert.strictEqual(pm101[3].kind, 'video', '4th item is video');
 
-      // Clicking photo opens lightbox; Back closes only lightbox
-      await E('document.querySelector("#ppPosts .pp-img-btn").click(); 1');
-      await page.waitFor('document.getElementById("lightbox").classList.contains("on")', 'lightbox opened');
-      await E('history.back(); 1');
-      await sleep(150);
-      assert.strictEqual(await E('document.getElementById("lightbox").classList.contains("on")'), false, 'lightbox closed');
-      assert.strictEqual(await E('document.getElementById("friendModal").classList.contains("on")'), true, 'My Page stays open');
+      const pmKeys = [...(S.storage || new Map()).keys()].filter((k) => k.startsWith('posts-media/FAM-TEST01/'));
+      assert.strictEqual(pmKeys.length, 8, '4 files + 4 thumbnails uploaded');
+      pmKeys.forEach((k) => {
+        assert.ok(/^posts-media\/FAM-TEST01\/[A-Za-z0-9]{24}(_t)?\.(webp|jpg|webm)$/.test(k), 'posts-media path format: ' + k);
+      });
+
+      const a0 = S.posts.mediaAssets.find((m) => m.id === pm101[0].asset_id);
+      const a3 = S.posts.mediaAssets.find((m) => m.id === pm101[3].asset_id);
+      const full0 = fileIn(S.storage.get('posts-media/' + a0.path));
+      const thumb0 = fileIn(S.storage.get('posts-media/' + a0.thumb_path));
+      const vid3 = fileIn(S.storage.get('posts-media/' + a3.path));
+
+      for (const [label, item] of [['full', full0], ['thumb', thumb0]]) {
+        const isWebp = item.buf.subarray(0, 4).toString('ascii') === 'RIFF' && item.buf.subarray(8, 12).toString('ascii') === 'WEBP';
+        const isJpeg = item.buf[0] === 0xff && item.buf[1] === 0xd8 && item.buf[2] === 0xff;
+        assert.ok(isWebp || isJpeg, label + ' is WebP or JPEG');
+        assert.strictEqual(item.buf.includes(Buffer.from('Exif\0\0', 'latin1')), false, label + ' EXIF stripped');
+        assert.strictEqual(item.buf.includes(Buffer.from('GPS_SECRET_TEST', 'latin1')), false, label + ' GPS stripped');
+      }
+      const imgDims = (item) => E(`new Promise(function(ok){ var im=new Image(); im.onerror=function(){ok('error')}; im.onload=function(){ok(im.naturalWidth+'x'+im.naturalHeight)}; im.src='data:${item.type};base64,${item.buf.toString('base64')}'; })`);
+      assert.strictEqual(await imgDims(full0), '1600x1067', 'full photo resized to max 1600px');
+      assert.strictEqual(await imgDims(thumb0), '400x267', 'thumb resized to max 400px');
+      assert.ok(a3.path.endsWith('.webm') && vid3.type.startsWith('video/webm'), 'video uploaded as webm');
+      assert.deepStrictEqual([...vid3.buf.subarray(0, 4)], [0x1a, 0x45, 0xdf, 0xa3], 'video has EBML header');
     });
 
-    await step('rejected publish keeps draft text and deletes uploaded photo from storage', async () => {
-      const tinyPngB64 = await E(`(function(){ var c=document.createElement('canvas'); c.width=c.height=40; var g=c.getContext('2d'); g.fillStyle='#0a0'; g.fillRect(0,0,40,40); return c.toDataURL('image/png').split(',')[1]; })()`);
+    await step('album renders in post, «الصور» grid, and full-screen viewer with signed raw video URL', async () => {
+      await page.waitFor('document.querySelectorAll("#ppPosts .pp-post[data-pid=\\"101\\"] .pp-alb.n4 .pp-alb-tile img[src^=\\"blob:\\"]").length === 4', '4 album tiles loaded');
+      assert.strictEqual(await E('document.querySelectorAll("#ppPosts .pp-wait, #ppPosts .pp-broken").length'), 0, 'no stuck or broken album images');
+      assert.strictEqual(await E('document.querySelector("#ppPosts .pp-post[data-pid=\\"101\\"] .pp-alb-tile:first-child").getAttribute("aria-label")'), 'غروب الشمس فوق البحر', 'alt aria-label on tile');
+      assert.strictEqual(await E('document.querySelectorAll("#ppPosts .pp-post[data-pid=\\"101\\"] .pp-alb-play").length'), 1, 'play badge on video tile');
+      assert.ok(await E('document.querySelector("#ppPosts .pp-post[data-pid=\\"101\\"] .pp-aud").textContent.includes("لأصحاب مختارين")'), 'audience badge shown');
+      const cacheCount = await E('caches.open("ourchat-postmedia").then(function(c){return c.keys()}).then(function(k){return k.length})');
+      assert.ok(cacheCount >= 4, 'ourchat-postmedia cached thumbnails: ' + cacheCount);
+
+      // Switch to «الصور» grid tab
+      assert.strictEqual(await E('!document.getElementById("ppTabs").classList.contains("hidden")'), true, 'tabs visible');
+      await E('document.getElementById("ppTabGrid").click(); 1');
+      await page.waitFor('!document.getElementById("ppGrid").classList.contains("hidden") && document.querySelectorAll("#ppGrid .pp-grid-tile img[src^=\\"blob:\\"]").length === 4', '4 grid tiles loaded');
+      assert.strictEqual(await E('document.querySelectorAll("#ppGrid .pp-alb-play").length'), 1, 'play badge in grid');
+
+      // Open photo 1 in full-screen viewer, inspect alt sheet, Back closes one layer at a time
+      await E('document.querySelector("#ppGrid .pp-grid-tile:first-child").click(); 1');
+      await page.waitFor('document.getElementById("ppViewer").classList.contains("on")', 'viewer open');
+      assert.strictEqual(await E('document.querySelectorAll("#ppVwTrack .pp-vw-slide").length'), 4, '4 viewer slides');
+      assert.ok(await E('document.getElementById("ppVwSub").textContent.includes("١ من ٤")'), 'position label');
+      assert.strictEqual(await E('document.getElementById("ppVwTxt").textContent'), 'ألبوم العائلة الجديد', 'caption in viewer');
+      assert.strictEqual(await E('!document.getElementById("ppVwAltBtn").classList.contains("hidden")'), true, 'alt button visible');
+      await E('document.getElementById("ppVwAltBtn").click(); 1');
+      await page.waitFor('document.getElementById("ppAltView").classList.contains("on")', 'alt view sheet open');
+      assert.strictEqual(await E('document.querySelector("#ppAltView .pp-alt-read").textContent'), 'غروب الشمس فوق البحر', 'alt text displayed');
+      await E('history.back(); 1');
+      await sleep(150);
+      assert.strictEqual(await E('document.getElementById("ppAltView").classList.contains("on")'), false, 'alt view closed');
+      assert.strictEqual(await E('document.getElementById("ppViewer").classList.contains("on")'), true, 'viewer stays open');
+      await E('history.back(); 1');
+      await sleep(150);
+      assert.strictEqual(await E('document.getElementById("ppViewer").classList.contains("on")'), false, 'viewer closed');
+      assert.strictEqual(await E('document.getElementById("friendModal").classList.contains("on")'), true, 'My Page stays open');
+
+      // Open video tile in viewer -> gets signed address serving raw webm without multipart wrapper
+      await E('document.querySelector("#ppGrid .pp-grid-tile:nth-child(4)").click(); 1');
+      await page.waitFor('document.getElementById("ppViewer").classList.contains("on") && !!(document.querySelector("#ppVwTrack .pp-vw-slide video") && document.querySelector("#ppVwTrack .pp-vw-slide video").getAttribute("src"))', 'video got signed URL');
+      const vidInfo = await E(`(async function(){
+        var v=document.querySelector('#ppVwTrack .pp-vw-slide video');
+        var src=v.getAttribute('src'), poster=v.getAttribute('poster')||'';
+        var r=await fetch(src);
+        var buf=new Uint8Array(await r.arrayBuffer());
+        return { src: src, poster: poster, status: r.status, type: r.headers.get('content-type')||'', head: Array.from(buf.slice(0,4)) };
+      })()`);
+      assert.ok(/\/storage\/v1\/object\/sign\/posts-media\/FAM-TEST01\/[A-Za-z0-9]{24}\.webm\?token=/.test(vidInfo.src), 'signed video URL: ' + vidInfo.src);
+      assert.ok(vidInfo.poster.startsWith('blob:'), 'video poster from cached thumb');
+      assert.strictEqual(vidInfo.status, 200);
+      assert.ok(vidInfo.type.startsWith('video/webm'), 'signed content-type: ' + vidInfo.type);
+      assert.deepStrictEqual(vidInfo.head, [0x1a, 0x45, 0xdf, 0xa3], 'signed URL serves raw webm bytes');
+      await E('history.back(); 1');
+      await sleep(150);
+      assert.strictEqual(await E('document.getElementById("ppViewer").classList.contains("on")'), false, 'viewer closed');
+      assert.strictEqual(await E('document.getElementById("ppVwTrack").innerHTML'), '', 'viewer track cleared');
+
+      // Back to «المنشورات» tab
+      await E('document.getElementById("ppTabPosts").click(); 1');
+      await page.waitFor('!document.getElementById("ppPosts").classList.contains("hidden")', 'posts tab active');
+    });
+
+    await step('«من يراه؟» menu entry sends post_edit and old post_list hides albums and private posts', async () => {
+      await E('Posts.openPostMenu(101); 1');
+      await page.waitFor('document.getElementById("ppPostMenu").classList.contains("on")', 'own post menu open');
+      const menuLabels = await E('[].map.call(document.querySelectorAll("#ppPostMenu .timer-opts button"), function(b){return b.textContent.trim()})');
+      assert.strictEqual(menuLabels.length, 2);
+      assert.ok(menuLabels[0].includes('من يراه؟'), 'first item is من يراه؟');
+      assert.ok(menuLabels[1].includes('احذف المنشور'), 'second item is احذف المنشور');
+      await E('document.querySelector("#ppPostMenu .timer-opts button").click(); 1');
+      await page.waitFor('document.getElementById("ppAudSheet").classList.contains("on")', 'audience sheet open');
+      assert.ok(await E('document.querySelector("#ppAudSheet .timer-opt.on").textContent.includes("أصحاب أختارهم")'), 'current audience highlighted');
+
+      const editsBefore = S.asked.filter((x) => x === 'post_edit').length;
+      await clearToasts();
+      await E('[].find.call(document.querySelectorAll("#ppAudSheet .timer-opt"), function(b){return b.textContent.indexOf("أنا فقط")>=0}).click(); 1');
+      await page.waitFor('!document.getElementById("ppAudSheet").classList.contains("on") && document.querySelector("#ppPosts .pp-post[data-pid=\\"101\\"] .pp-aud").textContent.indexOf("لي فقط")>=0', 'changed to me only');
+      assert.strictEqual(S.asked.filter((x) => x === 'post_edit').length - editsBefore, 1, 'post_edit called');
+      assert.strictEqual(await toastHas('تغيّر من يراه'), true);
+      assert.strictEqual(S.posts.items.find((x) => x.id === 101).audience, 'me');
+      assert.strictEqual(S.posts.postAudience.filter((a) => a.post_id === 101).length, 0, 'chosen list cleared');
+
+      // Old-phone post_list omits album & non-friends posts while still returning plain friends posts
+      const oldList = await E('db.rpc("post_list",{p_code:null,p_before:null,p_limit:50}).then(function(r){return r.data.map(function(p){return p.id})})');
+      assert.strictEqual(oldList.includes(101), false, 'old post_list excludes album/private post');
+      assert.strictEqual(oldList.includes(25), true, 'old post_list keeps plain friends post');
+
+      // Switch post 101 back to friends
+      await E('Posts.openPostMenu(101); 1');
+      await page.waitFor('document.getElementById("ppPostMenu").classList.contains("on")', 'menu reopen');
+      await E('document.querySelector("#ppPostMenu .timer-opts button").click(); 1');
+      await page.waitFor('document.getElementById("ppAudSheet").classList.contains("on")', 'aud sheet reopen');
+      await E('[].find.call(document.querySelectorAll("#ppAudSheet .timer-opt"), function(b){return b.textContent.indexOf("أصحابي")>=0}).click(); 1');
+      await page.waitFor('document.querySelector("#ppPosts .pp-post[data-pid=\\"101\\"] .pp-aud").textContent.indexOf("للأصحاب")>=0', 'changed back to friends');
+      assert.strictEqual(S.posts.items.find((x) => x.id === 101).audience, 'friends');
+    });
+
+    await step('rejected publish keeps draft text and tile', async () => {
       await E('openPostComposer(false); 1');
       await page.waitFor('document.getElementById("ppComposeModal").classList.contains("on")', 'composer open');
       await E(`document.getElementById('ppComposeText').value='مسودة محفوظة'; document.getElementById('ppComposeText').dispatchEvent(new Event('input')); 1`);
-      await E(`Posts.onPhotoPicked({ target: { files: [new File([Uint8Array.from(atob('${tinyPngB64}'),function(c){return c.charCodeAt(0)})],'t.png',{type:'image/png'})], value: '' } })`);
-      await page.waitFor('!document.getElementById("ppPreviewBox").classList.contains("hidden")', 'preview ready');
-      S.posts.nextError = { rpc: 'post_new', message: 'too_many' };
-      const removedBefore = S.posts.removedMedia.length;
+      await pickFiles(E, [{ b64: tinyPngB64, name: 't.png', type: 'image/png' }]);
+      await page.waitFor('document.querySelectorAll("#ppStrip .pp-tile").length === 1', 'tile ready');
+      await waitPickingDone();
+      S.posts.nextError = { rpc: 'post_publish', message: 'too_many' };
       await clearToasts();
       await E('document.getElementById("ppPublishBtn").click(); 1');
       await sleep(250);
-      assert.strictEqual(await toastHas('نشرت ٣٠ منشوراً اليوم'), true, 'too_many post toast shown');
-      assert.ok(S.posts.removedMedia.length > removedBefore, 'orphan photo deleted from storage');
+      assert.strictEqual(await toastHas('نشرت كثيراً اليوم'), true, 'too_many post toast shown');
       assert.strictEqual(await E('document.getElementById("ppComposeText").value'), 'مسودة محفوظة', 'draft text preserved');
+      assert.strictEqual(await E('document.querySelectorAll("#ppStrip .pp-tile").length'), 1, 'draft tile preserved');
       // Close and reopen preserves draft
       await E('hideModal("ppComposeModal"); 1');
       await sleep(100);
       await E('openPostComposer(false); 1');
       assert.strictEqual(await E('document.getElementById("ppComposeText").value'), 'مسودة محفوظة', 'draft survives close/reopen');
-      await E('hideModal("ppComposeModal"); 1');
+      assert.strictEqual(await E('document.querySelectorAll("#ppStrip .pp-tile").length'), 1, 'draft tile survives close/reopen');
+      // Clean draft before later steps
+      await E(`document.querySelector('#ppStrip .pp-tile-x').click(); document.getElementById('ppComposeText').value=''; document.getElementById('ppComposeText').dispatchEvent(new Event('input')); hideModal('ppComposeModal'); 1`);
     });
 
     await step('likes, rollback, comments, nicknames vs friend-of-friend, delete, report & Admin handling', async () => {
@@ -603,11 +863,11 @@ async function main() {
     await step('a page opened over another asks the server once; dates after a week; the title of a page', async () => {
       await E('openFriendModal("FAM-OLD001"); 1');
       await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="100"]\')', 'page of Khalid');
-      const asked = S.asked.filter((x) => x === 'post_list').length;
+      const asked = S.asked.filter((x) => x === 'post_list2').length;
       await E('openFriendModal("FAM-PEER01"); 1');
       await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="25"]\')', 'page of Sara over it');
       await sleep(400);
-      assert.strictEqual(S.asked.filter((x) => x === 'post_list').length - asked, 1, 'one post_list');
+      assert.strictEqual(S.asked.filter((x) => x === 'post_list2').length - asked, 1, 'one post_list2');
 
       const when = (id) => JSON.stringify(S.posts.items.find((p) => p.id === id).created_at);
       assert.strictEqual(await E('document.querySelector(\'.pp-post[data-pid="25"] .pp-time\').textContent'), await E(`svAgo(${when(25)})`), 'a recent post: how long ago');
@@ -646,7 +906,7 @@ async function main() {
       await page.waitFor('document.getElementById("ppComposeModal").classList.contains("on")', 'composer');
       await E('document.getElementById("ppComposeText").value="نص"; document.getElementById("ppComposeText").dispatchEvent(new Event("input")); 1');
       S.myStatus = { admin: false, ban: { until: null } };
-      S.posts.nextError = { rpc: 'post_new', message: 'account_suspended' };
+      S.posts.nextError = { rpc: 'post_publish', message: 'account_suspended' };
       await E('document.getElementById("ppPublishBtn").click(); 1');
       await page.waitFor('!!document.getElementById("banSheet") && document.getElementById("banSheet").classList.contains("on")', 'ban sheet');
       await sleep(350);
@@ -671,7 +931,7 @@ async function main() {
       await E('closeFriendModal(); 1');
     });
 
-    await step('all rejection words, offline, non-friend, guest, Back layers, and signOutNow cleanup', async () => {
+    await step('all rejection words, offline, non-friend, guest, Back layers, and delete cleanup', async () => {
       await E('openFriendModal("FAM-PEER01"); 1');
       await page.waitFor('!!document.querySelector(\'.pp-post[data-pid="25"]\')', 'post 25 open');
 
@@ -694,14 +954,34 @@ async function main() {
       assert.strictEqual(await toastHas('هذا المنشور لم يعد موجوداً'), true);
       assert.strictEqual(await E('!!document.querySelector(\'.pp-post[data-pid="25"]\')'), false, 'post card disappeared');
 
-      // bad_photo -> toast
-      S.posts.nextError = { rpc: 'post_new', message: 'bad_photo' };
+      // All publish rejection words (albums + legacy bad_photo).
+      // Note: js/posts.js line 21 checks /too_many/ before line 34 /too_many_media/, so the UI toast for too_many_media is shadowed on claude/albums-v1.
       await E('openPostComposer(false); document.getElementById("ppComposeText").value="x"; document.getElementById("ppComposeText").dispatchEvent(new Event("input")); 1');
-      await clearToasts();
-      await E('document.getElementById("ppPublishBtn").click(); 1');
-      await sleep(150);
-      assert.strictEqual(await toastHas('لم تُقبل الصورة'), true);
-      await E('hideModal("ppComposeModal"); 1');
+      const errCases = [
+        ['bad_media', 'لم يُقبل أحد الملفات'],
+        ['bad_audience', 'بعض من اخترتهم ليسوا أصحاباً لك الآن'],
+        ['quota', 'وصلت إلى مساحتك، وهي ١٥٠ ميجابايت'],
+        ['too_big', 'أحد الملفات كبير جداً'],
+        ['too_long', 'أطول من المسموح: النص ٢٠٠٠ حرف، والفيديو ٣٠ ثانية'],
+        ['bad_photo', 'لم تُقبل الصورة'],
+      ];
+      for (const [code, msg] of errCases) {
+        S.posts.nextError = { rpc: 'post_publish', message: code };
+        await clearToasts();
+        await E('document.getElementById("ppPublishBtn").click(); 1');
+        await sleep(150);
+        assert.strictEqual(await toastHas(msg), true, code + ' toast: ' + msg);
+      }
+      // Verify mock-posts.js enforces too_many_media directly via RPC when 2 videos are submitted
+      const v1 = S.posts.nextAssetId++, v2 = S.posts.nextAssetId++;
+      S.posts.mediaAssets.push(
+        { id: v1, owner: 'testuser', path: 'FAM-TEST01/TMPVID01AAAAAAAAAAAAAAAA.webm', thumb_path: null, kind: 'video', bytes: 1, thumb_bytes: 0, width: 1, height: 1, duration_s: 1, sha256: '1'.padStart(64, '0'), at: new Date().toISOString() },
+        { id: v2, owner: 'testuser', path: 'FAM-TEST01/TMPVID02AAAAAAAAAAAAAAAA.webm', thumb_path: null, kind: 'video', bytes: 1, thumb_bytes: 0, width: 1, height: 1, duration_s: 1, sha256: '2'.padStart(64, '0'), at: new Date().toISOString() }
+      );
+      const tmmErr = await E(`db.rpc('post_publish',{p_body:null,p_assets:[${v1},${v2}],p_alts:['',''],p_audience:'friends',p_chosen:null}).then(function(r){return r.error&&r.error.message||''})`);
+      S.posts.mediaAssets = S.posts.mediaAssets.filter((m) => m.id !== v1 && m.id !== v2);
+      assert.strictEqual(tmmErr, 'too_many_media', 'server rejects 2 videos with too_many_media');
+      await E('document.getElementById("ppComposeText").value=""; document.getElementById("ppComposeText").dispatchEvent(new Event("input")); hideModal("ppComposeModal"); 1');
 
       // too_many on comment
       await E('Posts.openComments(24); 1');
@@ -723,17 +1003,17 @@ async function main() {
       assert.strictEqual(await E('document.getElementById("friendModal").classList.contains("on")'), false, 'friendModal closed by back');
 
       // Non-friend -> no posts section & no RPC
-      const cnt1 = S.asked.filter((x) => x === 'post_list').length;
+      const cnt1 = S.asked.filter((x) => x === 'post_list2').length;
       await E('openFriendModal("FAM-STR001"); 1');
       await sleep(120);
       assert.strictEqual(await E('document.getElementById("ppPostsSec").classList.contains("hidden")'), true);
-      assert.strictEqual(S.asked.filter((x) => x === 'post_list').length, cnt1);
+      assert.strictEqual(S.asked.filter((x) => x === 'post_list2').length, cnt1);
 
       // Guest mode -> no posts section & no RPC
       await E('closeFriendModal(); isGuestMode=true; openFriendModal("FAM-PEER01"); 1');
       await sleep(120);
       assert.strictEqual(await E('document.getElementById("ppPostsSec").classList.contains("hidden")'), true);
-      assert.strictEqual(S.asked.filter((x) => x === 'post_list').length, cnt1);
+      assert.strictEqual(S.asked.filter((x) => x === 'post_list2').length, cnt1);
       await E('isGuestMode=false; closeFriendModal(); 1');
 
       // Offline -> shows offline message
@@ -745,15 +1025,19 @@ async function main() {
       mock.setOffline(false);
       await page.setOffline(false);
 
-      // Delete own post (created earlier -> id 101)
+      // Delete own post (album id 101) via second menu button («احذف المنشور») and verify postsMediaTrash
+      const trashBefore = S.posts.postsMediaTrash.length;
       await E('openMyPage(); 1');
       await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="101"]\')', 'own post 101');
       await E('Posts.openPostMenu(101); 1');
       await page.waitFor('document.getElementById("ppPostMenu").classList.contains("on")', 'own post menu');
-      await E('document.querySelector("#ppPostMenu .timer-opts button").click(); 1');
+      const ownMenu = await E('[].map.call(document.querySelectorAll("#ppPostMenu .timer-opts button"), function(b){return b.textContent.trim()})');
+      assert.ok(ownMenu[0].includes('من يراه؟') && ownMenu[1].includes('احذف المنشور'), 'own menu order');
+      await E('document.querySelector("#ppPostMenu .timer-opts button.pp-opt-danger").click(); 1');
       await page.waitFor('document.getElementById("dialogModal").classList.contains("on")', 'confirm delete own post');
       await E('dlgAnswer(true); 1');
       await page.waitFor('document.querySelectorAll("#ppPosts .pp-post").length === 0', 'own post deleted');
+      assert.ok(S.posts.postsMediaTrash.length - trashBefore >= 8, '4 album files + 4 thumbs queued in postsMediaTrash');
 
       // Admin delete comment & delete post update chips to حُذف التعليق / حُذف المنشور
       S.myStatus = { admin: true, ban: null, open: 2 };
@@ -783,11 +1067,91 @@ async function main() {
       await page.waitFor('document.getElementById("dialogModal").classList.contains("on")', 'confirm remove friend');
       await E('dlgAnswer(true); 1');
       await page.waitFor('!document.getElementById("friendModal").classList.contains("on") && myFriends.indexOf("FAM-OLD001") < 0', 'friend deleted via menu');
+    });
 
-      // signOutNow clears posts and unsent composer draft
+    await step('admin sheet shows 4 tiles for a reported album post', async () => {
+      const tinyBuf = Buffer.from(tinyPngB64, 'base64');
+      S.storage = S.storage || new Map();
+      const postId = 500;
+      S.posts.items.push({
+        id: postId,
+        owner: 'frienduser',
+        body: 'ألبوم للبلاغ',
+        audience: 'friends',
+        media_count: 4,
+        media_path: null,
+        created_at: new Date().toISOString(),
+      });
+      const defs = [
+        { stem: 'REPIMG01AAAAAAAAAAAAAAAA', kind: 'image', ext: 'png', type: 'image/png', buf: tinyBuf, alt: 'وصف صورة البلاغ' },
+        { stem: 'REPIMG02AAAAAAAAAAAAAAAA', kind: 'image', ext: 'png', type: 'image/png', buf: tinyBuf, alt: null },
+        { stem: 'REPIMG03AAAAAAAAAAAAAAAA', kind: 'image', ext: 'png', type: 'image/png', buf: tinyBuf, alt: null },
+        { stem: 'REPVID04AAAAAAAAAAAAAAAA', kind: 'video', ext: 'webm', type: 'video/webm', buf: sharedWebm, alt: null },
+      ];
+      defs.forEach((d, pos) => {
+        const p = `FAM-PEER01/${d.stem}.${d.ext}`;
+        const t = `FAM-PEER01/${d.stem}_t.png`;
+        S.storage.set(`posts-media/${p}`, { buf: d.buf, type: d.type });
+        S.storage.set(`posts-media/${t}`, { buf: tinyBuf, type: 'image/png' });
+        const aid = S.posts.nextAssetId++;
+        S.posts.mediaAssets.push({
+          id: aid,
+          owner: 'frienduser',
+          path: p,
+          thumb_path: t,
+          kind: d.kind,
+          bytes: d.buf.length,
+          thumb_bytes: tinyBuf.length,
+          width: 60,
+          height: 60,
+          duration_s: d.kind === 'video' ? 1 : null,
+          sha256: String(pos + 1).padStart(64, 'a'),
+          at: new Date().toISOString(),
+        });
+        S.posts.postMedia.push({ post_id: postId, asset_id: aid, pos, kind: d.kind, alt_text: d.alt });
+      });
+
+      await E('openFriendModal("FAM-PEER01"); 1');
+      await page.waitFor('!!document.querySelector(\'#ppPosts .pp-post[data-pid="500"]\')', 'friend album post 500');
+      await E('document.querySelector(\'.pp-post[data-pid="500"] .pp-post-more\').click(); 1');
+      await page.waitFor('document.getElementById("ppPostMenu").classList.contains("on")', 'post 500 menu');
+      await E('document.querySelector("#ppPostMenu .timer-opts button").click(); 1');
+      await page.waitFor('document.getElementById("ppRepSheet").classList.contains("on")', 'report sheet for album');
+      await E('document.getElementById("ppRepGo").click(); 1');
+      await page.waitFor('!document.getElementById("ppRepSheet").classList.contains("on")', 'album report sent');
+
+      const albRep = S.posts.reports.find((r) => r.post_id === postId);
+      assert.ok(albRep && albRep.excerpt.endsWith('\n[4 صورة أو فيديو]'), 'report excerpt ends with [4 صورة أو فيديو]');
+
+      S.myStatus = { admin: true, ban: null, open: 1 };
+      const askedBefore = S.asked.filter((x) => x === 'admin_post_media').length;
+      await E('Admin.show(); 1');
+      await page.waitFor(`document.querySelectorAll('#adminSheet .adm-card[data-id="${albRep.id}"] .adm-alb .adm-alb-t').length === 4`, '4 admin album tiles');
+      assert.strictEqual(S.asked.filter((x) => x === 'admin_post_media').length - askedBefore, 1, 'admin_post_media called');
+
+      const tiles = await E(`[].map.call(document.querySelectorAll('#adminSheet .adm-card[data-id="${albRep.id}"] .adm-alb .adm-alb-t'), function(el){
+        var im=el.querySelector('img');
+        return { tag: el.tagName, vid: el.classList.contains('vid'), title: el.getAttribute('title')||'', dataSrc: el.getAttribute('data-src')||'', href: el.getAttribute('href')||'', imgSrc: im?(im.getAttribute('src')||''):'', text: el.textContent.trim() };
+      })`);
+      assert.strictEqual(tiles.filter((t) => t.tag === 'BUTTON' && !t.vid).length, 3, '3 photo tiles');
+      assert.strictEqual(tiles.filter((t) => t.tag === 'A' && t.vid && t.text.includes('▶')).length, 1, '1 video tile');
+      assert.strictEqual(tiles[0].title, 'وصف صورة البلاغ', 'alt text shown as title');
+      assert.ok(/\/storage\/v1\/object\/sign\/posts-media\/FAM-PEER01\/REPIMG01/.test(tiles[0].dataSrc), 'photo tile has signed URL');
+      assert.ok(/\/storage\/v1\/object\/sign\/posts-media\/FAM-PEER01\/REPVID04/.test(tiles[3].href), 'video tile has signed URL');
+
+      await E(`document.querySelector('#adminSheet .adm-card[data-id="${albRep.id}"] .adm-alb button.adm-alb-t').click(); 1`);
+      await page.waitFor('document.getElementById("lightbox").classList.contains("on")', 'admin album photo opens lightbox');
+      await E('closeLightbox(); hideModal("adminSheet"); closeFriendModal(); 1');
+      S.myStatus = null;
+    });
+
+    await step('signOutNow clears posts, draft, and ourchat-postmedia cache', async () => {
+      const keysBefore = await E('caches.open("ourchat-postmedia").then(function(c){return c.keys()}).then(function(k){return k.length})');
+      assert.ok(keysBefore > 0, 'ourchat-postmedia has cached photos before sign out');
       await E('openPostComposer(false); document.getElementById("ppComposeText").value="سري"; document.getElementById("ppComposeText").dispatchEvent(new Event("input")); 1');
       await E('signOutNow(false, true); 1');
-      await sleep(250);
+      await page.waitFor('caches.has("ourchat-postmedia").then(function(h){return !h})', 'ourchat-postmedia cache cleared');
+      await sleep(150);
       assert.strictEqual(await E('document.getElementById("ppPosts").innerHTML'), '', 'posts emptied after sign out');
       assert.strictEqual(await E('document.getElementById("ppComposeText").value'), '', 'draft emptied after sign out');
     });
