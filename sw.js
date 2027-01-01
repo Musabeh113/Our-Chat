@@ -18,9 +18,9 @@ var PAGE_ASSETS = ['./manifest.json', './icons/icon-192.png'];
 /* The next three are written by tools/bump.sh. The mark in ?v= is made from the content of the file (tools/marks.js) */
 var APP_VER = '2027-01-01-v191';
 var FILES = [
-  './index.html?v=91fa672b9450',
+  './index.html?v=cce5fba78393',
   './css/app.css?v=13eb883b4c97',
-  './js/core.js?v=157f50caa8de',
+  './js/core.js?v=cd23de56cf8e',
   './js/app.js?v=146d37b76ad5',
   './js/addons.js?v=7b356d9bdbb6',
   './js/chat.js?v=3e5d5b86c33c',
@@ -65,7 +65,7 @@ var FILES = [
   './js/shapes.js?v=7adb51454ab1',
   './js/chess-engine.js?v=c9a3d419cb3d',
   './js/vendor/qrcode.js?v=18ae399f8118',
-  './addons/catalog.json?v=27e0afd7bae8',
+  './addons/catalog.json?v=59f9785dcb9e',
   './js/find.js?v=8a89e1c23589',
   './js/phone.js?v=5e78ed2c705e',
   './js/friendmap.js?v=fe8d03e229ce',
@@ -75,8 +75,8 @@ var FILES = [
 ];
 /* Only for phones that use the app in that language */
 var LANG_FILES = [
-  './js/i18n-en.js?v=8c421711d096',
-  './js/i18n-am.js?v=aceb6fffa4aa'
+  './js/i18n-en.js?v=dc0439139908',
+  './js/i18n-am.js?v=b53feae75b50'
 ];
 var MARK = /^\?v=([0-9a-f]{12})$/;
 
