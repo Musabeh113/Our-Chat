@@ -2518,3 +2518,6 @@ html[data-fs="xl"] .pp-act-btn{padding:6px 4px;font-size:calc(12px*var(--fs))}
 html[data-look="candy"] .pp-act-btn:not(.tonal),html[data-look="candy"] #ppComposeModal .m-btn:not(.tonal){background:var(--accent-hover)}
 html[data-look="candy"] .m-btn.tonal.pp-act-btn,html[data-look="candy"] #ppComposeModal .m-btn.tonal,html[data-look="candy"] .pp-aud,html[data-look="candy"] .pp-aud-line,html[data-look="candy"] .pp-new-pill,html[data-look="candy"] .pp-like-btn.liked{color:var(--ink)}
 html[data-look="candy"] .pp-expand{color:var(--accent-hover)}
+/* شكل الوجوه (theme.js، js/appemoji.js) */
+.emo-seg{margin:4px 0 6px}.emo-seg button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.emo-demo{font-size:calc(17px*var(--fs));line-height:1.2}

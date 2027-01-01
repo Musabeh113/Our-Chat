@@ -200,6 +200,9 @@ function palm(){
   return path('M28,20 Q26,40 24,60 L36,60 Q34,40 34,20 Z',C.date,{w:2.6})+line('M27,30 L34,31 M26,40 L34,41 M25,50 L35,51',C.dateD,1.6)
     +leaf(-160)+leaf(-20)+leaf(-120,.9)+leaf(-60,.9)+leaf(-90,.7)+circle(27,26,2.6,C.dateD,{w:1.4})+circle(33,27,2.6,C.date,{w:1.4})+circle(30,29,2.6,C.dateD,{w:1.4})};
 
+/* Three have no face of their own in the phone and share one with another: an unseen mark after the face tells them apart (U+E0100 + the number).
+   A number, once given, is never given to another drawing: messages that were sent keep it. */
+export const MARKS={karak:1,dalla:2,tamra:3};
 export const GROUPS=[['faces','وجوه','Faces','ፊቶች',faces],['hands','أيدٍ','Hands','እጆች',hands],['things','رموز','Symbols','ምልክቶች',things],['ours','من بيئتنا','From home','ከአካባቢያችን',local]];
-export const LIST=GROUPS.flatMap(g=>g[4].map(x=>({id:x[0],base:x[1],ar:x[2],en:x[3],am:x[4],group:g[0],draw:x[5]})));
+export const LIST=GROUPS.flatMap(g=>g[4].map(x=>({id:x[0],base:x[1],key:x[1]+(MARKS[x[0]]?String.fromCodePoint(0xE0100+MARKS[x[0]]):''),ar:x[2],en:x[3],am:x[4],group:g[0],draw:x[5]})));
 export function svg(e,px=64){reset();return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 64 64">${e.draw()}</svg>`}
