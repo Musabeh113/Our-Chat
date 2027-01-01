@@ -7,6 +7,8 @@ window.Posts=window.Posts||(function(){
   var publishing=false;
   var activeCode='',loadSeq=0,postsList=[],postsById={},lastId=null,hasMore=false,moreBusy=false;
   var likeBusy={};
+  var cmPostId=null,cmSeq=0,cmRows=[],cmLastId=null,cmHasMore=false,cmMoreBusy=false,cmSending=false;
+  var repCtx=null,repSending=false;
 
   function errText(err){return String((err&&(err.message||err.details||err))||'')}
   function handleErr(err,kind,postId){
@@ -39,6 +41,8 @@ window.Posts=window.Posts||(function(){
     postsList=postsList.filter(function(p){return Number(p.id)!==id});
     var el=document.querySelector('#ppPosts .pp-post[data-pid="'+id+'"]');
     if(el)el.remove();
+    if(cmPostId===id&&$('ppCommentsModal'))hideModal('ppCommentsModal');
+    if(repCtx&&repCtx.post===id&&$('ppRepSheet'))hideModal('ppRepSheet');
     if(!postsList.length){
       var box=$('ppPosts');
       if(box&&$('friendModal')&&$('friendModal').classList.contains('on')&&selectedProfileCode===activeCode){
@@ -362,10 +366,182 @@ window.Posts=window.Posts||(function(){
     dropPostCard(id);
     toast('حُذف المنشور ✓','ok');
   }
-  function openComments(){}
+  function ensureComments(){
+    var m=$('ppCommentsModal');if(m)return m;
+    m=document.createElement('div');
+    m.id='ppCommentsModal';
+    m.className='modal-backdrop x-sheet';
+    m.innerHTML='<div class="modal-card pp-cm-card" role="dialog" aria-modal="true" aria-labelledby="ppCmTitle">'
+      +'<div class="x-hdr"><h3 id="ppCmTitle">التعليقات</h3>'
+      +'<button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'ppCommentsModal\')" aria-label="إغلاق">'+ic('close')+'</button></div>'
+      +'<div id="ppCmList" class="pp-cm-list"></div>'
+      +'<form id="ppCmForm" class="pp-cm-form">'
+      +'<textarea id="ppCommentText" rows="1" maxlength="500" dir="auto" placeholder="اكتب تعليقاً…" aria-label="اكتب تعليقاً"></textarea>'
+      +'<button type="submit" id="ppCommentSend" class="m-btn sm" disabled>إرسال</button>'
+      +'</form></div>';
+    m.addEventListener('click',function(e){if(e.target===m)hideModal('ppCommentsModal')});
+    document.body.appendChild(m);
+    var ta=$('ppCommentText'),btn=$('ppCommentSend');
+    ta.addEventListener('input',function(){if(btn&&btn.dataset.busy!=='1')btn.disabled=!ta.value.trim()});
+    $('ppCmForm').addEventListener('submit',function(e){e.preventDefault();sendComment()});
+    return m;
+  }
+  function commentHTML(c){
+    var cid=Number(c.id),postId=Number(cmPostId);
+    var known=!!(c.code&&(me&&c.code===me.code||myFriends.indexOf(c.code)>=0));
+    var dispName=c.code
+      ?(me&&c.code===me.code?(me.name||me.user):(namesByCode[c.code]||c.name||'شخص'))
+      :(c.name||'شخص');
+    var avHtml='';
+    if(!c.code){
+      avHtml='<img class="pp-cm-av" src="'+esc(letterAvatar(dispName,dispName,false))+'" alt="">';
+    }else if(known){
+      if(c.frame_style&&typeof framesByCode==='object'&&!framesByCode[c.code])framesByCode[c.code]=normalizeFrameStyle(c.frame_style);
+      var avSrc=getAvatar(c.code);
+      avHtml='<span class="pp-cm-av-wrap'+frameClass(c.code)+'"><img class="pp-cm-av" src="'+esc(avSrc)+'" alt=""'+fallbackAvatarAttr(dispName,c.code,false)+'>'+frameOverlayHTML(c.code)+'</span>';
+    }else{
+      var extSrc=safeUrl(c.avatar_url||'')||letterAvatar(dispName,c.code,false);
+      avHtml='<img class="pp-cm-av" src="'+esc(extSrc)+'" alt=""'+fallbackAvatarAttr(dispName,c.code,false)+'>';
+    }
+    var head=known
+      ?'<button type="button" class="pp-cm-who" onclick="Posts.openCommenter('+jsq(c.code)+')">'+avHtml+'<b class="pp-cm-name noi18n"'+dirAttr(dispName)+'>'+esc(dispName)+'</b></button>'
+      :'<div class="pp-cm-head">'+avHtml+'<b class="pp-cm-name noi18n"'+dirAttr(dispName)+'>'+esc(dispName)+'</b></div>';
+    return '<div class="pp-cm" data-cid="'+cid+'">'+head
+      +'<div class="pp-cm-body"><span class="noi18n" dir="auto">'+linkifyText(c.body)+'</span></div>'
+      +'<div class="pp-cm-foot">'
+      +'<span>'+esc(ago(c.at))+'</span>'
+      +(c.can_delete?'<button type="button" class="pp-cm-act danger" onclick="Posts.deleteComment('+cid+')">احذف</button>':'')
+      +(!c.mine?'<button type="button" class="pp-cm-act" onclick="Posts.openReport('+postId+','+cid+')">'+ic('flag','svg-ic-xs')+'<span>إبلاغ</span></button>':'')
+      +'</div></div>';
+  }
+  function renderCmMore(box){
+    var old=box.querySelector('.pp-cm-more');if(old)old.remove();
+    if(cmHasMore){
+      box.insertAdjacentHTML('beforeend','<button type="button" class="m-btn tonal sm full pp-cm-more" onclick="Posts.loadMoreComments()">عرض تعليقات أخرى</button>');
+    }
+  }
+  async function fetchComments(postId,after){
+    var r;
+    try{r=await db.rpc('post_comments_list',{p_post:Number(postId),p_after:after||null})}
+    catch(e){r={error:e}}
+    return r;
+  }
+  async function openComments(id){
+    id=Number(id);if(!me||isGuestMode)return;
+    ensureComments();
+    var seq=++cmSeq;
+    cmPostId=id;cmRows=[];cmLastId=null;cmHasMore=false;cmMoreBusy=false;
+    var box=$('ppCmList'),ta=$('ppCommentText'),btn=$('ppCommentSend');
+    if(ta)ta.value='';
+    if(btn&&btn.dataset.busy!=='1')btn.disabled=true;
+    showModal('ppCommentsModal');
+    if(isOffline()){box.innerHTML='<div class="pp-empty">تظهر التعليقات عندما يعود الإنترنت.</div>';return}
+    box.innerHTML='<div class="pp-empty">جارٍ التحميل…</div>';
+    var r=await fetchComments(id,null);
+    if(seq!==cmSeq||cmPostId!==id)return;
+    if(r.error||!Array.isArray(r.data)){
+      if(isOffline())box.innerHTML='<div class="pp-empty">تظهر التعليقات عندما يعود الإنترنت.</div>';
+      else handleErr(r.error,'comment',id);
+      if(!/not_found/.test(errText(r.error)))box.innerHTML='<div class="pp-empty">لم أستطع، حاول مرة أخرى.</div>';
+      return;
+    }
+    var rows=r.data;
+    if(!rows.length){box.innerHTML='<div class="pp-empty">لا توجد تعليقات بعد.</div>';return}
+    cmRows=rows.map(function(x){x.id=Number(x.id);return x});
+    cmLastId=cmRows[cmRows.length-1].id;
+    cmHasMore=rows.length===100;
+    box.innerHTML=cmRows.map(commentHTML).join('');
+    renderCmMore(box);
+  }
+  async function loadMoreComments(){
+    if(cmMoreBusy||!cmHasMore||cmPostId==null||needsNet())return;
+    var box=$('ppCmList'),seq=cmSeq,postId=cmPostId,btn=box&&box.querySelector('.pp-cm-more');
+    cmMoreBusy=true;if(btn)setBusy(btn,true,'جارٍ التحميل…');
+    var r=await fetchComments(postId,cmLastId);
+    cmMoreBusy=false;
+    if(seq!==cmSeq||cmPostId!==postId)return;
+    if(r.error||!Array.isArray(r.data)){
+      if(btn)setBusy(btn,false);
+      handleErr(r.error,'comment',postId);
+      return;
+    }
+    if(btn)btn.remove();
+    var had={};cmRows.forEach(function(x){had[Number(x.id)]=1});
+    var fresh=r.data.filter(function(x){return !had[Number(x.id)]}).map(function(x){x.id=Number(x.id);return x});
+    cmRows=cmRows.concat(fresh);
+    if(r.data.length)cmLastId=Number(r.data[r.data.length-1].id);
+    cmHasMore=r.data.length===100;
+    if(fresh.length&&box)box.insertAdjacentHTML('beforeend',fresh.map(commentHTML).join(''));
+    if(box)renderCmMore(box);
+  }
+  async function sendComment(){
+    if(cmSending||cmPostId==null||!me||isGuestMode)return;
+    var ta=$('ppCommentText'),btn=$('ppCommentSend');
+    var body=String(ta&&ta.value||'').replace(/^[ \t\r\n]+|[ \t\r\n]+$/g,'');
+    if(!body)return;
+    if(body.length>500){toast('التعليق طويل جداً. الحد الأقصى ٥٠٠ حرف.','err');return}
+    if(needsNet())return;
+    var postId=cmPostId,seq=cmSeq;
+    cmSending=true;setBusy(btn,true,'…');
+    try{
+      var r=await db.rpc('post_comment',{p_post:postId,p_body:body});
+      if(r.error){handleErr(r.error,'comment',postId);return}
+      if(ta)ta.value='';
+      if(postsById[postId]){
+        postsById[postId].comments=Math.max(0,Number(postsById[postId].comments||0)+1);
+        syncCommentCountDOM(postId);
+      }
+      var listR=await fetchComments(postId,cmLastId);
+      if(seq===cmSeq&&cmPostId===postId&&!listR.error&&Array.isArray(listR.data)){
+        var box=$('ppCmList');
+        if(box){
+          if(!cmRows.length)box.innerHTML='';
+          var oldMore=box.querySelector('.pp-cm-more');if(oldMore)oldMore.remove();
+          var had={};cmRows.forEach(function(x){had[Number(x.id)]=1});
+          var fresh=listR.data.filter(function(x){return !had[Number(x.id)]}).map(function(x){x.id=Number(x.id);return x});
+          cmRows=cmRows.concat(fresh);
+          if(fresh.length){
+            cmLastId=fresh[fresh.length-1].id;
+            box.insertAdjacentHTML('beforeend',fresh.map(commentHTML).join(''));
+          }
+          cmHasMore=listR.data.length===100;
+          renderCmMore(box);
+          box.scrollTop=box.scrollHeight;
+        }
+      }
+    }catch(err){handleErr(err,'comment',postId)}
+    finally{
+      cmSending=false;setBusy(btn,false);
+      if(btn&&ta)btn.disabled=!ta.value.trim();
+    }
+  }
+  async function deleteComment(cid){
+    cid=Number(cid);
+    var ok=await uiConfirm('حذف التعليق؟','سيُحذف هذا التعليق عند الجميع.','احذف',true,'trash');
+    if(!ok||needsNet())return;
+    var r;
+    try{r=await db.rpc('post_comment_delete',{p_id:cid})}
+    catch(e){r={error:e}}
+    if(r.error){handleErr(r.error,'comment',cmPostId);return}
+    cmRows=cmRows.filter(function(x){return Number(x.id)!==cid});
+    var el=document.querySelector('#ppCmList .pp-cm[data-cid="'+cid+'"]');if(el)el.remove();
+    if(cmPostId!=null&&postsById[cmPostId]){
+      postsById[cmPostId].comments=Math.max(0,Number(postsById[cmPostId].comments||0)-1);
+      syncCommentCountDOM(cmPostId);
+    }
+    var box=$('ppCmList');
+    if(box&&!cmRows.length)box.innerHTML='<div class="pp-empty">لا توجد تعليقات بعد.</div>';
+    toast('حُذف التعليق ✓','ok');
+  }
+  function openCommenter(code){
+    if(!code)return;
+    hideModal('ppCommentsModal');
+    openFriendModal(code);
+  }
   function openReport(){}
   function reset(){
-    loadSeq++;activeCode='';postsList=[];postsById={};lastId=null;hasMore=false;moreBusy=false;likeBusy={};publishing=false;
+    loadSeq++;cmSeq++;activeCode='';postsList=[];postsById={};lastId=null;hasMore=false;moreBusy=false;likeBusy={};publishing=false;
+    cmPostId=null;cmRows=[];cmLastId=null;cmHasMore=false;cmMoreBusy=false;cmSending=false;repCtx=null;repSending=false;
     clearDraft();
     var box=$('ppPosts');if(box)box.innerHTML='';
     ['ppComposeModal','ppCommentsModal','ppPostMenu','ppRepSheet'].forEach(function(id){if($(id))hideModal(id)});
@@ -373,6 +549,8 @@ window.Posts=window.Posts||(function(){
   return {
     openComposer:openComposer,showPage:showPage,loadMore:loadMore,expandPost:expandPost,
     toggleLike:toggleLike,openPostMenu:openPostMenu,deletePost:deletePost,
-    openComments:openComments,openReport:openReport,reset:reset,onPhotoPicked:onPhotoPicked
+    openComments:openComments,loadMoreComments:loadMoreComments,sendComment:sendComment,
+    deleteComment:deleteComment,openCommenter:openCommenter,
+    openReport:openReport,reset:reset,onPhotoPicked:onPhotoPicked
   };
 })();
