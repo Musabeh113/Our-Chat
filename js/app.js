@@ -988,6 +988,7 @@ async function resyncAfterGap(){
   refreshAllViews();askDoor();
   if(typeof loadStories==='function')loadStories();
   if(typeof pollFriendPosts==='function')pollFriendPosts();
+  if(typeof postsAgain==='function')postsAgain();
 }
 
 /* ---------- Realtime subscriptions ---------- */

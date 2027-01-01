@@ -257,14 +257,20 @@ function refreshProfilePosts(code){
   var sec=$('ppPostsSec'),box=$('ppPosts');if(!sec||!box)return;
   if(!canSeePostsOf(code)){sec.classList.add('hidden');box.innerHTML='';return}
   sec.classList.remove('hidden');
-  if(typeof markPostsSeen==='function'&&me&&code!==me.code)markPostsSeen(code);
   needPosts(function(){
     if(selectedProfileCode===code&&$('friendModal').classList.contains('on'))Posts.showPage(code);
   },function(){
     if(selectedProfileCode===code&&$('friendModal').classList.contains('on'))
-      box.innerHTML='<div class="pp-empty">تظهر المنشورات عندما يعود الإنترنت.</div>';
+      box.innerHTML='<div class="pp-empty pp-again">تظهر المنشورات عندما يعود الإنترنت.</div>';
   });
 }
+/* Internet is back (resyncAfterGap): what could not come is asked for again */
+function postsAgain(){
+  if(selectedProfileCode&&$('friendModal').classList.contains('on')&&document.querySelector('#ppPosts .pp-again'))refreshProfilePosts(selectedProfileCode);
+  if(window.Posts)Posts.again();
+}
+/* This page fills the phone: a chat that opens from a story, an alert or a call would be under it (openChat, openGroup) */
+function leaveFriendPage(){['ppRepSheet','ppPostMenu','ppCommentsModal','ppComposeModal','ppFriendMenu','friendModal'].forEach(function(id){hideModal(id)})}
 function openPostComposer(withPhoto){
   if(!me||isGuestMode)return;
   needPosts(function(){Posts.openComposer(!!withPhoto)});
@@ -275,7 +281,7 @@ function refreshFriendModalUI(code){
   var nm=mine?(me.name||me.user):(namesByCode[code]||'صديق');
   var realNm=mine?nm:(realNamesByCode[code]||nm);
   var ov=mine?{}:(nicknamesByCode[code]||{});
-  var tEl=$('ppTitle');if(tEl)tEl.textContent=mine?'صفحتي':'صفحة صديق';
+  var tEl=$('ppTitle');if(tEl)tEl.textContent=mine?'صفحتي':myFriends.indexOf(code)>=0?'صفحة صديق':'الملف الشخصي';
   var more=$('ppMoreBtn');if(more)more.classList.toggle('hidden',mine||isGuestMode);
   var acts=$('ppActs');if(acts)acts.classList.toggle('hidden',mine);
   var sub=$('ppMySub');if(sub)sub.classList.toggle('hidden',!mine);
@@ -650,6 +656,7 @@ async function pollFriendPosts(){
 }
 function resetPostsState(){
   postLatestByCode={};postPollAt=0;postPollOwner='';postPollBusy=false;
+  hideModal('ppFriendMenu');
   if(window.Posts&&typeof Posts.reset==='function')Posts.reset();
   if($('ppFriendsCompose')){$('ppFriendsCompose').innerHTML='';$('ppFriendsCompose').classList.add('hidden')}
 }

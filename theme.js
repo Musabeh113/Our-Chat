@@ -417,7 +417,8 @@ function renderMyLookSection(){
         + lookPreviewHTML(lk.id) + '<span class="lk-name">' + esc(lk.label) + '</span>' + tag + '</button>';
     }).join('');
     var onCard = row.querySelector('.look-card.on');
-    if(onCard && onCard.scrollIntoView){ try{ onCard.scrollIntoView({ block: 'nearest', inline: 'center' }); }catch(e){} }
+    /* Only the row moves. scrollIntoView moved the whole sheet too, past the picture, the name and the buttons at its top */
+    if(onCard){ var rb = row.getBoundingClientRect(), cb = onCard.getBoundingClientRect(); row.scrollLeft += cb.left + cb.width / 2 - rb.left - rb.width / 2; }
   }
   if(typeof renderStoreShop === 'function') renderStoreShop();
   if(typeof renderWallSection === 'function') renderWallSection();

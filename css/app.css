@@ -2176,10 +2176,10 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
 .x-hint{color:var(--sub);font-size:calc(13.5px*var(--fs));line-height:1.6;margin:8px 2px}
 .x-radios{display:flex;flex-direction:column;gap:4px;margin:6px 0}
 .x-radio,.x-check{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 4px;font-size:calc(15px*var(--fs));cursor:pointer}
-#repSheet .x-radios{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+#repSheet .x-radios,#ppRepSheet .x-radios{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
 #repSheet .x-check{margin:0}
-#repSheet .x-radio{margin:0;flex-wrap:nowrap;line-height:1.35}
-#repSheet .x-radio input{flex:none}
+#repSheet .x-radio,#ppRepSheet .x-radio{margin:0;flex-wrap:nowrap;line-height:1.35}
+#repSheet .x-radio input,#ppRepSheet .x-radio input{flex:none}
 .x-radio input[type=radio],.x-check input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
 .x-list{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .x-li{display:flex;align-items:center;gap:6px;background:var(--surface-2);border-radius:14px;padding:6px 6px 6px 12px}
@@ -2223,6 +2223,7 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
 .pp-backdrop{z-index:100}
 #ppFriendMenu,#ppPostMenu,#ppComposeModal,#ppCommentsModal{z-index:120}
 #ppRepSheet{z-index:140}
+#banSheet{z-index:150}
 .pp-sheet{
   display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--bg);
   max-width:460px;height:min(86dvh,760px);max-height:88dvh;
@@ -2248,10 +2249,12 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
   padding:9px 10px;display:flex;flex-direction:column;gap:8px;flex:none;
 }
 .pp-top{display:flex;align-items:center;gap:10px;min-width:0}
-.pp-av-wrap{width:54px;height:54px;border-radius:50%;flex:none;position:relative;margin:0}
+/* theme.js comes later with a size of its own for .fm-av-wrap: two names here, so that this one stays */
+.pp-top .pp-av-wrap{width:58px;height:58px;border-radius:50%;flex:none;position:relative;margin:4px}
 .pp-av-wrap .pp-av{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;border:0}
+.pp-top .pp-av-wrap.av-framed::before,.pp-top .pp-av-wrap.av-framed::after{font-size:14px}
 .pp-who{flex:1;min-width:0;text-align:start}
-.pp-name{margin:0;font-size:calc(16px*var(--fs));font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.pp-name{text-align:var(--start);margin:0;font-size:calc(16px*var(--fs));font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .pp-real-name{font-size:calc(12.5px*var(--fs));color:var(--sub);margin-top:2px;text-align:start}
 .pp-status{margin-top:2px;font-size:calc(12.5px*var(--fs));text-align:start}
 .pp-my-sub{margin-top:2px;font-size:calc(12.5px*var(--fs));font-weight:600;color:var(--sub)}
@@ -2267,14 +2270,14 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
 .pp-st-card.seen{border-color:var(--line)}
 .pp-st-card img{width:100%;height:100%;object-fit:cover;display:block}
 .pp-st-card::after{
-  content:"";position:absolute;inset:auto 0 0 0;height:60%;
+  content:"";position:absolute;inset:auto 0 0 0;height:80%;
   background:linear-gradient(to top,rgba(0,0,0,.84),transparent);pointer-events:none;
 }
 .pp-st-card span{
   position:absolute;z-index:1;bottom:4px;inset-inline:3px;
   font-size:calc(12px*var(--fs));font-weight:700;line-height:1.12;color:#fff;
   text-shadow:0 1px 2px rgba(0,0,0,.9);white-space:normal;overflow:hidden;
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-align:center;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;text-align:center;
 }
 .pp-wins{
   flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;
@@ -2285,6 +2288,7 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
 .pp-w-chips{display:flex;flex-wrap:wrap;gap:4px}
 .pp-w-chip{padding:2px 7px;border-radius:999px;background:var(--saffron-soft);color:var(--saffron-ink);font-size:calc(12px*var(--fs));font-weight:600}
 .pp-media-slot:empty{display:none}
+#ppScroll #fmMedia{margin:0}
 .pp-media-slot .fm-media-row{margin:0;padding:7px 10px;min-height:48px}
 .pp-my-bar{
   flex:0 0 auto;display:flex;align-items:center;gap:8px;
@@ -2373,8 +2377,10 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
   color:var(--ink);font:inherit;cursor:pointer;text-align:start;--hit:-7px;
 }
 .pp-cm-who:hover .pp-cm-name{color:var(--accent);text-decoration:underline}
-.pp-cm-av-wrap{width:30px;height:30px;border-radius:50%;flex:none;position:relative;overflow:hidden}
+.pp-cm-av-wrap{width:30px;height:30px;border-radius:50%;flex:none;position:relative}
 .pp-cm-av{width:30px;height:30px;border-radius:50%;object-fit:cover;display:block;flex:none}
+.pp-cm-av-wrap .pp-cm-av{width:100%;height:100%}
+.pp-cm .pp-cm-av-wrap.av-framed::before,.pp-cm .pp-cm-av-wrap.av-framed::after{font-size:9px}
 .pp-cm-name{font-size:calc(13.5px*var(--fs));font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pp-cm-body{font-size:calc(14px*var(--fs));line-height:1.45;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;padding-inline-start:38px}
 .pp-cm-foot{display:flex;align-items:center;gap:12px;padding-inline-start:38px;font-size:calc(12px*var(--fs));color:var(--sub)}
@@ -2392,17 +2398,17 @@ html[data-shape="barq"] .sh-tile .sh-ic{width:34px;height:34px;border-radius:var
   display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:10px;
   border-radius:16px;background:var(--surface);border:1px solid var(--line);
 }
-.pp-fr-av{width:44px;height:44px;border-radius:50%;padding:0;border:0;background:none;flex:none;cursor:pointer;position:relative;overflow:hidden}
+.pp-fr-av{width:44px;height:44px;border-radius:50%;padding:0;border:0;background:none;flex:none;cursor:pointer;position:relative}
 .pp-fr-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.pp-fr-compose .pp-fr-av.av-framed::before,.pp-fr-compose .pp-fr-av.av-framed::after{font-size:11px}
 .pp-new-pill{
   display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:3px 9px;border-radius:999px;
   border:0;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:calc(12px*var(--fs));
   font-weight:700;cursor:pointer;--hit:-10px;--hitx:-6px;
 }
-#ppRepSheet .x-radios{display:flex;flex-direction:column;gap:10px;margin:10px 0}
-#ppRepSheet .x-radio{margin:0;min-height:44px;flex-wrap:nowrap;line-height:1.35}
-#ppRepSheet .x-radio input{flex:none}
-html[data-fs="xl"] .pp-st-card{width:62px;height:74px}
+#ppRepSheetT{display:flex;align-items:center;gap:6px}
+#ppRepSheet .x-radio{min-height:44px}
+html[data-fs="xl"] .pp-st-card{width:78px;height:84px}
 html[data-fs="xl"] .pp-acts{gap:4px}
 html[data-fs="xl"] .pp-act-btn{padding:6px 4px;font-size:calc(12px*var(--fs))}
 html[data-look="candy"] .pp-act-btn:not(.tonal),html[data-look="candy"] #ppComposeModal .m-btn:not(.tonal){background:var(--accent-hover)}

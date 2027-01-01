@@ -272,7 +272,10 @@ async function setBlock(code,on){
   }
   renderBlockedList();
   if(typeof renderChatSidebarSoon==='function')renderChatSidebarSoon();
-  if(typeof selectedProfileCode!=='undefined'&&selectedProfileCode===code)renderFriendSafety(code);
+  if(typeof selectedProfileCode!=='undefined'&&selectedProfileCode===code){
+    renderFriendSafety(code);
+    if($('friendModal').classList.contains('on')){renderProfileStories(code);refreshProfilePosts(code)}     // they go, or come back
+  }
   toast(on?'🚫 حظرت '+nm:'شلت الحظر عن '+nm,'ok');
   return true;
 }
@@ -299,10 +302,6 @@ function renderFriendSafety(code){
   var chatId=cid(me.code,code),m=chatMuted(chatId),b=isBlocked(code);
   box.innerHTML='<button type="button" class="m-btn tonal sm" onclick="openMutePicker('+jsq(chatId)+')"><span>'+(m?'🔕':'🔔')+'</span><span>'+(m?'مكتوم':'كتم')+'</span></button>'
     +'<button type="button" class="m-btn '+(b?'tonal':'danger-soft')+' sm" onclick="setBlock('+jsq(code)+','+(!b)+')"><span>🚫</span><span>'+(b?'ألغِ الحظر':'حظر')+'</span></button>';
-  if(selectedProfileCode===code&&$('friendModal')&&$('friendModal').classList.contains('on')){
-    if(typeof renderProfileStories==='function')renderProfileStories(code);
-    if(typeof refreshProfilePosts==='function')refreshProfilePosts(code);
-  }
 }
 function renderBlockedList(){
   _blkSync();

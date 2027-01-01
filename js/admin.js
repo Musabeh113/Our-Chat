@@ -52,19 +52,16 @@ var Admin=(function(){
     if(r&&r.post_id!=null)return {btn:'احذف المنشور',done:'حُذف المنشور',qT:'حذف المنشور؟',qB:'يُحذف المنشور الذي في البلاغ عند الجميع، ولا يمكن إرجاعه.'};
     return {btn:'احذف الرسالة',done:'حُذفت الرسالة',qT:'حذف الرسالة؟',qB:'تُحذف الرسالة التي في البلاغ من المحادثة عند الجميع، ولا يمكن إرجاعها.'};
   }
-  function excerptHTML(s){
-    s=String(s||'');
-    var re=/(https?:\/\/[^\s<>"']+)/gi,out='',last=0,m;
-    while((m=re.exec(s))){
-      var clean=m[0].replace(/[.,!?؛،)\]]+$/,''),trail=m[0].slice(clean.length);
-      var isPic=/\/storage\/v1\/object\/public\/chat-media\//i.test(clean)||/\.(jpe?g|png|webp|gif)(\?|$)/i.test(clean);
-      out+=esc(s.slice(last,m.index));
-      if(isPic)out+='<a class="adm-pic" href="'+esc(clean)+'" data-src="'+esc(clean)+'" target="_blank" rel="noopener noreferrer" onclick="if(typeof openLightbox===\'function\'){event.preventDefault();openLightbox(this)}">'+esc(clean)+'</a>';
-      else out+=esc(clean);
-      out+=esc(trail);
-      last=re.lastIndex;
-    }
-    return out+esc(s.slice(last));
+  /* The photo of a post: its address, as post_report wrote it, alone on a line. Any other link in what people wrote stays words */
+  var PIC=new RegExp('^'+(SURL+'/storage/v1/object/public/chat-media/posts/').replace(/[.]/g,'\\.')+'[A-Za-z0-9_-]+\\.(jpg|jpeg|png|webp|gif)$');
+  function excerptHTML(r){
+    return String(r.excerpt).split('\n').map(function(l){
+      return r.post_id!=null&&PIC.test(l)?'<a class="adm-pic" href="'+esc(l)+'" data-src="'+esc(l)+'" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault();openLightbox(this)">'+esc(l)+'</a>':esc(l);
+    }).join('\n');
+  }
+  function srcWords(r){
+    if(r.excerpt_src!=='server')return 'هذه الرسائل أرسلها هاتف المُبلِّغ، ولم يتحقق منها الخادم:';
+    return r.comment_id!=null?'المنشور والتعليق كما في الخادم:':r.post_id!=null?'المنشور كما في الخادم:':'الرسائل كما في الخادم:';
   }
 
   function card(r){
@@ -79,14 +76,13 @@ var Admin=(function(){
     if(r.target_banned)h+='<div class="adm-ban">⛔ <span>'+esc(tr(r.target_ban_until?'موقوف حتى':'موقوف نهائيًا'))+'</span>'+(r.target_ban_until?' <span class="noi18n">'+esc(when(r.target_ban_until))+'</span>':'')+'</div>';
     if(r.note)h+='<div class="adm-note"><span>ماذا كتب المُبلِّغ:</span> <span class="noi18n">'+esc(r.note)+'</span></div>';
     // excerpt_src 'server': the server copied the messages itself. A locked message it can't read is marked, and the reporter's own copy is in claimed.
-    var fromSrv=r.excerpt_src==='server';
     if(r.excerpt){
-      if(r.excerpt_src)h+='<div class="x-hint">'+esc(tr(fromSrv?'الرسائل كما في الخادم:':'هذه الرسائل أرسلها هاتف المُبلِّغ، ولم يتحقق منها الخادم:'))+'</div>';
-      h+='<div class="adm-ex noi18n" dir="auto">'+excerptHTML(r.excerpt)+'</div>';
+      if(r.excerpt_src)h+='<div class="x-hint">'+esc(tr(srcWords(r)))+'</div>';
+      h+='<div class="adm-ex noi18n" dir="auto">'+excerptHTML(r)+'</div>';
     }
     if(r.claimed){
       h+='<div class="x-hint">⚠️ '+esc(tr('نص الرسائل المقفلة كما أرسله هاتف المُبلِّغ. الخادم لا يقرأ الرسائل المقفلة، فقد لا يطابق الأصل:'))+'</div>';
-      h+='<div class="adm-ex noi18n" dir="auto">'+excerptHTML(r.claimed)+'</div>';
+      h+='<div class="adm-ex noi18n" dir="auto">'+esc(r.claimed)+'</div>';
     }
     if(!r.excerpt&&!r.claimed)h+='<div class="x-hint">لا توجد رسائل مع هذا البلاغ.</div>';
     h+='<div class="adm-acts">';

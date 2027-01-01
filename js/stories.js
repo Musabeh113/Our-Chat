@@ -261,6 +261,7 @@ function svShow(){
     storySeen[it.id]=true;
     try{db.rpc('mark_story_seen',{p_id:it.id}).then(function(){},function(){})}catch(e){}
     renderChatSidebar();
+    if(selectedProfileCode===s.code){storyDecorate($('fm-av-wrap'),s.code);renderProfileStories(s.code)}
   }
 }
 function svRenderFoot(){

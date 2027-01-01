@@ -46,6 +46,7 @@ window.Posts=window.Posts||(function(){
     if(!postsList.length){
       var box=$('ppPosts');
       if(box&&$('friendModal')&&$('friendModal').classList.contains('on')&&selectedProfileCode===activeCode){
+        if(hasMore){showPage(activeCode);return}     // older ones are still there
         box.innerHTML='<div class="pp-empty">'+(activeCode===(me&&me.code)?'لم تنشر شيئاً بعد.':'لم ينشر شيئاً بعد.')+'</div>';
       }
     }
@@ -74,7 +75,7 @@ window.Posts=window.Posts||(function(){
       +'<div class="x-hdr"><h3 id="ppComposeTitle">منشور جديد</h3>'
       +'<button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'ppComposeModal\')" aria-label="إغلاق">'+ic('close')+'</button></div>'
       +'<div class="pp-aud-line">'+ic('people','svg-ic-xs')+'<span>يراه أصحابك فقط</span></div>'
-      +'<textarea id="ppComposeText" rows="4" maxlength="2000" dir="auto" placeholder="اكتب شيئاً لأصحابك…" aria-label="نص المنشور"></textarea>'
+      +'<textarea id="ppComposeText" rows="4" maxlength="2000" placeholder="اكتب شيئاً لأصحابك…" aria-label="نص المنشور"></textarea>'
       +'<input type="file" id="ppPhotoInput" accept="image/*" class="hidden">'
       +'<div id="ppPreviewBox" class="pp-preview hidden">'
       +'<img id="ppPreviewImg" alt="معاينة الصورة">'
@@ -204,7 +205,7 @@ window.Posts=window.Posts||(function(){
       return /^https?:\/\//i.test(String(u||''))?u:'';
     }catch(e){return ''}
   }
-  function ago(iso){return typeof svAgo==='function'?svAgo(iso):''}
+  function ago(iso){return serverNow()-Date.parse(iso)>7*86400000?dayLabel(iso):svAgo(iso)}     // after a week: the day
   function postHTML(p){
     var id=Number(p.id),liked=!!p.liked,likes=Math.max(0,Number(p.likes||0)),cms=Math.max(0,Number(p.comments||0));
     var url=p.media_path?mediaUrl(p.media_path):'';
@@ -276,16 +277,17 @@ window.Posts=window.Posts||(function(){
     var box=$('ppPosts');if(!box)return;
     var seq=++loadSeq;
     activeCode=code;postsList=[];postsById={};lastId=null;hasMore=false;moreBusy=false;
-    if(isOffline()){box.innerHTML='<div class="pp-empty">تظهر المنشورات عندما يعود الإنترنت.</div>';return}
+    if(isOffline()){box.innerHTML='<div class="pp-empty pp-again">تظهر المنشورات عندما يعود الإنترنت.</div>';return}
     box.innerHTML='<div class="pp-empty">جارٍ التحميل…</div>';
     var r=await fetchPosts(code,null);
     if(seq!==loadSeq||selectedProfileCode!==code)return;
     if(r.error||!Array.isArray(r.data)){
-      if(isOffline())box.innerHTML='<div class="pp-empty">تظهر المنشورات عندما يعود الإنترنت.</div>';
-      else box.innerHTML='<div class="pp-empty">لم أستطع، حاول مرة أخرى.</div>';
+      if(isOffline())box.innerHTML='<div class="pp-empty pp-again">تظهر المنشورات عندما يعود الإنترنت.</div>';
+      else box.innerHTML='<div class="pp-empty pp-again">لم أستطع، حاول مرة أخرى.<br><button type="button" class="m-btn tonal sm" onclick="refreshProfilePosts(selectedProfileCode)">إعادة المحاولة</button></div>';
       return;
     }
     var rows=r.data;
+    if(me&&code!==me.code)markPostsSeen(code,rows.length?rows[0].id:0);     // only now: they are about to be on the screen
     if(!rows.length){
       box.innerHTML='<div class="pp-empty">'+(me&&code===me.code?'لم تنشر شيئاً بعد.':'لم ينشر شيئاً بعد.')+'</div>';
       return;
@@ -293,7 +295,6 @@ window.Posts=window.Posts||(function(){
     rows.forEach(function(p){p.id=Number(p.id);postsList.push(p);postsById[p.id]=p});
     lastId=postsList[postsList.length-1].id;
     hasMore=rows.length===20;
-    if(me&&code!==me.code&&typeof markPostsSeen==='function')markPostsSeen(code,postsList[0].id);
     box.innerHTML=postsList.map(postHTML).join('');
     renderMoreBtn(box);
     requestAnimationFrame(function(){measureClamps(box)});
@@ -376,7 +377,7 @@ window.Posts=window.Posts||(function(){
       +'<button type="button" class="m-icon-btn x-btn" onclick="hideModal(\'ppCommentsModal\')" aria-label="إغلاق">'+ic('close')+'</button></div>'
       +'<div id="ppCmList" class="pp-cm-list"></div>'
       +'<form id="ppCmForm" class="pp-cm-form">'
-      +'<textarea id="ppCommentText" rows="1" maxlength="500" dir="auto" placeholder="اكتب تعليقاً…" aria-label="اكتب تعليقاً"></textarea>'
+      +'<textarea id="ppCommentText" rows="1" maxlength="500" placeholder="اكتب تعليقاً…" aria-label="اكتب تعليقاً"></textarea>'
       +'<button type="submit" id="ppCommentSend" class="m-btn sm" disabled>إرسال</button>'
       +'</form></div>';
     m.addEventListener('click',function(e){if(e.target===m)hideModal('ppCommentsModal')});
@@ -431,18 +432,22 @@ window.Posts=window.Posts||(function(){
     ensureComments();
     var seq=++cmSeq;
     cmPostId=id;cmRows=[];cmLastId=null;cmHasMore=false;cmMoreBusy=false;
-    var box=$('ppCmList'),ta=$('ppCommentText'),btn=$('ppCommentSend');
+    var ta=$('ppCommentText'),btn=$('ppCommentSend');
     if(ta)ta.value='';
     if(btn&&btn.dataset.busy!=='1')btn.disabled=true;
     showModal('ppCommentsModal');
-    if(isOffline()){box.innerHTML='<div class="pp-empty">تظهر التعليقات عندما يعود الإنترنت.</div>';return}
+    loadComments(id,seq);
+  }
+  async function loadComments(id,seq){
+    var box=$('ppCmList');
+    if(isOffline()){box.innerHTML='<div class="pp-empty pp-again">تظهر التعليقات عندما يعود الإنترنت.</div>';return}
     box.innerHTML='<div class="pp-empty">جارٍ التحميل…</div>';
     var r=await fetchComments(id,null);
     if(seq!==cmSeq||cmPostId!==id)return;
     if(r.error||!Array.isArray(r.data)){
-      if(isOffline())box.innerHTML='<div class="pp-empty">تظهر التعليقات عندما يعود الإنترنت.</div>';
-      else handleErr(r.error,'comment',id);
-      if(!/not_found/.test(errText(r.error)))box.innerHTML='<div class="pp-empty">لم أستطع، حاول مرة أخرى.</div>';
+      if(isOffline())box.innerHTML='<div class="pp-empty pp-again">تظهر التعليقات عندما يعود الإنترنت.</div>';
+      else if(/not_found/.test(errText(r.error)))handleErr(r.error,'comment',id);
+      else box.innerHTML='<div class="pp-empty pp-again">لم أستطع، حاول مرة أخرى.<br><button type="button" class="m-btn tonal sm" onclick="Posts.again()">إعادة المحاولة</button></div>';
       return;
     }
     var rows=r.data;
@@ -515,22 +520,41 @@ window.Posts=window.Posts||(function(){
       if(btn&&ta)btn.disabled=!ta.value.trim();
     }
   }
+  /* It was deleted, here or by somebody else */
+  function dropComment(cid,postId){
+    cmRows=cmRows.filter(function(x){return Number(x.id)!==cid});
+    var el=document.querySelector('#ppCmList .pp-cm[data-cid="'+cid+'"]');if(el)el.remove();
+    if(postsById[postId]){
+      postsById[postId].comments=Math.max(0,Number(postsById[postId].comments||0)-1);
+      syncCommentCountDOM(postId);
+    }
+    var box=$('ppCmList');
+    if(box&&cmPostId===postId&&!cmRows.length)box.innerHTML='<div class="pp-empty">لا توجد تعليقات بعد.</div>';
+  }
+  /* not_found about a comment: the post itself may well be there */
+  function commentGone(cid,postId){
+    dropComment(cid,postId);
+    toast('هذا التعليق لم يعد موجوداً.','err');
+  }
+  /* Internet is back: what could not come is asked for again (postsAgain in family.js) */
+  function again(){
+    var m=$('ppCommentsModal');
+    if(m&&m.classList.contains('on')&&cmPostId!=null&&m.querySelector('.pp-again'))loadComments(cmPostId,++cmSeq);
+  }
   async function deleteComment(cid){
     cid=Number(cid);
+    var postId=cmPostId;
     var ok=await uiConfirm('حذف التعليق؟','سيُحذف هذا التعليق عند الجميع.','احذف',true,'trash');
     if(!ok||needsNet())return;
     var r;
     try{r=await db.rpc('post_comment_delete',{p_id:cid})}
     catch(e){r={error:e}}
-    if(r.error){handleErr(r.error,'comment',cmPostId);return}
-    cmRows=cmRows.filter(function(x){return Number(x.id)!==cid});
-    var el=document.querySelector('#ppCmList .pp-cm[data-cid="'+cid+'"]');if(el)el.remove();
-    if(cmPostId!=null&&postsById[cmPostId]){
-      postsById[cmPostId].comments=Math.max(0,Number(postsById[cmPostId].comments||0)-1);
-      syncCommentCountDOM(cmPostId);
+    if(r.error){
+      if(/not_found/.test(errText(r.error)))commentGone(cid,postId);
+      else handleErr(r.error,'comment',postId);
+      return;
     }
-    var box=$('ppCmList');
-    if(box&&!cmRows.length)box.innerHTML='<div class="pp-empty">لا توجد تعليقات بعد.</div>';
+    dropComment(cid,postId);
     toast('حُذف التعليق ✓','ok');
   }
   function openCommenter(code){
@@ -552,7 +576,7 @@ window.Posts=window.Posts||(function(){
     var h='<div class="x-radios">'+reasons.map(function(r,i){
         return '<label class="x-radio"><input type="radio" name="ppRepWhy" value="'+esc(r[0])+'"'+(i===0?' checked':'')+'> <span>'+esc(r[1])+'</span></label>';
       }).join('')+'</div>'
-      +'<textarea id="ppRepNote" rows="2" maxlength="500" dir="auto" placeholder="ماذا حدث؟ (اختياري)" aria-label="تفاصيل البلاغ"></textarea>'
+      +'<textarea id="ppRepNote" rows="2" maxlength="500" placeholder="ماذا حدث؟ (اختياري)" aria-label="تفاصيل البلاغ"></textarea>'
       +'<p class="x-hint">'+esc(what)+'</p>'
       +'<button type="button" class="m-btn danger lg full" id="ppRepGo" onclick="Posts.sendReport()">أرسل البلاغ</button>';
     xSheet('ppRepSheet','إبلاغ',h);
@@ -569,7 +593,11 @@ window.Posts=window.Posts||(function(){
     try{r=await db.rpc('post_report',{p_post:ctx.post,p_comment:ctx.comment,p_reason:why,p_note:note||null})}
     catch(e){r={error:e}}
     repSending=false;if(btn)setBusy(btn,false);
-    if(r.error){handleErr(r.error,'report',ctx.post);return}
+    if(r.error){
+      if(ctx.comment!=null&&/not_found/.test(errText(r.error))){hideModal('ppRepSheet');repCtx=null;commentGone(ctx.comment,ctx.post)}
+      else handleErr(r.error,'report',ctx.post);
+      return;
+    }
     hideModal('ppRepSheet');repCtx=null;
     toast('وصل البلاغ، شكرًا لك ✓','ok');
   }
@@ -584,7 +612,7 @@ window.Posts=window.Posts||(function(){
     openComposer:openComposer,showPage:showPage,loadMore:loadMore,expandPost:expandPost,
     toggleLike:toggleLike,openPostMenu:openPostMenu,deletePost:deletePost,
     openComments:openComments,loadMoreComments:loadMoreComments,sendComment:sendComment,
-    deleteComment:deleteComment,openCommenter:openCommenter,
+    deleteComment:deleteComment,openCommenter:openCommenter,again:again,
     openReport:openReport,sendReport:sendReport,reset:reset,onPhotoPicked:onPhotoPicked
   };
 })();

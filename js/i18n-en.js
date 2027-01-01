@@ -3537,7 +3537,11 @@ var APP_TR_DICT={"أو":"or",
 "المنشورات":"Posts",
 "يعود قادرًا على مراسلتك ورؤية منشوراتك":"They'll be able to message you and see your posts again",
 "لن يستطيع مراسلتك ولا رؤية حالتك أو منشوراتك":"They won't be able to message you or see your stories or posts",
-"جارٍ الإرسال":"Sending"};
+"جارٍ الإرسال":"Sending",
+"هذا التعليق لم يعد موجوداً":"This comment is no longer available",
+"هذا التعليق لم يعد موجودا":"This comment is no longer available",
+"المنشور كما في الخادم":"The post as stored on the server",
+"المنشور والتعليق كما في الخادم":"The post and the comment as stored on the server"};
 var APP_TR_TPL=[["تُحذف كل رسائل هذه المحادثة حتى الآن من عندك ومن عند {s} وفي كل الأجهزة، ويظهر له سطر بأنك مسحتها. لا يمكن إرجاعها.","Every message in this chat so far will be deleted for you and for {1t} on all devices, and they'll see a line saying you cleared it. You can't get them back."],
 ["طلب أحدهم إلغاء كلمة المرور الإضافية لحسابك، وستُلغى في {s}. إن لم تكن أنت فأوقف الطلب الآن وغيّر كلمة مرور حسابك.","Someone asked to remove your account's extra password. It will be removed on {1}. If it wasn't you, stop the request now and change your account password."],
 ["برنامج {s} قديم ولا يعرض شارة «صوت معدّل»، فلا يعمل 🎭 الآن وصوتك طبيعي. اطلب إغلاقه وفتحه من جديد.","{1} has an old version of the app that can't show the \"Changed voice\" mark, so 🎭 doesn't work now and your voice is natural. Ask them to close the app and open it again."],
