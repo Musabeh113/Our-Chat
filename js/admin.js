@@ -79,6 +79,8 @@ var Admin=(function(){
     if(r.excerpt){
       if(r.excerpt_src)h+='<div class="x-hint">'+esc(tr(srcWords(r)))+'</div>';
       h+='<div class="adm-ex noi18n" dir="auto">'+excerptHTML(r)+'</div>';
+      // Photos and a video of an album post: they are in a private store, so they come with links that last an hour
+      if(r.post_id!=null&&r.msg_exists&&/\n\[[0-9٠-٩]+ صورة أو فيديو\]/.test(String(r.excerpt)))h+='<div class="adm-alb" data-rep="'+r.id+'"></div>';
     }
     if(r.claimed){
       h+='<div class="x-hint">⚠️ '+esc(tr('نص الرسائل المقفلة كما أرسله هاتف المُبلِّغ. الخادم لا يقرأ الرسائل المقفلة، فقد لا يطابق الأصل:'))+'</div>';
@@ -108,6 +110,7 @@ var Admin=(function(){
     body.innerHTML='<p class="x-hint">'+(waiting?esc(tr('بلاغات تنتظر المراجعة'))+': <b>'+num(waiting)+'</b>':esc(tr('لا توجد بلاغات جديدة ✓')))+'</p>'
       +'<p class="x-hint">الموقوف لا يستطيع إرسال الرسائل أو نشر حالة أو إنشاء مجموعة حتى ينتهي الإيقاف.</p>'
       +(rows.length?rows.map(card).join(''):'<p class="x-hint">لم يصل أي بلاغ بعد.</p>');
+    fillAlbums();
   }
 
   async function load(){
@@ -119,8 +122,33 @@ var Admin=(function(){
     rows=r.data||[];draw();
   }
 
+  /* The photos of each reported album post. Tapping one opens it big; a video opens in a new page */
+  var albums={}; // report number: its tiles, made once while the sheet is open
+  async function fillAlbums(){
+    var m=$('adminSheet');if(!m)return;
+    var boxes=[].slice.call(m.querySelectorAll('.adm-alb[data-rep]'));
+    for(var i=0;i<boxes.length;i++){
+      var box=boxes[i],rid=box.dataset.rep,r,s;
+      if(albums[rid]!=null){if(albums[rid])box.innerHTML=albums[rid];else box.remove();continue}
+      try{r=await db.rpc('admin_post_media',{p_report:Number(box.dataset.rep)})}catch(e){r={error:e}}
+      if(r.error||!Array.isArray(r.data)||!r.data.length){albums[rid]='';box.remove();continue}
+      var paths=[];r.data.forEach(function(x){paths.push(x.path);if(x.thumb)paths.push(x.thumb)});
+      try{s=await db.storage.from('posts-media').createSignedUrls(paths,3600)}catch(e){s={error:e}}
+      if(s.error||!Array.isArray(s.data)){box.remove();continue}
+      var url={};s.data.forEach(function(x){if(x&&x.signedUrl&&!x.error)url[x.path]=x.signedUrl});
+      box.innerHTML=r.data.map(function(x){
+        var big=url[x.path],small=url[x.thumb]||big;if(!big)return '';
+        var alt=x.alt?' title="'+esc(x.alt)+'"':'';
+        if(x.kind==='video')return '<a class="adm-alb-t vid" href="'+esc(big)+'" target="_blank" rel="noopener noreferrer"'+alt+' aria-label="'+esc(tr('تشغيل الفيديو'))+'">'+(small!==big?'<img src="'+esc(small)+'" alt="">':'')+'<span aria-hidden="true">▶</span></a>';
+        return '<button type="button" class="adm-alb-t" data-src="'+esc(big)+'" onclick="openLightbox(this)"'+alt+' aria-label="'+esc(tr('فتح الصورة'))+'"><img src="'+esc(small)+'" alt=""></button>';
+      }).join('');
+      albums[rid]=box.innerHTML;
+    }
+  }
+
   function show(){
     if(!me||(typeof needsNet==='function'&&needsNet()))return;
+    albums={};
     var m=xSheet('adminSheet','🚩 البلاغات','<p class="x-hint">جارٍ التحميل…</p>');
     if(!m.dataset.wired){m.dataset.wired='1';m.addEventListener('click',onTap)}
     load();

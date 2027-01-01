@@ -270,7 +270,7 @@ function postsAgain(){
   if(window.Posts)Posts.again();
 }
 /* This page fills the phone: a chat that opens from a story, an alert or a call would be under it (openChat, openGroup) */
-function leaveFriendPage(){['ppRepSheet','ppPostMenu','ppCommentsModal','ppComposeModal','ppFriendMenu','friendModal'].forEach(function(id){hideModal(id)})}
+function leaveFriendPage(){['ppRepSheet','ppPostMenu','ppCommentsModal','ppComposeModal','ppAltSheet','ppAudSheet','ppChosenSheet','ppViewer','ppFriendMenu','friendModal'].forEach(function(id){hideModal(id)})}
 function openPostComposer(withPhoto){
   if(!me||isGuestMode)return;
   needPosts(function(){Posts.openComposer(!!withPhoto)});
@@ -639,7 +639,7 @@ async function pollFriendPosts(){
   var who=me.user;
   postPollBusy=true;postPollAt=Date.now();
   try{
-    var r=await db.rpc('post_list',{p_code:null,p_before:null,p_limit:50});
+    var r=await db.rpc('post_list2',{p_code:null,p_before:null,p_limit:50});
     if(!me||me.user!==who)return;
     if(r.error||!Array.isArray(r.data)){postPollAt=0;return}
     var next={};
@@ -658,5 +658,6 @@ function resetPostsState(){
   postLatestByCode={};postPollAt=0;postPollOwner='';postPollBusy=false;
   hideModal('ppFriendMenu');
   if(window.Posts&&typeof Posts.reset==='function')Posts.reset();
+  try{if(window.caches)caches.delete('ourchat-postmedia')}catch(e){}      // the copies of friends' photos on this phone (js/posts.js)
   if($('ppFriendsCompose')){$('ppFriendsCompose').innerHTML='';$('ppFriendsCompose').classList.add('hidden')}
 }
