@@ -8,6 +8,7 @@ node tests/photos.js
 node tests/groups.js
 node tests/addons.js
 node tests/clear.js
+node tests/faces.js
 node tests/find.js
 node tests/media.js
 node tests/phone.js

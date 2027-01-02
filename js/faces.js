@@ -30,8 +30,8 @@ var Faces=(function(){
     +'#emojiPanel button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}'
     +'#emojiPanel :is(.fp-side,.fp-page,.fp-row,.fp-packs){scrollbar-width:none}#emojiPanel :is(.fp-side,.fp-page,.fp-row,.fp-packs)::-webkit-scrollbar{display:none}'
     +'.fp-side{flex:none;display:flex;flex-direction:column;min-width:66px;max-width:92px;padding:3px;overflow-y:auto;overscroll-behavior:contain;background:var(--surface-2)}'
-    +'#emojiPanel .fp-side button{flex:1 0 var(--one);min-height:max-content;padding:2px 3px;flex-direction:column;border-radius:13px;font-size:calc(20px*var(--fs));line-height:1.15;color:var(--sub)}.fp-side button>span:first-child{display:flex}'
-    +'.fp-side button>span:last-child{font-size:calc(12px*var(--fs));font-weight:600;line-height:1.3}.fp-side svg{width:calc(22px*var(--fs));height:calc(22px*var(--fs))}'
+    +'#emojiPanel .fp-side button{flex:1 0 var(--one);min-height:max-content;padding:2px 3px;flex-direction:column;border-radius:13px;font-size:calc(20px*var(--fs));line-height:1.15}.fp-side button>span:first-child{display:flex}'
+    +'.fp-side button>span:last-child{font-size:calc(12px*var(--fs));font-weight:600;line-height:1.3}.fp-side [aria-selected=false] svg{color:var(--sub)}.fp-side svg{width:calc(22px*var(--fs));height:calc(22px*var(--fs))}'
     +'#emojiPanel .fp-side [aria-selected=true]{background:var(--accent);color:var(--accent-ink)}.fp-side [aria-selected=true]>span:last-child{font-weight:700}'
     +'.fp-page{flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 10px}'
     +'.fp-row,.fp-packs{display:flex;overflow-x:auto;overscroll-behavior-x:contain;margin:0 -10px;padding:3px 10px}'
@@ -143,6 +143,11 @@ var Faces=(function(){
       box.addEventListener('pointermove',function(e){if(hold&&Math.abs(e.clientX-hold.x)+Math.abs(e.clientY-hold.y)>12)up()});
       box.addEventListener('contextmenu',menu);
       box.addEventListener('click',function(e){if(held){held=false;e.stopPropagation();e.preventDefault()}},true);     // the end of a long press
+      // The wheel of a mouse, over a row that goes sideways
+      box.addEventListener('wheel',function(e){
+        var r=e.target.closest('.fp-row,.fp-packs');if(!r||!e.deltaY||r.scrollWidth<=r.clientWidth)return;
+        e.preventDefault();r.scrollLeft+=document.documentElement.dir==='rtl'?-e.deltaY:e.deltaY;
+      },{passive:false});
       addEventListener('resize',function(){if(!box.classList.contains('hidden'))place()});
     }
     // What an add-on drew stays: it knows its own place
@@ -200,6 +205,7 @@ var Faces=(function(){
     body.insertAdjacentHTML('beforeend',s.length?stickersHTML(s)
       :id==='=fav'?(row.length?'':nothing('heart','اضغط مطوّلًا على أي وجه أو ملصق تحبه، فتجده هنا دائمًا.'))
       :id==='=last'?(row.length?'':nothing('clock','ما ترسله من وجوه وملصقات تجده هنا.'))
+      :p?nothing('cloudOff','تعذّر فتح الملصقات. تأكد من الإنترنت وحاول مرة أخرى.')
       :nothing('','أضف مجموعة ملصقات مجانية، فتجد ملصقاتها هنا.',true));
     shown=s;
     var old=urls;urls=[];old.forEach(function(u){URL.revokeObjectURL(u)});

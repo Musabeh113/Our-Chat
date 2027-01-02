@@ -127,10 +127,12 @@ async function main() {
         for (const fs of ['n', 'l', 'xl']) {
           await E(`applyFontScale(${JSON.stringify(fs)}, true); hideEmoji(); 1`);
           await page.click('#emojiBtn');
-          await page.waitFor('!document.getElementById("emojiPanel").classList.contains("hidden")', 'the faces');
+          await page.waitFor('!document.getElementById("emojiPanel").classList.contains("hidden") && !!document.querySelector(".fp-side [data-tab]")', 'the faces');
+          await page.click('.fp-side [data-tab="=all"]');
+          await page.waitFor('!!document.querySelector(".fp-faces button")', 'all of them');
           const r = await E(`(function(){
-            var p = document.getElementById('emojiPanel'), b = [...p.querySelectorAll(':scope>button')].map(function (x) { return x.getBoundingClientRect(); }), q = p.getBoundingClientRect();
-            return { n: b.length, out: b.filter(function (x) { return x.left < q.left || x.right > q.right + 0.5 || x.left < 0 || x.right > innerWidth; }).length, wide: p.scrollWidth - p.clientWidth,
+            var p = document.getElementById('emojiPanel'), b = [...p.querySelectorAll('.fp-faces button')].map(function (x) { return x.getBoundingClientRect(); }), q = p.getBoundingClientRect();
+            return { n: b.length, out: b.filter(function (x) { return x.left < q.left || x.right > q.right + 0.5 || x.left < 0 || x.right > innerWidth; }).length, wide: p.querySelector('.fp-page').scrollWidth - p.querySelector('.fp-page').clientWidth,
               row: b.filter(function (x) { return Math.abs(x.top - b[0].top) < 2; }).length, w: b[0].width, h: b[0].height, gap: Math.abs(b[0].left - b[1].left) - b[0].width };
           })()`);
           const at = `${w}px, text ${fs}: ${JSON.stringify(r)}`;
