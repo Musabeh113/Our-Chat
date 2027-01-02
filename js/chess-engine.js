@@ -1,7 +1,9 @@
 /* ===== محرك الشطرنج القوي (المستوى الصعب) =====
    يعمل في عامل خلفي (Web Worker) لكي التطبيق ما يعلق وهو يفكّر.
-   بحث متعمّق بالتدريج حتى يخلص الوقت، مع بحث الأكلات، وجدول مواقع، وترتيب ذكي للحركات.
-   المدخل: { id, board: 8x8 ('P'..'k' أو ''), turn: 'w'|'b', castle: {wK,wQ,bK,bQ}, ep: {r,c}|null, ms, noise }
+   بحث متعمّق بالتدريج حتى يخلص الوقت (مع نافذة ضيقة حول النتيجة السابقة)، بحث الأكلات والكش، جدول مواقع محفوظة،
+   ترتيب ذكي للحركات، تقليم الحركات الضعيفة، تقدير التبادل، تقييم فيه أمان الملك والأبراج المفتوحة، وكتاب افتتاحيات صغير.
+   المدخل: { id, board: 8x8 ('P'..'k' أو ''), turn: 'w'|'b', castle: {wK,wQ,bK,bQ}, ep: {r,c}|null, ms, noise, game, book }
+   game: رقم اللعبة، عشان المحرك يتذكر المواقع اللي صارت فيها ويتجنب التكرار وهو فائز.
    المخرج: { id, move: {fr,fc,tr,tc}, depth, score } */
 (function(root){
 'use strict';
@@ -134,92 +136,184 @@ function unmake(m){
   if(p===K)kSq[1]=f;else if(p===-K)kSq[2]=f;
   cas=stCas[ply];ep=stEp[ply];h1=stH1[ply];h2=stH2[ply];
 }
-/* التقييم من جهة اللاعب اللي عليه الدور */
+/* ===== التقييم (من جهة اللاعب اللي عليه الدور) =====
+   قيم القطع ومواقعها، تركيب البيادق، درع البيادق قدام الملك، الأبراج في الأعمدة المفتوحة.
+   (جرّبنا حساب حرية حركة كل قطعة وهجومها على الملك: أبطأ البحث وصار المحرك أضعف، فتركناه) */
+var WPF=new Int8Array(10),BPF=new Int8Array(10),PCS=new Int16Array(40);
+function shield(k,c){
+  var r=k>>4,f=k&7,pen=0,ff,a,b;
+  if(c>0){if(r<6)return -15}else{if(r>1)return -15}
+  for(ff=f>0?f-1:0;ff<=(f<7?f+1:7);ff++){
+    a=(r-c)*16+ff;b=(r-2*c)*16+ff;
+    if(!(a&0x88)&&bd[a]===c*P)continue;
+    if(!(b&0x88)&&bd[b]===c*P){pen-=8;continue}
+    pen-=22;
+    if(!(c>0?WPF:BPF)[ff+1])pen-=12; /* عمود مفتوح قدام الملك */
+  }
+  return pen;
+}
 function evaluate(){
-  var mg=0,eg=0,ph=0,s,p,a,idx,wb=0,bb=0,wm=0,bm=0;
-  var wpf=[0,0,0,0,0,0,0,0,0,0],bpf=[0,0,0,0,0,0,0,0,0,0];
+  var mg=0,eg=0,ph=0,s,p,a,idx,wb=0,bb=0,wm=0,bm=0,wpn=0,bpn=0,np=0,wq=0,bq=0,f;
+  WPF.fill(0);BPF.fill(0);
   for(s=0;s<128;s++){
     if(s&0x88){s+=7;continue}
     p=bd[s];if(!p)continue;
     a=p>0?p:-p;idx=p>0?((s>>4)*8+(s&7)):((7-(s>>4))*8+(s&7));
     var vm=MGV[a]+MG[a][idx],ve=EGV[a]+EG[a][idx];
-    if(p>0){mg+=vm;eg+=ve;if(a===B)wb++;if(a===P)wpf[(s&7)+1]++;else if(a!==K)wm+=MGV[a]}
-    else{mg-=vm;eg-=ve;if(a===B)bb++;if(a===P)bpf[(s&7)+1]++;else if(a!==K)bm+=MGV[a]}
+    if(p>0){mg+=vm;eg+=ve;
+      if(a===P){WPF[(s&7)+1]++;wpn++}
+      else if(a!==K){wm+=MGV[a];if(a===B)wb++;if(a===Q)wq++;PCS[np++]=s}}
+    else{mg-=vm;eg-=ve;
+      if(a===P){BPF[(s&7)+1]++;bpn++}
+      else if(a!==K){bm+=MGV[a];if(a===B)bb++;if(a===Q)bq++;PCS[np++]=s}}
     ph+=PH[a];
   }
   if(wb>=2){mg+=30;eg+=50}if(bb>=2){mg-=30;eg-=50}
-  /* بيادق مكررة ومعزولة ومتقدمة بدون معارضة */
-  for(var f=1;f<=8;f++){
-    if(wpf[f]>1){mg-=10*(wpf[f]-1);eg-=20*(wpf[f]-1)}
-    if(bpf[f]>1){mg+=10*(bpf[f]-1);eg+=20*(bpf[f]-1)}
-    if(wpf[f]&&!wpf[f-1]&&!wpf[f+1]){mg-=10;eg-=12}
-    if(bpf[f]&&!bpf[f-1]&&!bpf[f+1]){mg+=10;eg+=12}
+  /* الأبراج في الأعمدة المفتوحة وفي الصف السابع */
+  var wk=kSq[1],bk=kSq[2];
+  for(var pi=0;pi<np;pi++){
+    s=PCS[pi];p=bd[s];if(p!==R&&p!==-R)continue;var c=p>0?1:-1;
+    f=(s&7)+1;var own=c>0?WPF[f]:BPF[f],opp=c>0?BPF[f]:WPF[f],mm=0,me=0;
+    if(!own){if(!opp){mm+=25;me+=10}else{mm+=12;me+=6}}
+    if(c>0&&(s>>4)===1&&(bk>>4)===0){mm+=20;me+=30}
+    if(c<0&&(s>>4)===6&&(wk>>4)===7){mm+=20;me+=30}
+    mg+=c*mm;eg+=c*me;
   }
+  /* درع البيادق قدام الملك (وسط اللعب فقط) */
+  if(bq||bm>=1000)mg+=shield(wk,1);
+  if(wq||wm>=1000)mg-=shield(bk,-1);
+  /* بيادق مكررة ومعزولة */
+  for(f=1;f<=8;f++){
+    if(WPF[f]>1){mg-=10*(WPF[f]-1);eg-=20*(WPF[f]-1)}
+    if(BPF[f]>1){mg+=10*(BPF[f]-1);eg+=20*(BPF[f]-1)}
+    if(WPF[f]&&!WPF[f-1]&&!WPF[f+1]){mg-=10;eg-=12}
+    if(BPF[f]&&!BPF[f-1]&&!BPF[f+1]){mg+=10;eg+=12}
+  }
+  /* بيادق متقدمة بدون معارضة */
   for(s=0;s<128;s++){
     if(s&0x88){s+=7;continue}
     p=bd[s];if(p!==P&&p!==-P)continue;
-    var c=s&7,r=s>>4,passed=true,rr;
-    if(p===P){for(rr=r-1;rr>=0&&passed;rr--)for(var dc=-1;dc<=1;dc++){var x=c+dc;if(x<0||x>7)continue;if(bd[rr*16+x]===-P){passed=false;break}}
-      if(passed){var adv=6-r;eg+=10+adv*adv*6;mg+=5+adv*4}}
-    else{for(rr=r+1;rr<=7&&passed;rr++)for(var dc2=-1;dc2<=1;dc2++){var x2=c+dc2;if(x2<0||x2>7)continue;if(bd[rr*16+x2]===P){passed=false;break}}
-      if(passed){var adv2=r-1;eg-=10+adv2*adv2*6;mg-=5+adv2*4}}
+    var cc=s&7,r=s>>4,passed=true,rr,x,dc;
+    if(p===P){for(rr=r-1;rr>=0&&passed;rr--)for(dc=-1;dc<=1;dc++){x=cc+dc;if(x<0||x>7)continue;if(bd[rr*16+x]===-P){passed=false;break}}
+      if(passed){var adv=6-r,bon=10+adv*adv*6;if(bd[s-16])bon>>=1;
+        bon+=((Math.max(Math.abs((bk>>4)-(r-1)),Math.abs((bk&7)-cc))-Math.max(Math.abs((wk>>4)-(r-1)),Math.abs((wk&7)-cc)))*adv*2);
+        eg+=bon;mg+=5+adv*4}}
+    else{for(rr=r+1;rr<=7&&passed;rr++)for(dc=-1;dc<=1;dc++){x=cc+dc;if(x<0||x>7)continue;if(bd[rr*16+x]===P){passed=false;break}}
+      if(passed){var adv2=r-1,bon2=10+adv2*adv2*6;if(bd[s+16])bon2>>=1;
+        bon2+=((Math.max(Math.abs((wk>>4)-(r+1)),Math.abs((wk&7)-cc))-Math.max(Math.abs((bk>>4)-(r+1)),Math.abs((bk&7)-cc)))*adv2*2);
+        eg-=bon2;mg-=5+adv2*4}}
   }
   if(ph>24)ph=24;
   var sc=((mg*ph)+(eg*(24-ph)))/24|0;
   /* في النهايات: اللي متقدم يدفع ملك الخصم للحافة ويقرّب ملكه */
   if(ph<=6&&Math.abs(sc)>200){
-    var strong=sc>0?1:-1,wk=kSq[strong>0?2:1],sk=kSq[strong>0?1:2];
-    var cr=Math.max(3-(wk>>4),(wk>>4)-4),cc=Math.max(3-(wk&7),(wk&7)-4);
-    var dist=Math.abs((wk>>4)-(sk>>4))+Math.abs((wk&7)-(sk&7));
-    sc+=strong*((cr+cc)*12+(14-dist)*5);
+    var strong=sc>0?1:-1,wkk=kSq[strong>0?2:1],sk=kSq[strong>0?1:2];
+    var cr=Math.max(3-(wkk>>4),(wkk>>4)-4),cf=Math.max(3-(wkk&7),(wkk&7)-4);
+    var dist=Math.abs((wkk>>4)-(sk>>4))+Math.abs((wkk&7)-(sk&7));
+    sc+=strong*((cr+cf)*12+(14-dist)*5);
   }
-  return side>0?sc:-sc;
+  /* تعادل غالبًا: الأقوى بلا بيادق وفرقه قطعة خفيفة أو أقل */
+  if(sc>0&&!wpn&&wm-bm<=400)sc=sc>>3;
+  else if(sc<0&&!bpn&&bm-wm<=400)sc=-((-sc)>>3);
+  return (side>0?sc:-sc)+10;
+}
+/* تقدير تبادل القطع على خانة واحدة (SEE) */
+function lva(sq,c){
+  var s,j,t,p,best=-1,bv=99;
+  if(c>0){s=sq+15;if(!(s&0x88)&&bd[s]===P)return s;s=sq+17;if(!(s&0x88)&&bd[s]===P)return s}
+  else{s=sq-15;if(!(s&0x88)&&bd[s]===-P)return s;s=sq-17;if(!(s&0x88)&&bd[s]===-P)return s}
+  for(j=0;j<8;j++){s=sq+DN[j];if(!(s&0x88)&&bd[s]===c*N)return s}
+  for(j=0;j<4;j++){t=DB[j];s=sq+t;while(!(s&0x88)){p=bd[s];if(p){if(p===c*B){if(3<bv){bv=3;best=s}}else if(p===c*Q){if(5<bv){bv=5;best=s}}break}s+=t}}
+  if(bv===3)return best;
+  for(j=0;j<4;j++){t=DR[j];s=sq+t;while(!(s&0x88)){p=bd[s];if(p){if(p===c*R){if(4<bv){bv=4;best=s}}else if(p===c*Q){if(5<bv){bv=5;best=s}}break}s+=t}}
+  if(best>=0)return best;
+  for(j=0;j<8;j++){s=sq+DK[j];if(!(s&0x88)&&bd[s]===c*K)return s}
+  return -1;
+}
+var SG=new Int32Array(40),SRS=new Int16Array(40),SRP=new Int8Array(40);
+function see(m){
+  var f=m&127,t=(m>>7)&127,fl=m>>14,pf=bd[f],c=pf>0?-1:1,d=0,nr=0,s;
+  SG[0]=fl===1?VAL[P]:VAL[bd[t]>0?bd[t]:-bd[t]];
+  var av=VAL[pf>0?pf:-pf];
+  SRS[nr]=f;SRP[nr++]=pf;bd[f]=0;
+  while(true){
+    d++;SG[d]=av-SG[d-1];
+    if(Math.max(-SG[d-1],SG[d])<0)break;
+    s=lva(t,c);if(s<0)break;
+    av=VAL[bd[s]>0?bd[s]:-bd[s]];SRS[nr]=s;SRP[nr++]=bd[s];bd[s]=0;c=-c;
+    if(d>=38)break;
+  }
+  while(--d)SG[d-1]=-Math.max(-SG[d-1],SG[d]);
+  while(nr--)bd[SRS[nr]]=SRP[nr];
+  return SG[0];
 }
 /* جدول الحركات المحفوظة */
-var TTSZ=1<<19,TTM=TTSZ-1,tK=new Uint32Array(TTSZ),tMv=new Int32Array(TTSZ),tSc=new Int32Array(TTSZ),tD=new Int8Array(TTSZ),tF=new Uint8Array(TTSZ);
+var TTSZ=1<<19,TTM=TTSZ-1,tK=new Uint32Array(TTSZ),tMv=new Int32Array(TTSZ),tSc=new Int32Array(TTSZ),tD=new Int8Array(TTSZ),tF=new Uint8Array(TTSZ),tA=new Uint8Array(TTSZ),age=0;
 var MATE=30000,INF=32000;
 var killers=[],hist=new Int32Array(128*128),nodes=0,stopAt=0,stopped=false,rep=[];
 for(i=0;i<128;i++)killers.push([0,0]);
 var VAL=[0,100,320,330,500,900,2000];
+var LMR=[];for(i=0;i<64;i++){LMR.push(new Int8Array(64));for(var jj=1;jj<64;jj++)LMR[i][jj]=i?Math.floor(0.8+Math.log(i)*Math.log(jj)/2.3):0}
 function scoreMoves(ms,n,sc,ttm,pl){
   for(var i=0;i<n;i++){var m=ms[i],t=(m>>7)&127,cp=bd[t],fl=m>>14;
     if(m===ttm)sc[i]=1e7;
-    else if(cp||fl===1){var a=bd[m&127];sc[i]=1e6+VAL[cp?(cp>0?cp:-cp):1]*10-VAL[a>0?a:-a]}
-    else if(fl===3)sc[i]=9e5;
+    else if(cp||fl===1){var a=bd[m&127],vv=VAL[cp?(cp>0?cp:-cp):1],av=VAL[a>0?a:-a];
+      sc[i]=(av<=vv||see(m)>=0)?2e6+vv*10-av:-1e6+vv*10-av} /* الأكلة الخاسرة آخر شي */
+    else if(fl===3)sc[i]=1.9e6;
     else if(killers[pl][0]===m)sc[i]=8e5;
     else if(killers[pl][1]===m)sc[i]=7e5;
     else sc[i]=hist[(m&127)*128+t]}
 }
 function pick(ms,sc,n,i){var b=i;for(var j=i+1;j<n;j++)if(sc[j]>sc[b])b=j;if(b!==i){var t=ms[i];ms[i]=ms[b];ms[b]=t;t=sc[i];sc[i]=sc[b];sc[b]=t}return ms[i]}
-var MB=[],SB=[];for(i=0;i<128;i++){MB.push(new Int32Array(256));SB.push(new Int32Array(256))}
-function timeUp(){if((nodes&2047)===0&&Date.now()>stopAt)stopped=true;return stopped}
+var MB=[],SB=[];for(i=0;i<130;i++){MB.push(new Int32Array(256));SB.push(new Int32Array(256))}
+function timeUp(){if((nodes&1023)===0&&Date.now()>stopAt)stopped=true;return stopped}
 function qsearch(alpha,beta,pl){
   nodes++;if(timeUp())return 0;
-  var stand=evaluate();
-  if(stand>=beta)return stand;
-  if(stand>alpha)alpha=stand;
-  if(pl>=100)return stand;
-  var ms=MB[pl],sc=SB[pl],n=genMoves(ms,true);
+  if(pl>=120)return evaluate();
+  var chk=inCheck(side),stand=-INF,ms=MB[pl],sc=SB[pl],n,best;
+  if(chk){n=genMoves(ms,false);best=-MATE+pl}
+  else{
+    stand=evaluate();
+    if(stand>=beta)return stand;
+    if(stand>alpha)alpha=stand;
+    n=genMoves(ms,true);best=stand;
+  }
   scoreMoves(ms,n,sc,0,pl);
+  var legal=0;
   for(var i=0;i<n;i++){
-    var m=pick(ms,sc,n,i),cp=bd[(m>>7)&127];
-    if(cp&&stand+VAL[cp>0?cp:-cp]+200<alpha&&(m>>14)!==3)continue; /* أكلة ما تفيد */
+    var m=pick(ms,sc,n,i);
+    if(!chk){
+      var cp=bd[(m>>7)&127];
+      if((m>>14)!==3){
+        if(cp&&stand+VAL[cp>0?cp:-cp]+200<alpha)continue; /* أكلة ما تفيد */
+        if(sc[i]<0)continue; /* أكلة خاسرة */
+      }
+    }
     make(m);
     if(inCheck(-side)){unmake(m);continue}
+    legal++;
     var v=-qsearch(-beta,-alpha,pl+1);
     unmake(m);
     if(stopped)return 0;
+    if(v>best)best=v;
     if(v>=beta)return v;
     if(v>alpha)alpha=v;
   }
-  return alpha;
+  return best;
 }
 function hasPieces(c){for(var s=0;s<128;s++){if(s&0x88){s+=7;continue}var p=bd[s]*c;if(p>1&&p<6)return true}return false}
+function ttStore(ti,m,sc,d,fl,pl){
+  if(tK[ti]===(h2>>>0)||tA[ti]!==age||d>=tD[ti]-1){
+    if(sc>MATE-200)sc+=pl;else if(sc<-MATE+200)sc-=pl;
+    if(!m&&tK[ti]===(h2>>>0))m=tMv[ti];
+    tK[ti]=h2>>>0;tMv[ti]=m;tSc[ti]=sc;tD[ti]=d;tF[ti]=fl;tA[ti]=age}
+}
 function search(depth,alpha,beta,pl,canNull){
   var chk=inCheck(side);
   if(chk)depth++;
   if(depth<=0)return qsearch(alpha,beta,pl);
   nodes++;if(timeUp())return 0;
+  if(pl>=110)return evaluate();
   if(pl>0){
     for(var ri=rep.length-3;ri>=0;ri-=2)if(rep[ri]===h1)return 0; /* تكرار = تعادل */
     if(alpha<-MATE+pl)alpha=-MATE+pl;if(beta>MATE-pl-1)beta=MATE-pl-1;if(alpha>=beta)return alpha;
@@ -229,31 +323,57 @@ function search(depth,alpha,beta,pl,canNull){
     if(pl>0&&!pv&&tD[ti]>=depth){var ts=tSc[ti],tf=tF[ti];
       if(ts>MATE-200)ts-=pl;else if(ts<-MATE+200)ts+=pl;
       if(tf===0||(tf===1&&ts>=beta)||(tf===2&&ts<=alpha))return ts}}
-  /* حركة فارغة: إذا حتى لو تركنا الدور للخصم وضعنا قوي، نقطع البحث */
-  if(canNull&&!chk&&!pv&&depth>=3&&hasPieces(side)&&evaluate()>=beta){
-    var oep=ep,oh1=h1,oh2=h2;
-    if(ep>=0){h1^=ZE1[ep];h2^=ZE2[ep]}ep=-1;side=-side;h1^=ZS1;h2^=ZS2;rep.push(h1);
-    var nv=-search(depth-3,-beta,-beta+1,pl+1,false);
-    rep.pop();side=-side;ep=oep;h1=oh1;h2=oh2;
-    if(stopped)return 0;
-    if(nv>=beta)return beta;
+  var se=chk?-INF:evaluate();
+  if(!pv&&!chk&&Math.abs(beta)<MATE-200){
+    /* وضعنا أحسن بواضح من المطلوب: نكتفي */
+    if(depth<=7&&se-80*depth>=beta)return se;
+    /* وضعنا أسوأ بواضح: نشوف الأكلات بس */
+    if(depth<=2&&se+260*depth<=alpha){var rv=qsearch(alpha,alpha+1,pl);if(rv<=alpha)return rv}
+    /* حركة فارغة: حتى لو تركنا الدور للخصم وضعنا قوي، نقطع البحث */
+    if(canNull&&depth>=3&&se>=beta&&hasPieces(side)){
+      var R=3+((depth/6)|0)+Math.min(2,((se-beta)/200)|0);
+      var oep=ep,oh1=h1,oh2=h2;
+      if(ep>=0){h1^=ZE1[ep];h2^=ZE2[ep]}ep=-1;side=-side;h1^=ZS1;h2^=ZS2;rep.push(h1);
+      var nv=-search(depth-1-R,-beta,-beta+1,pl+1,false);
+      rep.pop();side=-side;ep=oep;h1=oh1;h2=oh2;
+      if(stopped)return 0;
+      if(nv>=beta)return nv>MATE-200?beta:nv;
+    }
   }
+  /* بحث تمهيدي إذا ما عندنا حركة محفوظة */
+  if(!ttm&&pv&&depth>=6){search(depth-4,alpha,beta,pl,false);if(stopped)return 0;if(tK[ti]===(h2>>>0))ttm=tMv[ti]}
   var ms=MB[pl],sc=SB[pl],n=genMoves(ms,false);
   scoreMoves(ms,n,sc,ttm,pl);
-  var best=-INF,bestM=0,legal=0,a0=alpha;
+  var best=-INF,bestM=0,legal=0,quiets=0,a0=alpha;
+  var futile=!pv&&!chk&&depth<=3&&se+110+120*depth<=alpha;
   for(var i=0;i<n;i++){
     var m=pick(ms,sc,n,i);
-    var quiet=!bd[(m>>7)&127]&&(m>>14)!==1&&(m>>14)!==3;
+    var cap=bd[(m>>7)&127]||(m>>14)===1,quiet=!cap&&(m>>14)!==3;
+    /* أكلة خاسرة في عمق قليل: نتركها */
+    if(!pv&&!chk&&legal&&cap&&depth<=4&&sc[i]<0&&see(m)<-90*depth)continue;
     make(m);
     if(inCheck(-side)){unmake(m);continue}
-    legal++;rep.push(h1);
+    legal++;
+    var gives=inCheck(side);
+    if(quiet){quiets++;
+      if(legal>1&&!gives&&!chk&&!pv&&Math.abs(alpha)<MATE-200){
+        if(futile||(depth<=4&&quiets>3+depth*depth)){unmake(m);continue}
+      }
+    }
+    rep.push(h1);
     var v;
     if(legal===1)v=-search(depth-1,-beta,-alpha,pl+1,true);
     else{
       var red=0;
-      if(depth>=3&&quiet&&legal>3&&!chk&&!inCheck(side))red=legal>8?2:1;
+      if(depth>=3&&quiet&&!chk&&!gives){
+        red=LMR[depth<63?depth:63][legal<63?legal:63];
+        if(pv)red--;
+        if(m===killers[pl][0]||m===killers[pl][1])red--;
+        if(red<0)red=0;if(red>depth-2)red=depth-2;
+      }
       v=-search(depth-1-red,-alpha-1,-alpha,pl+1,true);
-      if(v>alpha&&(red||v<beta))v=-search(depth-1,-beta,-alpha,pl+1,true);
+      if(v>alpha&&red)v=-search(depth-1,-alpha-1,-alpha,pl+1,true);
+      if(v>alpha&&v<beta)v=-search(depth-1,-beta,-alpha,pl+1,true);
     }
     rep.pop();unmake(m);
     if(stopped)return 0;
@@ -264,10 +384,42 @@ function search(depth,alpha,beta,pl,canNull){
         break}}
   }
   if(!legal)return chk?-MATE+pl:0;
-  var st=best;if(st>MATE-200)st+=pl;else if(st<-MATE+200)st-=pl;
-  tK[ti]=h2>>>0;tMv[ti]=bestM;tSc[ti]=st;tD[ti]=depth;tF[ti]=best>=beta?1:(best<=a0?2:0);
+  if(best===-INF)return alpha; /* كل الحركات تركناها */
+  ttStore(ti,bestM,best,depth,best>=beta?1:(best<=a0?2:0),pl);
   return best;
 }
+/* كتاب افتتاحيات صغير: أول الحركات من افتتاحيات معروفة، عشان تكون قوية ومتنوعة */
+var BOOK=[
+'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7','e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6','e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8e7',
+'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 g8f6','e2e4 e7e5 b1c3 g8f6 g1f3 b8c6','e2e4 e7e5 f1c4 g8f6 d2d3 c7c6','e2e4 e7e5 g1f3 d7d6 d2d4 g8f6',
+'e2e4 e7e5 d2d4 e5d4 d1d4 b8c6','e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6','e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g8f6 b1c3 e7e5',
+'e2e4 c7c5 g1f3 e7e6 d2d4 c5d4 f3d4 a7a6','e2e4 c7c5 b1c3 b8c6 g2g3 g7g6 f1g2 f8g7','e2e4 c7c5 c2c3 g8f6 e4e5 f6d5',
+'e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 c1g5 f8e7','e2e4 e7e6 d2d4 d7d5 e4e5 c7c5 c2c3 b8c6','e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5',
+'e2e4 c7c6 d2d4 d7d5 e4e5 c8f5','e2e4 d7d5 e4d5 d8d5 b1c3 d5a5','e2e4 g7g6 d2d4 f8g7 b1c3 d7d6',
+'d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7','d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4','d2d4 g8f6 c2c4 e7e6 g1f3 d7d5 b1c3 f8e7',
+'d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8','d2d4 g8f6 c2c4 e7e6 b1c3 f8b4 e2e3 e8g8','d2d4 d7d5 g1f3 g8f6 c2c4 e7e6',
+'d2d4 d7d5 c1f4 g8f6 e2e3 c7c5','d2d4 g8f6 g1f3 g7g6 g2g3 f8g7 f1g2 e8g8','d2d4 d7d5 e2e3 g8f6 g1f3 e7e6','d2d4 g8f6 c1g5 f6e4',
+'c2c4 e7e5 b1c3 g8f6 g2g3 d7d5 c4d5 f6d5','c2c4 g8f6 b1c3 e7e6 e2e4 d7d5','c2c4 c7c5 g1f3 g8f6 b1c3 b8c6',
+'g1f3 d7d5 g2g3 g8f6 f1g2 c7c6 e1g1 c8g4','g1f3 g8f6 c2c4 e7e6 g2g3 d7d5','b2b3 e7e5 c1b2 b8c6','f2f4 d7d5 g1f3 g8f6'];
+var bookMap=null;
+function bookKey(){var a=h1,b=h2;if(ep>=0){a^=ZE1[ep];b^=ZE2[ep]}return a+':'+(b>>>0)}
+function sqOf(s){return (8-(s.charCodeAt(1)-48))*16+(s.charCodeAt(0)-97)}
+function findMove(f,t){var ms=new Int32Array(256),n=genMoves(ms,false);for(var i=0;i<n;i++)if((ms[i]&127)===f&&((ms[i]>>7)&127)===t)return ms[i];return 0}
+function buildBook(){
+  bookMap={};
+  var start=[['r','n','b','q','k','b','n','r'],['p','p','p','p','p','p','p','p'],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['P','P','P','P','P','P','P','P'],['R','N','B','Q','K','B','N','R']];
+  for(var l=0;l<BOOK.length;l++){
+    load({board:start,turn:'w',castle:{wK:1,wQ:1,bK:1,bQ:1},ep:null});
+    var mvs=BOOK[l].split(' ');
+    for(var k=0;k<mvs.length;k++){
+      var m=findMove(sqOf(mvs[k].slice(0,2)),sqOf(mvs[k].slice(2,4)));if(!m)break;
+      var key=bookKey(),e=bookMap[key]||(bookMap[key]=[]);
+      if(e.indexOf(m)<0)e.push(m);
+      make(m);
+    }
+  }
+}
+var gameId=null,gameHist=[];
 function load(o){
   bd.fill(0);
   for(var r=0;r<8;r++)for(var c=0;c<8;c++){var ch=o.board[r][c];if(!ch)continue;var a=CH[ch.toLowerCase()],v=ch===ch.toUpperCase()?a:-a;bd[r*16+c]=v;if(v===K)kSq[1]=r*16+c;if(v===-K)kSq[2]=r*16+c}
@@ -275,44 +427,67 @@ function load(o){
   var cs=o.castle||{};cas=(cs.wK?1:0)|(cs.wQ?2:0)|(cs.bK?4:0)|(cs.bQ?8:0);
   ep=o.ep?(o.ep.r*16+o.ep.c):-1;ply=0;hashAll();rep=[h1];
 }
-function think(o){
-  load(o);
-  var ms=MB[0],sc=SB[0],n=genMoves(ms,false),legalMs=[];
-  for(var i=0;i<n;i++){make(ms[i]);if(!inCheck(-side))legalMs.push(ms[i]);unmake(ms[i])}
-  if(!legalMs.length)return null;
-  if(legalMs.length===1)return out(legalMs[0],0,0);
-  stopAt=Date.now()+(o.ms||1500);stopped=false;nodes=0;hist.fill(0);
-  for(i=0;i<128;i++){killers[i][0]=0;killers[i][1]=0}
-  var bestM=legalMs[0],bestS=0,doneD=0,rootSc=[];
-  for(var d=1;d<=40;d++){
-    /* بحث الجذر بنفسه عشان نعرف نتيجة كل حركة */
-    var alpha=-INF,beta=INF,curBest=0,curS=-INF,scores=[];
-    var order=legalMs.slice();
-    if(rootSc.length){order.sort(function(x,y){return (rootSc[legalMs.indexOf(y)]||-INF)-(rootSc[legalMs.indexOf(x)]||-INF)})}
-    if(d>1){var bi=order.indexOf(bestM);if(bi>0){order.splice(bi,1);order.unshift(bestM)}}
-    for(i=0;i<order.length;i++){
-      var m=order[i];make(m);rep.push(h1);
-      var v;
-      if(i===0)v=-search(d-1,-beta,-alpha,1,true);
-      else{v=-search(d-1,-alpha-1,-alpha,1,true);if(v>alpha&&!stopped)v=-search(d-1,-beta,-alpha,1,true)}
-      rep.pop();unmake(m);
-      if(stopped)break;
-      scores[legalMs.indexOf(m)]=v;
-      if(v>curS){curS=v;curBest=m}
-      if(v>alpha)alpha=v;
-    }
-    if(stopped&&!curBest)break;
-    if(curBest){bestM=curBest;bestS=curS;doneD=d}
-    if(!stopped)rootSc=scores;
-    if(stopped||Math.abs(bestS)>MATE-200)break;
-    if(Date.now()>stopAt-(o.ms||1500)*0.45)break; /* العمق الجاي ما بيخلص في الوقت */
+function rootSearch(d,alpha,beta,legalMs,rootSc){
+  var curBest=0,curS=-INF,i,order=legalMs.slice();
+  order.sort(function(x,y){return rootSc[y]-rootSc[x]});
+  for(i=0;i<order.length;i++){
+    var m=order[i];make(m);rep.push(h1);
+    var v;
+    if(i===0)v=-search(d-1,-beta,-alpha,1,true);
+    else{v=-search(d-1,-alpha-1,-alpha,1,true);if(v>alpha&&v<beta&&!stopped)v=-search(d-1,-beta,-alpha,1,true)}
+    rep.pop();unmake(m);
+    if(stopped)break;
+    rootSc[m]=v>alpha?v+100000:(i===0?v+50000:v); /* للترتيب في العمق الجاي */
+    if(v>curS){curS=v;curBest=m}
+    if(v>alpha)alpha=v;
+    if(alpha>=beta)break;
   }
-  /* في أول اللعبة: تنويع بسيط بين حركات قريبة من الأفضل عشان كل لعبة تختلف */
-  if(o.noise&&rootSc.length&&Math.abs(bestS)<MATE-200){
-    var near=[];for(i=0;i<legalMs.length;i++)if(rootSc[i]!=null&&rootSc[i]>=bestS-o.noise)near.push(legalMs[i]);
+  return {m:curBest,s:curS};
+}
+function think(o){
+  if(o.game!=null){if(o.game!==gameId){gameId=o.game;gameHist=[]}}else{gameId=null;gameHist=[]}
+  if(o.book!==false&&!bookMap)buildBook();
+  load(o);
+  var rootKey=h1,ms=MB[0],n=genMoves(ms,false),legalMs=[],i;
+  for(i=0;i<n;i++){make(ms[i]);if(!inCheck(-side))legalMs.push(ms[i]);unmake(ms[i])}
+  if(!legalMs.length)return null;
+  rep=gameHist.concat([h1]);
+  function done(m,d,s){
+    gameHist.push(rootKey);make(m);gameHist.push(h1);unmake(m);
+    if(gameHist.length>300)gameHist=gameHist.slice(-300);
+    return out(m,d,s);
+  }
+  if(legalMs.length===1)return done(legalMs[0],0,0);
+  if(o.book!==false){var bk=bookMap[bookKey()];if(bk&&bk.length){var bm=bk[Math.floor(Math.random()*bk.length)];if(legalMs.indexOf(bm)>=0){nodes=0;return done(bm,0,0)}}}
+  var budget=o.ms||1500,t0=Date.now();
+  stopAt=t0+budget;stopped=false;nodes=0;age=(age+1)&255;
+  for(i=0;i<hist.length;i++)hist[i]>>=3;
+  for(i=0;i<128;i++){killers[i][0]=0;killers[i][1]=0}
+  var rootSc={},isc=new Int32Array(256);scoreMoves(legalMs,legalMs.length,isc,0,0);for(i=0;i<legalMs.length;i++)rootSc[legalMs[i]]=isc[i];
+  var bestM=legalMs[0],bestS=0,doneD=0,prevBest=0,stable=0;
+  for(var d=1;d<=60;d++){
+    var r,delta=30,alpha=-INF,beta=INF;
+    if(d>=5&&Math.abs(bestS)<MATE-200){alpha=bestS-delta;beta=bestS+delta}
+    while(true){
+      r=rootSearch(d,alpha,beta,legalMs,rootSc);
+      if(stopped)break;
+      if(r.s<=alpha&&alpha>-INF){alpha=Math.max(-INF,r.s-delta);delta*=2;if(delta>500)alpha=-INF;continue}
+      if(r.s>=beta&&beta<INF){bestM=r.m;beta=Math.min(INF,r.s+delta);delta*=2;if(delta>500)beta=INF;continue}
+      break;
+    }
+    if(stopped){if(r&&r.m&&r.s>alpha&&r.s<beta&&r.s>bestS-30)bestM=r.m;break}
+    bestM=r.m;bestS=r.s;doneD=d;
+    if(bestM===prevBest)stable++;else stable=0;prevBest=bestM;
+    if(Math.abs(bestS)>MATE-200&&d>=6)break;
+    var el=Date.now()-t0;
+    if(el>budget*(stable>=4?0.3:0.5))break; /* العمق الجاي ما بيخلص في الوقت */
+  }
+  /* تنويع اختياري (للمستويات الأسهل لو احتجناه): بين حركات قريبة من الأفضل */
+  if(o.noise&&Math.abs(bestS)<MATE-200){
+    var near=[];for(i=0;i<legalMs.length;i++){var v=rootSc[legalMs[i]];v=v>=100000?v-100000:(v>=50000?v-50000:v);if(legalMs[i]===bestM||v>=bestS-o.noise)near.push(legalMs[i])}
     if(near.length>1)bestM=near[Math.floor(Math.random()*near.length)];
   }
-  return out(bestM,doneD,bestS);
+  return done(bestM,doneD,bestS);
 }
 function out(m,d,s){var f=m&127,t=(m>>7)&127;return {move:{fr:f>>4,fc:f&7,tr:t>>4,tc:t&7},depth:d,score:s,nodes:nodes}}
 /* عدّ الحركات للفحص (perft) */
