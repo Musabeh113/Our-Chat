@@ -211,6 +211,10 @@ const GAMES = [
         'document.getElementById("chessPlayModal").classList.contains("on") && document.querySelectorAll("#chBoard .ch-sq").length === 64',
         'Chess board opened'
       );
+      const untimedOk = await page.evalJS(
+        'document.getElementById("chSeatTop").classList.contains("hidden") && !document.getElementById("chInfoBar").classList.contains("hidden")'
+      );
+      assert(untimedOk, 'untimed chess hides clock seats and shows info bar');
     },
     async playMove(page) {
       await page.click('#chBoard button[onclick="onChessSquareClick(6,4)"]');
@@ -223,6 +227,104 @@ const GAMES = [
         'chSeq >= 1 && !!document.querySelector(\'#chBoard button[onclick="onChessSquareClick(4,4)"] svg\')',
         'Chess pawn moved to e4'
       );
+    },
+  },
+  {
+    id: 'chess_clock',
+    modalId: 'chessPlayModal',
+    keySelectors: ['#chSeatTop', '#chClockTop', '#chBoard', '#chSeatBot', '#chClockBot'],
+    async launch(page) {
+      await page.click('#storeGamesList button[onclick*=\'selectGameOption("chess")\']');
+      await page.waitFor('!!document.querySelector("#gmStepModes:not(.hidden)")', 'Chess modes visible');
+      await page.click('#btnBotGameMode');
+      await page.waitFor(
+        '!!document.querySelector("#gmStepBotLevel:not(.hidden)") && !!document.querySelector("#gmChessTimeBot:not(.hidden)")',
+        'Chess bot level and clock picker visible'
+      );
+      const defPressed = await page.evalJS(
+        'document.querySelector(\'#gmChessTimeBot button[data-tc="none"]\').getAttribute("aria-pressed")'
+      );
+      assert(defPressed === 'true', 'Chess default time control should be "none"');
+      await page.click('#gmChessTimeBot button[data-tc="1+0"]');
+      await page.waitFor(
+        'document.querySelector(\'#gmChessTimeBot button[data-tc="1+0"]\').getAttribute("aria-pressed") === "true"',
+        '1-minute clock selected'
+      );
+      await page.click('#gmStepBotLevel button[onclick*="startSelectedBotGame(\'easy\')"]');
+      await page.waitFor(
+        'document.getElementById("chessPlayModal").classList.contains("on") && document.querySelectorAll("#chBoard .ch-sq").length === 64',
+        'Timed chess board opened'
+      );
+      const check = await page.evalJS(`(function(){
+        var top = document.getElementById('chClockTop');
+        var bot = document.getElementById('chClockBot');
+        var board = document.getElementById('chBoard');
+        var info = document.getElementById('chInfoBar');
+        var tr = top.getBoundingClientRect();
+        var br = board.getBoundingClientRect();
+        var mr = bot.getBoundingClientRect();
+        return {
+          infoHidden: info.classList.contains('hidden'),
+          topAbove: tr.bottom <= br.top + 4,
+          botBelow: mr.top >= br.bottom - 4,
+          topAria: top.getAttribute('aria-label') || '',
+          botAria: bot.getAttribute('aria-label') || '',
+          started: chClockStarted,
+        };
+      })()`);
+      assert(check.infoHidden, 'info bar should be hidden in timed chess');
+      assert(check.topAbove, 'opponent clock should sit above the board');
+      assert(check.botBelow, 'player clock should sit below the board');
+      assert(check.topAria.length > 0 && check.botAria.length > 0, 'both clocks must have aria-label');
+      assert(check.started === false, 'clocks should not start before White moves');
+    },
+    async playMove(page, ctxLabel, spec) {
+      await page.click('#chBoard button[onclick="onChessSquareClick(6,4)"]');
+      await page.waitFor(
+        '!!document.querySelector(\'#chBoard button[onclick="onChessSquareClick(4,4)"].mv\')',
+        'Timed chess legal move e4 highlighted'
+      );
+      await page.click('#chBoard button[onclick="onChessSquareClick(4,4)"]');
+      await page.waitFor('chSeq >= 2 && chClockStarted === true', 'Black clock started after White first move');
+      await page.waitFor(
+        'chSeq >= 3 && chTurn === "w" && document.getElementById("chClockBot").classList.contains("on")',
+        'Bot replied and White clock is running',
+        6000
+      );
+      try {
+        await page.evalJS(`(function(){
+          if (!window._origTestDateNow) {
+            window._origTestDateNow = Date.now;
+            window._testNowOffset = 0;
+            Date.now = function(){ return window._origTestDateNow() + window._testNowOffset; };
+            window._restoreTestNow = function(){
+              if (window._origTestDateNow) {
+                Date.now = window._origTestDateNow;
+                delete window._origTestDateNow;
+                delete window._testNowOffset;
+                delete window._restoreTestNow;
+              }
+            };
+          }
+          window._testNowOffset = 52500;
+          chClockTick();
+        })()`);
+        await page.waitFor(
+          'document.getElementById("chClockBot").classList.contains("low") && /[0-9٠-٩]:[0-9٠-٩]{2}[.٫][0-9٠-٩]/.test(document.getElementById("chClockBotTxt").textContent)',
+          'Clock turns red under 20s and shows tenths under 10s'
+        );
+        await page.evalJS('window._testNowOffset = 65000; chClockTick();');
+        await page.waitFor('chOver === true', 'Game ended on timeout');
+      } finally {
+        await page.evalJS('if (window._restoreTestNow) window._restoreTestNow();');
+      }
+      const timeoutTexts = { ar: 'انتهى وقتك', en: 'Your time is up', am: 'ጊዜዎ አልቋል' };
+      const expected = timeoutTexts[(spec && spec.lang) || 'ar'] || timeoutTexts.ar;
+      await page.waitFor(
+        `(document.getElementById("chStatus") || {}).textContent.includes(${JSON.stringify(expected)})`,
+        `timeout status includes "${expected}"`
+      );
+      await assertGameFits(page, `${ctxLabel} after-timeout`, this.modalId, [...this.keySelectors, '#chEnd button']);
     },
   },
   {
@@ -351,7 +453,7 @@ async function runAllGamesSuite(page, spec) {
       await openStore(page);
       await game.launch(page);
       await assertGameFits(page, `${ctxLabel} before-move`, game.modalId, game.keySelectors);
-      await game.playMove(page, ctxLabel);
+      await game.playMove(page, ctxLabel, spec);
       await assertGameFits(page, `${ctxLabel} after-move`, game.modalId, game.keySelectors);
       await closeGameModal(page, game.modalId);
     }
