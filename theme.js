@@ -402,6 +402,7 @@ function applyMyLook(){
   if(window.Shapes) Shapes.onLook();
   lsSet('ourchat_look_cur', (info && info.id !== 'default') ? info.id : (v.indexOf('legacy:') === 0 ? v : ''));
   applyFx();
+  applyAppEmo();
 }
 function lookPreviewHTML(id){
   return '<span class="look-prev lp-' + id + '"><span class="lp-screen"></span><span class="lp-bar"><i></i><b></b></span>'
@@ -434,6 +435,7 @@ function renderMyLookSection(){
   if(typeof renderStoreShop === 'function') renderStoreShop();
   if(typeof renderWallSection === 'function') renderWallSection();
   renderFxSection();
+  renderEmoSection();
   if(typeof renderSpeedSection === 'function') renderSpeedSection();
 }
 async function onLookClick(id){
@@ -571,6 +573,36 @@ function setFxWhere(w){
   if(w === 'full') lsSet(FX_WHERE_KEY, 'full'); else lsDel(FX_WHERE_KEY);
   renderFxSection();
   applyFx();
+}
+/* =========================================================
+   شكل الوجوه: رسومات دردشتنا مكان وجوه الهاتف (js/appemoji.js، يصنعه tools/emoji/build.mjs)، أو وجوه الهاتف كما هي.
+   لهذا الهاتف فقط، والرسومات هي الأصل. الرسالة نفسها لا تتغير.
+   ========================================================= */
+var EMO_KEY = 'ourchat_emo';
+function getEmoPref(){ return lsGet(EMO_KEY) === 'phone' ? 'phone' : 'app'; }
+var _emoP = null;
+function loadAppEmo(){
+  if(window.AppEmo) return Promise.resolve(true);
+  if(!_emoP) _emoP = new Promise(function(res){
+    loadScript([fileUrl('js/appemoji.js')], function(){ res(!!window.AppEmo); }, function(){ _emoP = null; res(false); });
+  });
+  return _emoP;
+}
+function applyAppEmo(){
+  if(getEmoPref() === 'phone'){ if(window.AppEmo) AppEmo.stop(); return Promise.resolve(true); }
+  return loadAppEmo().then(function(ok){ if(ok && getEmoPref() === 'app') AppEmo.start(); return ok; });
+}
+function renderEmoSection(){
+  var seg = $('emoStyle'); if(!seg) return;
+  var cur = getEmoPref();
+  seg.innerHTML = [['app', 'رسومات دردشتنا', '<span class="emo-demo">😂❤️👍</span>'], ['phone', 'وجوه الهاتف', '<span class="emo-demo noaemo">😂❤️👍</span>']].map(function(o){
+    return '<button type="button" class="' + (cur === o[0] ? 'on' : '') + '" onclick="setEmoPref(' + jsq(o[0]) + ')" aria-pressed="' + (cur === o[0]) + '">' + o[2] + '<span>' + esc(o[1]) + '</span></button>';
+  }).join('');
+}
+function setEmoPref(v){
+  if(v === 'phone') lsSet(EMO_KEY, 'phone'); else lsDel(EMO_KEY);
+  renderEmoSection();
+  applyAppEmo().then(function(ok){ if(!ok) toast('تعذّر تحميل رسومات الوجوه. تأكد من الإنترنت وحاول مرة أخرى.', 'err'); });
 }
 /* =========================================================
    شكل التطبيق: أين تجلس الأقسام والأزرار. الألوان وحدها في «ثيم التطبيق».
@@ -1277,6 +1309,7 @@ var STORE_LOOK_LINKS = [
   { at: 'storeFramesGrid', icon: '🖼️', name: 'إطار صورتك',     about: 'يظهر الإطار حول صورتك عند كل أصحابك.' },
   { at: 'wallRow',         icon: '🌄', name: 'خلفية المحادثة', about: 'تظهر خلف الرسائل عندك أنت فقط.' },
   { at: 'fxRow',           icon: '❄️', name: 'مؤثرات متحركة',  about: 'ثلج ونجوم وفقاعات وغيرها، تتحرك فوق التطبيق.' },
+  { at: 'emoStyle',        icon: '😊', name: 'شكل الوجوه',     about: 'رسومات دردشتنا مكان وجوه الهاتف، أو وجوه هاتفك كما هي.' },
   { at: 'shapesRow',       icon: '🧭', name: 'شكل التطبيق',    about: 'يغيّر مكان الأقسام والأزرار، ويبقى ثيمك كما هو.' }
 ];
 function storeShelfOf(m){
