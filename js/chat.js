@@ -1784,6 +1784,7 @@ async function sendTyped(plain,chatId,replyInfo){
 // From the panel of an add-on (ctx.send in js/addons.js): to the open chat, as an answer if one was started
 function sendAx(what,move,chatId){
   hideEmoji();chatId=chatId||activeChat;var rep=takeReply(chatId);
+  needFaces(function(){Faces.sent(what,move).catch(function(e){console.error('faces',e)})});
   return what instanceof Blob?sendSticker(what,move,chatId,rep):sendTyped(what,chatId,rep);
 }
 
@@ -2164,36 +2165,13 @@ async function uploadVoice(blob,durSec,chatId,mime,fx){
   resolvePending(tmpId,done);
 }
 
-/* ---------- Emoji ---------- */
-function buildEmoji(){
-  $('emojiPanel').innerHTML=EMOJIS.map(function(e){return '<button type="button" onclick="insEmoji('+jsq(e)+')">'+e+'</button>'}).join('');
-}
+/* ---------- Faces and stickers (js/faces.js, asked for when they are first needed) ---------- */
+var emojiTab='';     // the page that is open: one of its own ('=last'), or an add-on
+function needFaces(ok,no){if(window.Faces)ok();else loadScript([fileUrl('js/faces.js')],ok,no)}
 function toggleEmoji(e){
   if(e)e.stopPropagation();
-  var p=$('emojiPanel');
-  if(p.classList.contains('hidden')){
-    var bar=$('chatbar').getBoundingClientRect();
-    p.style.bottom=Math.max(12,window.innerHeight-bar.top+8)+'px';p.style.setProperty('--room',bar.top-100+'px');
-    p.classList.remove('hidden');
-    drawEmojiTabs(p);
-  }else p.classList.add('hidden');
-}
-// Tabs above the faces, for someone who has an add-on there, like stickers. What it shows takes the place of the faces, and next time the
-// panel opens where it was.
-var emojiTab='';
-function drawEmojiTabs(p){
-  var old=p.querySelector('.ax-tabs'),l=Addons.items('emoji');if(old)old.remove();
-  if(l.length)p.insertAdjacentHTML('afterbegin','<div class="ax-tabs" role="tablist">'+[{addon:'',pic:ic('emoji','svg-ic-sm'),label:'وجوه'}].concat(l).map(function(x){
-    return '<button type="button" role="tab" class="m-btn sm" data-tab="'+esc(x.addon)+'" onclick="showEmojiTab('+jsq(x.addon)+')">'+x.pic+'<span>'+esc(x.label)+'</span></button>'}).join('')+'</div>');
-  showEmojiTab(l.some(function(x){return x.addon===emojiTab})?emojiTab:'');
-}
-async function showEmojiTab(id){
-  var p=$('emojiPanel'),show=function(){p.querySelectorAll('[data-addon]').forEach(function(h){h.hidden=h.dataset.addon!==emojiTab})};
-  emojiTab=id;p.classList.toggle('ax-on',!!id);p.scrollTop=0;show();
-  p.querySelectorAll('[data-tab]').forEach(function(b){var on=b.dataset.tab===id;b.setAttribute('aria-selected',on);b.classList.toggle('tonal',on);b.classList.toggle('ghost',!on);if(on)b.scrollIntoView({block:'nearest',inline:'nearest'})});
-  if(!id)return;
-  await Addons.open(id,'emoji',p);show();     // someone may have gone back to the faces meanwhile
-  if(emojiTab===id&&!p.querySelector('[data-addon="'+id+'"]'))showEmojiTab('');     // it did not open
+  if(!$('emojiPanel').classList.contains('hidden')){hideEmoji();return}
+  needFaces(function(){Faces.open()},function(){toast('تعذّر فتح الملصقات. تأكد من الإنترنت وحاول مرة أخرى.','err')});
 }
 function hideEmoji(){var p=$('emojiPanel');if(p)p.classList.add('hidden')}
 function insEmoji(e){
