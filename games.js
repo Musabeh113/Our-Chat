@@ -173,6 +173,31 @@
     '.ch-pc-svg{width:84%;height:84%;display:block;pointer-events:none;flex:0 0 auto;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.28))}',
     '.ch-cap-row{min-height:24px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;margin:2px 0 4px}',
     '.ch-cap-svg{width:20px;height:20px;display:inline-block;flex:0 0 auto}',
+    '@media(prefers-color-scheme:dark){.ch-cap-svg{filter:drop-shadow(0 0 1px rgba(255,255,255,.7))}}',
+    'html[data-look="night"] .ch-cap-svg,html[data-look="neon"] .ch-cap-svg,html[data-look="blackgold"] .ch-cap-svg{filter:drop-shadow(0 0 1px rgba(255,255,255,.7))}',
+    '.ch-tc-box{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;text-align:start}',
+    '.ch-tc-lbl{display:flex;align-items:center;gap:6px;font-size:calc(13.5px*var(--fs));font-weight:700;color:var(--ink)}',
+    '.ch-tc-lbl svg{color:var(--sub)}',
+    '.ch-tc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
+    '.ch-tc-grid .chip{min-height:var(--tap,44px);padding:6px 4px;margin:0;font-size:calc(13px*var(--fs));font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px}',
+    '.ch-tc-grid .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}',
+    '.ch-seat{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:4px 8px;border-radius:14px;background:var(--surface-2);border:1.5px solid var(--line);margin:4px auto;max-width:352px}',
+    '.ch-seat.active{border-color:var(--accent);background:var(--accent-softer)}',
+    '.ch-seat.low{border-color:var(--err)}',
+    '.ch-seat-who{display:flex;align-items:center;gap:6px;min-width:0;flex:1;text-align:start}',
+    '.ch-seat-meta{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.15}',
+    '.ch-seat-name{font-size:calc(13px*var(--fs));font-weight:700;line-height:1.35;text-align:var(--start);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}',
+    '.ch-dot-pc{width:12px;height:12px;border-radius:50%;flex:none}',
+    '.ch-dot-pc.w{background:#ffffff;border:1.5px solid #1b222c}',
+    '.ch-dot-pc.b{background:#1b222c;border:1.5px solid #cbd5e1}',
+    '.ch-caps{display:flex;align-items:center;flex-wrap:nowrap;overflow:hidden;gap:1px;min-height:18px;min-width:0}',
+    '.ch-caps:empty{display:none}',
+    '.ch-clk{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:74px;min-height:32px;padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums;font-weight:700;font-size:calc(14px*var(--fs));line-height:1.1;direction:ltr;background:var(--surface);color:var(--sub);border:1.5px solid var(--line);flex:none;white-space:nowrap}',
+    '.ch-clk svg{width:15px;height:15px;fill:currentColor;flex:none;display:block}',
+    '.ch-clk.on{background:var(--accent);color:var(--accent-ink);border-color:transparent;box-shadow:var(--shadow-1)}',
+    '.ch-clk.low{background:var(--err-soft);color:var(--err);border-color:var(--err)}',
+    '.ch-clk.low.on{background:var(--err);color:var(--err-ink);border-color:transparent}',
+    'html[data-fs="xl"] #chessPlayModal .ch-board{max-width:min(352px,calc(100vh - 316px));max-width:min(352px,calc(100dvh - 316px))}',
     '.missions-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}',
     '.store-game-thumb{width:52px;height:52px;border-radius:14px;flex:0 0 auto;display:block;object-fit:cover;box-shadow:var(--shadow-1);background:var(--surface)}',
     '.store-app-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1}',
@@ -390,6 +415,9 @@
     + '#slPlayModal .gm-players-bar{margin:2px 0 4px;gap:4px}'
     + '#slPlayModal .sl-wrap{margin:4px auto;max-width:min(340px,calc(100vh - 285px));max-width:min(340px,calc(100dvh - 285px))}'
     + '#slPlayModal .sl-dice-row{margin:6px 0 2px}'
+    + '#chessPlayModal .ch-seat{margin:2px auto;min-height:36px;padding:3px 8px}'
+    + '#chessPlayModal .ch-board{margin:4px auto;max-width:min(352px,calc(100vh - 306px));max-width:min(352px,calc(100dvh - 306px))}'
+    + '#chessPlayModal #chEnd .m-btn.lg{min-height:44px;padding:8px 16px;margin:4px 0 0;font-size:calc(15px*var(--fs))}'
     + '}',
     '#gmStepStore .seg{display:flex;width:100%}',
     '#gmStepStore .seg button{flex:1;padding:8px 6px;min-width:0;min-height:44px;font-size:calc(13.5px*var(--fs));line-height:1.25}',
@@ -406,6 +434,19 @@
   styleEl.textContent = storeCss;
   document.head.appendChild(styleEl);
 
+  function chTcHtml(boxId){
+    return '      <div id="' + boxId + '" class="ch-tc-box hidden">'
+      + '        <div class="ch-tc-lbl"><i data-ic="clock" data-c="svg-ic-xs"></i><span>وقت اللعبة</span></div>'
+      + '        <div class="ch-tc-grid" role="group" aria-label="وقت اللعبة">'
+      + '          <button type="button" class="chip" data-tc="none" aria-pressed="true" onclick="setChessTimeKey(\'none\')">بلا وقت</button>'
+      + '          <button type="button" class="chip" data-tc="1+0" aria-pressed="false" onclick="setChessTimeKey(\'1+0\')">دقيقة</button>'
+      + '          <button type="button" class="chip" data-tc="3+0" aria-pressed="false" onclick="setChessTimeKey(\'3+0\')">٣ دقائق</button>'
+      + '          <button type="button" class="chip" data-tc="3+2" aria-pressed="false" onclick="setChessTimeKey(\'3+2\')">٣+٢</button>'
+      + '          <button type="button" class="chip" data-tc="5+0" aria-pressed="false" onclick="setChessTimeKey(\'5+0\')">٥ دقائق</button>'
+      + '          <button type="button" class="chip" data-tc="10+0" aria-pressed="false" onclick="setChessTimeKey(\'10+0\')">١٠ دقائق</button>'
+      + '        </div>'
+      + '      </div>';
+  }
   var storeModalsHtml = ''
     + '<div id="gamesModal" class="modal-backdrop top" onclick="if(event.target===this)hideModal(\'gamesModal\')">'
     + '  <div id="gamesModalCard" class="modal-card" role="dialog" aria-modal="true" aria-label="المتجر">'
@@ -455,6 +496,7 @@
     + '          <button type="button" data-cnt="4" onclick="setBotPlayerCount(4)">٤ لاعبين</button>'
     + '        </div>'
     + '      </div>'
+    + chTcHtml('gmChessTimeBot')
     + '      <div class="field-hint" id="gmBotLevelHint">اختر مستوى الصعوبة للروبوت الآلي:</div>'
     + '      <button type="button" class="m-btn success lg full" onclick="startSelectedBotGame(\'easy\')">سهل</button>'
     + '      <button type="button" class="m-btn tonal lg full" onclick="startSelectedBotGame(\'medium\')">متوسط</button>'
@@ -463,6 +505,7 @@
     + '    </div>'
 
     + '    <div id="gmStepFriends" class="hidden">'
+    + chTcHtml('gmChessTimeFriends')
     + '      <div class="field-hint" id="gmFriendsStepHint">اختر صديقاً لإرسال مشاركة اللعب إليه:</div>'
     + '      <div id="gmFriendsGameList" style="display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:260px;overflow-y:auto"></div>'
     + '      <button type="button" class="m-btn lg full hidden" id="btnStartMultiFriendGame" onclick="confirmMultiFriendInvite()">بدء وإرسال الدعوات</button>'
@@ -550,11 +593,19 @@
     + '<div id="chessPlayModal" class="modal-backdrop top">'
     + '  <div class="modal-card center-txt" role="dialog" aria-modal="true" aria-label="لعبة الشطرنج">'
     + gmHead('ch', 'chTitle', 'الشطرنج ♞', 'إعادة اللعب')
-    + '    <div class="ch-info-bar"><span id="chSideInfo">أنت: الأبيض ⚪</span><span id="chTurnInfo">دور الأبيض</span></div>'
+    + '    <div id="chInfoBar" class="ch-info-bar"><span id="chSideInfo">أنت: الأبيض ⚪</span><span id="chTurnInfo">دور الأبيض</span></div>'
     + '    <div id="chStatus" class="xo-status">دورك — اختر قطعة لتحريكها</div>'
+    + '    <div id="chSeatTop" class="ch-seat hidden">'
+    + '      <div class="ch-seat-who"><span id="chDotTop" class="ch-dot-pc b" aria-hidden="true"></span><div class="ch-seat-meta"><span id="chNameTop" class="ch-seat-name">الروبوت</span><div id="chSeatCapTop" class="ch-caps"></div></div></div>'
+    + '      <div id="chClockTop" class="ch-clk" aria-label="ساعة الخصم: ١:٠٠"><span id="chClockTopIc"><i data-ic="clock"></i></span><span id="chClockTopTxt" class="noi18n">١:٠٠</span></div>'
+    + '    </div>'
     + '    <div id="chCapTop" class="ch-cap-row"></div>'
     + '    <div id="chBoard" class="ch-board"></div>'
     + '    <div id="chCapBot" class="ch-cap-row"></div>'
+    + '    <div id="chSeatBot" class="ch-seat hidden">'
+    + '      <div class="ch-seat-who"><span id="chDotBot" class="ch-dot-pc w" aria-hidden="true"></span><div class="ch-seat-meta"><span id="chNameBot" class="ch-seat-name">أنت</span><div id="chSeatCapBot" class="ch-caps"></div></div></div>'
+    + '      <div id="chClockBot" class="ch-clk" aria-label="ساعتك: ١:٠٠"><span id="chClockBotIc"><i data-ic="clock"></i></span><span id="chClockBotTxt" class="noi18n">١:٠٠</span></div>'
+    + '    </div>'
     + gmEnd('ch', 'العب مرة أخرى')
     + '  </div>'
     + '</div>'
@@ -886,6 +937,7 @@ function shareGamePick(id){
   if(typeof hideModal === 'function') hideModal('gamesModal');
   if(!fc || typeof CHALLENGE_GAMES === 'undefined' || !CHALLENGE_GAMES[id]){ if(typeof toast === 'function') toast('هذه اللعبة لا تُشارَك','err'); return; }
   selectedGameType = id;
+  if(id === 'chess' && typeof setChessTimeKey === 'function') setChessTimeKey('none');
   inviteFriendToGame(fc, { challenge: true });
 }
 
@@ -896,6 +948,7 @@ function openGamesModal(section){
   if(typeof toggleMyProfile === 'function') toggleMyProfile(false);
   if(typeof hideModal === 'function') hideModal('starsThemeModal');
   gmShareToFriend = null; gamesBrowseAll = false;
+  if(typeof setChessTimeKey === 'function') setChessTimeKey('none');
   showGamesStep('store');
   storeSetStoreTab('games');
   showModal('gamesModal');
@@ -934,6 +987,9 @@ function showGamesStep(step){
   $('gmStepFriends').classList.toggle('hidden', step !== 'friends');
   $('gmStepRinging').classList.toggle('hidden', step !== 'ringing');
   if($('gmStepMine')) $('gmStepMine').classList.toggle('hidden', step !== 'mine');
+  var isChess = (selectedGameType === 'chess');
+  if($('gmChessTimeBot')) $('gmChessTimeBot').classList.toggle('hidden', !(step === 'bot' && isChess));
+  if($('gmChessTimeFriends')) $('gmChessTimeFriends').classList.toggle('hidden', !(step === 'friends' && isChess));
   var title = gmStepTitle(step);
   var h3 = $('gmModalTitle'); if(h3) h3.textContent = title;
   var card = $('gamesModalCard'); if(card) card.setAttribute('aria-label', title);
@@ -941,6 +997,7 @@ function showGamesStep(step){
 
 function selectGameOption(gType){
   selectedGameType = gType || 'xo';
+  if(gType === 'chess' && typeof setChessTimeKey === 'function') setChessTimeKey('none');
   confirmStoreSelection();
 }
 
@@ -1391,13 +1448,13 @@ function confirmMultiFriendInvite(){
   launchFriendGameByType(gType, selectedInviteFriends[0], sessId, true, players);
 }
 
-function launchFriendGameByType(gameType, friendCode, sessId, isHost, players){
+function launchFriendGameByType(gameType, friendCode, sessId, isHost, players, extraCfg){
   var roster = (Array.isArray(players) && players.length >= 2)
     ? players
     : (isHost ? [gmMyPlayerInfo(), gmFriendPlayerInfo(friendCode)] : [gmFriendPlayerInfo(friendCode), gmMyPlayerInfo()]);
   if(gameType === 'snakes') startFriendSlGame(friendCode, sessId, isHost, roster);
   else if(gameType === 'uno') startFriendUnoGame(friendCode, sessId, isHost, roster);
-  else if(gameType === 'chess') startFriendChessGame(friendCode, sessId, isHost);
+  else if(gameType === 'chess') startFriendChessGame(friendCode, sessId, isHost, extraCfg);
   else if(gameType === 'blockblast') startFriendBlockBlastGame(sessId, isHost, roster);
   else if(gameType === 'memory') startFriendMemoryGame(friendCode, sessId, isHost, roster);
   else if(gameType === 'numtrack') startFriendNumTrackGame(friendCode, sessId, isHost, roster);
@@ -1437,10 +1494,12 @@ function inviteFriendToGame(friendCode, opts){
   var nm = namesByCode[friendCode] || rpName(friendCode) || friendCode;
   var isOn = !!onlineCodes[friendCode];
   var gType = selectedGameType || 'xo';
+  var chCfg = (gType === 'chess' && typeof chSelectedClockCfg === 'function') ? chSelectedClockCfg() : null;
   var sessId = newGameSid(gType);
   activeGameSessionId = sessId;
   var players = [gmMyPlayerInfo(), gmFriendPlayerInfo(friendCode)];
   window._pendingMultiPlayers = players;
+  window._pendingChessClock = chCfg;
   gmLastInvite = {
     type: 'game_invite',
     game: gType,
@@ -1450,13 +1509,14 @@ function inviteFriendToGame(friendCode, opts){
     players: players,
     challenge: !!opts.challenge
   };
+  if(chCfg) gmLastInvite.chessClock = chCfg;
   sendOneOffSig(friendCode, gmLastInvite);
   if(rpIsFriend(friendCode)) ringPhones([friendCode], opts.challenge ? 'chal' : 'game', { game: gType });
 
   if(isOn){
     toast('تم إرسال مشاركة ' + gameTitleById(gType) + ' إلى ' + nm + ' ✓', 'ok');
     hideModal('gamesModal');
-    launchFriendGameByType(gType, friendCode, sessId, true, players);
+    launchFriendGameByType(gType, friendCode, sessId, true, players, chCfg);
   }else{
     startGameRingCountdown(friendCode, nm, sessId, gType);
   }
@@ -1551,10 +1611,13 @@ handleSig = async function(data){
     var fromFof = !!(data.fromCode && !rpIsFriend(data.fromCode) && rpName(data.fromCode));
     clearTimeout(gmInviteTimer);
     gmInviteTimer = setTimeout(function(){ gmEndIncomingInvite(data.sessionId, 'فاتتك دعوة لعب ' + gName + ' من ' + fromNm); }, 60000);
+    var chTimeLine = (data.game === 'chess' && typeof chClockCfgLabel === 'function')
+      ? ('\nالوقت: ' + chClockCfgLabel(data.chessClock))
+      : '';
     var ok = await uiConfirm(
       data.challenge ? (fromNm + ' قبل تحديك 🎮') : ('دعوة لعبة ' + gName),
-      data.challenge ? ('جاهز للعب معك ' + gName + ' الآن. هل تبدؤون؟')
-        : (fromNm + ' يدعوك للعب ' + gName + '. هل تريد القبول؟' + (fromFof ? (' ' + 'هذا الشخص من أصحاب أصحابك، وليس في قائمة أصدقائك.') : '')),
+      (data.challenge ? ('جاهز للعب معك ' + gName + ' الآن. هل تبدؤون؟')
+        : (fromNm + ' يدعوك للعب ' + gName + '. هل تريد القبول؟' + (fromFof ? (' ' + 'هذا الشخص من أصحاب أصحابك، وليس في قائمة أصدقائك.') : ''))) + chTimeLine,
       data.challenge ? 'هيا نلعب' : 'قبول اللعب',
       false,
       'forum'
@@ -1567,7 +1630,7 @@ handleSig = async function(data){
       var inv = gmPendingInvite; gmPendingInvite = null;
       activeGameSessionId = inv.sessionId;
       sendOneOffSig(inv.fromCode, {type: 'game_accept', game: inv.game || 'xo', sessionId: inv.sessionId, fromCode: me ? me.code : ''});
-      launchFriendGameByType(inv.game || 'xo', inv.fromCode, inv.sessionId, false, inv.players);
+      launchFriendGameByType(inv.game || 'xo', inv.fromCode, inv.sessionId, false, inv.players, inv.chessClock);
     }else if(gmPendingInvite){
       var inv2 = gmPendingInvite; gmPendingInvite = null;
       sendOneOffSig(inv2.fromCode, {type: 'game_decline', sessionId: inv2.sessionId});
@@ -1591,7 +1654,7 @@ handleSig = async function(data){
       if(wasRinging){
         hideModal('gamesModal');
         toast('قبل الصديق دعوة اللعب! ابدأ اللعب الآن ✓', 'ok');
-        launchFriendGameByType(data.game || window._ringingGameType || 'xo', data.fromCode, data.sessionId, true, window._pendingMultiPlayers);
+        launchFriendGameByType(data.game || window._ringingGameType || 'xo', data.fromCode, data.sessionId, true, window._pendingMultiPlayers, window._pendingChessClock);
       }else{
         toast((namesByCode[data.fromCode] || 'صديق') + ' انضم إلى اللعبة ✓', 'ok');
       }
@@ -1719,9 +1782,15 @@ handleSig = async function(data){
     }
     return;
   }
+  if(data && data.type === 'chess_flag'){
+    if(chMode === 'friend' && chSessionId && data.sessionId === chSessionId){
+      chHandleRemoteFlag(data);
+    }
+    return;
+  }
   if(data && data.type === 'chess_exit'){
     if(chMode === 'friend' && chSessionId && data.sessionId === chSessionId){
-      chOver = true; $('chStatus').textContent = 'غادر الطرف الآخر اللعبة.'; gameOtherLeft('ch');
+      chOver = true; chStopClockTimer(); chClockRunAt = 0; renderChessClockDOM(); $('chStatus').textContent = 'غادر الطرف الآخر اللعبة.'; gameOtherLeft('ch');
     }
     return;
   }
@@ -3282,15 +3351,256 @@ function chPieceSvg(pc, cls){
 
 var CH_VALS = { p:100, n:320, b:330, r:500, q:900, k:20000 };
 
+var CH_TIME_CONTROLS = [
+  { id: 'none', sec: 0,   inc: 0, label: 'بلا وقت' },
+  { id: '1+0',  sec: 60,  inc: 0, label: 'دقيقة' },
+  { id: '3+0',  sec: 180, inc: 0, label: '٣ دقائق' },
+  { id: '3+2',  sec: 180, inc: 2, label: '٣+٢' },
+  { id: '5+0',  sec: 300, inc: 0, label: '٥ دقائق' },
+  { id: '10+0', sec: 600, inc: 0, label: '١٠ دقائق' }
+];
 var chMode = 'bot', chBotLevel = 'easy', chFriendCode = null, chSessionId = null, chMyColor = 'w';
 var chBoard = [], chTurn = 'w', chOver = false, chSel = null, chLegalForSel = [];
 var chCastle = { wK:true, wQ:true, bK:true, bQ:true }, chEp = null;
 var chLastMove = null, chCapByW = [], chCapByB = [];
 var chSeq = 0, chMatchNonce = '', chCh = null, chChReady = false, chSyncTimer = null, chBotTimer = null;
+var chTimeKey = 'none', chTimeCfg = { sec: 0, inc: 0 };
+var chClockBank = { w: 0, b: 0 }, chClockStarted = false, chClockPaused = false, chClockRunAt = 0, chClockInt = null;
+var chBotDeferred = false, chWinRecordedNonce = '';
+var chClockDomCache = { topTxt: '', botTxt: '', topLow: null, botLow: null, topAria: '', botAria: '' };
+
+function chTimeById(id){
+  for(var i = 0; i < CH_TIME_CONTROLS.length; i++){
+    if(CH_TIME_CONTROLS[i].id === id) return CH_TIME_CONTROLS[i];
+  }
+  return CH_TIME_CONTROLS[0];
+}
+function chSelectedClockCfg(){
+  var t = chTimeById(chTimeKey);
+  return { sec: t.sec, inc: t.inc };
+}
+function chSanitizeClockCfg(cfg){
+  if(!cfg || typeof cfg !== 'object') return { sec: 0, inc: 0 };
+  var sec = Number(cfg.sec), inc = Number(cfg.inc);
+  if(!isFinite(sec) || sec <= 0) return { sec: 0, inc: 0 };
+  sec = Math.max(10, Math.min(3600, Math.round(sec)));
+  inc = (isFinite(inc) && inc > 0) ? Math.min(60, Math.round(inc)) : 0;
+  return { sec: sec, inc: inc };
+}
+function chClockCfgLabel(cfg){
+  var c = chSanitizeClockCfg(cfg);
+  for(var i = 0; i < CH_TIME_CONTROLS.length; i++){
+    if(CH_TIME_CONTROLS[i].sec === c.sec && CH_TIME_CONTROLS[i].inc === c.inc) return CH_TIME_CONTROLS[i].label;
+  }
+  var mins = Math.max(1, Math.round(c.sec / 60));
+  return c.inc ? (arDigits(mins) + '+' + arDigits(c.inc)) : (arDigits(mins) + ' دقائق');
+}
+function setChessTimeKey(id){
+  chTimeKey = chTimeById(id).id;
+  document.querySelectorAll('#gmChessTimeBot button[data-tc], #gmChessTimeFriends button[data-tc]').forEach(function(b){
+    b.setAttribute('aria-pressed', b.getAttribute('data-tc') === chTimeKey ? 'true' : 'false');
+  });
+}
+function chHasClock(){
+  return !!(chTimeCfg && chTimeCfg.sec > 0);
+}
+function chStopClockTimer(){
+  if(chClockInt){ clearInterval(chClockInt); chClockInt = null; }
+}
+function chEnsureClockTimer(){
+  if(chHasClock() && chClockStarted && !chClockPaused && !chOver && !chClockInt){
+    chClockInt = setInterval(chClockTick, 100);
+  }
+}
+function chClockLeft(col, now){
+  if(!chHasClock()) return 0;
+  var base = Math.max(0, Number(chClockBank[col] || 0));
+  if(chClockStarted && !chClockPaused && !chOver && chTurn === col && chClockRunAt > 0){
+    var ts = (now != null) ? now : Date.now();
+    return Math.max(0, base - Math.max(0, ts - chClockRunAt));
+  }
+  return base;
+}
+function chFormatClock(ms){
+  ms = Math.max(0, ms);
+  if(ms < 10000){
+    var t = (ms <= 0) ? 0 : Math.max(1, Math.floor(ms / 100));
+    var s = Math.floor(t / 10), d = t % 10;
+    var raw = '0:0' + s + '.' + d;
+    return (typeof UI_LANG !== 'undefined' && UI_LANG === 'ar') ? arDigits(raw).replace('.', '٫') : raw;
+  }
+  var tot = Math.floor(ms / 1000), m = Math.floor(tot / 60), s2 = tot % 60;
+  return arDigits(m + ':' + (s2 < 10 ? '0' : '') + s2);
+}
+function chFormatClockAria(ms){
+  var tot = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(tot / 60), s = tot % 60;
+  return arDigits(m + ':' + (s < 10 ? '0' : '') + s);
+}
+function chHasMatingMaterial(b, col){
+  var minors = 0;
+  for(var r = 0; r < 8; r++){
+    for(var c = 0; c < 8; c++){
+      var pc = b[r][c];
+      if(!pc || chColorOf(pc) !== col) continue;
+      var pt = pc.toLowerCase();
+      if(pt === 'p' || pt === 'r' || pt === 'q') return true;
+      if(pt === 'b' || pt === 'n'){
+        minors++;
+        if(minors >= 2) return true;
+      }
+    }
+  }
+  return false;
+}
+function chSendPkt(pkt){
+  if(chCh && chChReady){
+    try{ chCh.send({ type: 'broadcast', event: 'ch_pkt', payload: pkt }); }catch(e){}
+  }else if(chFriendCode){
+    sendOneOffSig(chFriendCode, pkt);
+  }
+}
+function chFinishOnTime(flaggedCol){
+  if(chOver || !chHasClock()) return;
+  if(chBotTimer){ clearTimeout(chBotTimer); chBotTimer = null; }
+  chBotDeferred = false;
+  var now = Date.now(), otherCol = (flaggedCol === 'w') ? 'b' : 'w';
+  chClockBank[flaggedCol] = 0;
+  chClockBank[otherCol] = chClockLeft(otherCol, now);
+  chClockRunAt = 0;
+  chOver = true;
+  chSel = null;
+  chLegalForSel = [];
+  chStopClockTimer();
+  var canMate = chHasMatingMaterial(chBoard, otherCol);
+  var mineFlagged = (flaggedCol === chMyColor);
+  var stEl = $('chStatus');
+  if(!canMate){
+    if(stEl) stEl.textContent = mineFlagged ? 'انتهى وقتك — تعادل (لا تكفي القطع للإماتة)' : 'انتهى وقت الخصم — تعادل (لا تكفي القطع للإماتة)';
+  }else if(mineFlagged){
+    if(stEl) stEl.textContent = (chMode === 'bot') ? 'انتهى وقتك — فاز الروبوت' : 'انتهى وقتك — فاز الخصم';
+    if(typeof tone === 'function' && soundOn()) tone(330, 0, 0.22, 0.12);
+  }else{
+    if(stEl) stEl.textContent = 'انتهى وقت الخصم — مبروك فزت 🎉';
+    if(typeof tone === 'function' && soundOn()) tone(880, 0, 0.22, 0.12);
+    if(chMode === 'friend' && chWinRecordedNonce !== chMatchNonce){
+      chWinRecordedNonce = chMatchNonce;
+      recordStoreGameWin('chess', true, chFriendCode);
+    }
+  }
+  renderChessUI();
+}
+function chClockTick(){
+  if(!chHasClock() || chOver || !chClockStarted || chClockPaused){
+    chStopClockTimer();
+    return;
+  }
+  var now = Date.now(), rem = chClockLeft(chTurn, now);
+  renderChessClockDOM(now);
+  if(rem <= 0){
+    if(chMode === 'friend' && chSessionId){
+      chSendPkt({ type: 'chess_flag', sessionId: chSessionId, nonce: chMatchNonce, flagged: chTurn });
+    }
+    chFinishOnTime(chTurn);
+  }
+}
+function chHandleRemoteFlag(d){
+  if(chMode !== 'friend' || !chHasClock() || chOver || !d || d.sessionId !== chSessionId) return;
+  if(d.nonce && chMatchNonce && d.nonce !== chMatchNonce) return;
+  var oppCol = (chMyColor === 'w') ? 'b' : 'w';
+  if(d.flagged === oppCol){
+    chFinishOnTime(oppCol);
+    return;
+  }
+  var now = Date.now(), myRem = chClockLeft(chMyColor, now);
+  if(myRem < 3000){
+    chFinishOnTime(chMyColor);
+  }else{
+    if(typeof toast === 'function') toast('تأخّر الاتصال', 'err');
+    if($('chStatus')) $('chStatus').textContent = 'تأخّر الاتصال';
+    chClockBank[chMyColor] = myRem;
+    chClockBank[oppCol] = chClockLeft(oppCol, now);
+    if(chClockStarted && !chClockPaused) chClockRunAt = now;
+    chSeq++;
+    chSendStateToFriend(null, false, chInCheck(chBoard, chTurn), true);
+  }
+}
+function renderChessClockDOM(now){
+  if(!chHasClock()) return;
+  now = (now != null) ? now : Date.now();
+  var oppCol = (chMyColor === 'w') ? 'b' : 'w';
+  var slots = [
+    { col: oppCol, seat: 'chSeatTop', clk: 'chClockTop', ic: 'chClockTopIc', txt: 'chClockTopTxt', k: 'top', isTop: true },
+    { col: chMyColor, seat: 'chSeatBot', clk: 'chClockBot', ic: 'chClockBotIc', txt: 'chClockBotTxt', k: 'bot', isTop: false }
+  ];
+  for(var i = 0; i < slots.length; i++){
+    var sl = slots[i];
+    var seatEl = $(sl.seat), clkEl = $(sl.clk), icEl = $(sl.ic), txtEl = $(sl.txt);
+    if(!seatEl || !clkEl || !icEl || !txtEl) continue;
+    var ms = chClockLeft(sl.col, now);
+    var running = !!(chClockStarted && !chClockPaused && !chOver && chTurn === sl.col);
+    var low = (ms < 20000);
+    seatEl.classList.toggle('active', running);
+    seatEl.classList.toggle('low', low);
+    clkEl.classList.toggle('on', running);
+    clkEl.classList.toggle('low', low);
+    var fmt = chFormatClock(ms);
+    if(chClockDomCache[sl.k + 'Txt'] !== fmt){
+      chClockDomCache[sl.k + 'Txt'] = fmt;
+      txtEl.textContent = fmt;
+    }
+    if(chClockDomCache[sl.k + 'Low'] !== low){
+      chClockDomCache[sl.k + 'Low'] = low;
+      icEl.innerHTML = ic(low ? 'timer' : 'clock');
+    }
+    var ariaTime = chFormatClockAria(ms);
+    var ariaKey = (running ? '1' : '0') + '|' + ariaTime;
+    if(chClockDomCache[sl.k + 'Aria'] !== ariaKey){
+      chClockDomCache[sl.k + 'Aria'] = ariaKey;
+      var rawAria = (sl.isTop ? (running ? 'ساعة الخصم (تعمل): ' : 'ساعة الخصم: ') : (running ? 'ساعتك (تعمل): ' : 'ساعتك: ')) + ariaTime;
+      clkEl.setAttribute('aria-label', appWords(rawAria));
+    }
+  }
+}
+
+document.addEventListener('visibilitychange', function(){
+  if(!chHasClock() || chOver || !chClockStarted) return;
+  if(chMode === 'bot'){
+    if(document.hidden){
+      if(!chClockPaused){
+        var now = Date.now();
+        chClockBank.w = chClockLeft('w', now);
+        chClockBank.b = chClockLeft('b', now);
+        chClockRunAt = 0;
+        chClockPaused = true;
+        chStopClockTimer();
+        if(chBotTimer){ clearTimeout(chBotTimer); chBotTimer = null; chBotDeferred = true; }
+      }
+    }else if(chClockPaused){
+      chClockPaused = false;
+      chClockRunAt = Date.now();
+      chEnsureClockTimer();
+      renderChessClockDOM(chClockRunAt);
+      if(chBotDeferred && chTurn === 'b'){
+        chBotDeferred = false;
+        if(chBotTimer) clearTimeout(chBotTimer);
+        var delay = chBotLevel === 'hard'
+          ? Math.min(250, Math.max(30, Math.floor(chClockLeft('b', chClockRunAt) / 20)))
+          : Math.min(600, Math.max(60, Math.floor(chClockLeft('b', chClockRunAt) / 10)));
+        chBotTimer = setTimeout(function(){ chBotTimer = null; chBotPlayStep(); }, delay);
+      }
+    }
+  }else if(chMode === 'friend' && !document.hidden){
+    chClockTick();
+  }
+});
 
 function cleanupChessChannel(){
   if(chSyncTimer){ clearTimeout(chSyncTimer); chSyncTimer = null; }
   if(chBotTimer){ clearTimeout(chBotTimer); chBotTimer = null; }
+  chStopClockTimer();
+  chClockRunAt = 0;
+  chClockPaused = false;
+  chBotDeferred = false;
   chChReady = false;
   if(chCh && typeof db !== 'undefined' && db){
     try{ db.removeChannel(chCh); }catch(e){}
@@ -3310,8 +3620,13 @@ function setupChessRealtimeChannel(sessId, isHost){
         chApplyRemoteState(d.state);
       }else if(d.type === 'chess_ready' && chMyColor === 'w'){
         chSendStateToFriend();
+      }else if(d.type === 'chess_flag'){
+        chHandleRemoteFlag(d);
       }else if(d.type === 'chess_exit'){
         chOver = true;
+        chStopClockTimer();
+        chClockRunAt = 0;
+        renderChessClockDOM();
         if($('chStatus')) $('chStatus').textContent = 'غادر الطرف الآخر اللعبة.';
         gameOtherLeft('ch');
       }
@@ -3338,6 +3653,7 @@ function chCloneBoard(b){
 }
 function chResetStateOnly(){
   if(chBotTimer){ clearTimeout(chBotTimer); chBotTimer = null; }
+  chStopClockTimer();
   chBoard = [
     ['r','n','b','q','k','b','n','r'],
     ['p','p','p','p','p','p','p','p'],
@@ -3359,6 +3675,14 @@ function chResetStateOnly(){
   chCapByB = [];
   chSeq = 1;
   chMatchNonce = 'ch_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+  var initMs = chHasClock() ? chTimeCfg.sec * 1000 : 0;
+  chClockBank = { w: initMs, b: initMs };
+  chClockStarted = false;
+  chClockPaused = false;
+  chClockRunAt = 0;
+  chBotDeferred = false;
+  chWinRecordedNonce = '';
+  chClockDomCache = { topTxt: '', botTxt: '', topLow: null, botLow: null, topAria: '', botAria: '' };
 }
 
 function chInBounds(r, c){ return r >= 0 && r < 8 && c >= 0 && c < 8; }
@@ -3544,6 +3868,7 @@ function startBotChessGame(level){
   chFriendCode = null;
   chSessionId = null;
   chMyColor = 'w';
+  chTimeCfg = chSelectedClockCfg();
   var lvlAr = level === 'hard' ? 'صعب' : (level === 'medium' ? 'متوسط' : 'سهل');
   $('chTitle').textContent = 'الشطرنج ضد الروبوت (' + lvlAr + ')';
   hideModal('gamesModal');
@@ -3552,11 +3877,12 @@ function startBotChessGame(level){
   renderChessUI();
 }
 
-function startFriendChessGame(friendCode, sessId, isHost){
+function startFriendChessGame(friendCode, sessId, isHost, clockCfg){
   chMode = 'friend';
   chFriendCode = friendCode;
   chSessionId = sessId;
   chMyColor = isHost ? 'w' : 'b';
+  chTimeCfg = chSanitizeClockCfg(clockCfg);
   var nm = namesByCode[friendCode] || friendCode;
   $('chTitle').textContent = 'الشطرنج مع ' + nm;
   chResetStateOnly();
@@ -3565,7 +3891,7 @@ function startFriendChessGame(friendCode, sessId, isHost){
   setupChessRealtimeChannel(sessId, isHost);
 }
 
-function chSendStateToFriend(lastPiece, wasCapture, wasCheck){
+function chSendStateToFriend(lastPiece, wasCapture, wasCheck, isResync){
   if(chMode !== 'friend' || !chSessionId) return;
   var snapSeq = chSeq;
   var pkt = {
@@ -3582,7 +3908,10 @@ function chSendStateToFriend(lastPiece, wasCapture, wasCheck){
       lastMove: chLastMove,
       capByW: chCapByW,
       capByB: chCapByB,
-      sound: { piece: lastPiece || 'p', cap: !!wasCapture, chk: !!wasCheck }
+      clockCfg: { sec: chTimeCfg.sec, inc: chTimeCfg.inc },
+      clock: chHasClock() ? { w: Math.round(chClockLeft('w')), b: Math.round(chClockLeft('b')) } : null,
+      resync: !!isResync,
+      sound: isResync ? null : { piece: lastPiece || 'p', cap: !!wasCapture, chk: !!wasCheck }
     }
   };
   if(chCh && chChReady){
@@ -3602,6 +3931,24 @@ function chApplyRemoteState(st){
   if(!st) return;
   var incSeq = Number(st.seq || 0);
   if(st.nonce && chMatchNonce && st.nonce === chMatchNonce && incSeq <= chSeq) return;
+  var now = Date.now();
+  var oppCol = (chMyColor === 'w') ? 'b' : 'w';
+  var isNewNonce = !!(st.nonce && chMatchNonce && st.nonce !== chMatchNonce);
+  var prevStarted = chClockStarted;
+  var prevOpp = chClockLeft(oppCol, now);
+  var prevMe = chClockLeft(chMyColor, now);
+  if(st.clockCfg){
+    chTimeCfg = chSanitizeClockCfg(st.clockCfg);
+  }
+  if(isNewNonce){
+    chStopClockTimer();
+    chClockStarted = false;
+    chWinRecordedNonce = '';
+    chClockDomCache = { topTxt: '', botTxt: '', topLow: null, botLow: null, topAria: '', botAria: '' };
+    prevStarted = false;
+    prevOpp = chTimeCfg.sec * 1000;
+    prevMe = chTimeCfg.sec * 1000;
+  }
   chSeq = incSeq || (chSeq + 1);
   if(st.nonce) chMatchNonce = st.nonce;
   chBoard = st.board || chBoard;
@@ -3614,7 +3961,43 @@ function chApplyRemoteState(st){
   chCapByB = st.capByB || [];
   chSel = null;
   chLegalForSel = [];
-  if(st.sound) playChessMoveSound(st.sound.piece, st.sound.cap, st.sound.chk);
+  if(chHasClock()){
+    if(!chLastMove){
+      chStopClockTimer();
+      var initMs = chTimeCfg.sec * 1000;
+      chClockBank = { w: initMs, b: initMs };
+      chClockStarted = false;
+      chClockPaused = false;
+      chClockRunAt = 0;
+    }else{
+      var incMs = chTimeCfg.inc * 1000;
+      var fullMs = chTimeCfg.sec * 1000;
+      var pktOpp = (st.clock && isFinite(Number(st.clock[oppCol]))) ? Math.max(0, Number(st.clock[oppCol])) : prevOpp;
+      if(st.resync || chTurn === oppCol){
+        chClockBank[oppCol] = Math.min(pktOpp, prevOpp + 1500);
+        chClockBank[chMyColor] = prevMe;
+      }else{
+        chClockBank[oppCol] = Math.min(pktOpp, prevOpp + incMs + 1500);
+        chClockBank[chMyColor] = (!prevStarted && st.clock && isFinite(Number(st.clock[chMyColor])))
+          ? Math.max(0, Math.min(fullMs, Number(st.clock[chMyColor])))
+          : prevMe;
+      }
+      chClockStarted = true;
+      if(chOver){
+        chClockRunAt = 0;
+        chStopClockTimer();
+      }else{
+        chClockPaused = false;
+        chClockRunAt = now;
+        chEnsureClockTimer();
+      }
+    }
+  }else{
+    chStopClockTimer();
+    chClockStarted = false;
+    chClockRunAt = 0;
+  }
+  if(st.sound && !st.resync) playChessMoveSound(st.sound.piece, st.sound.cap, st.sound.chk);
   renderChessUI();
 }
 
@@ -3643,13 +4026,51 @@ function renderChessUI(){
   }
   boardEl.innerHTML = html;
 
+  var timed = chHasClock();
+  if($('chInfoBar')) $('chInfoBar').classList.toggle('hidden', timed);
+  if($('chCapTop')) $('chCapTop').classList.toggle('hidden', timed);
+  if($('chCapBot')) $('chCapBot').classList.toggle('hidden', timed);
+  if($('chSeatTop')) $('chSeatTop').classList.toggle('hidden', !timed);
+  if($('chSeatBot')) $('chSeatBot').classList.toggle('hidden', !timed);
+
   $('chSideInfo').textContent = chMyColor === 'w' ? 'أنت: الأبيض ⚪' : 'أنت: الأسود ⚫';
   $('chTurnInfo').textContent = chTurn === 'w' ? 'دور الأبيض' : 'دور الأسود';
 
-  var capTop = flipped ? chCapByB : chCapByW;
-  var capBot = flipped ? chCapByW : chCapByB;
-  $('chCapTop').innerHTML = capTop.map(function(p){ return chPieceSvg(p, 'ch-cap-svg'); }).join('');
-  $('chCapBot').innerHTML = capBot.map(function(p){ return chPieceSvg(p, 'ch-cap-svg'); }).join('');
+  if(timed){
+    var oppCol = (chMyColor === 'w') ? 'b' : 'w';
+    if($('chDotTop')) $('chDotTop').className = 'ch-dot-pc ' + oppCol;
+    if($('chDotBot')) $('chDotBot').className = 'ch-dot-pc ' + chMyColor;
+    var nameTop = $('chNameTop');
+    if(nameTop){
+      if(chMode === 'bot'){
+        nameTop.className = 'ch-seat-name';
+        nameTop.removeAttribute('dir');
+        nameTop.textContent = 'الروبوت';
+      }else{
+        var rawFriendNm = (chFriendCode && (namesByCode[chFriendCode] || rpName(chFriendCode))) || '';
+        if(rawFriendNm){
+          nameTop.className = 'ch-seat-name noi18n';
+          nameTop.setAttribute('dir', 'auto');
+          nameTop.textContent = rawFriendNm;
+        }else{
+          nameTop.className = 'ch-seat-name';
+          nameTop.removeAttribute('dir');
+          nameTop.textContent = 'الخصم';
+        }
+      }
+    }
+    if($('chNameBot')) $('chNameBot').textContent = 'أنت';
+    var oppCaps = (oppCol === 'w') ? chCapByW : chCapByB;
+    var myCaps = (chMyColor === 'w') ? chCapByW : chCapByB;
+    if($('chSeatCapTop')) $('chSeatCapTop').innerHTML = oppCaps.map(function(p){ return chPieceSvg(p, 'ch-cap-svg'); }).join('');
+    if($('chSeatCapBot')) $('chSeatCapBot').innerHTML = myCaps.map(function(p){ return chPieceSvg(p, 'ch-cap-svg'); }).join('');
+    renderChessClockDOM();
+  }else{
+    var capTop = flipped ? chCapByB : chCapByW;
+    var capBot = flipped ? chCapByW : chCapByB;
+    $('chCapTop').innerHTML = capTop.map(function(p){ return chPieceSvg(p, 'ch-cap-svg'); }).join('');
+    $('chCapBot').innerHTML = capBot.map(function(p){ return chPieceSvg(p, 'ch-cap-svg'); }).join('');
+  }
 
   if(!chOver){
     var isMine = (chTurn === chMyColor);
@@ -3685,7 +4106,13 @@ function onChessSquareClick(r, c){
 }
 
 function chCommitMove(mv){
+  var now = Date.now();
   var moverColor = chTurn;
+  var moverRem = chHasClock() ? chClockLeft(moverColor, now) : 0;
+  if(chHasClock() && chClockStarted && moverRem <= 0){
+    chFinishOnTime(moverColor);
+    return;
+  }
   var applied = chApplyMoveOnBoard(chBoard, mv, chCastle);
   chBoard = applied.board;
   chCastle = applied.castle;
@@ -3699,6 +4126,10 @@ function chCommitMove(mv){
   chSel = null;
   chLegalForSel = [];
   chSeq++;
+  if(chHasClock()){
+    chClockBank[moverColor] = moverRem + chTimeCfg.inc * 1000;
+    chClockStarted = true;
+  }
 
   var oppInChk = chInCheck(chBoard, chTurn);
   var oppMoves = chGenAllLegalMoves(chBoard, chTurn, chCastle, chEp);
@@ -3709,9 +4140,27 @@ function chCommitMove(mv){
     if(oppInChk){
       var iWon = (moverColor === chMyColor);
       $('chStatus').textContent = iWon ? 'كش مات! مبروك فزت 🎉' : (chMode === 'bot' ? 'كش مات! فاز الروبوت' : 'كش مات! فاز الخصم');
-      if(iWon && chMode === 'friend') recordStoreGameWin('chess', true, chFriendCode);
+      if(iWon && chMode === 'friend' && chWinRecordedNonce !== chMatchNonce){
+        chWinRecordedNonce = chMatchNonce;
+        recordStoreGameWin('chess', true, chFriendCode);
+      }
     }else{
       $('chStatus').textContent = 'تعادل (لا توجد حركات متاحة)!';
+    }
+  }
+
+  if(chHasClock()){
+    if(chOver){
+      chClockRunAt = 0;
+      chStopClockTimer();
+    }else if(chMode === 'bot' && document.hidden){
+      chClockPaused = true;
+      chClockRunAt = 0;
+      chStopClockTimer();
+    }else{
+      chClockPaused = false;
+      chClockRunAt = now;
+      chEnsureClockTimer();
     }
   }
 
@@ -3719,8 +4168,17 @@ function chCommitMove(mv){
   if(chMode === 'friend'){
     chSendStateToFriend(applied.piece, !!applied.captured, oppInChk);
   }else if(!chOver && chMode === 'bot' && chTurn === 'b'){
-    if(chBotTimer) clearTimeout(chBotTimer);
-    chBotTimer = setTimeout(function(){ chBotTimer = null; chBotPlayStep(); }, chBotLevel === 'hard' ? 250 : 900);
+    if(chClockPaused){
+      chBotDeferred = true;
+    }else{
+      var botDelay = !chHasClock()
+        ? (chBotLevel === 'hard' ? 250 : 900)
+        : (chBotLevel === 'hard'
+          ? Math.min(250, Math.max(30, Math.floor(chClockLeft('b', now) / 20)))
+          : Math.min(600, Math.max(60, Math.floor(chClockLeft('b', now) / 10))));
+      if(chBotTimer) clearTimeout(chBotTimer);
+      chBotTimer = setTimeout(function(){ chBotTimer = null; chBotPlayStep(); }, botDelay);
+    }
   }
 }
 
@@ -3846,7 +4304,7 @@ function chAskEngine(cb){
     if(!chEngineWorker) chEngineWorker = new Worker(fileUrl('js/chess-engine.js'));
   }catch(e){ chEngineBroken = true; return false; }
   var id = ++chEngineReq;
-  var ms = (typeof isRocketMode === 'function' && isRocketMode()) ? 1000 : 1500;
+  var ms = chHasClock() ? Math.max(150, Math.round(Math.min(2500, chClockLeft('b') / 25 + chTimeCfg.inc * 800))) : ((typeof isRocketMode === 'function' && isRocketMode()) ? 1000 : 1500);
   var done = false;
   function finish(res){ if(done) return; done = true; clearTimeout(guard); cb(res); }
   var guard = setTimeout(function(){

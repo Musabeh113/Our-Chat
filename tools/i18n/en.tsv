@@ -3985,3 +3985,19 @@ Our chat: رسائل ومكالمات صوت وفيديو خاصة بالعائ�
 تعذّر حفظ تقييمك. تأكد من الإنترنت وحاول مرة أخرى.	Couldn't save your rating. Check the internet and try again.
 شكرًا، حفظنا تقييمك	Thanks, we saved your rating
 سحبنا تقييمك	We removed your rating
+وقت اللعبة	Game time
+الوقت: بلا وقت	Time: No time limit
+الوقت: دقيقة	Time: One minute
+الوقت: 3 دقائق	Time: 3 minutes
+الوقت: 3+2	Time: 3+2
+ساعتك: 1:00	Your clock: 1:00
+ساعة الخصم: 1:00	Opponent's clock: 1:00
+ساعتك (تعمل): 1:00	Your clock (running): 1:00
+ساعة الخصم (تعمل): 1:00	Opponent's clock (running): 1:00
+انتهى وقت الخصم	Opponent's time is up
+انتهى وقتك — فاز الروبوت	Your time is up — Robot wins
+انتهى وقتك — فاز الخصم	Your time is up — Opponent wins
+انتهى وقت الخصم — مبروك فزت 🎉	Opponent's time is up — You win! 🎉
+انتهى وقتك — تعادل (لا تكفي القطع للإماتة)	Your time is up — Draw (insufficient material)
+انتهى وقت الخصم — تعادل (لا تكفي القطع للإماتة)	Opponent's time is up — Draw (insufficient material)
+تأخّر الاتصال	Connection delayed
