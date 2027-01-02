@@ -1912,6 +1912,8 @@ function checkXoGameEnd(){
     $('xoStatus').textContent = res.winner === mySym ? ('مبروك! فزت (' + mySym + ') 🎉') : ('فاز الخصم (' + res.winner + ')');
     if(res.winner === mySym) recordStoreGameWin('xo', true, xoFriendCode);
   }
+  gameBarSync('xo');
+  if(typeof gameResultDone === 'function') gameResultDone({ game: 'xo', result: res.winner === 'draw' ? 'draw' : (res.winner === (xoMode === 'bot' ? 'X' : (window._myXoSymbol || 'X')) ? 'win' : 'loss'), vs: xoMode === 'bot' ? 'bot' : 'friend', opponent: xoMode === 'friend' ? xoFriendCode : null, level: xoMode === 'bot' ? xoBotLevel : null });
 }
 
 function findImmediateWinMove(b, sym){
@@ -2311,10 +2313,12 @@ function slApplyRemoteState(st){
   if(Array.isArray(st.players) && st.players.length) slPlayers = st.players;
   if(Array.isArray(st.positions)) slPositions = gmNums(st.positions);
   slTurn = Number(st.turn || 0);
+  var wasOver = slOver;
   slOver = !!st.over;
   slRolling = false;
   if(st.lastRoll && $('slDiceFace')) $('slDiceFace').textContent = DICE_FACES[st.lastRoll] || '🎲';
   renderSlBoardState(st.lastMsg || '');
+  if(!wasOver && slOver && slMode === 'friend' && typeof gameResultDone === 'function'){ var slW = slPositions.findIndex(function(p){ return p >= 100; }); if(slW >= 0) gameResultDone({ game: 'snakes', result: slW === slMyIdx ? 'win' : 'loss', vs: 'friend', opponent: slW === slMyIdx ? gmOpponentFrom(slPlayers) : ((slPlayers[slW] && slPlayers[slW].code) || null), level: null }); }
 }
 
 function renderSlBoardState(statusOverride){
@@ -2423,6 +2427,7 @@ function executeSlTurn(playerIdx){
         renderSlBoardState(winMsg);
         if(slMode === 'friend') slSendStateToFriends(winMsg, roll);
         if(iWon && slMode === 'friend') recordStoreGameWin('snakes', true, gmOpponentFrom(slPlayers));
+        if(typeof gameResultDone === 'function') gameResultDone({ game: 'snakes', result: iWon ? 'win' : 'loss', vs: slMode, opponent: slMode === 'friend' ? (iWon ? gmOpponentFrom(slPlayers) : ((pObj && pObj.code) || null)) : null, level: slMode === 'bot' ? slBotLevel : null });
       }else{
         var nextTurn = (slMode === 'solo') ? 0 : ((roll === 6) ? playerIdx : ((playerIdx + 1) % slPlayers.length));
         if(roll === 6 && slMode !== 'solo') msg += ' (دور إضافي!)';
@@ -2475,6 +2480,7 @@ function slHandleRemotePlayerLeft(leftCode, leftName){
   var winMsg = 'غادر ' + who + ' — مبروك! فزت بالانسحاب 🎉';
   renderSlBoardState(winMsg);
   if(typeof recordStoreGameWin === 'function' && slMode === 'friend') recordStoreGameWin('snakes', true, gmOpponentFrom(slPlayers));
+  if(typeof gameResultDone === 'function') gameResultDone({ game: 'snakes', result: 'win', vs: 'friend', opponent: gmOpponentFrom(slPlayers), level: null });
 }
 
 function exitSlGame(){
@@ -2816,11 +2822,13 @@ function unoApplyRemoteState(st){
   unoActiveColor = st.activeColor || 'red';
   unoTurn = Number(st.turn || 0);
   unoDir = st.dir === -1 ? -1 : 1;
+  var wasOver = unoOver;
   unoOver = !!st.over;
   unoLog = Array.isArray(st.log) ? st.log.slice(-3) : [];
   unoPendingWildCardIdx = -1;
   playUnoCardSound(st.soundHint || 1);
   renderUnoUI();
+  if(!wasOver && unoOver && unoMode === 'friend' && unoDiscard.length > 0 && typeof gameResultDone === 'function'){ var uW = unoHands.findIndex(function(h){ return h && h.length === 0; }); if(uW >= 0) gameResultDone({ game: 'uno', result: uW === unoMyIdx ? 'win' : 'loss', vs: 'friend', opponent: uW === unoMyIdx ? gmOpponentFrom(unoPlayers) : ((unoPlayers[uW] && unoPlayers[uW].code) || null), level: null }); }
 }
 
 function isUnoCardPlayable(card){
@@ -3057,6 +3065,7 @@ function unoCommitPlay(playerIdx, cardIdx, chosenColor){
     renderUnoUI();
     if(unoMode === 'friend') unoSendStateToFriend(2);
     if(playerIdx === unoMyIdx && unoMode === 'friend') recordStoreGameWin('uno', true, gmOpponentFrom(unoPlayers));
+    if(typeof gameResultDone === 'function') gameResultDone({ game: 'uno', result: playerIdx === unoMyIdx ? 'win' : 'loss', vs: unoMode === 'bot' ? 'bot' : 'friend', opponent: unoMode === 'friend' ? (playerIdx === unoMyIdx ? gmOpponentFrom(unoPlayers) : ((unoPlayers[playerIdx] && unoPlayers[playerIdx].code) || null)) : null, level: unoMode === 'bot' ? unoBotLevel : null });
     return;
   }
 
@@ -3200,6 +3209,7 @@ function unoHandleRemotePlayerLeft(leftCode, leftName){
   renderUnoUI();
   if($('unoStatus')) $('unoStatus').textContent = 'غادر ' + who + ' — مبروك! فزت بالانسحاب 🎉';
   if(typeof recordStoreGameWin === 'function' && unoMode === 'friend') recordStoreGameWin('uno', true, gmOpponentFrom(unoPlayers));
+  if(typeof gameResultDone === 'function') gameResultDone({ game: 'uno', result: 'win', vs: 'friend', opponent: gmOpponentFrom(unoPlayers), level: null });
 }
 
 function exitUnoGame(){
@@ -3606,6 +3616,7 @@ function chApplyRemoteState(st){
   if(st.nonce) chMatchNonce = st.nonce;
   chBoard = st.board || chBoard;
   chTurn = st.turn || 'w';
+  var wasOver = chOver;
   chOver = !!st.over;
   chCastle = st.castle || chCastle;
   chEp = st.ep || null;
@@ -3616,6 +3627,7 @@ function chApplyRemoteState(st){
   chLegalForSel = [];
   if(st.sound) playChessMoveSound(st.sound.piece, st.sound.cap, st.sound.chk);
   renderChessUI();
+  if(!wasOver && chOver && chMode === 'friend' && typeof gameResultDone === 'function') gameResultDone({ game: 'chess', result: chInCheck(chBoard, chTurn) ? (chTurn === chMyColor ? 'loss' : 'win') : 'draw', vs: 'friend', opponent: chFriendCode, level: null });
 }
 
 function renderChessUI(){
@@ -3716,6 +3728,7 @@ function chCommitMove(mv){
   }
 
   renderChessUI();
+  if(oppMoves.length === 0 && typeof gameResultDone === 'function') gameResultDone({ game: 'chess', result: oppInChk ? (moverColor === chMyColor ? 'win' : 'loss') : 'draw', vs: chMode === 'bot' ? 'bot' : 'friend', opponent: chMode === 'friend' ? chFriendCode : null, level: chMode === 'bot' ? chBotLevel : null });
   if(chMode === 'friend'){
     chSendStateToFriend(applied.piece, !!applied.captured, oppInChk);
   }else if(!chOver && chMode === 'bot' && chTurn === 'b'){
@@ -4142,6 +4155,10 @@ function checkSudokuWin(){
     tone(880, 0.11, 0.22, 0.14);
   }
   /* Sudoku is solo-only; missions require playing with friends */
+  gameBarSync('sd');
+  var sdK = _stUser() ? ('ourchat_sd_best_' + _stUser() + '_' + sdLevel) : '', sdRaw = sdK ? lsGet(sdK) : null, sdPrev = sdRaw !== null ? parseInt(sdRaw, 10) : NaN, sdRec = isFinite(sdPrev) && sec < sdPrev;
+  if(sdK && (!isFinite(sdPrev) || sec < sdPrev)) lsSet(sdK, String(sec));
+  if(typeof gameResultDone === 'function'){ gameResultDone({ game: 'sudoku', result: 'win', vs: 'solo', opponent: null, level: sdLevel, score: sec }); if(sdRec) gameResultDone({ game: 'sudoku', result: 'record', vs: 'solo', opponent: null, level: sdLevel, score: sec }); }
 }
 
 function restartSudokuGame(){
@@ -4683,6 +4700,7 @@ function bbFinishTwoMinChallenge(early){
   if(iWon && bbMode === 'friend') recordStoreGameWin('blockblast', true, gmOpponentFrom(bbPlayers));
   if(iWon && bbMode === 'friend') bbNoteChallengeWin();
   renderBlockBlastUI();
+  if(typeof gameResultDone === 'function') gameResultDone({ game: 'blockblast', result: tie ? 'draw' : (iWon ? 'win' : 'loss'), vs: 'friend', opponent: iWon ? gmOpponentFrom(bbPlayers) : (!tie ? (bestCode || null) : null), level: null, score: bbScore });
 }
 
 function renderBbVsBar(){
@@ -5341,6 +5359,7 @@ function memApplyRemoteState(st){
   memFlipped = st.flipped || [];
   memTurn = Number(st.turn || 0);
   memScores = Array.isArray(st.scores) ? gmNums(st.scores) : [0, 0];
+  var wasOver = memOver;
   memOver = !!st.over;
   // The sender closed a mismatched pair. If we never saw both cards (the "both open" packet was
   // lost in fast play), reveal them here for a beat so this player always sees what was flipped.
@@ -5364,6 +5383,7 @@ function memApplyRemoteState(st){
   }
   memLock = (memFlipped.length >= 2);
   renderMemoryUI();
+  if(!wasOver && memOver && memMode === 'friend' && typeof gameResultDone === 'function') gameResultDone({ game: 'memory', result: (memScores[memMyIdx] || 0) === (memScores[1 - memMyIdx] || 0) ? 'draw' : ((memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? 'win' : 'loss'), vs: 'friend', opponent: (memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? gmOpponentFrom(memPlayers) : ((memPlayers[1 - memMyIdx] && memPlayers[1 - memMyIdx].code) || null), level: null });
 }
 
 function memPairsLabel(n){
@@ -5467,6 +5487,7 @@ function memFlipCard(idx, playerIdx){
       memLock = false;
       memSeq++;
 
+      var wasOver = memOver;
       if(memCards.every(function(c){ return c.matched; })){
         memOver = true;
         if(memTimerInt){ clearInterval(memTimerInt); memTimerInt = null; }
@@ -5475,6 +5496,7 @@ function memFlipCard(idx, playerIdx){
       }
 
       renderMemoryUI();
+      if(!wasOver && memOver && typeof gameResultDone === 'function') gameResultDone({ game: 'memory', result: memMode === 'solo' ? 'win' : ((memScores[memMyIdx] || 0) === (memScores[1 - memMyIdx] || 0) ? 'draw' : ((memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? 'win' : 'loss')), vs: memMode, opponent: memMode === 'friend' ? ((memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? gmOpponentFrom(memPlayers) : ((memPlayers[1 - memMyIdx] && memPlayers[1 - memMyIdx].code) || null)) : null, level: memMode === 'friend' ? null : memLevel });
       if(memMode === 'friend'){ memSendStateToFriend(); memLastPair = null; }
       if(!memOver && memMode === 'bot' && memTurn === 1){
         memBotTimer = setTimeout(memBotPlayStep, 650);
@@ -5660,6 +5682,8 @@ function onNumTile(i){
       ntSetBest(ntN, sec);
       ntStatusText((!prevBest || sec < prevBest) ? ('رقم قياسي! ' + ntFmt(sec) + ' ث 🎉') : ('أحسنت! ' + ntFmt(sec) + ' ث'));
       var bEl2 = $('ntBest'); if(bEl2) bEl2.textContent = ntFmt(ntGetBest(ntN)) + ' ث';
+      gameBarSync('nt');
+      if((!prevBest || sec < prevBest) && typeof gameResultDone === 'function') gameResultDone({ game: 'numtrack', result: 'record', vs: 'solo', opponent: null, level: null, score: Math.round(sec) });
     }
   }
   gameBarSync('nt');
@@ -5829,6 +5853,7 @@ function ntDecideIfDone(){
   else ntStatusText('تعادل! 🤝');
   ntRenderOpp();
   gameBarSync('nt');
+  if(typeof gameResultDone === 'function') gameResultDone({ game: 'numtrack', result: res === 'lose' ? 'loss' : res, vs: 'friend', opponent: ntFriendCode, level: null, score: ntMyDone ? Math.round(ntMyTime) : undefined });
 }
 function requestNtRematch(){
   if(ntMode !== 'friend') return;
@@ -5845,7 +5870,8 @@ function mcCanUseServer(){
 /* Block Blast solo / daily game over: keep your best of the day on the server for the board */
 function bbSaveScoreToServer(){
   if(!mcCanUseServer() || bbMode === 'friend' || !(bbScore > 0)) return;
-  try{ db.rpc('submit_bb_score', { p_kind: bbDaily ? 'daily' : 'solo', p_score: bbScore }).then(function(){ bbShowFriendsPlace(); }, function(){}); }catch(e){}
+  var sc = bbScore, isRec = (bbRoundPrevBest || 0) > 0 && sc > (bbRoundPrevBest || 0);
+  try{ db.rpc('submit_bb_score', { p_kind: bbDaily ? 'daily' : 'solo', p_score: sc }).then(function(r){ bbShowFriendsPlace(); if(isRec && bbOver && bbScore === sc && $('bbPlayModal') && $('bbPlayModal').classList.contains('on') && (!r || !r.error) && typeof gameResultDone === 'function') gameResultDone({ game: 'blockblast', result: 'record', vs: 'solo', opponent: null, level: null, score: sc }); }, function(){}); }catch(e){}
 }
 /* End of a 2-minute friend challenge: each phone saves its own score */
 function bbSaveChallengeToServer(){

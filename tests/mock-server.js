@@ -33,6 +33,7 @@ const TEST_USER_AUTH_ID = '00000000-0000-4000-8000-000000000001';
 const FRIEND_AUTH_ID = '00000000-0000-4000-8000-000000000002';
 const GUEST_AUTH_ID = '00000000-0000-4000-8000-000000000009';
 const TEST_EMAIL = 'testuser@test.invalid';
+const FRIEND_EMAIL = 'frienduser@test.invalid';
 const TEST_PASSWORD = 'TestPass1234';
 const CHAT_ID = 'FAM-PEER01_FAM-TEST01';
 
@@ -59,20 +60,20 @@ function makeMockJwt(userId, email) {
   return `${header}.${payload}.${sig}`;
 }
 
-function makeSession() {
+function makeSession(authId = TEST_USER_AUTH_ID, email = TEST_EMAIL) {
   const nowIso = new Date().toISOString();
   const expiresIn = 3600;
   return {
-    access_token: makeMockJwt(TEST_USER_AUTH_ID, TEST_EMAIL),
+    access_token: makeMockJwt(authId, email),
     token_type: 'bearer',
     expires_in: expiresIn,
     expires_at: Math.floor(Date.now() / 1000) + expiresIn,
-    refresh_token: 'mock-refresh-token-0001',
+    refresh_token: authId === FRIEND_AUTH_ID ? 'mock-refresh-token-0002' : 'mock-refresh-token-0001',
     user: {
-      id: TEST_USER_AUTH_ID,
+      id: authId,
       aud: 'authenticated',
       role: 'authenticated',
-      email: TEST_EMAIL,
+      email,
       email_confirmed_at: nowIso,
       is_anonymous: false,
       app_metadata: { provider: 'email', providers: ['email'] },
@@ -90,12 +91,18 @@ function makeGuestSession() {
   s.user = Object.assign({}, s.user, { id: GUEST_AUTH_ID, email: '', is_anonymous: true, app_metadata: {} });
   return s;
 }
-const isGuest = (req) => {
+const reqAuthSub = (req) => {
   try {
     const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     const part = tok.split('.')[1];
-    return !!part && JSON.parse(Buffer.from(part, 'base64url').toString('utf8')).sub === GUEST_AUTH_ID;
-  } catch { return false; }
+    return part ? JSON.parse(Buffer.from(part, 'base64url').toString('utf8')).sub : null;
+  } catch { return null; }
+};
+const isGuest = (req) => reqAuthSub(req) === GUEST_AUTH_ID;
+const callerAcc = (req, state) => {
+  const sub = reqAuthSub(req);
+  if (sub === GUEST_AUTH_ID) return null;
+  return state.accounts.find((a) => a.auth_id === sub) || state.accounts[0];
 };
 
 function createInitialState() {
@@ -130,6 +137,10 @@ function createInitialState() {
       {
         auth_id: TEST_USER_AUTH_ID,
         email: TEST_EMAIL,
+      },
+      {
+        auth_id: FRIEND_AUTH_ID,
+        email: FRIEND_EMAIL,
       },
     ],
     messages: [
@@ -330,7 +341,7 @@ function wsEncodeFrame(opcode, payloadBuf) {
   return Buffer.concat([header, payloadBuf]);
 }
 
-function handleWsUpgrade(req, socket) {
+function handleWsUpgrade(req, socket, wsSockets) {
   const key = req.headers['sec-websocket-key'];
   if (!key) {
     socket.destroy();
@@ -358,10 +369,34 @@ function handleWsUpgrade(req, socket) {
   }
 
   let lists = true;      // how the app writes its messages, and so how it reads them
+  socket.topics = new Set();
   socket.tell = (topic, event, payload) => {
     const say = { type: 'broadcast', event, payload };
     sendText(JSON.stringify(lists ? [null, null, `realtime:${topic}`, 'broadcast', say] : { topic: `realtime:${topic}`, event: 'broadcast', payload: say, ref: null }));
   };
+  function relay(topic, payload) {
+    if (!wsSockets || !payload) return;
+    const rawTopic = String(topic || '').replace(/^realtime:/, '');
+    for (const s of wsSockets) {
+      if (s !== socket && s.topics && (s.topics.has(topic) || s.topics.has(rawTopic)) && s.tell) {
+        s.tell(rawTopic, payload.event, payload.payload);
+      }
+    }
+  }
+  function handleBinary(buf) {
+    if (!buf || buf.length < 7 || buf[0] !== 3) return;
+    const joinRefLen = buf[1], refLen = buf[2], topicLen = buf[3], eventLen = buf[4], metaLen = buf[5], enc = buf[6];
+    let off = 7;
+    if (buf.length < off + joinRefLen + refLen + topicLen + eventLen + metaLen) return;
+    off += joinRefLen + refLen;
+    const topic = buf.subarray(off, off + topicLen).toString('utf8'); off += topicLen;
+    const event = buf.subarray(off, off + eventLen).toString('utf8'); off += eventLen;
+    off += metaLen;
+    if (enc !== 1) return;
+    let body = {};
+    try { body = JSON.parse(buf.subarray(off).toString('utf8')); } catch { return; }
+    relay(topic, { event, payload: body });
+  }
 
   function handleMessage(rawText) {
     let msg;
@@ -375,11 +410,18 @@ function handleWsUpgrade(req, socket) {
     if (lists) {
       const [joinRef, ref, topic, event, payload] = msg;
       if (event === 'phx_join') {
+        socket.topics.add(topic);
         const pgChanges = (payload && payload.config && payload.config.postgres_changes) || [];
         sendText(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: { postgres_changes: pgChanges } }]));
       } else if (event === 'heartbeat') {
         sendText(JSON.stringify([null, ref, 'phoenix', 'phx_reply', { status: 'ok', response: {} }]));
-      } else if (event === 'phx_leave' || event === 'broadcast' || event === 'access_token') {
+      } else if (event === 'phx_leave') {
+        socket.topics.delete(topic);
+        sendText(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: {} }]));
+      } else if (event === 'broadcast') {
+        relay(topic, payload);
+        sendText(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: {} }]));
+      } else if (event === 'access_token') {
         sendText(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: {} }]));
       } else if (ref != null) {
         sendText(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: {} }]));
@@ -390,8 +432,15 @@ function handleWsUpgrade(req, socket) {
     if (msg && typeof msg === 'object') {
       const { join_ref: joinRef, ref, topic, event, payload } = msg;
       if (event === 'phx_join') {
+        socket.topics.add(topic);
         const pgChanges = (payload && payload.config && payload.config.postgres_changes) || [];
         sendText(JSON.stringify({ join_ref: joinRef, ref, topic, event: 'phx_reply', payload: { status: 'ok', response: { postgres_changes: pgChanges } } }));
+      } else if (event === 'phx_leave') {
+        socket.topics.delete(topic);
+        if (ref != null) sendText(JSON.stringify({ join_ref: joinRef, ref, topic, event: 'phx_reply', payload: { status: 'ok', response: {} } }));
+      } else if (event === 'broadcast') {
+        relay(topic, payload);
+        if (ref != null) sendText(JSON.stringify({ join_ref: joinRef, ref, topic, event: 'phx_reply', payload: { status: 'ok', response: {} } }));
       } else if (event === 'heartbeat') {
         sendText(JSON.stringify({ join_ref: null, ref, topic: 'phoenix', event: 'phx_reply', payload: { status: 'ok', response: {} } }));
       } else if (ref != null) {
@@ -460,6 +509,7 @@ function handleWsUpgrade(req, socket) {
       if (opcode === 0x1 || opcode === 0x2) {
         if (fin) {
           if (opcode === 0x1) handleMessage(payload.toString('utf8'));
+          else handleBinary(payload);
         } else {
           fragOpcode = opcode;
           fragChunks = [payload];
@@ -472,6 +522,7 @@ function handleWsUpgrade(req, socket) {
           fragOpcode = 0;
           fragChunks = [];
           if (op === 0x1) handleMessage(full.toString('utf8'));
+          else if (op === 0x2) handleBinary(full);
         }
       }
     }
@@ -554,7 +605,8 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
       return { buf: outBuf, type: outType };
     };
     const getStorageObject = (bucket, name) => unwrapStorageItem(state.storage && state.storage.get(`${bucket}/${name}`));
-    const postsMod = mockPosts(state, { isGuest: isGuest(req), getStorageObject });
+    const caller = callerAcc(req, state);
+    const postsMod = mockPosts(state, { isGuest: isGuest(req), me: caller, getStorageObject });
 
     // Storage upload, remove, signed URLs & public download
     if (p.startsWith('/storage/v1/object/')) {
@@ -607,7 +659,7 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
         }
         if (rest.startsWith('posts-media/')) {
           const objPath = decodeURIComponent(rest.slice('posts-media/'.length));
-          const myCode = state.accounts[0] && state.accounts[0].code;
+          const myCode = caller && caller.code;
           if (!postsMod.postsMediaNameOk(objPath, myCode)) {
             return sendJson(res, 400, { error: 'bad_media', message: 'bad_media' });
           }
@@ -663,12 +715,18 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
         const email = String((body && body.email) || '').trim().toLowerCase();
         const password = String((body && body.password) || '');
         if (email === TEST_EMAIL && password === TEST_PASSWORD) {
-          return sendJson(res, 200, makeSession());
+          return sendJson(res, 200, makeSession(TEST_USER_AUTH_ID, TEST_EMAIL));
+        }
+        if (email === FRIEND_EMAIL && password === TEST_PASSWORD) {
+          return sendJson(res, 200, makeSession(FRIEND_AUTH_ID, FRIEND_EMAIL));
         }
         return sendJson(res, 400, { error: 'invalid_grant', error_description: 'Invalid login credentials' });
       }
       if (grantType === 'refresh_token') {
-        return sendJson(res, 200, makeSession());
+        if (body && body.refresh_token === 'mock-refresh-token-0002') {
+          return sendJson(res, 200, makeSession(FRIEND_AUTH_ID, FRIEND_EMAIL));
+        }
+        return sendJson(res, 200, makeSession(TEST_USER_AUTH_ID, TEST_EMAIL));
       }
       return sendJson(res, 400, { error: 'unsupported_grant_type' });
     }
@@ -676,7 +734,9 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
       return sendJson(res, 200, makeGuestSession());
     }
     if (p === '/auth/v1/user' && req.method === 'GET') {
-      return sendJson(res, 200, (isGuest(req) ? makeGuestSession() : makeSession()).user);
+      if (isGuest(req)) return sendJson(res, 200, makeGuestSession().user);
+      const isFriend = caller && caller.auth_id === FRIEND_AUTH_ID;
+      return sendJson(res, 200, makeSession(isFriend ? FRIEND_AUTH_ID : TEST_USER_AUTH_ID, isFriend ? FRIEND_EMAIL : TEST_EMAIL).user);
     }
     if (p === '/auth/v1/logout') {
       setCors(res);
@@ -699,6 +759,14 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
     if (p === '/realtime/v1/api/broadcast' && req.method === 'POST') {
       if (body && Array.isArray(body.messages)) {
         state.recordedBroadcasts.push(...body.messages);
+        for (const m of body.messages) {
+          const rawTopic = String(m.topic || '').replace(/^realtime:/, '');
+          for (const s of wsSockets) {
+            if (s.topics && (s.topics.has(`realtime:${rawTopic}`) || s.topics.has(rawTopic)) && s.tell) {
+              s.tell(rawTopic, m.event, m.payload);
+            }
+          }
+        }
       }
       return sendJson(res, 202, { ok: true });
     }
@@ -712,7 +780,7 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
         || postsMod.call(name, args);
       if (ours) return sendJson(res, ours.status, ours.body);
       if (name === 'set_block') {
-        const meCode = state.accounts[0].code;
+        const meCode = caller ? caller.code : state.accounts[0].code;
         const peer = String(args.p_code || '');
         if (args.p_on) {
           if (!state.blocks.some((b) => b.owner_code === meCode && b.blocked_code === peer)) {
@@ -724,7 +792,7 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
         return sendJson(res, 200, { ok: true });
       }
       if (name === 'remove_friend') {
-        const meAcc = state.accounts[0];
+        const meAcc = caller || state.accounts[0];
         const peer = String(args.p_code || '');
         meAcc.friends = (meAcc.friends || []).filter((c) => c !== peer);
         const pAcc = state.accounts.find((a) => a.code === peer);
@@ -736,6 +804,11 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
         if (q === 'testuser' || q === 'أحمد') {
           return sendJson(res, 200, [
             { username: 'testuser', email: TEST_EMAIL, legacy: false, google: false },
+          ]);
+        }
+        if (q === 'frienduser' || q === 'سارة') {
+          return sendJson(res, 200, [
+            { username: 'frienduser', email: FRIEND_EMAIL, legacy: false, google: false },
           ]);
         }
         return sendJson(res, 200, []);
@@ -750,12 +823,13 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
       }
       if (name === 'tfa_status') return sendJson(res, 200, state.tfa);
       if (name === 'tfa_verify') { state.tfa.ok = true; return sendJson(res, 200, { ok: true }); }
-      if (name === 'my_account') return sendJson(res, 200, state.tfa.on && !state.tfa.ok ? [] : [state.accounts[0]]);
+      if (name === 'my_account') return sendJson(res, 200, state.tfa.on && !state.tfa.ok ? [] : (caller ? [caller] : []));
       if (name === 'init_e2e_pub') {
-        if (!state.accounts[0].e2e_pub && args.p_pub) {
-          state.accounts[0].e2e_pub = String(args.p_pub);
+        const meAcc = caller || state.accounts[0];
+        if (!meAcc.e2e_pub && args.p_pub) {
+          meAcc.e2e_pub = String(args.p_pub);
         }
-        return sendJson(res, 200, state.accounts[0].e2e_pub || null);
+        return sendJson(res, 200, meAcc.e2e_pub || null);
       }
       if (name === 'my_status') return sendJson(res, 200, state.myStatus || { admin: false, ban: null });
       if (name === 'wallet_get') {
@@ -774,6 +848,38 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
       if (name === 'sched_list') return sendJson(res, 200, []);
       if (name === 'auto_reply_get') return sendJson(res, 200, { away_on: false, greet_on: false });
       if (name === 'get_game_wins') return sendJson(res, 200, (state.gameWinsByCode && state.gameWinsByCode[args.p_code]) || []);
+      if (name === 'record_game_win') {
+        if (!caller) return sendJson(res, 401, { code: 'P0001', message: 'not_signed_in' });
+        const game = String(args.p_game || '');
+        const opp = String(args.p_opponent || '');
+        if (game && opp) {
+          state.posts.gameWins.push({
+            id: state.posts.nextGameWinId++,
+            game,
+            winner_code: caller.code,
+            opponent_code: opp,
+            at: new Date().toISOString(),
+          });
+        }
+        return sendJson(res, 200, { ok: true });
+      }
+      if (name === 'submit_bb_score') {
+        if (!caller) return sendJson(res, 401, { code: 'P0001', message: 'not_signed_in' });
+        state.posts.bbBest.push({
+          owner_code: caller.code,
+          kind: String(args.p_kind || 'solo'),
+          score: Number(args.p_score || 0),
+          day: new Date().toISOString().slice(0, 10),
+        });
+        return sendJson(res, 200, { ok: true });
+      }
+      if (name === 'set_show_game_wins') {
+        if (!caller) return sendJson(res, 401, { code: 'P0001', message: 'not_signed_in' });
+        const cur = state.posts.gameSettings[caller.code] || { auto_post: 'off', post_audience: 'friends', mention_ok: true, show_wins: true };
+        cur.show_wins = !!args.p_show;
+        state.posts.gameSettings[caller.code] = cur;
+        return sendJson(res, 200, !!args.p_show);
+      }
       return sendJson(res, 200, { ok: true });
     }
 
@@ -846,7 +952,7 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
     if (url.pathname.startsWith('/realtime/v1/websocket')) {
       wsSockets.add(socket);
       socket.on('close', () => wsSockets.delete(socket));
-      handleWsUpgrade(req, socket);
+      handleWsUpgrade(req, socket, wsSockets);
       return;
     }
     socket.destroy();
@@ -919,4 +1025,4 @@ async function startMockServers() {
   };
 }
 
-module.exports = { startMockServers, CHAT_ID, TEST_EMAIL, TEST_PASSWORD };
+module.exports = { startMockServers, CHAT_ID, TEST_EMAIL, FRIEND_EMAIL, TEST_PASSWORD };
