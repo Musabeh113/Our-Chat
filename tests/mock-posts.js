@@ -15,6 +15,19 @@ const MEDIA_RE = /^posts\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif)$/;
 const ALBUM_NAME_RE = /^[A-Za-z0-9_-]{8,64}\.(webp|jpg|jpeg|png|mp4|webm|mov)$/;
 const ALBUM_IMG_RE = /\.(webp|jpg|jpeg|png)$/;
 const SHA_RE = /^[0-9a-f]{64}$/;
+const GP_GAMES = new Set(['xo', 'uno', 'snakes', 'chess', 'sudoku', 'blockblast', 'memory', 'numtrack']);
+const GP_RESULTS = new Set(['win', 'loss', 'record']);
+const GP_VS = new Set(['friend', 'bot', 'solo']);
+const GP_LEVELS = new Set(['easy', 'medium', 'hard']);
+const GP_RECORD_GAMES = new Set(['blockblast', 'sudoku', 'numtrack']);
+const GP_AUTOS = new Set(['off', 'wins', 'all', 'records']);
+const GP_AUDS = new Set(['friends', 'me']);
+const GP_NAMES = {
+  xo: 'إكس أو', uno: 'أونو', snakes: 'السلم والثعبان', chess: 'الشطرنج',
+  sudoku: 'سودوكو', blockblast: 'بلوك بلاست', memory: 'الذاكرة', numtrack: 'تتبّع الأرقام',
+};
+const GP_LVLS = { hard: ' (صعب)', medium: ' (متوسط)', easy: ' (سهل)' };
+const arDig = (v) => String(v == null ? '' : v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.charAt(+d));
 
 function empty() {
   return {
@@ -27,6 +40,12 @@ function empty() {
     postMedia: [], // { post_id, asset_id, pos, kind, alt_text }
     postAudience: [], // { post_id, user }
     postsMediaTrash: [], // paths from posts-media queued for cleanup
+    gameSettings: {}, // owner_code -> { auto_post, post_audience, mention_ok, show_wins }
+    gameWins: [], // { id, game, winner_code, opponent_code, at }
+    gamePostWins: [], // { win_id, side, post_id }
+    bbBest: [], // { owner_code, kind, score, day }
+    gamePostCalls: [], // { rpc, user, code, args }
+    nextGameWinId: 1,
     nextId: 1,
     nextAssetId: 1,
     nextCommentId: 1,
@@ -54,7 +73,7 @@ function postsMediaNameOk(name, code) {
 
 module.exports = function mockPosts(state, ctx = {}) {
   const P = state.posts;
-  const me = state.accounts[0];
+  const me = ctx.me !== undefined ? ctx.me : state.accounts[0];
   const isGuest = !!ctx.isGuest;
   const getStorageObject = typeof ctx.getStorageObject === 'function' ? ctx.getStorageObject : () => null;
 
@@ -146,6 +165,53 @@ module.exports = function mockPosts(state, ctx = {}) {
     })
     .filter(Boolean);
 
+  const gameSettingsOf = (code) => Object.assign(
+    { auto_post: 'off', post_audience: 'friends', mention_ok: true, show_wins: true },
+    code && P.gameSettings[code] ? P.gameSettings[code] : null
+  );
+
+  const gamePostName = (ownerUser, gameObj) => {
+    if (!gameObj || !gameObj.oc) return null;
+    const w = accByUser(ownerUser);
+    const o = accByCode(gameObj.oc);
+    if (!w || !o) return null;
+    if (!(w.friends || []).includes(o.code) || !(o.friends || []).includes(w.code)) return null;
+    if (isBlockedPair(w.code, o.code)) return null;
+    const s = gameSettingsOf(o.code);
+    if (s.mention_ok === false) return null;
+    if (gameObj.r === 'loss' && s.show_wins === false) return null;
+    return o.name || null;
+  };
+
+  const gamePostBody = (g, name) => {
+    const gName = GP_NAMES[g.g] || 'لعبة';
+    const lvl = GP_LVLS[g.lvl] || '';
+    const sc = g.sc != null ? arDig(g.sc) : '';
+    const n = Math.max(1, Number(g.n) || 1);
+    const times = n > 1 ? ` ${arDig(n)} مرات` : '';
+    const who = g.vs === 'bot' ? (`الروبوت${lvl}`) : (name || 'صديق');
+    if (g.r === 'record') {
+      return `🎉 رقم قياسي جديد في ${gName}${lvl}: ${sc}${(g.g === 'sudoku' || g.g === 'numtrack') ? ' ث' : ''}`;
+    }
+    if (g.r === 'loss') {
+      return `💪 خسرت أمام ${who} في ${gName}${times}، والجولة القادمة لي`;
+    }
+    if (g.vs === 'solo') {
+      return `🏆 أنهيت ${gName}${lvl}${times}${sc !== '' ? ` في ${sc} ث` : ''}`;
+    }
+    return `🏆 فزت على ${who} في ${gName}${times}${(sc !== '' && g.g === 'blockblast') ? ` (${sc} نقطة)` : ''}`;
+  };
+
+  const gameOut = (ownerUser, gameObj) => {
+    if (!gameObj) return null;
+    const out = Object.assign({}, gameObj);
+    delete out.oc;
+    delete out.auto;
+    const name = gamePostName(ownerUser, gameObj);
+    if (name !== null) out.on = name;
+    return out;
+  };
+
   const postsOut = (ids) => {
     const idSet = new Set(ids.map(Number));
     return P.items
@@ -178,6 +244,7 @@ module.exports = function mockPosts(state, ctx = {}) {
           likes: P.likes.filter((l) => Number(l.post_id) === Number(p.id)).length,
           liked: P.likes.some((l) => Number(l.post_id) === Number(p.id) && l.user === me.user),
           comments: countCommentsVisible(p.id),
+          game: p.game ? gameOut(p.owner, p.game) : null,
         };
       });
   };
@@ -454,6 +521,7 @@ module.exports = function mockPosts(state, ctx = {}) {
       cascadePostMedia(p_id);
       P.likes = P.likes.filter((l) => Number(l.post_id) !== Number(p_id));
       P.comments = P.comments.filter((c) => Number(c.post_id) !== Number(p_id));
+      P.gamePostWins = P.gamePostWins.filter((x) => Number(x.post_id) !== Number(p_id));
       return { status: 200, body: null };
     },
 
@@ -668,10 +736,159 @@ module.exports = function mockPosts(state, ctx = {}) {
         cascadePostMedia(r.post_id);
         P.likes = P.likes.filter((l) => Number(l.post_id) !== Number(r.post_id));
         P.comments = P.comments.filter((c) => Number(c.post_id) !== Number(r.post_id));
+        P.gamePostWins = P.gamePostWins.filter((x) => Number(x.post_id) !== Number(r.post_id));
       }
       r.status = 'done';
       r.action = 'deleted';
       return { status: 200, body: null };
+    },
+
+    game_post_settings: () => {
+      if (isGuest || !me) return fail('not_signed_in', 401);
+      const s = gameSettingsOf(me.code);
+      return { status: 200, body: { auto: s.auto_post, audience: s.post_audience, mention: !!s.mention_ok } };
+    },
+
+    set_game_post_settings: (args = {}) => {
+      P.gamePostCalls.push({ rpc: 'set_game_post_settings', user: me && me.user, code: me && me.code, args: Object.assign({}, args) });
+      if (isGuest || !me) return fail('not_signed_in', 401);
+      const { p_auto = null, p_audience = null, p_mention = null } = args;
+      if ((p_auto != null && !GP_AUTOS.has(String(p_auto))) || (p_audience != null && !GP_AUDS.has(String(p_audience)))) {
+        return fail('bad_setting');
+      }
+      const prev = gameSettingsOf(me.code);
+      const next = {
+        auto_post: p_auto != null ? String(p_auto) : prev.auto_post,
+        post_audience: p_audience != null ? String(p_audience) : prev.post_audience,
+        mention_ok: p_mention != null ? !!p_mention : !!prev.mention_ok,
+        show_wins: prev.show_wins !== false,
+      };
+      P.gameSettings[me.code] = next;
+      if (p_mention != null && next.mention_ok !== !!prev.mention_ok) {
+        P.items.forEach((p) => {
+          if (p.game && p.game.oc === me.code) {
+            p.body = gamePostBody(p.game, gamePostName(p.owner, p.game));
+          }
+        });
+      }
+      return { status: 200, body: { auto: next.auto_post, audience: next.post_audience, mention: next.mention_ok } };
+    },
+
+    post_game_result: (args = {}) => {
+      P.gamePostCalls.push({ rpc: 'post_game_result', user: me && me.user, code: me && me.code, args: Object.assign({}, args) });
+      if (isGuest || !me) return fail('not_signed_in', 401);
+      if (isSuspended()) return fail('account_suspended');
+      const g = args.p_game;
+      const res = args.p_result;
+      const vs = args.p_vs;
+      const opp = args.p_opponent == null ? null : String(args.p_opponent);
+      const lvl = args.p_level == null ? null : String(args.p_level);
+      const scRaw = args.p_score == null ? null : Number(args.p_score);
+      const auto = !!args.p_auto;
+      const audArg = args.p_audience == null ? null : String(args.p_audience);
+      const finalCall = args.p_final !== false;
+
+      if (!GP_GAMES.has(g) || !GP_RESULTS.has(res) || !GP_VS.has(vs)
+        || (lvl != null && !GP_LEVELS.has(lvl))
+        || (scRaw != null && (!Number.isInteger(scRaw) || scRaw < 0 || scRaw > 200000))
+        || (res === 'record' && (vs !== 'solo' || scRaw == null || !GP_RECORD_GAMES.has(g)))
+        || (res === 'loss' && vs === 'solo')) {
+        return fail('bad_result');
+      }
+
+      const s = gameSettingsOf(me.code);
+      let aud;
+      if (auto) {
+        if (s.auto_post === 'off'
+          || (s.auto_post === 'records' && res !== 'record')
+          || (s.auto_post === 'wins' && res === 'loss')) {
+          return { status: 200, body: { skipped: 'off' } };
+        }
+        aud = s.post_audience;
+      } else {
+        aud = audArg || s.post_audience;
+        if (!GP_AUDS.has(aud)) return fail('bad_audience');
+      }
+
+      let winId = null;
+      let side = null;
+      let oc = null;
+      if (vs === 'friend' && opp && opp !== me.code && storyVisible(opp)) {
+        side = res === 'win' ? 'w' : 'l';
+        const tenMinAgo = Date.now() - 600e3;
+        const found = P.gameWins
+          .filter((w) => w.game === g
+            && Date.parse(w.at) > tenMinAgo
+            && ((res === 'win' && w.winner_code === me.code && w.opponent_code === opp)
+              || (res === 'loss' && w.winner_code === opp && w.opponent_code === me.code))
+            && !P.gamePostWins.some((x) => Number(x.win_id) === Number(w.id) && x.side === side))
+          .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+        if (found) {
+          winId = found.id;
+          oc = opp;
+        } else if (res === 'loss' && !finalCall) {
+          return fail('not_yet');
+        }
+      }
+
+      if (res === 'record' && g === 'blockblast') {
+        const yesterday = new Date(Date.now() - 86400e3).toISOString().slice(0, 10);
+        const ok = P.bbBest.some((b) => b.owner_code === me.code && Number(b.score) >= scRaw && String(b.day) >= yesterday);
+        if (!ok) return fail('bad_result');
+      }
+
+      const gameObj = { g, r: res, vs, n: 1 };
+      if (lvl != null) gameObj.lvl = lvl;
+      if (scRaw != null) gameObj.sc = scRaw;
+      if (oc != null) gameObj.oc = oc;
+      if (auto) gameObj.auto = true;
+
+      const threeHrAgo = Date.now() - 3 * 3600e3;
+      const last = P.items
+        .filter((p) => p.owner === me.user)
+        .sort((a, b) => Number(b.id) - Number(a.id))[0];
+      if (last && last.game && Date.parse(last.created_at) > threeHrAgo && (last.audience || 'friends') === aud
+        && last.game.g === g && last.game.r === res && last.game.vs === vs
+        && (last.game.lvl || '') === (lvl || '') && (last.game.oc || '') === (oc || '')) {
+        const mergedGame = Object.assign({}, last.game);
+        if (res === 'record') {
+          mergedGame.sc = scRaw;
+        } else {
+          mergedGame.n = (Number(last.game.n) || 1) + 1;
+          if (scRaw != null) mergedGame.sc = scRaw;
+        }
+        const name = gamePostName(me.user, mergedGame);
+        last.game = mergedGame;
+        last.body = gamePostBody(mergedGame, name);
+        if (winId != null) P.gamePostWins.push({ win_id: winId, side, post_id: last.id });
+        return { status: 200, body: { id: last.id, merged: true, named: name !== null } };
+      }
+
+      const dayAgo = Date.now() - 86400e3;
+      const recent = P.items.filter((p) => p.owner === me.user && Date.parse(p.created_at) > dayAgo).length;
+      if (recent >= 30) {
+        if (auto) return { status: 200, body: { skipped: 'cap' } };
+        return fail('too_many');
+      }
+      if (auto) {
+        const autoRecent = P.items.filter((p) => p.owner === me.user && Date.parse(p.created_at) > dayAgo && p.game && p.game.auto === true).length;
+        if (autoRecent >= 3) return { status: 200, body: { skipped: 'cap' } };
+      }
+
+      const name = gamePostName(me.user, gameObj);
+      const id = P.nextId++;
+      P.items.push({
+        id,
+        owner: me.user,
+        body: gamePostBody(gameObj, name),
+        audience: aud,
+        media_count: 0,
+        media_path: null,
+        game: gameObj,
+        created_at: new Date().toISOString(),
+      });
+      if (winId != null) P.gamePostWins.push({ win_id: winId, side, post_id: id });
+      return { status: 200, body: { id, merged: false, named: name !== null } };
     },
   };
 
