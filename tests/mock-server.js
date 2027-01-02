@@ -383,6 +383,20 @@ function handleWsUpgrade(req, socket, wsSockets) {
       }
     }
   }
+  function handleBinary(buf) {
+    if (!buf || buf.length < 7 || buf[0] !== 3) return;
+    const joinRefLen = buf[1], refLen = buf[2], topicLen = buf[3], eventLen = buf[4], metaLen = buf[5], enc = buf[6];
+    let off = 7;
+    if (buf.length < off + joinRefLen + refLen + topicLen + eventLen + metaLen) return;
+    off += joinRefLen + refLen;
+    const topic = buf.subarray(off, off + topicLen).toString('utf8'); off += topicLen;
+    const event = buf.subarray(off, off + eventLen).toString('utf8'); off += eventLen;
+    off += metaLen;
+    if (enc !== 1) return;
+    let body = {};
+    try { body = JSON.parse(buf.subarray(off).toString('utf8')); } catch { return; }
+    relay(topic, { event, payload: body });
+  }
 
   function handleMessage(rawText) {
     let msg;
@@ -495,6 +509,7 @@ function handleWsUpgrade(req, socket, wsSockets) {
       if (opcode === 0x1 || opcode === 0x2) {
         if (fin) {
           if (opcode === 0x1) handleMessage(payload.toString('utf8'));
+          else handleBinary(payload);
         } else {
           fragOpcode = opcode;
           fragChunks = [payload];
@@ -507,6 +522,7 @@ function handleWsUpgrade(req, socket, wsSockets) {
           fragOpcode = 0;
           fragChunks = [];
           if (op === 0x1) handleMessage(full.toString('utf8'));
+          else if (op === 0x2) handleBinary(full);
         }
       }
     }
@@ -836,16 +852,16 @@ function createMockSupabaseServer(stateRef, offlineRef = { current: false }) {
         if (!caller) return sendJson(res, 401, { code: 'P0001', message: 'not_signed_in' });
         const game = String(args.p_game || '');
         const opp = String(args.p_opponent || '');
-        if (!game || !opp) return sendJson(res, 200, 0);
-        state.posts.gameWins.push({
-          id: state.posts.nextGameWinId++,
-          game,
-          winner_code: caller.code,
-          opponent_code: opp,
-          at: new Date().toISOString(),
-        });
-        const total = state.posts.gameWins.filter((w) => w.winner_code === caller.code && w.game === game).length;
-        return sendJson(res, 200, total);
+        if (game && opp) {
+          state.posts.gameWins.push({
+            id: state.posts.nextGameWinId++,
+            game,
+            winner_code: caller.code,
+            opponent_code: opp,
+            at: new Date().toISOString(),
+          });
+        }
+        return sendJson(res, 200, { ok: true });
       }
       if (name === 'submit_bb_score') {
         if (!caller) return sendJson(res, 401, { code: 'P0001', message: 'not_signed_in' });

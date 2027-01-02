@@ -201,7 +201,7 @@ async function main() {
       await page.click('#gpAudSeg button[onclick*="setAudience(\'me\')"]');
       await waitForCond(() => S.posts.gameSettings['FAM-TEST01']?.post_audience === 'me', 'post_audience saved me');
 
-      await page.click('#gpMention');
+      await page.click('label.switch[aria-label="اسمي في نتائج أصحابي"]');
       await waitForCond(() => S.posts.gameSettings['FAM-TEST01']?.mention_ok === false, 'mention_ok saved false');
 
       const setCalls = S.posts.gamePostCalls.filter((c) => c.rpc === 'set_game_post_settings');
@@ -210,7 +210,7 @@ async function main() {
       // Reset to defaults via UI
       await page.click('#gpAutoSeg button[onclick*="setAuto(\'off\')"]');
       await page.click('#gpAudSeg button[onclick*="setAudience(\'friends\')"]');
-      await page.click('#gpMention');
+      await page.click('label.switch[aria-label="اسمي في نتائج أصحابي"]');
       await waitForCond(() => {
         const s = S.posts.gameSettings['FAM-TEST01'];
         return s && s.auto_post === 'off' && s.post_audience === 'friends' && s.mention_ok === true;
@@ -267,7 +267,7 @@ async function main() {
     });
 
     await step('auto "wins" posts automatically with undo, while loss shows the button and server skips auto loss', async () => {
-      await E('toggleMyProfile(true, "code"); 1');
+      await E('exitXoGame(); toggleMyProfile(true, "code"); 1');
       await page.waitFor('document.querySelectorAll("#gpAutoSeg button").length === 4', 'settings open');
       await page.click('#gpAutoSeg button[onclick*="setAuto(\'wins\')"]');
       await waitForCond(() => S.posts.gameSettings['FAM-TEST01']?.auto_post === 'wins', 'auto set to wins');
@@ -302,11 +302,11 @@ async function main() {
       assert.deepStrictEqual(skipped, { skipped: 'off' }, 'server skips auto loss when auto=wins');
 
       // Reset back to off
-      await E('toggleMyProfile(true, "code"); 1');
+      await E('exitXoGame(); toggleMyProfile(true, "code"); 1');
       await page.waitFor('document.querySelectorAll("#gpAutoSeg button").length === 4', 'settings open');
       await page.click('#gpAutoSeg button[onclick*="setAuto(\'off\')"]');
       await waitForCond(() => S.posts.gameSettings['FAM-TEST01']?.auto_post === 'off', 'auto reset to off');
-      await E('toggleMyProfile(false); exitXoGame(); 1');
+      await E('toggleMyProfile(false); 1');
     });
 
     await step('two-page chess match with a friend fires win on winner phone and loss on loser phone with exact codes', async () => {
@@ -342,10 +342,10 @@ async function main() {
       await sleep(250);
 
       assert.deepStrictEqual(await E('window.__gpCalls'), [
-        { game: 'chess', result: 'win', vs: 'friend', opponent: 'FAM-PEER01', level: null, score: null },
+        { game: 'chess', result: 'win', vs: 'friend', opponent: 'FAM-PEER01', level: null },
       ], 'winner calls gameResultDone with friend code');
       assert.deepStrictEqual(await E2('window.__gpCalls'), [
-        { game: 'chess', result: 'loss', vs: 'friend', opponent: 'FAM-TEST01', level: null, score: null },
+        { game: 'chess', result: 'loss', vs: 'friend', opponent: 'FAM-TEST01', level: null },
       ], 'loser calls gameResultDone with winner code');
 
       // Wait for winner's record_game_win to land, then post from both phones and verify naming + no oc leak
@@ -384,22 +384,22 @@ async function main() {
         executeSlTurn(0);
       })(); 1`);
       await page.waitFor('slOver === true && window.__smoke.length === 1', 'snakes bot win');
-      assert.deepStrictEqual(await take(), [{ game: 'snakes', result: 'win', vs: 'bot', opponent: null, level: 'medium', score: null }]);
+      assert.deepStrictEqual(await take(), [{ game: 'snakes', result: 'win', vs: 'bot', opponent: null, level: 'medium' }]);
       await E('restartSlGame(); exitSlGame(); 1');
       assert.deepStrictEqual(await take(), [], 'snakes restart/exit emit nothing');
 
       await E('slPositions = [1, 99]; slOver = false; slRolling = false; executeSlTurn(1); 1');
       await page.waitFor('slOver === true && window.__smoke.length === 1', 'snakes bot loss');
-      assert.deepStrictEqual(await take(), [{ game: 'snakes', result: 'loss', vs: 'bot', opponent: null, level: 'medium', score: null }]);
+      assert.deepStrictEqual(await take(), [{ game: 'snakes', result: 'loss', vs: 'bot', opponent: null, level: 'medium' }]);
 
       await E(`slRollNumber = window.__origSlRoll;
         slMode = 'friend'; slPlayers = [gmMyPlayerInfo(), gmFriendPlayerInfo('FAM-PEER01')]; slMyIdx = 0; slOver = false; slSeq = 1;
         slApplyRemoteState({ seq: 2, players: slPlayers, positions: [12, 100], turn: 1, over: true, lastMsg: 'فاز الخصم', lastRoll: 3 });
         slApplyRemoteState({ seq: 3, players: slPlayers, positions: [12, 100], turn: 1, over: true, lastMsg: 'فاز الخصم', lastRoll: 3 }); 1`);
-      assert.deepStrictEqual(await take(), [{ game: 'snakes', result: 'loss', vs: 'friend', opponent: 'FAM-PEER01', level: null, score: null }], 'snakes remote loss once');
+      assert.deepStrictEqual(await take(), [{ game: 'snakes', result: 'loss', vs: 'friend', opponent: 'FAM-PEER01', level: null }], 'snakes remote loss once');
 
       await E(`slOver = false; slSessionId = 's-sl-f'; slHandleRemotePlayerLeft('FAM-PEER01', 'سارة'); 1`);
-      assert.deepStrictEqual(await take(), [{ game: 'snakes', result: 'win', vs: 'friend', opponent: 'FAM-PEER01', level: null, score: null }], 'snakes forfeit win');
+      assert.deepStrictEqual(await take(), [{ game: 'snakes', result: 'win', vs: 'friend', opponent: 'FAM-PEER01', level: null }], 'snakes forfeit win');
 
       // 2. UNO: bot win, friend remote loss (dedup), forfeit win, restart/exit
       await E(`(function(){
@@ -408,17 +408,17 @@ async function main() {
         unoActiveColor = 'red'; unoTurn = 0; unoOver = false; unoSeq = 1;
         unoCommitPlay(0, 0, 'red');
       })(); 1`);
-      assert.deepStrictEqual(await take(), [{ game: 'uno', result: 'win', vs: 'bot', opponent: null, level: 'hard', score: null }], 'uno bot win');
+      assert.deepStrictEqual(await take(), [{ game: 'uno', result: 'win', vs: 'bot', opponent: null, level: 'hard' }], 'uno bot win');
       await E('restartUnoGame(); exitUnoGame(); 1');
       assert.deepStrictEqual(await take(), [], 'uno restart/exit emit nothing');
 
       await E(`unoMode = 'friend'; unoPlayers = [gmMyPlayerInfo(), gmFriendPlayerInfo('FAM-PEER01')]; unoMyIdx = 0; unoOver = false; unoSeq = 1; unoMatchNonce = 'u1';
         unoApplyRemoteState({ seq: 2, nonce: 'u1', players: unoPlayers, deck: [], hands: [[{ color: 'red', val: '3' }], []], discard: [{ color: 'red', val: '5' }], activeColor: 'red', turn: 1, dir: 1, over: true, log: [] });
         unoApplyRemoteState({ seq: 3, nonce: 'u1', players: unoPlayers, deck: [], hands: [[{ color: 'red', val: '3' }], []], discard: [{ color: 'red', val: '5' }], activeColor: 'red', turn: 1, dir: 1, over: true, log: [] }); 1`);
-      assert.deepStrictEqual(await take(), [{ game: 'uno', result: 'loss', vs: 'friend', opponent: 'FAM-PEER01', level: null, score: null }], 'uno remote loss once');
+      assert.deepStrictEqual(await take(), [{ game: 'uno', result: 'loss', vs: 'friend', opponent: 'FAM-PEER01', level: null }], 'uno remote loss once');
 
       await E(`unoOver = false; unoSessionId = 's-uno-f'; unoHandleRemotePlayerLeft('FAM-PEER01', 'سارة'); 1`);
-      assert.deepStrictEqual(await take(), [{ game: 'uno', result: 'win', vs: 'friend', opponent: 'FAM-PEER01', level: null, score: null }], 'uno forfeit win');
+      assert.deepStrictEqual(await take(), [{ game: 'uno', result: 'win', vs: 'friend', opponent: 'FAM-PEER01', level: null }], 'uno forfeit win');
 
       // 3. Sudoku: first solve ('win' only), faster ('win' + 'record'), slower ('win' only)
       await E(`(function(){
@@ -452,6 +452,7 @@ async function main() {
 
       // 4. Block Blast: friend win/loss/draw + solo record only after submit_bb_score answers
       await E(`(function(){
+        bbClearEmptyBoardOnly();
         bbMode = 'friend'; bbPlayers = [gmMyPlayerInfo(), gmFriendPlayerInfo('FAM-PEER01')];
         bbScore = 300; bbScoresMap = { 'FAM-TEST01': 300, 'FAM-PEER01': 120 }; bbOver = false; bbFinishTwoMinChallenge(false);
         bbScore = 100; bbScoresMap = { 'FAM-TEST01': 100, 'FAM-PEER01': 220 }; bbOver = false; bbFinishTwoMinChallenge(false);
@@ -489,19 +490,19 @@ async function main() {
         memFlipCard(0, 0); memFlipCard(1, 0);
       })(); 1`);
       await page.waitFor('memOver === true && window.__smoke.length === 1', 'memory solo win');
-      assert.deepStrictEqual(await take(), [{ game: 'memory', result: 'win', vs: 'solo', opponent: null, level: 'easy', score: null }]);
+      assert.deepStrictEqual(await take(), [{ game: 'memory', result: 'win', vs: 'solo', opponent: null, level: 'easy' }]);
 
       await E(`memMode = 'bot'; memLevel = 'medium'; memPlayers = [gmMyPlayerInfo(), gmBotPlayerInfo(1, 'الروبوت')]; memMyIdx = 0;
         memCards = [{ sym: 'A', open: false, matched: false }, { sym: 'A', open: false, matched: false }];
         memFlipped = []; memScores = [1, 3]; memOver = false; memLock = false;
         memFlipCard(0, 0); memFlipCard(1, 0); 1`);
       await page.waitFor('memOver === true && window.__smoke.length === 1', 'memory bot loss');
-      assert.deepStrictEqual(await take(), [{ game: 'memory', result: 'loss', vs: 'bot', opponent: null, level: 'medium', score: null }]);
+      assert.deepStrictEqual(await take(), [{ game: 'memory', result: 'loss', vs: 'bot', opponent: null, level: 'medium' }]);
 
       await E(`memMode = 'friend'; memPlayers = [gmMyPlayerInfo(), gmFriendPlayerInfo('FAM-PEER01')]; memMyIdx = 0; memOver = false; memSeq = 1;
         memApplyRemoteState({ seq: 2, players: memPlayers, cards: [{ sym: 'A', open: true, matched: true }, { sym: 'A', open: true, matched: true }], flipped: [], lastPair: null, turn: 1, scores: [1, 5], over: true });
         memApplyRemoteState({ seq: 3, players: memPlayers, cards: [{ sym: 'A', open: true, matched: true }, { sym: 'A', open: true, matched: true }], flipped: [], lastPair: null, turn: 1, scores: [1, 5], over: true }); 1`);
-      assert.deepStrictEqual(await take(), [{ game: 'memory', result: 'loss', vs: 'friend', opponent: 'FAM-PEER01', level: null, score: null }], 'memory remote loss once');
+      assert.deepStrictEqual(await take(), [{ game: 'memory', result: 'loss', vs: 'friend', opponent: 'FAM-PEER01', level: null }], 'memory remote loss once');
       await E('restartMemoryGame(); exitMemoryGame(); 1');
       assert.deepStrictEqual(await take(), [], 'memory restart/exit emit nothing');
 

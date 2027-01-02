@@ -1913,7 +1913,7 @@ function checkXoGameEnd(){
     if(res.winner === mySym) recordStoreGameWin('xo', true, xoFriendCode);
   }
   gameBarSync('xo');
-  if(typeof gameResultDone === 'function') gameResultDone({ game: 'xo', result: res.winner === 'draw' ? 'draw' : (res.winner === (xoMode === 'bot' ? 'X' : (window._myXoSymbol || 'X')) ? 'win' : 'loss'), vs: xoMode === 'bot' ? 'bot' : 'friend', opponent: xoMode === 'friend' ? xoFriendCode : null, level: xoMode === 'bot' ? xoBotLevel : null, score: null });
+  if(typeof gameResultDone === 'function') gameResultDone({ game: 'xo', result: res.winner === 'draw' ? 'draw' : (res.winner === (xoMode === 'bot' ? 'X' : (window._myXoSymbol || 'X')) ? 'win' : 'loss'), vs: xoMode === 'bot' ? 'bot' : 'friend', opponent: xoMode === 'friend' ? xoFriendCode : null, level: xoMode === 'bot' ? xoBotLevel : null });
 }
 
 function findImmediateWinMove(b, sym){
@@ -2318,7 +2318,7 @@ function slApplyRemoteState(st){
   slRolling = false;
   if(st.lastRoll && $('slDiceFace')) $('slDiceFace').textContent = DICE_FACES[st.lastRoll] || '🎲';
   renderSlBoardState(st.lastMsg || '');
-  if(!wasOver && slOver && slMode === 'friend' && typeof gameResultDone === 'function'){ var slW = slPositions.findIndex(function(p){ return p >= 100; }); if(slW >= 0) gameResultDone({ game: 'snakes', result: slW === slMyIdx ? 'win' : 'loss', vs: 'friend', opponent: slW === slMyIdx ? gmOpponentFrom(slPlayers) : ((slPlayers[slW] && slPlayers[slW].code) || null), level: null, score: null }); }
+  if(!wasOver && slOver && slMode === 'friend' && typeof gameResultDone === 'function'){ var slW = slPositions.findIndex(function(p){ return p >= 100; }); if(slW >= 0) gameResultDone({ game: 'snakes', result: slW === slMyIdx ? 'win' : 'loss', vs: 'friend', opponent: slW === slMyIdx ? gmOpponentFrom(slPlayers) : ((slPlayers[slW] && slPlayers[slW].code) || null), level: null }); }
 }
 
 function renderSlBoardState(statusOverride){
@@ -2427,7 +2427,7 @@ function executeSlTurn(playerIdx){
         renderSlBoardState(winMsg);
         if(slMode === 'friend') slSendStateToFriends(winMsg, roll);
         if(iWon && slMode === 'friend') recordStoreGameWin('snakes', true, gmOpponentFrom(slPlayers));
-        if(typeof gameResultDone === 'function') gameResultDone({ game: 'snakes', result: iWon ? 'win' : 'loss', vs: slMode, opponent: slMode === 'friend' ? (iWon ? gmOpponentFrom(slPlayers) : ((pObj && pObj.code) || null)) : null, level: slMode === 'bot' ? slBotLevel : null, score: null });
+        if(typeof gameResultDone === 'function') gameResultDone({ game: 'snakes', result: iWon ? 'win' : 'loss', vs: slMode, opponent: slMode === 'friend' ? (iWon ? gmOpponentFrom(slPlayers) : ((pObj && pObj.code) || null)) : null, level: slMode === 'bot' ? slBotLevel : null });
       }else{
         var nextTurn = (slMode === 'solo') ? 0 : ((roll === 6) ? playerIdx : ((playerIdx + 1) % slPlayers.length));
         if(roll === 6 && slMode !== 'solo') msg += ' (دور إضافي!)';
@@ -2480,7 +2480,7 @@ function slHandleRemotePlayerLeft(leftCode, leftName){
   var winMsg = 'غادر ' + who + ' — مبروك! فزت بالانسحاب 🎉';
   renderSlBoardState(winMsg);
   if(typeof recordStoreGameWin === 'function' && slMode === 'friend') recordStoreGameWin('snakes', true, gmOpponentFrom(slPlayers));
-  if(typeof gameResultDone === 'function') gameResultDone({ game: 'snakes', result: 'win', vs: 'friend', opponent: gmOpponentFrom(slPlayers), level: null, score: null });
+  if(typeof gameResultDone === 'function') gameResultDone({ game: 'snakes', result: 'win', vs: 'friend', opponent: gmOpponentFrom(slPlayers), level: null });
 }
 
 function exitSlGame(){
@@ -2828,7 +2828,7 @@ function unoApplyRemoteState(st){
   unoPendingWildCardIdx = -1;
   playUnoCardSound(st.soundHint || 1);
   renderUnoUI();
-  if(!wasOver && unoOver && unoMode === 'friend' && unoDiscard.length > 0 && typeof gameResultDone === 'function'){ var uW = unoHands.findIndex(function(h){ return h && h.length === 0; }); if(uW >= 0) gameResultDone({ game: 'uno', result: uW === unoMyIdx ? 'win' : 'loss', vs: 'friend', opponent: uW === unoMyIdx ? gmOpponentFrom(unoPlayers) : ((unoPlayers[uW] && unoPlayers[uW].code) || null), level: null, score: null }); }
+  if(!wasOver && unoOver && unoMode === 'friend' && unoDiscard.length > 0 && typeof gameResultDone === 'function'){ var uW = unoHands.findIndex(function(h){ return h && h.length === 0; }); if(uW >= 0) gameResultDone({ game: 'uno', result: uW === unoMyIdx ? 'win' : 'loss', vs: 'friend', opponent: uW === unoMyIdx ? gmOpponentFrom(unoPlayers) : ((unoPlayers[uW] && unoPlayers[uW].code) || null), level: null }); }
 }
 
 function isUnoCardPlayable(card){
@@ -3065,7 +3065,7 @@ function unoCommitPlay(playerIdx, cardIdx, chosenColor){
     renderUnoUI();
     if(unoMode === 'friend') unoSendStateToFriend(2);
     if(playerIdx === unoMyIdx && unoMode === 'friend') recordStoreGameWin('uno', true, gmOpponentFrom(unoPlayers));
-    if(typeof gameResultDone === 'function') gameResultDone({ game: 'uno', result: playerIdx === unoMyIdx ? 'win' : 'loss', vs: unoMode === 'bot' ? 'bot' : 'friend', opponent: unoMode === 'friend' ? (playerIdx === unoMyIdx ? gmOpponentFrom(unoPlayers) : ((unoPlayers[playerIdx] && unoPlayers[playerIdx].code) || null)) : null, level: unoMode === 'bot' ? unoBotLevel : null, score: null });
+    if(typeof gameResultDone === 'function') gameResultDone({ game: 'uno', result: playerIdx === unoMyIdx ? 'win' : 'loss', vs: unoMode === 'bot' ? 'bot' : 'friend', opponent: unoMode === 'friend' ? (playerIdx === unoMyIdx ? gmOpponentFrom(unoPlayers) : ((unoPlayers[playerIdx] && unoPlayers[playerIdx].code) || null)) : null, level: unoMode === 'bot' ? unoBotLevel : null });
     return;
   }
 
@@ -3209,7 +3209,7 @@ function unoHandleRemotePlayerLeft(leftCode, leftName){
   renderUnoUI();
   if($('unoStatus')) $('unoStatus').textContent = 'غادر ' + who + ' — مبروك! فزت بالانسحاب 🎉';
   if(typeof recordStoreGameWin === 'function' && unoMode === 'friend') recordStoreGameWin('uno', true, gmOpponentFrom(unoPlayers));
-  if(typeof gameResultDone === 'function') gameResultDone({ game: 'uno', result: 'win', vs: 'friend', opponent: gmOpponentFrom(unoPlayers), level: null, score: null });
+  if(typeof gameResultDone === 'function') gameResultDone({ game: 'uno', result: 'win', vs: 'friend', opponent: gmOpponentFrom(unoPlayers), level: null });
 }
 
 function exitUnoGame(){
@@ -3627,7 +3627,7 @@ function chApplyRemoteState(st){
   chLegalForSel = [];
   if(st.sound) playChessMoveSound(st.sound.piece, st.sound.cap, st.sound.chk);
   renderChessUI();
-  if(!wasOver && chOver && chMode === 'friend' && typeof gameResultDone === 'function') gameResultDone({ game: 'chess', result: chInCheck(chBoard, chTurn) ? (chTurn === chMyColor ? 'loss' : 'win') : 'draw', vs: 'friend', opponent: chFriendCode, level: null, score: null });
+  if(!wasOver && chOver && chMode === 'friend' && typeof gameResultDone === 'function') gameResultDone({ game: 'chess', result: chInCheck(chBoard, chTurn) ? (chTurn === chMyColor ? 'loss' : 'win') : 'draw', vs: 'friend', opponent: chFriendCode, level: null });
 }
 
 function renderChessUI(){
@@ -3728,7 +3728,7 @@ function chCommitMove(mv){
   }
 
   renderChessUI();
-  if(oppMoves.length === 0 && typeof gameResultDone === 'function') gameResultDone({ game: 'chess', result: oppInChk ? (moverColor === chMyColor ? 'win' : 'loss') : 'draw', vs: chMode === 'bot' ? 'bot' : 'friend', opponent: chMode === 'friend' ? chFriendCode : null, level: chMode === 'bot' ? chBotLevel : null, score: null });
+  if(oppMoves.length === 0 && typeof gameResultDone === 'function') gameResultDone({ game: 'chess', result: oppInChk ? (moverColor === chMyColor ? 'win' : 'loss') : 'draw', vs: chMode === 'bot' ? 'bot' : 'friend', opponent: chMode === 'friend' ? chFriendCode : null, level: chMode === 'bot' ? chBotLevel : null });
   if(chMode === 'friend'){
     chSendStateToFriend(applied.piece, !!applied.captured, oppInChk);
   }else if(!chOver && chMode === 'bot' && chTurn === 'b'){
@@ -5383,7 +5383,7 @@ function memApplyRemoteState(st){
   }
   memLock = (memFlipped.length >= 2);
   renderMemoryUI();
-  if(!wasOver && memOver && memMode === 'friend' && typeof gameResultDone === 'function') gameResultDone({ game: 'memory', result: (memScores[memMyIdx] || 0) === (memScores[1 - memMyIdx] || 0) ? 'draw' : ((memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? 'win' : 'loss'), vs: 'friend', opponent: (memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? gmOpponentFrom(memPlayers) : ((memPlayers[1 - memMyIdx] && memPlayers[1 - memMyIdx].code) || null), level: null, score: null });
+  if(!wasOver && memOver && memMode === 'friend' && typeof gameResultDone === 'function') gameResultDone({ game: 'memory', result: (memScores[memMyIdx] || 0) === (memScores[1 - memMyIdx] || 0) ? 'draw' : ((memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? 'win' : 'loss'), vs: 'friend', opponent: (memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? gmOpponentFrom(memPlayers) : ((memPlayers[1 - memMyIdx] && memPlayers[1 - memMyIdx].code) || null), level: null });
 }
 
 function memPairsLabel(n){
@@ -5496,7 +5496,7 @@ function memFlipCard(idx, playerIdx){
       }
 
       renderMemoryUI();
-      if(!wasOver && memOver && typeof gameResultDone === 'function') gameResultDone({ game: 'memory', result: memMode === 'solo' ? 'win' : ((memScores[memMyIdx] || 0) === (memScores[1 - memMyIdx] || 0) ? 'draw' : ((memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? 'win' : 'loss')), vs: memMode, opponent: memMode === 'friend' ? ((memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? gmOpponentFrom(memPlayers) : ((memPlayers[1 - memMyIdx] && memPlayers[1 - memMyIdx].code) || null)) : null, level: memMode === 'friend' ? null : memLevel, score: null });
+      if(!wasOver && memOver && typeof gameResultDone === 'function') gameResultDone({ game: 'memory', result: memMode === 'solo' ? 'win' : ((memScores[memMyIdx] || 0) === (memScores[1 - memMyIdx] || 0) ? 'draw' : ((memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? 'win' : 'loss')), vs: memMode, opponent: memMode === 'friend' ? ((memScores[memMyIdx] || 0) > (memScores[1 - memMyIdx] || 0) ? gmOpponentFrom(memPlayers) : ((memPlayers[1 - memMyIdx] && memPlayers[1 - memMyIdx].code) || null)) : null, level: memMode === 'friend' ? null : memLevel });
       if(memMode === 'friend'){ memSendStateToFriend(); memLastPair = null; }
       if(!memOver && memMode === 'bot' && memTurn === 1){
         memBotTimer = setTimeout(memBotPlayStep, 650);
@@ -5853,7 +5853,7 @@ function ntDecideIfDone(){
   else ntStatusText('تعادل! 🤝');
   ntRenderOpp();
   gameBarSync('nt');
-  if(typeof gameResultDone === 'function') gameResultDone({ game: 'numtrack', result: res === 'lose' ? 'loss' : res, vs: 'friend', opponent: ntFriendCode, level: null, score: ntMyDone ? Math.round(ntMyTime) : null });
+  if(typeof gameResultDone === 'function') gameResultDone({ game: 'numtrack', result: res === 'lose' ? 'loss' : res, vs: 'friend', opponent: ntFriendCode, level: null, score: ntMyDone ? Math.round(ntMyTime) : undefined });
 }
 function requestNtRematch(){
   if(ntMode !== 'friend') return;
