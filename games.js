@@ -4295,7 +4295,8 @@ function chMinimax(b, depth, alpha, beta, isBotTurn, castleObj, epObj){
   }
 }
 
-/* المستوى الصعب: محرك قوي في عامل خلفي (js/chess-engine.js) يفكّر لين ثانية ونص بدون ما يعلق التطبيق.
+/* المستوى الصعب: محرك قوي في عامل خلفي (js/chess-engine.js) يفكّر لين ثانيتين ونص بدون ما يعلق التطبيق.
+   أول الحركات من كتاب افتتاحيات في المحرك (فيه التنويع)، وما نضيف له عشوائية تضعفه.
    إذا ما اشتغل العامل لأي سبب، نرجع للطريقة القديمة. */
 var chEngineWorker = null, chEngineReq = 0, chEngineBroken = false;
 function chAskEngine(cb){
@@ -4304,7 +4305,7 @@ function chAskEngine(cb){
     if(!chEngineWorker) chEngineWorker = new Worker(fileUrl('js/chess-engine.js'));
   }catch(e){ chEngineBroken = true; return false; }
   var id = ++chEngineReq;
-  var ms = chHasClock() ? Math.max(150, Math.round(Math.min(2500, chClockLeft('b') / 25 + chTimeCfg.inc * 800))) : ((typeof isRocketMode === 'function' && isRocketMode()) ? 1000 : 1500);
+  var ms = chHasClock() ? Math.max(150, Math.round(Math.min(2500, chClockLeft('b') / 25 + chTimeCfg.inc * 800))) : ((typeof isRocketMode === 'function' && isRocketMode()) ? 1000 : 2500);
   var done = false;
   function finish(res){ if(done) return; done = true; clearTimeout(guard); cb(res); }
   var guard = setTimeout(function(){
@@ -4320,7 +4321,7 @@ function chAskEngine(cb){
     finish(null);
   };
   try{
-    chEngineWorker.postMessage({ id: id, board: chBoard, turn: 'b', castle: chCastle, ep: chEp, ms: ms, noise: chSeq < 12 ? 18 : 0 });
+    chEngineWorker.postMessage({ id: id, board: chBoard, turn: 'b', castle: chCastle, ep: chEp, ms: ms, noise: 0, game: chMatchNonce });
   }catch(e){ finish(null); }
   return true;
 }

@@ -365,18 +365,15 @@ async function testStickersOnline(page, mock) {
   const beforeCount = mock.getInsertedMessages().length;
   await openFriendChat(page);
   await page.click('#emojiBtn');
-  await page.waitFor('!!document.querySelector(\'#emojiPanel .ax-tabs button[data-tab="stickers"]\')', 'stickers tab visible');
-  await page.click('#emojiPanel .ax-tabs button[data-tab="stickers"]');
+  await page.waitFor('!!document.querySelector(\'#emojiPanel .fp-packs button[data-tab="stickers"]\')', 'stickers tab visible');
+  await page.click('#emojiPanel .fp-packs button[data-tab="stickers"]');
   await page.waitFor(
-    `(function(){
-      const h = document.querySelector('#emojiPanel [data-addon="stickers"]');
-      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelectorAll('.g button').length >= 4);
-    })()`,
-    'stickers grid rendered in shadow DOM'
+    'document.querySelectorAll("#emojiPanel .fp-stk [data-stk]").length >= 4',
+    'stickers of the pack'
   );
 
   // Send the first sticker
-  await page.evalJS(`document.querySelector('#emojiPanel [data-addon="stickers"]').shadowRoot.querySelector('.g button').click(); 1`);
+  await page.click('#emojiPanel [data-stk="0"]');
   await page.waitFor(
     '!!document.querySelector("#msgs .mwrap.me img.ax-stk")',
     'sticker message rendered in chat'
@@ -395,14 +392,11 @@ async function testStickersOnline(page, mock) {
 async function testStickersOffline(page) {
   await openFriendChat(page);
   await page.click('#emojiBtn');
-  await page.waitFor('!!document.querySelector(\'#emojiPanel .ax-tabs button[data-tab="stickers"]\')', 'stickers tab visible offline');
-  await page.click('#emojiPanel .ax-tabs button[data-tab="stickers"]');
+  await page.waitFor('!!document.querySelector(\'#emojiPanel .fp-packs button[data-tab="stickers"]\')', 'stickers tab visible offline');
+  await page.click('#emojiPanel .fp-packs button[data-tab="stickers"]');
   await page.waitFor(
-    `(function(){
-      const h = document.querySelector('#emojiPanel [data-addon="stickers"]');
-      return !!(h && !h.hidden && h.shadowRoot && h.shadowRoot.querySelectorAll('.g button').length >= 4);
-    })()`,
-    'stickers grid opened offline from cache'
+    'document.querySelectorAll("#emojiPanel .fp-stk [data-stk]").length >= 4',
+    'stickers of the pack, offline'
   );
   await page.evalJS('hideEmoji(); 1');
   await closeFriendChat(page);
@@ -411,8 +405,8 @@ async function testStickersOffline(page) {
 async function testMyStickersOnline(page) {
   await openFriendChat(page);
   await page.click('#emojiBtn');
-  await page.waitFor('!!document.querySelector(\'#emojiPanel .ax-tabs button[data-tab="mystickers"]\')', 'mystickers tab visible');
-  await page.click('#emojiPanel .ax-tabs button[data-tab="mystickers"]');
+  await page.waitFor('!!document.querySelector(\'#emojiPanel .fp-packs button[data-tab="mystickers"]\')', 'mystickers tab visible');
+  await page.click('#emojiPanel .fp-packs button[data-tab="mystickers"]');
   await page.waitFor(
     `(function(){
       const h = document.querySelector('#emojiPanel [data-addon="mystickers"]');
@@ -450,8 +444,8 @@ async function testMyStickersOnline(page) {
 
   // Reopen panel and confirm sticker is stored and listed
   await page.click('#emojiBtn');
-  await page.waitFor('!!document.querySelector(\'#emojiPanel .ax-tabs button[data-tab="mystickers"]\')', 'mystickers tab visible again');
-  await page.click('#emojiPanel .ax-tabs button[data-tab="mystickers"]');
+  await page.waitFor('!!document.querySelector(\'#emojiPanel .fp-packs button[data-tab="mystickers"]\')', 'mystickers tab visible again');
+  await page.click('#emojiPanel .fp-packs button[data-tab="mystickers"]');
   await page.waitFor(
     `(function(){
       const h = document.querySelector('#emojiPanel [data-addon="mystickers"]');
@@ -561,7 +555,7 @@ async function stickerWithoutBackground(page) {
   await page.click('#axsBox [data-do="keep"]');
   await page.waitFor('!document.getElementById("axsBox").classList.contains("on")', 'sticker kept');
   await page.click('#emojiBtn');
-  await page.click('#emojiPanel .ax-tabs button[data-tab="mystickers"]');
+  await page.click('#emojiPanel .fp-packs button[data-tab="mystickers"]');
   await page.waitFor(
     `document.querySelector('#emojiPanel [data-addon="mystickers"]')?.shadowRoot.querySelectorAll('.g button').length === 2`,
     'both stickers in the panel'
@@ -571,8 +565,8 @@ async function stickerWithoutBackground(page) {
 async function testMyStickersOffline(page) {
   await openFriendChat(page);
   await page.click('#emojiBtn');
-  await page.waitFor('!!document.querySelector(\'#emojiPanel .ax-tabs button[data-tab="mystickers"]\')', 'mystickers tab visible offline');
-  await page.click('#emojiPanel .ax-tabs button[data-tab="mystickers"]');
+  await page.waitFor('!!document.querySelector(\'#emojiPanel .fp-packs button[data-tab="mystickers"]\')', 'mystickers tab visible offline');
+  await page.click('#emojiPanel .fp-packs button[data-tab="mystickers"]');
   await page.waitFor(
     `(function(){
       const h = document.querySelector('#emojiPanel [data-addon="mystickers"]');
@@ -799,8 +793,8 @@ async function testGenericOpen(page, addon, mode) {
   } else if (ui.emoji) {
     await openFriendChat(page);
     await page.click('#emojiBtn');
-    await page.click(`#emojiPanel .ax-tabs button[data-tab=${idQ}]`);
-    await page.waitFor(`!!document.querySelector('#emojiPanel [data-addon=${idQ}]:not([hidden])')`, `${addon.id} emoji (${mode})`);
+    await page.click(`#emojiPanel .fp-packs button[data-tab=${idQ}]`);
+    await page.waitFor(`!!document.querySelector('#emojiPanel .fp-packs [data-tab=${idQ}][aria-selected="true"]') && document.querySelectorAll('#emojiPanel .fp-stk [data-stk]').length >= 4`, `${addon.id} emoji (${mode})`);
     await page.evalJS('hideEmoji(); 1');
     await closeFriendChat(page);
   } else if (ui.attach) {

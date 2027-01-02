@@ -54,24 +54,14 @@ var AppEmo=(function(){
   }
   function flush(){timer=0;var q=queue;queue=[];if(!on)return;hook();q.forEach(function(n){if(n.isConnected)walk(n)})}
   function later(n){queue.push(n);if(!timer)timer=requestAnimationFrame(flush)}
-  /* ---------- the faces panel: ours first, then the phone's that have no drawing ---------- */
-  function panel(){
-    var p=document.getElementById('emojiPanel');if(!p||typeof EMOJIS==='undefined')return;
-    var list=on?PICS.map(function(x){return x[1]}):EMOJIS.slice();
-    if(on){var have={};PICS.forEach(function(x){have[x[1].replace(/\uFE0F/g,'')]=1});EMOJIS.forEach(function(e){if(!have[e.replace(/\uFE0F/g,'')])list.push(e)})}
-    Array.prototype.slice.call(p.children).forEach(function(c){if(c.nodeName==='BUTTON')c.remove()});
-    var tabs=p.querySelector(':scope > .ax-tabs'),html=list.map(function(e){return '<button type="button" onclick="insEmoji('+jsq(e)+')">'+e+'</button>'}).join('');
-    if(tabs)tabs.insertAdjacentHTML('afterend',html);else p.insertAdjacentHTML('afterbegin',html);
-  }
-  var origBuild=null,origOnly=null;
+  var origOnly=null;
   function hook(){
-    if(!origBuild&&typeof buildEmoji==='function'){origBuild=buildEmoji;window.buildEmoji=function(){origBuild.apply(this,arguments);if(on)panel()}}
     // A message of faces alone is drawn big. The mark after a face does not change that
     if(!origOnly&&typeof isEmojiOnly==='function'){origOnly=isEmojiOnly;window.isEmojiOnly=function(t){return origOnly(typeof t==='string'?t.replace(MARK,''):t)}}
   }
   function start(){
     if(on)return;on=true;if(!re)build();style();hook();
-    walk(document.body);panel();
+    walk(document.body);
     if(!obs&&window.MutationObserver)obs=new MutationObserver(function(ms){ms.forEach(function(m){
       if(m.type==='characterData')later(m.target);else m.addedNodes.forEach(later)})});
     if(obs)obs.observe(document.body,{childList:true,subtree:true,characterData:true});
@@ -79,7 +69,6 @@ var AppEmo=(function(){
   function stop(){
     if(!on)return;on=false;if(obs)obs.disconnect();queue=[];
     document.querySelectorAll('.aemo').forEach(function(sp){var i=sp.querySelector('i');sp.parentNode.replaceChild(document.createTextNode(i?i.textContent:''),sp)});
-    panel();
   }
   /* For the picker of reactions and anyone else who wants the picture of one face, as HTML */
   function pic(e){var k=byKey[e]||byKey[e+'\uFE0F']||byKey[e.replace(/\uFE0F/g,'')];if(!k||!on)return esc(e);return '<span class="aemo" data-e="'+k[0]+'" role="img" aria-label="'+esc(k[2][lang()]||k[2][0])+'"><i aria-hidden="true">'+esc(e)+'</i></span>'}
